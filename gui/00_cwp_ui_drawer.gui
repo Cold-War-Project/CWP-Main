@@ -1,0 +1,242 @@
+﻿# Cold War Project: the drawer, a wide window that comes out of the side of the screen (docs/agents/areas/screens.md).
+# For windows opened from the sidebar that need more room than the 540 pixels of cwp_ui_panel.
+#
+# It is made of two widgets, because the game has one layer below its interface and one above it:
+#   cwp_ui_drawer_back   below: the panel itself. It runs under the sidebar and the top bar down to the lower edge of the
+#                        screen, with a frame and a shadow only on its free side, built like vanilla's default_block_window
+#   cwp_ui_drawer        above: what stands on it, because the "Paused" sign, "Saving game" and the messages of the
+#                        interface would cover it else. It paints the panel's cloth once more, so that they don't show
+#                        through its gaps either. Evenly dark instead of vanilla's shading, which is stretched over the
+#                        height and would leave an edge where the content ends
+# Both need the same drawer_visible. drawer_width = width of the content + 7 on the left + 4 on the right + 53 for the
+# sidebar. The content has to end above the map lens bar (y 997 at 1080), or it covers the bar and takes its clicks.
+# The blocks of cwp_ui_drawer have the names of those of cwp_ui_board.
+
+@cwp_drawer_head = 66
+
+types cwp_ui_drawer_types {
+	type cwp_ui_drawer_back = widget {
+		size = { 100% 100% }
+		layer = layer_ingame_menu
+		visible = "[And(And(IsInGame, Not(IsPauseMenuShown)), GetPlayer.IsValid)]"
+		max_update_rate = 8
+
+		vbox = {
+			parentanchor = top|left
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+			margin_top = 85 # the top bar
+
+			widget = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = expanding
+
+					widget = {
+						# Width from the edge of the screen: 53 for the sidebar, then the panel
+						block "drawer_width" {
+							size = { 1304 0 }
+						}
+						layoutpolicy_vertical = expanding
+						allow_outside = yes
+						using = clickthrough_blocker
+						block "drawer_visible" {
+							visible = no
+						}
+
+						state = {
+							name = _show
+							# An open lens pushes its bar up under the content
+							on_start = "[LensToolbar.Close]"
+							start_sound = {
+								soundeffect = "event:/SFX/UI/SideBar/journal"
+							}
+						}
+						state = {
+							name = _hide
+							start_sound = {
+								soundeffect = "event:/SFX/UI/SideBar/journal_stop"
+							}
+						}
+
+						using = sidepanel_filler_bg
+
+						vbox = {
+							using = sidebar_margin
+							layoutpolicy_horizontal = expanding
+							layoutpolicy_vertical = expanding
+
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								layoutpolicy_vertical = expanding
+
+								background = {
+									using = default_bg_nofade
+									color = { 0.75 0.75 0.75 1 }
+									margin_top = -60
+								}
+								background = {
+									spriteType = Corneredtiled
+									spriteborder = { 10 0 }
+									margin = { 3 0 }
+									margin_top = -62
+									shaderfile = "gfx/FX/pdxgui_default.shader"
+									texture = "gfx/interface/backgrounds/side_frame.dds"
+									texture_density = 2
+
+									modify_texture = {
+										texture = "gfx/interface/backgrounds/default_bg_shading.dds"
+										spriteType = Corneredstretched
+										spriteborder = { 0 0 }
+										blend_mode = overlay
+									}
+								}
+
+								widget = {
+									layoutpolicy_horizontal = expanding
+									size = { 0 @cwp_drawer_head }
+
+									widget = {
+										parentanchor = hcenter
+										size = { 100% 100% }
+										using = sidepanel_top_header
+									}
+								}
+
+								expand = {}
+							}
+						}
+
+						# Pictures that go on behind the sidebar. Measured from the edge of the screen, 85 below its top
+						block "drawer_behind" {}
+					}
+
+					expand = {}
+				}
+			}
+		}
+	}
+
+	type cwp_ui_drawer = widget {
+		position = { 60 85 }
+		layer = layer_ingame_menu_save
+		visible = "[And(And(IsInGame, Not(IsPauseMenuShown)), GetPlayer.IsValid)]"
+		max_update_rate = 8
+		block "board_size" {
+			size = { 1240 890 }
+		}
+
+		widget = {
+			size = { 100% 100% }
+			using = clickthrough_blocker
+			block "drawer_visible" {
+				visible = no
+			}
+
+			state = {
+				name = _show
+				using = default_show_properties
+				# "on_finish = ..." here runs once each time the drawer opens
+				block "board_opened" {}
+			}
+			state = {
+				name = _hide
+				duration = 0
+				alpha = 0
+			}
+
+			### The panel once more, as far as the content reaches; the frame of the back stays free
+			widget = {
+				size = { 100% 100% }
+
+				background = {
+					using = default_bg_nofade
+					color = { 0.75 0.75 0.75 1 }
+					margin_top = -60
+				}
+			}
+			widget = {
+				position = { -7 0 }
+				size = { 100% @cwp_drawer_head }
+
+				# sidepanel_top_header, 7 + 4 wider than the content like the back
+				background = {
+					using = top_header_bg
+					margin_right = 11
+
+					modify_texture = {
+						texture = "gfx/interface/backgrounds/top_header_frame_mask.dds"
+						spriteType = Corneredstretched
+						texture_density = 2
+						spriteborder = { 80 0 }
+						blend_mode = alphamultiply
+					}
+					modify_texture = {
+						texture = "gfx/interface/backgrounds/top_header_dec.dds"
+						spriteType = Corneredstretched
+						texture_density = 2
+						spriteborder = { 280 0 }
+						blend_mode = overlay
+					}
+				}
+				background = {
+					texture = "gfx/interface/backgrounds/top_header_frame.dds"
+					margin_right = 11
+					spriteType = Corneredstretched
+					texture_density = 2
+					spriteborder = { 80 0 }
+				}
+			}
+
+			### The head: a row 48 high for what cwp_ui_board has in its title bar
+			widget = {
+				position = { 0 10 }
+				size = { 100% 48 }
+
+				icon = {
+					position = { 8 4 }
+					size = { 40 40 }
+					alwaystransparent = yes
+					block "board_icon" {
+						texture = "gfx/interface/icons/generic_icons/transparent.dds"
+					}
+				}
+
+				textbox = {
+					position = { 56 0 }
+					size = { 250 48 }
+					align = left|nobaseline
+					elide = right
+					fontsize_min = 16
+					using = header_font
+					using = header_font_size
+					default_format = "#header"
+					block "board_title" {}
+				}
+
+				widget = {
+					position = { 320 0 }
+					size = { 100% 100% }
+					block "board_head" {}
+				}
+
+				close_button_large = {
+					parentanchor = right|vcenter
+					position = { -2 0 }
+					onclick = "[GetVariableSystem.Clear('cwp_window')]"
+					shortcut = "close_window"
+				}
+			}
+
+			margin_widget = {
+				size = { 100% 100% }
+				margin_top = @cwp_drawer_head
+
+				block "board_content" {}
+			}
+		}
+	}
+}
