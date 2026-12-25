@@ -6,7 +6,7 @@ Prefix `cwp_rem_`. No tag, date or state is named anywhere.
 
 ## How it runs
 
-1. **Record.** At the start of a war (`on_diplo_play_war_start`; not revolutions, secessions or wars of independence) and before a nuclear strike or the loss of a state to fallout, `cwp_rem_record` lists the state regions where the country holds an incorporated state. Claims of 1946 and colonies never count. A record older than a year is made anew at the next war.
+1. **Record.** At the start of a war (`on_diplo_play_war_start`; not revolutions, secessions or wars of independence) and before a nuclear strike or the loss of a state to fallout, `cwp_rem_record` lists the state regions where the country holds an incorporated state. Claims of 1946 and colonies never count. The record is dropped after a peace that does not open the entry, at the start of a war of secession, revolution or independence, and when a multinational state breaks up.
 2. **Opening** (`cwp_rem_open`). After a strike that brings the dead of a year to 5% of the people (`cwp_rem.21`), whatever is left; after a peace or a state given up (`cwp_rem.20`), only if the country governs fewer than half of its recorded regions. At least four regions. Not for subjects, rival governments, countries in a civil war, or while the Chinese civil war runs.
 3. **Judgment, every six months** (`cwp_rem_judge`), only for the country's own states. A state outside the capital with famine or devastation of 0.25 or more, and no decree that holds it, is in doubt (at most six, the worst first). If that is still so half a year later it is **out of reach**: `cwp_rem_no_authority` (no taxes, no construction), and 3% of its people leave each half year, mostly to our largest clean states. Emergency Relief always holds a state; State of Emergency and Reconstruction do where nobody starves. The three decrees can be issued in a state that is out of reach, and bring it back at the next judgment.
 4. **Committees.** After a year out of reach, `cwp_rem.3`: make their leaders our officials (all such states return, legitimacy -10 for five years) or refuse.
@@ -16,7 +16,7 @@ Prefix `cwp_rem_`. No tag, date or state is named anywhere.
 
 **Remnant** (`cwp_rem_remnant`): from the moment it governs fewer than half, it claims every recorded region it doesn't own and chooses (`cwp_rem.1`) between regional commissioners (authority +150, legitimacy -5 more each year up to -30, elections put off) and the constitution (legitimacy +10, fading over five years).
 
-**Endings:** The Country Holds (nine tenths governed for a year at peace, nothing in doubt, no rival), A Smaller Country (the button: claims dropped, legitimacy +15 for ten years), Another Government Recognized, hidden void (a subject). A country that reaches none of them is still a remnant in 2046.
+**Endings:** Government restored (nine tenths governed for a year at peace, nothing in doubt, no rival), lost regions given up (the button, whenever less than nine tenths are left: claims dropped, legitimacy +15 for ten years), another government recognized, hidden void (a subject). A country that reaches none of them is still a remnant in 2046.
 
 ## Cost
 
@@ -25,6 +25,10 @@ Without the entry: one pass over the states of each participant when a war start
 ## Shared files touched
 
 `cwp_nw_use_effects.txt`, `cwp_rad_effects.txt`, `cwp_recognition_effects.txt` (`cwp_recognition_grant`), `00_decree.txt`, `cwp_decrees.txt`, `cwp_ai_decree_values.txt`, `00_dynamic_country_names.txt`, `outcome-targets.tsv`.
+
+## Known gaps
+
+A country struck during its own civil war gets the entry only if a later peace finds it under half. A country that joins a war after it began is not recorded for that war.
 
 ## Check in game
 
