@@ -5,7 +5,8 @@
 # concessions are the entry's own variables on a nation's seat, its most populous republic; the window reads them live.
 #
 # Global:   cwp_nq_open       a player opened the window within the last year
-#           cwp_nq_world      the question is open somewhere: the key that opens the window shows
+#           cwp_nq_world      the question is open somewhere, so other countries have the key that opens the window too. It
+#                             goes with the last ending, or with the next click if that state was annexed instead
 #           cwp_nq_cases      list: the states in which it is open
 # Country:  cwp_nq_s1 .. _s10   a state in which it is open: the signs of cwp_frag_signal_1 .. _10 it shows
 # State:    cwp_nq_flag       the seat of a nation: the place of its flag in the sheet (cwp_nq_flags.txt)
@@ -60,7 +61,9 @@ cwp_nq_open_window = {
 			set_variable = { name = cwp_nq_fresh value = yes days = 1 }
 			cwp_nq_show_state = yes
 		}
+		# Nothing to see, though the key was there: the state has been annexed
 		else = {
+			cwp_ui_drop_global = { V = cwp_nq_world }
 			set_variable = { name = cwp_nq_over value = yes days = 1 }
 		}
 	}
@@ -305,15 +308,27 @@ cwp_nq_forget_seat = {
 	cwp_ui_drop = { V = cwp_nq_g7 }
 }
 
-# Country scope, its journal entry has ended: from cwp_frag_cleanup. A window that shows it closes.
+# Country scope, its journal entry has ended: from cwp_frag_cleanup. A window that shows it closes, and the key goes with the
+# last state in which the question was open.
 cwp_nq_forget_state = {
 	cwp_nq_forget_signs = yes
+	save_scope_as = cwp_nq_case
+	if = {
+		limit = {
+			NOT = {
+				any_country = {
+					NOT = { this = scope:cwp_nq_case }
+					cwp_nq_is_open = yes
+				}
+			}
+		}
+		cwp_ui_drop_global = { V = cwp_nq_world }
+	}
 	if = {
 		limit = {
 			is_target_in_global_variable_list = { name = cwp_nq_cases target = this }
 		}
 		remove_list_global_variable = { name = cwp_nq_cases target = this }
-		save_scope_as = cwp_nq_case
 		every_country = {
 			limit = { var:cwp_nq_state ?= scope:cwp_nq_case }
 			cwp_nq_forget_player = yes
