@@ -5,32 +5,15 @@ movement_events.1 = { # Opposition pamphlet slandering the government’s positi
 	placement = ROOT
 
 	title = movement_events.1.t
-	desc = {
+	desc = { # CWP: vanilla asked whether any movement had an agitator, so the text could name nobody
 		first_valid = {
 			triggered_desc = {
 				desc = movement_events.1.d1
 				trigger = {
-					scope:relevant_movement ?= {
-						is_revolutionary = no
-                        political_movement_radicalism >= 0.25
-						any_supporting_character = {
-							has_role_of_type = agitator
-						}
-					}
+					exists = scope:relevant_agitator
 				}
 			}
-			triggered_desc = {
-				desc = movement_events.1.d2
-				trigger = {
-					scope:relevant_movement ?= {
-						is_revolutionary = no
-                        political_movement_radicalism >= 0.25
-						any_influenced_interest_group = {
-							ig_counts_as_marginal = no
-						}
-					}
-				}
-			}
+			desc = movement_events.1.d2
 		}
 	}
 	flavor = movement_events.1.f
@@ -74,13 +57,12 @@ movement_events.1 = { # Opposition pamphlet slandering the government’s positi
 	}
 
 	cancellation_trigger = {
-		NOR = {
-			exists = scope:relevant_movement
+		OR = { # CWP: vanilla's NOR kept the event open after its movement was gone
+			NOT = {
+				exists = scope:relevant_movement
+			}
 			scope:relevant_agitator ?= {
-				OR = {
-					is_in_exile_pool = no
-					is_character_alive = no
-				}
+				is_character_alive = no
 			}
 		}
 	}
@@ -130,6 +112,9 @@ movement_events.1 = { # Opposition pamphlet slandering the government’s positi
 					}
 				}
 				random_supporting_character = {
+					limit = { # CWP: the agitator the text means, not any supporter
+						has_role_of_type = agitator
+					}
 					save_scope_as = relevant_agitator
 					set_temporary_event_immortality = { DURATION = 3 }
 				}
@@ -240,32 +225,15 @@ movement_events.2 = { # Opposition leader participates in the founding of a “X
 	placement = ROOT
 
 	title = movement_events.2.t
-	desc = {
+	desc = { # CWP: vanilla asked whether any movement had an agitator, so the text could name nobody
 		first_valid = {
 			triggered_desc = {
 				desc = movement_events.2.d1
 				trigger = {
-					any_political_movement = {
-						is_revolutionary = no
-                        political_movement_radicalism >= 0.25
-						any_supporting_character = {
-							has_role_of_type = agitator
-						}
-					}
+					exists = scope:relevant_agitator
 				}
 			}
-			triggered_desc = {
-				desc = movement_events.2.d2
-				trigger = {
-					any_political_movement = {
-						is_revolutionary = no
-                        political_movement_radicalism >= 0.25
-						any_influenced_interest_group = {
-							ig_counts_as_marginal = no
-						}
-					}
-				}
-			}
+			desc = movement_events.2.d2
 		}
 	}
 	flavor = movement_events.2.f
@@ -312,13 +280,12 @@ movement_events.2 = { # Opposition leader participates in the founding of a “X
 	}
 
 	cancellation_trigger = {
-		NOR = {
-			exists = scope:relevant_movement
+		OR = { # CWP: vanilla's NOR kept the event open after its movement was gone
+			NOT = {
+				exists = scope:relevant_movement
+			}
 			scope:relevant_agitator ?= {
-				OR = {
-					is_in_exile_pool = no
-					is_character_alive = no
-				}
+				is_character_alive = no
 			}
 		}
 	}
@@ -371,6 +338,9 @@ movement_events.2 = { # Opposition leader participates in the founding of a “X
 					}
 				}
 				random_supporting_character = {
+					limit = { # CWP: the agitator the text means, not any supporter
+						has_role_of_type = agitator
+					}
 					save_scope_as = relevant_agitator
 					set_temporary_event_immortality = { DURATION = 3 }
 				}
@@ -694,7 +664,7 @@ movement_events.4 = { # Petition sent to the government for the relevant issue.
 				days = short_modifier_time
 			}
 		}
-		random_political_movement = {
+		scope:relevant_movement ?= { # CWP: vanilla hit a random movement
 			add_modifier = {
 				name = modifier_movement_petition_rejected_movement
 				days = short_modifier_time
@@ -901,6 +871,11 @@ movement_events.6 = { # Mass rally in X city for Y interest.
 		NOT = {
 			has_law_or_variant = law_type:law_outlawed_dissent
 		}
+		any_scope_state = { # CWP: the state the protests are in
+			NOT = {
+				has_decree = decree_violent_suppression
+			}
+		}
 	}
 
 	cancellation_trigger = {
@@ -927,14 +902,35 @@ movement_events.6 = { # Mass rally in X city for Y interest.
 				save_scope_as = relevant_law
 			}
 		}
-		random_scope_state = {
+		# CWP: colonies and new states can have no incorporated state; vanilla then opened the event with no state
+		if = {
 			limit = {
-				is_incorporated = yes
-				NOT = {
-					has_decree = decree_violent_suppression
+				any_scope_state = {
+					is_incorporated = yes
+					NOT = {
+						has_decree = decree_violent_suppression
+					}
 				}
 			}
-			save_scope_as = relevant_state
+			random_scope_state = {
+				limit = {
+					is_incorporated = yes
+					NOT = {
+						has_decree = decree_violent_suppression
+					}
+				}
+				save_scope_as = relevant_state
+			}
+		}
+		else = {
+			random_scope_state = {
+				limit = {
+					NOT = {
+						has_decree = decree_violent_suppression
+					}
+				}
+				save_scope_as = relevant_state
+			}
 		}
 	}
 	option = {
@@ -1005,32 +1001,15 @@ movement_events.7 = { # National campaign of postering for a given issue.
 	placement = ROOT
 
 	title = movement_events.7.t
-	desc = {
+	desc = { # CWP: vanilla asked whether any movement had an agitator, so the text could name nobody
 		first_valid = {
 			triggered_desc = {
 				desc = movement_events.7.d1
 				trigger = {
-					any_political_movement = {
-						is_revolutionary = no
-                        political_movement_radicalism >= 0.25
-						any_supporting_character = {
-							has_role_of_type = agitator
-						}
-					}
+					exists = scope:relevant_agitator
 				}
 			}
-			triggered_desc = {
-				desc = movement_events.7.d2
-				trigger = {
-					any_political_movement = {
-						is_revolutionary = no
-                        political_movement_radicalism >= 0.25
-						any_influenced_interest_group = {
-							ig_counts_as_marginal = no
-						}
-					}
-				}
-			}
+			desc = movement_events.7.d2
 		}
 	}
 	flavor = movement_events.7.f
@@ -1075,13 +1054,12 @@ movement_events.7 = { # National campaign of postering for a given issue.
 	}
 
 	cancellation_trigger = {
-		NOR = {
-			exists = scope:relevant_movement
+		OR = { # CWP: vanilla's NOR kept the event open after its movement was gone
+			NOT = {
+				exists = scope:relevant_movement
+			}
 			scope:relevant_agitator ?= {
-				OR = {
-					is_in_exile_pool = no
-					is_character_alive = no
-				}
+				is_character_alive = no
 			}
 		}
 	}
@@ -1131,6 +1109,9 @@ movement_events.7 = { # National campaign of postering for a given issue.
 					}
 				}
 				random_supporting_character = {
+					limit = { # CWP: the agitator the text means, not any supporter
+						has_role_of_type = agitator
+					}
 					save_scope_as = relevant_agitator
 					set_temporary_event_immortality = { DURATION = 3 }
 				}
@@ -2099,11 +2080,13 @@ movement_events.15 = { # Speech by a supporter of X law turns into a riot.
 			NOT = {
 				is_political_movement_type = movement_slave_revolt
 			}
-		}
-		any_interest_group = {
-			law_stance = {
-				law = scope:temp_law
-				value < neutral
+			ROOT = { # CWP: asked of the same movement the event picks
+				any_interest_group = {
+					law_stance = {
+						law = scope:temp_law
+						value < neutral
+					}
+				}
 			}
 		}
 	}
@@ -2123,8 +2106,22 @@ movement_events.15 = { # Speech by a supporter of X law turns into a riot.
 				}
 				is_revolutionary = no
                 political_movement_radicalism >= 0.20
+				most_desired_law ?= {
+					save_temporary_scope_as = temp_law
+				}
+				any_influenced_interest_group = {
+					exists = this
+				}
 				NOT = {
 					is_political_movement_type = movement_slave_revolt
+				}
+				ROOT = {
+					any_interest_group = {
+						law_stance = {
+							law = scope:temp_law
+							value < neutral
+						}
+					}
 				}
 			}
 			save_scope_as = relevant_movement
@@ -2138,7 +2135,7 @@ movement_events.15 = { # Speech by a supporter of X law turns into a riot.
 		random_interest_group = {
 			limit = {
 				law_stance = {
-					law = scope:relevant_law.type
+					law = scope:relevant_law # CWP: already a law type; vanilla's .type found nobody
 					value < neutral
 				}
 			}

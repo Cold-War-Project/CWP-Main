@@ -87,7 +87,6 @@ revolution_pulse2_events.1 = {
 				relations:root >= relations_threshold:neutral
 			}
 			save_scope_as = fact_finding_mission_country_scope
-			set_variable = fact_finding_mission_country_var
 		}
 		set_variable = { name = revolution_event_cooldown days = 30 }
 	}
@@ -114,6 +113,9 @@ revolution_pulse2_events.1 = {
 			text = revolution_pulse2_events.1.tt
 			trigger_event = { id = revolution_pulse2_events.2 days = 365 popup = yes }
 		}
+		# CWP: the sender remembers its own host; vanilla flagged the host country, which every sender shared
+		set_variable = { name = cwp_fact_finding_host value = scope:fact_finding_mission_country_scope }
+		set_variable = { name = cwp_army_lad_away days = 360 }
 		scope:army_lad_leader_scope = {
 			set_character_busy_and_immortal = yes
 			set_variable = army_lad_leader_var
@@ -166,10 +168,15 @@ revolution_pulse2_events.2 = {
 	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		# triggered by on_action - on_revolution_checkpoint_reached
-		NOT = { has_variable = revolution_event_cooldown }
-		any_country = {
-			has_variable = fact_finding_mission_country_var
+		# triggered by revolution_pulse2_events.1, a year later
+		# triggered by on_action - on_revolution_checkpoint_reached (brings home an officer whose year is over but whose event was lost)
+		# CWP: no revolution_event_cooldown check; another revolution event in the same month cancelled the officer's return
+		NOT = { has_variable = cwp_army_lad_away }
+		OR = {
+			has_variable = cwp_fact_finding_host
+			any_country = { # missions sent before this fix, in older saves
+				has_variable = fact_finding_mission_country_var
+			}
 		}
 		any_scope_character = {
 			has_variable = army_lad_leader_var
@@ -177,17 +184,29 @@ revolution_pulse2_events.2 = {
 	}
 
 	immediate = {
-		random_country = {
+		if = {
 			limit = {
-				has_variable = fact_finding_mission_country_var
+				has_variable = cwp_fact_finding_host
 			}
-			save_scope_as = fact_finding_mission_country_scope
+			var:cwp_fact_finding_host ?= {
+				save_scope_as = fact_finding_mission_country_scope
+			}
+			remove_variable = cwp_fact_finding_host
+		}
+		else = {
+			random_country = {
+				limit = {
+					has_variable = fact_finding_mission_country_var
+				}
+				save_scope_as = fact_finding_mission_country_scope
+			}
 		}
 		random_scope_character = {
 			limit = {
 				has_variable = army_lad_leader_var
 			}
 			save_scope_as = army_lad_leader_scope
+			remove_variable = army_lad_leader_var
 			interest_group ?= {
 				save_scope_as = army_lad_interest_group_scope
 			}
@@ -1068,10 +1087,8 @@ revolution_pulse2_events.8 = {
 
 	cooldown = { days = normal_modifier_time }
 
-	trigger = {
-		# triggered by revolution_pulse2_events.7
-		NOT = { has_variable = revolution_event_cooldown }
-	}
+	# triggered by revolution_pulse2_events.7, a week later
+	# CWP: no revolution_event_cooldown check; event .7 sets that variable for 30 days itself, so this event never came
 
 	cancellation_trigger = {
 		NOT = { any_revolution_ongoing = yes }
@@ -1084,6 +1101,7 @@ revolution_pulse2_events.8 = {
 				has_variable = hatmakerfeud_state_var
 			}
 			save_scope_as = hatmakerfeud_state
+			remove_variable = hatmakerfeud_state_var
 		}
 		set_variable = { name = revolution_event_cooldown days = 30 }
 	}
