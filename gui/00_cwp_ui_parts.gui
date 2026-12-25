@@ -7,7 +7,7 @@
 # In .gui files the FIRST loaded definition of a type wins: this file sorts before the windows that use it.
 #
 # Interface variable (GetVariableSystem, local to each player, never saved):
-#   cwp_window = orgs / space / intel / nuclear / coldwar / balance / poles / bloc     the one window of ours that is open
+#   cwp_window = orgs / space / intel / nuclear / coldwar / balance / poles / bloc / nations   the one window of ours that is open
 # Set opens a window and closes the one before, Clear closes it. gui/cwp_ui_root.gui closes it when a panel of the
 # game's own opens.
 #
@@ -16,32 +16,36 @@
 # times a second, like the game's own: let them read variables that script has stored, not triggers or script values
 # that loop over states, pops or countries.
 
+### The size of our wide windows: as drawn on a screen of 1920 x 1080. At larger interface scales, and on smaller screens, they
+### shrink toward their upper left corner until they leave the same things free: the map lens bar, 83 high, whose clicks they
+### would take, and the outliner, 412 wide. That makes 0.78 at an interface scale of 120%, 0.56 at 150%
+template cwp_ui_fit {
+	scale = "[Min_float('(float)1', Subtract_float(Multiply_float('(float)1.33', ScaleToFitElementInside('(int32)1920', '(int32)1080')), '(float)0.329'))]"
+}
+
 types cwp_ui_window_types {
-	### Wide window beside the sidebar
+	### Wide window that comes out of the side of the screen, like the game's own panels: it cannot be dragged or minimized,
+	### so it must not look like it. It is two widgets, because the game has one layer below its interface and one above it.
+	### This one is what stands on the panel; the panel itself, cwp_ui_board_back, runs under the sidebar and the top bar
 	type cwp_ui_board = widget {
-		position = { 60 90 }
+		position = { 60 85 }
+		using = cwp_ui_fit
 		# Above the game's interface: its "Paused" sign, construction box and messages would lie on the window otherwise.
-		# Below its map lenses, events, right-click menus and tooltips.
+		# Below its events, right-click menus and tooltips.
 		layer = layer_ingame_menu_save
 		# Outside a campaign there is no player to ask: nothing below is looked at then.
 		visible = "[And(And(IsInGame, Not(IsPauseMenuShown)), GetPlayer.IsValid)]"
 		max_update_rate = 8
+		# Width, and height with 48 for the title: at most 1452 x 893
 		block "board_size" {
 			size = { 1240 820 }
 		}
 
 		widget = {
 			size = { 100% 100% }
-			using = clickthrough_blocker
+			allow_outside = yes
 			block "board_visible" {
 				visible = no
-			}
-
-			background = {
-				using = default_bg
-			}
-			background = {
-				using = simple_frame
 			}
 
 			state = {
@@ -56,63 +60,190 @@ types cwp_ui_window_types {
 				alpha = 0
 			}
 
-			### Title bar, 48 high
-			widget = {
-				size = { 100% 48 }
+			### Everything below the head, which is 18 higher than the 48 for the title
+			margin_widget = {
+				position = { 0 18 }
+				size = { 100% 100% }
+				margin_top = 48
+				allow_outside = yes
 
-				background = {
-					using = default_header_bg
+				widget = {
+					size = { 100% 100% }
+					using = clickthrough_blocker
+
+					# The cloth of the panel once more, or the game's "Paused" sign shows through the gaps
+					background = {
+						using = default_bg_nofade
+						color = { 0.75 0.75 0.75 1 }
+						margin_top = 6
+					}
+
+					flowcontainer = {
+						position = { 12 4 }
+						direction = horizontal
+						spacing = 4
+						block "board_tabs" {}
+					}
+
+					block "board_content" {}
 				}
+			}
 
-				icon = {
-					position = { 8 4 }
-					size = { 40 40 }
-					alwaystransparent = yes
-					block "board_icon" {
-						texture = "gfx/interface/icons/generic_icons/transparent.dds"
+			### The head
+			widget = {
+				size = { 100% 66 }
+				using = clickthrough_blocker
+
+				# The game's sidepanel_top_header, as wide as the panel behind: 7 more on the left, 4 on the right
+				widget = {
+					position = { -7 0 }
+					size = { 100% 100% }
+
+					background = {
+						using = top_header_bg
+						margin_right = 11
+
+						modify_texture = {
+							texture = "gfx/interface/backgrounds/top_header_frame_mask.dds"
+							spriteType = Corneredstretched
+							texture_density = 2
+							spriteborder = { 80 0 }
+							blend_mode = alphamultiply
+						}
+						modify_texture = {
+							texture = "gfx/interface/backgrounds/top_header_dec.dds"
+							spriteType = Corneredstretched
+							texture_density = 2
+							spriteborder = { 280 0 }
+							blend_mode = overlay
+						}
+					}
+					background = {
+						texture = "gfx/interface/backgrounds/top_header_frame.dds"
+						margin_right = 11
+						spriteType = Corneredstretched
+						texture_density = 2
+						spriteborder = { 80 0 }
 					}
 				}
 
-				textbox = {
-					position = { 56 0 }
-					size = { 250 48 }
-					align = left|nobaseline
-					elide = right
-					fontsize_min = 16
-					using = header_font
-					using = header_font_size
-					default_format = "#header"
-					block "board_title" {}
-				}
-
+				### Title bar, 48 high
 				widget = {
-					position = { 320 0 }
-					size = { 100% 100% }
-					block "board_head" {}
-				}
+					position = { 0 10 }
+					size = { 100% 48 }
 
-				close_button = {
-					parentanchor = right|vcenter
-					position = { -6 0 }
-					onclick = "[GetVariableSystem.Clear('cwp_window')]"
-					shortcut = "close_window"
+					icon = {
+						position = { 8 4 }
+						size = { 40 40 }
+						alwaystransparent = yes
+						block "board_icon" {
+							texture = "gfx/interface/icons/generic_icons/transparent.dds"
+						}
+					}
+
+					textbox = {
+						position = { 56 0 }
+						size = { 250 48 }
+						align = left|nobaseline
+						elide = right
+						fontsize_min = 16
+						using = header_font
+						using = header_font_size
+						default_format = "#header"
+						block "board_title" {}
+					}
+
+					widget = {
+						position = { 320 0 }
+						size = { 100% 100% }
+						block "board_head" {}
+					}
+
+					close_button_large = {
+						parentanchor = right|vcenter
+						position = { -2 0 }
+						onclick = "[GetVariableSystem.Clear('cwp_window')]"
+						shortcut = "close_window"
+					}
+				}
+			}
+		}
+	}
+
+	### The panel behind it, below the game's interface: from behind the sidebar and the top bar down to the lower edge of the
+	### screen, with a frame and a shadow only on its free side. Which windows it belongs to: gui/cwp_ui_board_back.gui
+	type cwp_ui_board_back = widget {
+		# The corner of cwp_ui_board, so that both shrink as one
+		position = { 60 85 }
+		using = cwp_ui_fit
+		allow_outside = yes
+		layer = layer_ingame_menu
+		visible = "[And(And(IsInGame, Not(IsPauseMenuShown)), GetPlayer.IsValid)]"
+		max_update_rate = 8
+		# At least 4 wider than the window, for the frame. The panel goes on below the screen
+		block "back_size" {
+			size = { 1244 2400 }
+		}
+
+		widget = {
+			size = { 100% 100% }
+			allow_outside = yes
+			block "back_visible" {
+				visible = no
+			}
+
+			state = {
+				name = _show
+				# An open map lens has pushed its bar up under the window
+				on_start = "[GetLensToolbar.Close]"
+				start_sound = {
+					soundeffect = "event:/SFX/UI/SideBar/journal"
+				}
+			}
+			state = {
+				name = _hide
+				start_sound = {
+					soundeffect = "event:/SFX/UI/SideBar/journal_stop"
 				}
 			}
 
-			### Everything below the title bar
-			margin_widget = {
+			# Behind the sidebar, and the shadow on the free side. Its left end lies outside the screen
+			widget = {
+				parentanchor = top|right
+				size = { 1800 100% }
+				using = sidepanel_filler_bg
+			}
+			# The cloth and its frame begin beside the sidebar, 7 left of the window
+			widget = {
 				size = { 100% 100% }
-				margin_top = 48
 
-				flowcontainer = {
-					position = { 12 4 }
-					direction = horizontal
-					spacing = 4
-					block "board_tabs" {}
+				background = {
+					using = default_bg_nofade
+					color = { 0.75 0.75 0.75 1 }
+					margin_left = 7
+					margin_top = -60
 				}
+				background = {
+					spriteType = Corneredtiled
+					spriteborder = { 10 0 }
+					margin_left = 10
+					margin_right = 3
+					margin_top = -62
+					shaderfile = "gfx/FX/pdxgui_default.shader"
+					texture = "gfx/interface/backgrounds/side_frame.dds"
+					texture_density = 2
 
-				block "board_content" {}
+					modify_texture = {
+						texture = "gfx/interface/backgrounds/default_bg_shading.dds"
+						spriteType = Corneredstretched
+						spriteborder = { 0 0 }
+						blend_mode = overlay
+					}
+				}
 			}
+
+			# A picture of the window that goes on behind the sidebar: measured from the window's upper left corner
+			block "back_behind" {}
 		}
 	}
 
