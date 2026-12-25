@@ -33,12 +33,28 @@ cwp_builders_are_idle = {
 	}
 }
 
-# Country scope. An AI country whose builders have been idle for three months queues no more construction sectors
+# Country scope. An AI country whose builders have been idle for three months, or outgrow its budget, or that is
+# building sectors in three states already (cwp_builders_mark_growth), queues no more construction sectors
 # (can_build_government in common/buildings/13_construction.txt).
 cwp_ai_builders_blocked = {
 	is_ai = yes
-	has_variable = cwp_idle_builders_var
-	var:cwp_idle_builders_var >= 3
+	OR = {
+		AND = {
+			has_variable = cwp_idle_builders_var
+			var:cwp_idle_builders_var >= 3
+		}
+		has_variable = cwp_builders_growing_var
+		cwp_builders_outgrow_budget = yes
+	}
+}
+
+# Country scope. A planned economy pays for all its building from the budget: it has more points than its income and spare
+# reserves can keep at work. In a test run the USSR went from 55 to 141 sectors in 1952-56, spent 1.6 million a week more than
+# it earned, and then sat in debt with builders it couldn't pay.
+cwp_builders_outgrow_budget = {
+	has_law_or_variant = law_type:law_command_economy
+	modifier:country_construction_add > 50
+	modifier:country_construction_add >= cwp_builders_affordable_points
 }
 
 # State scope: a state in which cwp_builders_spend_idle_treasury may order a construction sector.
@@ -46,4 +62,20 @@ cwp_builders_take_sector = {
 	is_incorporated = yes
 	state_population >= 250000
 	can_construct_building = building_construction_sector
+}
+
+# Country scope. The game's AI and automatic expansion went on ordering offices while earlier orders waited: China had 300 of
+# them in a queue of 302 from 1957 to 1960, and no industry was built. The queue has to be long, because the
+# duration test is false on an empty one.
+cwp_ai_offices_blocked = {
+	is_ai = yes
+	construction_queue_num_queued_government_levels >= 5
+	OR = {
+		construction_queue_num_queued_government_levels >= 20
+		NOT = { construction_queue_government_duration < 26 }
+	}
+	OR = {
+		bureaucracy >= 0
+		cwp_ai_state_affordable = no
+	}
 }

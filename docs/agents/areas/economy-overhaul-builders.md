@@ -140,3 +140,37 @@ The same Soviet programs at the new prices, before the AI's discount: 1950 25% o
 - **Watch:** East Germany, which now orders 6 units a month instead of 1 and already spent over three quarters of its income on construction, and Korea and Portugal under a planned economy: no default. The USA and Britain also gain money: their construction and debt.
 - **If the USSR still builds under 15% of income without debt:** the income term for command economies in `wanted_construction_output` is next.
 - **Not confirmed:** that `modifier:country_expenses_add` counts a program from the day it starts. If it counts a day later, programs started on the same day don't see each other. The AI's target can't be read from a save; the numbers above are worked out.
+
+## D. The Soviet and Chinese treasuries, run to 1960 (25 December 2026, not run in game)
+
+Observer run of the combined build 3618f1d19, with the Soviet repair of section C and the lower prices. All shares are of government income without the investment pool, unless noted.
+
+**USSR.** It earned 1.6 million a week less than it spent in 1955, went from 80 million in the treasury (1953) to 43 million in debt (January 1956), and then broke even without paying much back.
+
+| | 1952 | 1957 | 1958 | 1960 | Real |
+|---|---|---|---|---|---|
+| Construction sectors, points made | 55, 650 | 141, 1,915 | 141, 1,971 | 141, 1,970 | |
+| Points the budget can keep at work (rule 1) | 866 | 554 | about 520 | 1,210 | |
+| Spent on construction | 27% | 24% | 16% | 22% | |
+| Army and navy, goods and wages, share of GDP | 16.4% | about 17.7% | 17.8% | 14.9% | 24% in 1951, 14% in 1959 (section C) |
+| Offices, health and universities, goods and wages | 29% | 31% | 33% | 23% | about a fifth of the budget for administration, schools and health (from memory, not checked) |
+| Programs | 14% | 17% | 17% | 17% | a few percent (table in section C) |
+| of that, losses of state farms | 6% | 6% | 6% | 4% | a small part of the farms (from memory, not checked) |
+| The black site alone | 1% | 3% | 5% | 1% | |
+
+The army is in line with the CIA's figures, so it isn't cut. The rest of the gap has four causes, and all four count for every AI country:
+
+1. **Builders beyond the budget.** The game's own AI put one to three sectors into every state while the treasury was full (the pattern of Turkey, section A). A command economy has no investors, so the budget pays for them all.
+   **Rule** (`cwp_builders_outgrow_budget`): an AI planned economy orders no more sectors once it makes as many points as its budget can keep at work: what is left of its regular income before construction, plus the reserves above half their limit over two years, at 2,000 a week for a point (`cwp_builders_affordable_points`). Because that counts finished sectors only and the AI orders in waves, it also waits while three states are building sectors (`cwp_builders_growing_var`, set monthly). The planner also skips a month with a deficit over 2% of income and under a quarter of the reserve limit left.
+2. **Every farm a state farm.** The yearly rule for the AI turns one state at a time, but the game's AI chooses methods itself and had turned all of them by 1950: 290,000 a week in losses and 48,000 in lost deliveries. In Yugoslavia it was about 30% of income and the country was 45% of the way to its credit limit. **Repair:** `ai_value = -100000000` on both state farm methods ([collective-farms.md](collective-farms.md)).
+3. **Methods counted many times.** Activating a production method that a building already uses adds a second copy with all its costs. The Soviet black site had 97 copies of one method in 1958 (275,000 a week), Canada's 70 in 1960 (168,000). Air bases had up to 16, bomber bases 2. **Repair:** the scripts for black sites, air bases, nuclear sites and farms now go state by state and skip a building that already uses the method. New script must do the same.
+4. **Programs that don't shrink in debt.** **Rule** (`cwp_cost_ai_room`): an AI in debt pays less for each program: four times its debt as a share of the credit limit comes off, at most half. Its programs do the same as before, a small help to the AI, but money it hands over at these prices (union contributions, food aid) shrinks too. Players pay in full.
+
+At the numbers of January 1958 these free about 750,000 a week, 15% of income: state farms 340,000, copies 250,000, and 150,000 on other programs while the debt lasts. That could pay off the 48 million in a bit over a year. Whether it also speeds up building isn't shown: the USSR used only 577 of its 1,971 points that month, because the planner had stopped ordering.
+
+**China.** Its queue held 300 government offices and 2 other buildings in 1957, 313 and 2 in 1958, 290 and 2 in 1960. At 65 to 130 points a week that is four to nine years of work, so no factory was ever begun (199 industry levels in 1957, 197 in 1960). It had 64 offices queued in 1950 while its offices already gave half as much again as it needed. The offices also cost 100% of its income in 1957 and 52% in 1960.
+**Rule** (`cwp_ai_offices_blocked`, `can_build_government` of the offices): an AI with 20 levels or half a year of government work waiting orders no more offices, unless it is short of bureaucracy and can afford them. This also stalls the offices of an AI's new capital for that time. China stays poor: private investors had 27 million waiting in 1960 with 31 points a week to build with, the offices it has still cost half its income, and it is still under Traditionalism with a land tax.
+
+- **Pass (new campaign, to 1960):** the USSR never over 5% of its credit limit in debt for two years running; its sectors grow no faster than rule 1 allows (points at most about a quarter above the affordable ones); `pm_cwp_state_farm` on at most one Soviet state more for each year; no building with the same method twice in `production_methods`; China with under 30 offices queued and more industry every year from 1955.
+- **Watch:** East Germany (633 points in 1952, 265 affordable, debt 33%) should stop building sectors too; a USSR that piles up money again instead (over 1.5 times its limit); Chinese tax losses from too little bureaucracy.
+- **Not confirmed:** that the queue's estimated duration counts offices waiting behind others, that automatic expansion obeys `can_build_government`, and that `net_fixed_income` leaves out construction (the game's tutorial says so).
