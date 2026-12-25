@@ -1,0 +1,131 @@
+﻿# Cold War Project: Continuity of Government (docs/agents/areas/remnant.md).
+
+cwp_rem_officials_button = {
+	# cwp-grind-ok: once in two years
+	name = "cwp_rem_officials_button"
+	desc = "cwp_rem_officials_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		in_default = no
+		NOT = { has_modifier = cwp_rem_officials }
+	}
+
+	effect = {
+		custom_tooltip = cwp_cost_m_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rem_expenses months = 12 multiplier = cwp_cost_m }
+		}
+		add_modifier = { name = cwp_rem_officials months = 12 }
+		cwp_rem_list_lost = yes
+	}
+
+	cooldown = { months = 24 }
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					var:cwp_rem_doubt ?= 0
+					has_variable = cwp_rem_command
+				}
+			}
+			add = 1
+		}
+		else = { add = 10 }
+	}
+}
+
+cwp_rem_talks_button = {
+	name = "cwp_rem_talks_button"
+	desc = "cwp_rem_talks_button_desc"
+
+	visible = { cwp_rem_has_rival = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rem_talks_possible_tt
+			any_in_list = {
+				variable = cwp_rem_rivals
+				cwp_rem_would_talk = yes
+			}
+		}
+		government_legitimacy >= 40
+	}
+
+	effect = {
+		custom_tooltip = cwp_rem_talks_tt
+		hidden_effect = {
+			save_scope_as = cwp_rem_me
+			random_in_list = {
+				variable = cwp_rem_rivals
+				limit = { cwp_rem_would_talk = yes }
+				save_scope_as = cwp_rem_new
+				trigger_event = { id = cwp_rem.6 days = 10 popup = yes }
+			}
+		}
+	}
+
+	cooldown = { months = 24 }
+
+	ai_chance = { value = 10 }
+}
+
+cwp_rem_constitution_button = {
+	name = "cwp_rem_constitution_button"
+	desc = "cwp_rem_constitution_button_desc"
+
+	visible = { has_variable = cwp_rem_command }
+
+	possible = { is_at_war = no }
+
+	effect = {
+		remove_modifier = cwp_rem_commissioners
+		remove_modifier = cwp_rem_no_mandate
+		custom_tooltip = cwp_rem_elections_tt
+		hidden_effect = {
+			remove_variable = cwp_rem_command
+			cwp_rad_rm = { V = cwp_rem_command_months }
+			call_election = { months = 6 }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { government_legitimacy < 25 }
+			add = 10
+		}
+	}
+}
+
+cwp_rem_let_go_button = {
+	name = "cwp_rem_let_go_button"
+	desc = "cwp_rem_let_go_button_desc"
+
+	visible = { has_variable = cwp_rem_remnant }
+
+	possible = {
+		is_at_war = no
+		cwp_rem_under_half = yes
+	}
+
+	effect = {
+		custom_tooltip = cwp_rem_let_go_tt
+		cwp_rem_list_lost = yes
+		hidden_effect = {
+			cwp_rem_drop_claims = yes
+			set_variable = cwp_rem_let_go
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_rem_held_share < 0.25 }
+			add = 1
+		}
+	}
+}

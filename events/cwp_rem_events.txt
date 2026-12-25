@@ -1,0 +1,440 @@
+﻿namespace = cwp_rem
+
+# Continuity of Government (docs/agents/areas/remnant.md). 1 how to rule, 2 the first regions in doubt, 3 regional
+# committees, 4 a rival government (to the old one), 5 which government? (to the world), 6 an offer to the rival, 7 its
+# terms, 20 to 23 hidden.
+
+cwp_rem.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rem.1.t
+	desc = cwp_rem.1.d
+	flavor = cwp_rem.1.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_journal_entry = je_cwp_rem
+	}
+
+	option = {
+		name = cwp_rem.1.a
+		add_modifier = { name = cwp_rem_commissioners }
+		custom_tooltip = cwp_rem_command_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rem_command value = 1 }
+			set_variable = { name = cwp_rem_command_months value = 0 }
+			trigger_event = { id = cwp_rem.23 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_autocracy }
+				add = 10
+			}
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_single_party_state }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rem.1.b
+		default_option = yes
+		add_modifier = { name = cwp_rem_constitution years = 5 is_decaying = yes }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { country_has_voting_franchise = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+cwp_rem.2 = {
+	type = country_event
+	placement = scope:cwp_rem_site
+	duration = 3
+
+	title = cwp_rem.2.t
+	desc = cwp_rem.2.d
+	flavor = cwp_rem.2.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	trigger = {
+		exists = scope:cwp_rem_site
+		has_journal_entry = je_cwp_rem
+	}
+
+	option = {
+		name = cwp_rem.2.a
+		default_option = yes
+		custom_tooltip = cwp_rem_doubt_tt
+		custom_tooltip = cwp_cost_m_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rem_expenses months = 12 multiplier = cwp_cost_m }
+		}
+		add_modifier = { name = cwp_rem_officials months = 12 }
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { in_default = yes }
+				add = -7
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rem.2.b
+		custom_tooltip = cwp_rem_doubt_tt
+		add_modifier = { name = cwp_rem_capital_first years = 3 }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+cwp_rem.3 = {
+	type = country_event
+	placement = scope:cwp_rem_site
+	duration = 3
+
+	title = cwp_rem.3.t
+	desc = cwp_rem.3.d
+	flavor = cwp_rem.3.f
+
+	event_image = { video = "africa_leader_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		exists = scope:cwp_rem_site
+		has_journal_entry = je_cwp_rem
+		any_scope_state = { cwp_rem_ready = yes }
+	}
+
+	option = {
+		name = cwp_rem.3.a
+		default_option = yes
+		custom_tooltip = cwp_rem_committees_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = { cwp_rem_ready = yes }
+				cwp_rem_restore = yes
+			}
+		}
+		add_modifier = { name = cwp_rem_committee_men years = 5 }
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { government_legitimacy >= 50 }
+				add = 4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rem.3.b
+		custom_tooltip = cwp_rem_committees_refused_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { has_variable = cwp_rem_command }
+				add = 4
+			}
+		}
+	}
+}
+
+cwp_rem.4 = {
+	type = country_event
+	placement = scope:cwp_rem_new.capital
+	duration = 3
+
+	title = cwp_rem.4.t
+	desc = cwp_rem.4.d
+	flavor = cwp_rem.4.f
+
+	event_image = { video = "votp_agitator_speaking" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_rem_new ?= { cwp_rem_is_rival_state = yes }
+	}
+
+	option = {
+		name = cwp_rem.4.a
+		default_option = yes
+		custom_tooltip = cwp_rem_denounce_tt
+		ai_chance = {
+			base = 9
+		}
+	}
+
+	option = {
+		name = cwp_rem.4.b
+		custom_tooltip = cwp_rem_accept_tt
+		hidden_effect = {
+			save_scope_as = cwp_rem_me
+			scope:cwp_rem_new = { cwp_rem_accept_rival = yes }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+cwp_rem.5 = {
+	type = country_event
+	placement = scope:cwp_rem_new.capital
+	duration = 3
+
+	title = cwp_rem.5.t
+	desc = cwp_rem.5.d
+	flavor = cwp_rem.5.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_rem_me ?= { is_country_alive = yes }
+		scope:cwp_rem_new ?= { cwp_rem_is_rival_state = yes }
+	}
+
+	option = {
+		name = cwp_rem.5.a
+		custom_tooltip = cwp_rem_side_new_tt
+		hidden_effect = {
+			scope:cwp_rem_new = { cwp_recognition_extend = { RECOGNIZER = root } }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scope:cwp_rem_me.relations:root <= relations_threshold:poor }
+				add = 15
+			}
+			modifier = {
+				trigger = { scope:cwp_rem_me = { is_in_same_power_bloc = root } }
+				add = -15
+			}
+			modifier = {
+				trigger = { cwp_cw_in_east = yes scope:cwp_rem_me = { cwp_cw_in_west = yes } }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_cw_in_west = yes scope:cwp_rem_me = { cwp_cw_in_east = yes } }
+				add = 15
+			}
+			modifier = {
+				trigger = { scope:cwp_rem_me = { total_population < scope:cwp_rem_new.total_population } }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rem.5.b
+		change_relations = { country = scope:cwp_rem_me value = 20 }
+		change_relations = { country = scope:cwp_rem_new value = -20 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scope:cwp_rem_me = { is_in_same_power_bloc = root } }
+				add = 20
+			}
+			modifier = {
+				trigger = { scope:cwp_rem_me.relations:root >= relations_threshold:cordial }
+				add = 10
+			}
+			modifier = {
+				trigger = { scope:cwp_rem_me.relations:root <= relations_threshold:poor }
+				add = -5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rem.5.c
+		default_option = yes
+		custom_tooltip = cwp_rem_wait_tt
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+cwp_rem.6 = {
+	type = country_event
+	placement = scope:cwp_rem_me.capital
+	duration = 3
+
+	title = cwp_rem.6.t
+	desc = cwp_rem.6.d
+	flavor = cwp_rem.6.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_rem_me ?= { is_country_alive = yes }
+		scope:cwp_rem_new ?= { cwp_rem_is_rival_state = yes }
+		scope:cwp_rem_me = { has_journal_entry = je_cwp_rem }
+	}
+
+	option = {
+		name = cwp_rem.6.a
+		custom_tooltip = cwp_rem_come_home_tt
+		hidden_effect = {
+			scope:cwp_rem_me = { trigger_event = { id = cwp_rem.22 days = 1 } }
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { scope:cwp_rem_me.total_population > total_population }
+				add = 3
+			}
+			modifier = {
+				trigger = { scope:cwp_rem_me = { government_legitimacy >= 60 } }
+				add = 3
+			}
+			modifier = {
+				trigger = { government_legitimacy < 25 }
+				add = 4
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				add = 4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rem.6.b
+		default_option = yes
+		custom_tooltip = cwp_rem_terms_tt
+		hidden_effect = {
+			scope:cwp_rem_me = { trigger_event = { id = cwp_rem.7 days = 10 popup = yes } }
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = cwp_rem.6.c
+		change_relations = { country = scope:cwp_rem_me value = -10 }
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { scope:cwp_rem_me = { total_population < scope:cwp_rem_new.total_population } }
+				add = 10
+			}
+		}
+	}
+}
+
+cwp_rem.7 = {
+	type = country_event
+	placement = scope:cwp_rem_new.capital
+	duration = 3
+
+	title = cwp_rem.7.t
+	desc = cwp_rem.7.d
+	flavor = cwp_rem.7.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		scope:cwp_rem_new ?= { cwp_rem_is_rival_state = yes }
+		has_journal_entry = je_cwp_rem
+	}
+
+	option = {
+		name = cwp_rem.7.a
+		default_option = yes
+		custom_tooltip = cwp_rem_returns_tt
+		add_modifier = { name = cwp_rem_federal_terms years = 10 }
+		hidden_effect = { trigger_event = { id = cwp_rem.22 days = 1 } }
+		ai_chance = {
+			base = 8
+		}
+	}
+
+	option = {
+		name = cwp_rem.7.b
+		change_relations = { country = scope:cwp_rem_new value = -20 }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# After a peace or land given up: is less than half left?
+cwp_rem.20 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_rem_open = { ANY = no }
+	}
+}
+
+# A strike that killed a twentieth of the people
+cwp_rem.21 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_rem_open = { ANY = yes }
+	}
+}
+
+# A rival government comes home
+cwp_rem.22 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				exists = scope:cwp_rem_new
+				scope:cwp_rem_new = {
+					cwp_rem_is_rival_state = yes
+					NOT = { has_war_with = root }
+				}
+			}
+			annex_with_incorporation = scope:cwp_rem_new
+			if = {
+				limit = { has_journal_entry = je_cwp_rem }
+				cwp_rem_count = yes
+			}
+		}
+	}
+}
+
+# The first year of rule by commissioners (apart from the option, whose tooltip would read the variable)
+cwp_rem.23 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_rem_command }
+			cwp_rem_apply_command = yes
+		}
+	}
+}
