@@ -46,7 +46,7 @@ def render(glyph,colour,root,seed=0,size=None):
     h=cv2.GaussianBlur(m,(0,0),2.2*S/4*1.6); gy=cv2.Sobel(h,cv2.CV_32F,0,1,scale=.25); gx=cv2.Sobel(h,cv2.CV_32F,1,0,scale=.25)
     e=np.clip((gy*.9+gx*.45)*3.2,-.42,.42)[...,None]           # light from the upper left
     rgb=np.clip(rgb*(1+e)+np.maximum(e,0)*38,0,255)
-    sh=np.clip(cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),1.6*S)*1.0,0,1)*.72; sh=np.roll(sh,S,0)
+    sh=np.clip(cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),1.6*S)*1.0,0,1)*.72; sh=np.roll(sh,S,0); sh[:S]=0
     al=m+sh*(1-m); out=rgb*(m/np.maximum(al,1e-4))[...,None]
     q=np.dstack([out,al*255]); pm=q.copy(); pm[...,:3]*=al[...,None]
     d=cv2.resize(pm,(size,size),interpolation=cv2.INTER_AREA); d[...,:3]/=np.maximum(d[...,3:]/255,1e-3)
