@@ -667,6 +667,24 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     down to under 10 while the AI kept funds and emergencies running over quiet colonies, so no handover ever qualified
     before the tide reached tier 2. New routes to a handover, stances that end, and weights: `decolonization.md`,
     "Neighbors' example, trust territories and stances that end". Untested in game.
+34. Superpowers failed tests written for great powers (2026-12-25). Vanilla has no rank above great power, so its
+    `country_rank = rank_value:great_power` means "the top rank"; here it left out superpowers. Now `>=`: the reach of
+    the `protect` and `dominate` secret goals, hostility toward pariahs (never against the other superpower while
+    `cwp_ai_restrained_against` holds), the value of a superpower's obligation, rivalries between two superpowers outside each
+    other's region, reluctance to join another country's bloc, bloc mandate progress from
+    member superpowers, infamy for threatening a superpower's ships
+    (15, was 10), anti-piracy treaties, two leader ideologies, war lobbies. Armed isolationism is closed to them. The rank also gets the two AI lines a great power has.
+    - Own camp first: a superpower gains no hostility toward a pariah, nor a rivalry, inside its own Cold War camp.
+    - The embassy article keeps vanilla's `=`: it tests the bloc leader, not the host, so `>=` could cost the USA embassies.
+    - Left on purpose: `ai_strategy_economic_imperialism` (superpowers always hold global liberalism or international
+      socialism, weight 10000), the great power weights inside it and in armed isolationism and colonial expansion,
+      the entries that handle superpowers already, and Victorian content (Hawaii, Balkan wars, Rhine, canals, exhibition).
+    - Effect expected to be moderate: in the January 1950 save the USA already held `protect` toward 27 countries, Iceland,
+      Turkey, Yemen, Peru and New Zealand among them, so `has_strategic_adjacency` reaches much further than next door.
+      `dominate` stays closed toward recognized countries outside one's own camp (`cwp_ai_no_hostile_domination`).
+    - Not only the USA and the USSR: in the February 1958 save Britain was a superpower and the USSR was not.
+    - Untested in game. Measure secret goals of each superpower by kind in 1950, 1955 and 1960 (`dominate` toward
+      allies should stay rare; `protect` toward the other camp), plays started by superpowers, and direct USA-USSR wars (none more than before).
 
 ## Workshop AI mods
 

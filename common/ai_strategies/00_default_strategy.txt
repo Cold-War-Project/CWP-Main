@@ -551,7 +551,7 @@ ai_strategy_default = {
 
 		# Bonus for obligations from Great Powers
 		if = {
-			limit = { scope:target_country.country_rank = rank_value:great_power }
+			limit = { scope:target_country.country_rank >= rank_value:great_power }
 			add = 5
 		}
 
@@ -1407,7 +1407,7 @@ ai_strategy_default = {
 		# Very high aggression against pariah countries by Great Powers
 		if = {
 			limit = {
-				country_rank = rank_value:great_power
+				country_rank >= rank_value:great_power
 				scope:target_country = {
 					infamy >= infamy_threshold:pariah
 					NOT = {
@@ -1421,6 +1421,13 @@ ai_strategy_default = {
 				OR = {
 					cwp_nw_level_faced < 2
 					scope:target_country = { has_variable = cwp_nw_used }
+				}
+				# Camp leaders do not fight each other directly over infamy while the Cold War runs (ai.md item 27),
+				# and a superpower does not turn on its own camp
+				NOT = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
+				NAND = {
+					country_rank >= rank_value:superpower
+					cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
 				}
 			}
 			add = 100
@@ -2603,7 +2610,7 @@ ai_strategy_default = {
 		protect = {
 			trigger = {
 				OR = {
-					country_rank = rank_value:great_power
+					country_rank >= rank_value:great_power
 					has_strategic_adjacency = scope:target_country
 					AND = {
 						country_rank >= rank_value:major_power
@@ -2771,7 +2778,10 @@ ai_strategy_default = {
 						countries_are_valid_rivals = yes
 						# CWP: a great power is not drawn to antagonize a superpower just because it may rival it (Britain and the USA)
 						OR = {
-							country_rank >= rank_value:superpower
+							AND = {
+								country_rank >= rank_value:superpower
+								NOT = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+							}
 							scope:target_country = { country_rank < rank_value:superpower }
 							has_diplomatic_pact = {
 								who = scope:target_country
@@ -3124,7 +3134,7 @@ ai_strategy_default = {
 		dominate = {
 			trigger = {
 				OR = {
-					country_rank = rank_value:great_power
+					country_rank >= rank_value:great_power
 					has_strategic_adjacency = scope:target_country
 					AND = {
 						country_rank >= rank_value:major_power
