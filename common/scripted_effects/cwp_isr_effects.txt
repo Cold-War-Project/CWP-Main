@@ -1121,11 +1121,29 @@ cwp_isr_save_dest = {
 	}
 }
 
+# Any scope. The popup that saved scope:cwp_isr_dest can be answered days later, when the state is no longer Israel's or
+# is gone (a civil war ends, the state is merged). Then our capital takes its place. Pops moved into a state that is gone
+# stay there without an owner, and the game crashes when a new state takes its number (run of 25 Dec 2026, July 1961).
+cwp_isr_check_dest = {
+	if = {
+		limit = { cwp_isr_dest_is_ours = no }
+		c:ISR ?= {
+			capital ?= {
+				if = {
+					limit = { owner ?= { c:ISR ?= this } }
+					save_scope_as = cwp_isr_dest
+				}
+			}
+		}
+	}
+}
+
 # Country scope (a source); scope:cwp_isr_dest saved. Moves SHARE (a literal) of every Jewish-religion pop of the
 # source to the destination. The moved pops keep their culture and arrive unemployed. Logs before and after.
 cwp_isr_move_jews = {
+	cwp_isr_check_dest = yes
 	if = {
-		limit = { exists = scope:cwp_isr_dest }
+		limit = { cwp_isr_dest_is_ours = yes }
 		set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
 		c:ISR ?= { set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop } }
 		debug_log = "cwp_isr move before: source [THIS.GetCountry.GetNameNoFormatting], share $SHARE$"
@@ -1253,12 +1271,16 @@ cwp_isr_note_arrival = {
 
 # Country scope (Israel); scope:cwp_isr_dest saved. SIZE Ashkenazi displaced persons arrive (cwp_isr.30, .47).
 cwp_isr_create_dps = {
-	scope:cwp_isr_dest ?= {
-		create_pop = {
-			culture = ashkenazi
-			size = $SIZE$
+	cwp_isr_check_dest = yes
+	if = {
+		limit = { cwp_isr_dest_is_ours = yes }
+		scope:cwp_isr_dest = {
+			create_pop = {
+				culture = ashkenazi
+				size = $SIZE$
+			}
+			set_variable = { name = cwp_isr_arrivals months = 24 }
 		}
-		set_variable = { name = cwp_isr_arrivals months = 24 }
 	}
 	cwp_isr_note_arrival = yes
 }
@@ -1266,12 +1288,16 @@ cwp_isr_create_dps = {
 # Country scope (Israel); scope:cwp_isr_dest saved. SIZE Yemenite Jews (sephardic pops) arrive when Yemen has too few
 # Jewish pops to move (cwp_isr.31).
 cwp_isr_create_yemenites = {
-	scope:cwp_isr_dest ?= {
-		create_pop = {
-			culture = sephardic
-			size = $SIZE$
+	cwp_isr_check_dest = yes
+	if = {
+		limit = { cwp_isr_dest_is_ours = yes }
+		scope:cwp_isr_dest = {
+			create_pop = {
+				culture = sephardic
+				size = $SIZE$
+			}
+			set_variable = { name = cwp_isr_arrivals months = 24 }
 		}
-		set_variable = { name = cwp_isr_arrivals months = 24 }
 	}
 	cwp_isr_note_arrival = yes
 }
