@@ -55,6 +55,10 @@ class Functions(unittest.TestCase):
 		self.assertEqual(self.faults("Not(GetNation.GetName)"), ["Not needs yes or no, but gets CString"])
 		self.assertEqual(self.faults("GetNation.IsAtWarWith"), ["Nation.IsAtWarWith takes 1 argument(s), here 0"])
 
+	def test_faults_seen_in_a_launch(self):
+		self.assertEqual(self.faults("Not('(CVector4f){1 0 0 1}')")[0], "the game cannot read a written CVector4f")
+		self.assertTrue(any("cannot follow" in f for f in self.faults("GetStateRegion('STATE_X').GetLargestStateInRegion.HasOccupation")))
+
 	def test_stops_where_the_list_ends(self):
 		self.assertEqual(self.faults("GetNation.GetCities.Anything.Goes"), [])
 		self.assertEqual(self.faults("$WHO$.GetName", is_text=True), [])

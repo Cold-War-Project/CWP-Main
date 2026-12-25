@@ -7,7 +7,9 @@ The list is what the console command dump_data_types writes to logs/data_types (
 reads gui/ and localization/english/ of the current folder. It reports
   - functions the game does not have, on the type the chain has reached,
   - a wrong number of arguments,
-  - arguments of the wrong type, where the function's name or the game's list gives the type away.
+  - arguments of the wrong type, where the function's name or the game's list gives the type away,
+  - two faults that a launch has shown: colors and positions written out as '(CVector4f){...}', and
+    GetStateRegion('X').GetLargestStateInRegion.
 Where the list says [unregistered] or a text has $PARAMETER$ in the middle, the chain is not followed any further.
 """
 import argparse
@@ -21,6 +23,10 @@ SUFFIX = re.compile(r"_(CFixedPoint|int32|uint32|int64|uint64|float|double|strin
 COMPARE = ("EqualTo", "NotEqualTo", "GreaterThan", "LessThan", "GreaterThanOrEqualTo", "LessThanOrEqualTo", "Min", "Max",
            "Add", "Subtract", "Multiply", "Divide", "Modulo", "Abs", "Negate", "Select", "Clamp")
 STRINGS = {"CString", "CUTF8String", "string", "CString const&"}
+WRITTEN = {"int32", "uint32", "int64", "uint64", "float", "double", "bool", "CFixedPoint"}
+# Seen in the log: "requires non const promote". A thing fetched by its key is read-only, and these want one they may
+# change: hand it over with datacontext and start the chain with its type.
+READ_ONLY = {("GetStateRegion", "GetLargestStateInRegion"): "datacontext = \"[GetStateRegion('X')]\", then StateRegion.GetLargestStateInRegion"}
 UNKNOWN = "?"
 
 
@@ -131,7 +137,11 @@ class Checker:
 
     def literal(self, text):
         m = re.match(r"\((\w+)\)", text)
-        return m.group(1) if m else "string"
+        if not m:
+            return "string"
+        if m.group(1).startswith(("C", "int", "uint")) and m.group(1) not in WRITTEN:
+            self.found.append("the game cannot read a written %s" % m.group(1))
+        return m.group(1)
 
     def arg_type(self, a):
         return self.literal(a[1]) if a[0] == "str" else self.walk(a[1])
@@ -181,6 +191,8 @@ class Checker:
             return UNKNOWN  # a game concept, or a parameter of the interface's own
         else:
             self.found.append("there is no %s" % name)
+        if len(chain) > 1 and (chain[0][0], chain[1][0]) in READ_ONLY:
+            self.found.append("%s cannot follow %s('X') directly: %s" % (chain[1][0], chain[0][0], READ_ONLY[(chain[0][0], chain[1][0])]))
         for name, args in chain[1:]:
             if cur == UNKNOWN or "$" in name:
                 for a in args or []:
