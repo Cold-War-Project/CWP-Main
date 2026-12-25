@@ -57,6 +57,11 @@ widget = {
   any other mod doing the same and breaks on patches that touch that file, so keep GUI overrides minimal and
   re-diff them against vanilla after every patch.
 * Custom text icons (`@name!`) and text styles are also defined in `.gui` files (chapter 12).
+* `modify_texture` lays a second picture over a widget's own, and most values of `blend_mode` ignore the
+  alpha of that picture [GAME, `gfx/FX/cw/pdxgui_sprite_base.fxh`]: `overlay`, `multiply`, `add`,
+  `colordodge`, `lighten` and `darken` use its colours alone. "Changes nothing" is therefore half grey for
+  `overlay`, white for `multiply` and `darken`, black for the others; a fully clear picture used as an
+  `overlay` turns the widget black. Only `normal` looks at the alpha, and `alphamultiply` uses it as a mask.
 * The widget inspector and debug tooltips (debug mode) show which file and widget draw an on-screen element;
   use them to find what to edit. The `gui_editor` console command was removed in 1.9 according to the wiki;
   `GUI.CreateWidget` and `tweak` are the remaining console entry points [WIKI ?].
@@ -89,6 +94,21 @@ executed) with `[GetScriptedGui('key').ExecuteTooltip(GuiScope.SetRoot(ROOT.GetC
 
 For most gameplay mods, **journal entries with scripted buttons, and decisions, give a UI without writing any
 GUI code** (chapter 10). Reach for custom GUI only when those cannot express the design.
+
+## Themes — `common/themes`, `gfx/skins`
+
+A theme changes the look of one category (interface, paper map, table, things on the table); the player picks it
+in the theme window. What a launch of 1.15.3 with a theme of our own showed **[GAME]**:
+
+* `ui_skin = "<name>"` needs `gfx/skins/<name>.skin` (`name = <name>`, `folder = gfx/skins/<name>`). A file there
+  takes the place of the file with the same path below `gfx/interface/`, but **only where a `.gui` file names that
+  path in plain text**. Icons named in databases, in script or in a `texticon` block (`@money!`) keep their picture
+  in every theme. Vanilla's own skins hold frames, buttons and dividers, no icons.
+* A skin file without an original logs `does not override a corresponding file`.
+* The pictures in the `.settings` file of a paper map are looked for directly in `gfx/map/textures/`, whatever
+  folder the file names. The meshes in an `.asset` file must lie beside it; a missing one shows as a coloured cube.
+* The theme with the highest `dynamic_weight` is on for everyone who never chose one.
+* The coins on the table come from the DLCs (`papermap_coin_*.txt`). No theme changes them.
 
 ## Map
 
