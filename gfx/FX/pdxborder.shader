@@ -27,8 +27,8 @@ VertexStruct VS_OUTPUT_PDX_BORDER
 	float4 Position			: PDX_POSITION;
 	float3 WorldSpacePos	: TEXCOORD0;
 	float2 UV				: TEXCOORD1;
-	# CWP: how white a country's border is (0 to 1), and half the width of the white line as a share of the ribbon
-	float2 CwpLine			: TEXCOORD2;
+	# CWP: how far the border of a country has turned from a coloured ribbon into a black line, see CwpAfar()
+	float CwpBlack			: TEXCOORD2;
 };
 
 
@@ -67,11 +67,23 @@ VertexShader =
 			return Size.x > 2.3f * Size.y;
 		}
 
-		// CWP: the width of a white border in units of the map: 1.65 pixels of a screen with 1080 lines,
-		// where a pixel spans 0.00096 of the depth
-		float CwpLineWidth( float3 Position )
+		// CWP: near the ground the border of a country is the game's coloured ribbon (0), from afar a black line
+		// (1). The change lies between zoom steps 400 and 600: halfway a ribbon is as bright as the land and hard
+		// to see, and the camera never stops there.
+		float CwpAfar()
 		{
-			return 0.0016f * dot( Position - CameraPosition, CameraLookAtDir );
+			return max( _FlatmapLerp, saturate( ( CameraPosition.y - 400.0f ) / 60.0f ) );
+		}
+
+		// CWP: how many units of the map a pixel spans across a ribbon, on a screen with 1080 lines. Side points
+		// from the middle of the ribbon to its edge and looks shorter where the camera sees it at a slant.
+		float CwpPixel( float3 Position, float2 Side )
+		{
+			float3 View = Position - CameraPosition;
+			float Depth = max( dot( View, CameraLookAtDir ), 1.0f );
+			float3 Across = normalize( float3( Side.x, 0.0001f, Side.y ) );
+			float3 Seen = Across - View * ( dot( Across, CameraLookAtDir ) / Depth );
+			return 0.00096f * Depth / max( length( Seen ), 0.2f );
 		}
 	]]
 
@@ -103,24 +115,27 @@ VertexShader =
 				Position.y = lerp( Position.y, _FlatmapHeight, _FlatmapLerp );
 
 				// CWP: the ribbon of a country is 1.5 units wide, less than a pixel from far away, and falls apart
-				// into dots. In the war room it carries a white line and grows with the distance to hold it. The
-				// line begins where the plain colours of the dark map do (CwpHeight() in pdxterrain.shader).
-				Out.CwpLine = vec2( 0.0f );
+				// into dots. In the war room it never gets thinner than 1.2 pixels, plus one for soft edges.
+				Out.CwpBlack = 0.0f;
 				#ifdef COUNTRY_COLOR
 					if ( _AlternateCountryBorders == false && CwpWarRoom() )
 					{
-						float Share = CwpLineWidth( Position ) / 1.5f;
-						Position.xz += ( Input.Position - Input.Center ) * ( max( Share, 1.0f ) - 1.0f );
-						Out.CwpLine = float2( saturate( ( CameraPosition.y - 200.0f ) / 400.0f ), 0.5f * min( Share, 1.0f ) );
+						Out.CwpBlack = CwpAfar();
+						float2 Side = Input.Position - Input.Center;
+						float Pixel = Out.CwpBlack * CwpPixel( Position, Side );
+						float Width = max( 1.2f * Pixel, 1.5f ) + Pixel;
+						Position.xz += Side * ( Width / 1.5f - 1.0f );
 					}
 				#endif
 
-				// CWP: fronts lie on such a line and grow with it, so that they cover it on the flat map. 3 of the
-				// 5 units of their ribbon can be seen, which makes them a fifth wider than the line
+				// CWP: fronts lie on such a line and grow with it. 3 of the 5 units of their ribbon can be seen, twice
+				// the width of a border, and stay twice its width from afar: 2.4 pixels
 				#ifdef CWP_FRONT
 					if ( _AlternateCountryBorders == false && CwpWarRoom() )
 					{
-						Position.xz += ( Input.Position - Input.Center ) * ( max( CwpLineWidth( Position ) / 2.5f, 1.0f ) - 1.0f );
+						float2 Side = Input.Position - Input.Center;
+						float Pixel = CwpAfar() * CwpPixel( Position, Side );
+						Position.xz += Side * ( max( 0.8f * Pixel, 1.0f ) - 1.0f );
 					}
 				#endif
 
@@ -402,15 +417,14 @@ PixelShader =
 					Diffuse.rgb = lerp( Diffuse.rgb, Unfogged, _FlatmapLerp );
 				}
 
-				// CWP: the white line along the middle of the ribbon, with soft edges one pixel wide, over what is
-				// left of the ribbon itself. After the fog, so that it is as white as the names of the countries
+				// CWP: the game's own line of the flat map, black and half transparent, but with soft edges one
+				// pixel wide. After the fog, which would make it grey
 				#ifdef COUNTRY_COLOR
-					if ( Input.CwpLine.x > 0.0f )
+					if ( Input.CwpBlack > 0.0f )
 					{
 						float Pixel = max( length( float2( texDdx.y, texDdy.y ) ), 0.0001f );
-						float White = 0.9f * Input.CwpLine.x * saturate( ( Input.CwpLine.y - abs( Input.UV.y - 0.5f ) ) / Pixel );
-						float Alpha = lerp( Diffuse.a * ( 1.0f - Input.CwpLine.x ), 1.0f, White );
-						Diffuse = float4( lerp( Diffuse.rgb, vec3( 0.75f ), White / max( Alpha, 0.0001f ) ), Alpha );
+						float Alpha = 0.5f * saturate( ( 0.5f - abs( Input.UV.y - 0.5f ) ) / Pixel );
+						Diffuse = lerp( Diffuse, float4( 0.0f, 0.0f, 0.0f, Alpha ), Input.CwpBlack );
 					}
 				#endif
 
