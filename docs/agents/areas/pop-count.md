@@ -124,13 +124,18 @@ Soviet and 18 of 34 Chinese states would be open.
 - Side effects to watch: smaller states of large countries industrialize less and may have more unemployed or emigrants, big states run
   out of workers and infrastructure sooner, a company tied to a small state is formed less often by the AI, and a player investing
   abroad meets the same limit (the build tooltip says why).
-- `cwp_ai_plan_industry` (planned economies) builds one project per state and type, so fewer open states mean fewer projects at once.
-  Compare unused Soviet construction with a run without the rule.
-- India is the country to compare with and without the rule (industry levels, peasants in the closed states, GDP by 1962): 16 of the 17
-  sites it opened from 1950 to 1962 in an older run stood in states the rule closes. If it falls behind, lower
-  `cwp_site_population_cap` first; 15 million opens more states in India and China and hardly touches smaller countries.
-- Not known: whether `possible` binds private and foreign investors, and what happens to a queued site when its state drops below the
-  threshold. A launch must check both.
+- **Checked in a run from 1946 to January 1960** (combined test build 3618f1d19, observer; it holds many other changes, so it can clear
+  the rule but not measure it). The rule holds for government and investors alike: 19 of 623 new industrial sites (3%) stood in states
+  that would be closed, against 17 to 18% in two runs without it.
+- India kept up. Its industry rose from 312 levels in 1950 to 512 in 1960. Three older runs had 351 to 387 by 1962, a fourth 752. Its
+  GDP grew 5.0% a year, against 3.6 and 5.1% in two of them. World industry was 14% above the fourth run in January 1958.
+  If India ever lags, lower `cwp_site_population_cap` first; 15 million opens more states in India and China.
+- The USSR had 2,276 levels in 1960. Three older runs had 2,769 to 3,197 around 1962, the fourth 1,963. In the test run and in the fourth
+  run, which had no rule, it was in debt with an empty treasury by 1958 and had 13 and 5 building projects; the richer runs had 119 and
+  158 in 1956. So lack of money is the likely brake, not the rule. `cwp_ai_plan_industry` builds one project per state and type; look
+  again once Soviet finances are fixed.
+- Chinese industry stood still from 1957 to 1960 (197 to 199 levels), also in debt. Not explained.
+- Not known: what happens to a queued site when its state drops below the threshold.
 - The other AI knobs (`PRODUCTION_BUILDING_STATE_RANDOM_FACTOR`, `economy_of_scale_ai_factor`) only shift odds and were left alone.
 
 ## Drawing the cities
@@ -164,5 +169,7 @@ saved 1.8%, inside the reading error, and small peoples would have paid for it, 
   that. We use base 100 with `MIN_POPS_PER_PROFESSION` 2, so nearly all jobs in a building go to at most three different pops. After
   thirteen months in the 2002 save, joblessness was 17.1% against 17.0% without the limit, and staffing was unchanged. Among groups
   under 2% of their state it was 24.8% against 21.7%, and a few small peoples were hit harder (Sephardic Jews 29% against 20%). One
-  run each, so single peoples' numbers are uncertain. From 1946 it is untested: compare small groups' joblessness and numbers in
-  1962. If they suffer, try a minimum of 3 first.
+  run each, so single peoples' numbers are uncertain. From 1946 to 1960 (3618f1d19) small peoples did not suffer: 1.7% of the workers
+  in groups under 2% of their state were jobless, against 0.8 to 4.9% in three older runs in 1962, and peoples under 2 million grew at
+  the same median rate as before (7% from 1950 to 1958). Subsistence farms are not bound by the limit. If a later run shows harm, try a
+  minimum of 3 first.
