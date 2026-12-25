@@ -243,6 +243,18 @@ class Expressions(unittest.TestCase):
 		self.assertIs(country.truth("[Country.MakeScope.Var('strength').IsSet]"), False)
 		self.assertEqual(country.evaluate("[Country.MakeScope.Var('wealth').GetValue]"), 7)
 
+	def test_an_item_of_a_list_is_its_scope(self) -> None:
+		objects = {
+			"colony": {"Country.GetName": "Kenya", "Country.GetOverlord": "@ruler"},
+			"ruler": {"Country.GetName": "Great Britain"},
+		}
+		pole = Scope({"objects": objects}, None, self.report).for_item("@colony", 0).with_context("[Scope.GetCountry]")
+		self.assertEqual(pole.evaluate("[Country.GetName]"), "Kenya")
+		self.assertEqual(pole.with_context("[Scope.GetCountry.GetOverlord]").evaluate("[Country.GetName]"), "Great Britain")
+		self.assertEqual(self.report.lines, {})
+		pole.with_context("[Country.GetOverlord]")
+		self.assertEqual([*self.report.lines.values()], [["[Country.GetOverlord]"]])
+
 	def test_number_formats(self) -> None:
 		cases = {(4566, "0"): "4566", (4566, ""): "4566", (0.4, "%0"): "40%", (3370, "D"): "3.37K", (12, "+"): "+12"}
 		for (value, number_format), shown in cases.items():

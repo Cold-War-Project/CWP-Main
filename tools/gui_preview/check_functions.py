@@ -8,8 +8,9 @@ reads gui/ and localization/english/ of the current folder. It reports
   - functions the game does not have, on the type the chain has reached,
   - a wrong number of arguments,
   - arguments of the wrong type, where the function's name or the game's list gives the type away,
-  - two faults that a launch has shown: colors and positions written out as '(CVector4f){...}', and
-    GetStateRegion('X').GetLargestStateInRegion.
+  - three faults that a launch has shown: colors and positions written out as '(CVector4f){...}',
+    GetStateRegion('X').GetLargestStateInRegion, and a datacontext that begins with the kind of thing it yields
+    ("[Country.GetOverlord]"): the widget ends up without one.
 Where the list says [unregistered] or a text has $PARAMETER$ in the middle, the chain is not followed any further.
 """
 import argparse
@@ -30,6 +31,9 @@ WRITTEN = {"int32": WHOLE, "uint32": r"\d+", "int64": WHOLE, "uint64": r"\d+", "
 # change: hand it over with datacontext and start the chain with its type.
 READ_ONLY = {("GetStateRegion", "GetLargestStateInRegion"): "datacontext = \"[GetStateRegion('X')]\", then StateRegion.GetLargestStateInRegion"}
 UNKNOWN = "?"
+# Seen in two launches: with datacontext = "[Country.GetOverlord]" flags stay gray, most likely because the game works the
+# line out again with the country it has just found. These give the same thing when they are asked a second time.
+SAME_AGAIN = {"Self", "AccessSelf", "WithMarketContext"}
 
 
 def load(folder):
@@ -222,6 +226,29 @@ class Checker:
         return cur
 
 
+def begins_with(chain, types, glob):
+    """The kinds of thing that a chain, or a chain among its arguments, takes from around the widget."""
+    kinds = {chain[0][0]} if chain[0][0] in types and chain[0][0] not in glob else set()
+    for _, args in chain:
+        for a in args or []:
+            if a[0] == "chain":
+                kinds |= begins_with(a[1], types, glob)
+    return kinds
+
+
+def own_kind(e, types, glob, macros):
+    """The fault of a datacontext that begins with the kind of thing it yields, or None."""
+    try:
+        chain, _ = parse_chain(tokens(e), 0)
+    except Bad:
+        return None  # check_one has reported it
+    kind = Checker(types, glob, macros, False).walk(chain)
+    if kind not in begins_with(chain, types, glob) or all(name in SAME_AGAIN for name, _ in chain[1:]):
+        return None
+    return ("a datacontext that yields a %s must not begin with %s: the widget ends up without one. Begin with Scope, "
+            "GetPlayer or another kind" % (kind, kind))
+
+
 OPEN = "a bracket or a quote is not closed"
 
 
@@ -276,7 +303,12 @@ def check_file(path, types, glob, macros, cache):
             if key not in cache:
                 cache[key] = check_one(e, types, glob, macros, is_text)
             out += [(n, fault, e if e != OPEN else value) for fault in cache[key]]
-    return out
+    if not is_text:
+        for m in re.finditer(r'#[^\n]*|\bdatacontext\s*=\s*"?\[([^"\n]*)\]"?|"[^"]*"', content):
+            fault = own_kind(m.group(1), types, glob, macros) if m.group(1) else None
+            if fault:
+                out.append((content.count("\n", 0, m.start()) + 1, fault, m.group(1)))
+    return sorted(out, key=lambda found: found[0])
 
 
 def check_one(e, types, glob, macros, is_text):
