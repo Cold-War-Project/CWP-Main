@@ -1,0 +1,115 @@
+﻿# Cold War Project: superpower rearmament (docs/agents/areas/military.md). Country scope, read once a year with
+# ROOT = the country and stored in var:cwp_buildup, so the AI's weights, which run often, only read a number.
+
+# 0 to 1: full at relations of -50 or worse with a rival that is a great power or more, nothing at 0 or better.
+# Several rivals add up.
+cwp_buildup_tension = {
+	value = 0
+	every_rival_country = {
+		limit = { country_rank >= rank_value:great_power }
+		add = {
+			value = relations:root
+			multiply = -0.02
+			min = 0
+		}
+	}
+	# Those who rival us without being our rivals; a mutual rival is counted above
+	every_rivaling_country = {
+		limit = {
+			country_rank >= rank_value:great_power
+			NOT = { any_rivaling_country = { this = root } }
+		}
+		add = {
+			value = relations:root
+			multiply = -0.02
+			min = 0
+		}
+	}
+	max = 1
+}
+
+# Estimated yearly cost of army and navy as a share of GDP: the estimate of the start-force floor, plus what tanks,
+# guns and aircraft cost above infantry. It reads about 1.4 to 1.5 times too high
+# (USA 1958: 6.4% against 4.5% in the save; the USSR up to 1.9 times), and the limits below allow for that.
+cwp_buildup_burden = {
+	value = cwp_army_armor_battalions
+	multiply = 1100
+	add = {
+		value = cwp_army_artillery_battalions
+		multiply = 400
+	}
+	add = {
+		value = cwp_army_aircraft_battalions
+		multiply = 1300
+	}
+	multiply = cwp_military_cost_tier_factor
+	add = cwp_military_force_cost_estimate
+	# Better equipment: cwp_superpower_rearmament adds a quarter of the basic price of military goods
+	if = {
+		limit = { has_variable = cwp_buildup }
+		multiply = {
+			value = var:cwp_buildup
+			multiply = 0.25
+			divide = cwp_military_cost_tier_factor
+			add = 1
+		}
+	}
+	multiply = 52
+	divide = {
+		value = gdp
+		min = 1
+	}
+}
+
+# 0 to 1: full while the estimate is under 8% of GDP, nothing from 12%. The USSR of the 1950s stands at 16 to 20%.
+cwp_buildup_burden_room = {
+	value = 0.12
+	subtract = cwp_buildup_burden
+	divide = 0.04
+	min = 0
+	max = 1
+}
+
+# 0 to 1: nothing from a debt of 30% of the credit limit.
+cwp_buildup_debt_room = {
+	value = 1
+	subtract = {
+		value = scaled_debt
+		divide = 0.3
+	}
+	min = 0
+	max = 1
+}
+
+# 0 to 1: full while programs (nuclear forces, space, aid...) take under 20% of income, nothing from 40%.
+cwp_buildup_program_room = {
+	value = 0
+	if = {
+		limit = { fixed_income > 0 }
+		add = 2
+		subtract = {
+			value = modifier:country_expenses_add
+			divide = fixed_income
+			multiply = 5
+		}
+	}
+	min = 0
+	max = 1
+}
+
+cwp_buildup_wanted = {
+	value = cwp_buildup_tension
+	multiply = cwp_buildup_burden_room
+	multiply = cwp_buildup_debt_room
+	multiply = cwp_buildup_program_room
+}
+
+# Half way from last year's level to the wanted one, so that the bill of a build-up does not switch it on and off.
+cwp_buildup_next = {
+	value = cwp_buildup_wanted
+	if = {
+		limit = { has_variable = cwp_buildup }
+		add = var:cwp_buildup
+	}
+	divide = 2
+}

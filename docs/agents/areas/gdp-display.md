@@ -1,6 +1,6 @@
 # GDP in real-life dollars
 
-Every GDP on screen is shown a thousand times larger than the number in the game: the USA of 1946 reads about 1.3T instead of 1.3B. GDP per head goes from 1.25 to 1,250. The game's GDP times a thousand is close to real GDP in 1990 dollars for the USA (within about a third in most years) and 10 to 40 percent short for the world. Nothing in the simulation changes, so saves, the AI and script thresholds are untouched.
+Every GDP on screen is shown a thousand times larger than the number in the game: the USA starts 1946 at about 990B instead of 990M and passes 1T within two months (played 25 Dec 2026; real 1946 GDP in 1990 dollars was about 1.3T). Its GDP per head reads about 7,000 instead of 7. The game's GDP times a thousand is close to real GDP in 1990 dollars for the USA (within about a third in most years) and 10 to 40 percent short for the world. Nothing in the simulation changes, so saves, the AI and script thresholds are untouched.
 
 **Script is written in game numbers, text in dollars.** `gdp >= 5000000` in a trigger is "a GDP of 5B" in the text beside it.
 
