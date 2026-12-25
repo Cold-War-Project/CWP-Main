@@ -15,7 +15,7 @@
 # Country: cwp_rad_em_state (state of the emergency), cwp_rad_em_money, _evac, _result (1 contained, 2 lost),
 #          cwp_rad_experts, cwp_rad_lesson (timed), cwp_rad_moratorium (timed), cwp_rad_worst
 #          (state with the most faults), cwp_rad_empty_told and cwp_rad_return_told (timed), cwp_rad_orphan_told, cwp_rad_dead_told, cwp_rad_zone_told (timed: asked lately), cwp_rad_em_region, cwp_rad_good_months.
-# Global:  cwp_rad_regions (LIST of contaminated regions), cwp_rad_dead_count, cwp_rad_zone_count, cwp_rad_entry_open, cwp_rad_empty_land (land was given up at least once).
+# Global:  cwp_rad_regions (LIST of contaminated regions), cwp_rad_dead_count, cwp_rad_reactor_dead (those not lost to weapons), cwp_rad_zone_count, cwp_rad_entry_open, cwp_rad_empty_land (land was given up at least once).
 
 cwp_rad_rm = {
 	if = {
@@ -254,6 +254,7 @@ cwp_rad_tell_one = {
 				owner ?= {
 					NOT = { this = scope:cwp_rad_culprit }
 					NOT = { has_variable = cwp_rad_told }
+					NOT = { is_country_type = decentralized }
 				}
 			}
 			owner = {
@@ -333,33 +334,54 @@ cwp_rad_cloud = {
 # lost to weapons recovers twice as fast as land lost to a reactor: a bomb leaves far less long-lived material.
 cwp_rad_war_fallout = {
 	if = {
-		limit = { var:cwp_rad_dose >= 0.4 }
-		cwp_rad_cloud = { TIER = 4 DAYS = 730 }
-	}
-	else = {
-		cwp_rad_cloud = { TIER = 2 DAYS = 365 }
-	}
-	if = {
-		limit = { var:cwp_rad_dose >= 0.75 }
-		if = {
-			limit = { NOT = { has_variable = cwp_rad_level } }
-			set_variable = cwp_rad_from_war
+		limit = {
+			var:cwp_rad_dose >= 2.4
+			cwp_rad_can_die = yes
 		}
 		if = {
 			limit = {
-				var:cwp_rad_dose >= 2.4
-				cwp_rad_can_die = yes
+				OR = {
+					NOT = { has_variable = cwp_rad_level }
+					var:cwp_rad_level < 3
+				}
 			}
+			set_variable = cwp_rad_from_war
 			cwp_rad_make_dead = yes
 		}
-		else_if = {
-			limit = { var:cwp_rad_dose >= 1.5 }
-			cwp_rad_cloud = { TIER = 6 DAYS = 1460 }
+		else = {
+			cwp_rad_cloud = { TIER = 9 DAYS = 2190 }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_rad_dose >= 1.5 }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = cwp_rad_level }
+					var:cwp_rad_level < 2
+				}
+			}
+			set_variable = cwp_rad_from_war
 			cwp_rad_raise_to = { N = 2 }
 		}
 		else = {
+			cwp_rad_cloud = { TIER = 6 DAYS = 1460 }
+		}
+	}
+	else_if = {
+		limit = { var:cwp_rad_dose >= 0.4 }
+		cwp_rad_cloud = { TIER = 4 DAYS = 730 }
+		if = {
+			limit = {
+				var:cwp_rad_dose >= 0.75
+				NOT = { has_variable = cwp_rad_level }
+			}
+			set_variable = cwp_rad_from_war
 			cwp_rad_raise_to = { N = 1 }
 		}
+	}
+	else = {
+		cwp_rad_cloud = { TIER = 2 DAYS = 365 }
 	}
 }
 
@@ -389,7 +411,10 @@ cwp_rad_make_dead = {
 		# one question a month for each owner, however many states are lost
 		every_scope_state = {
 			limit = {
-				owner = { NOT = { has_variable = cwp_rad_dead_told } }
+				owner = {
+					NOT = { has_variable = cwp_rad_dead_told }
+					NOT = { is_country_type = decentralized }
+				}
 			}
 			save_scope_as = cwp_rad_site
 			owner = {
@@ -603,6 +628,9 @@ cwp_rad_close_all = {
 		cwp_rad_close = { TYPE = building_naval_administration }
 		cwp_rad_close = { TYPE = building_naval_fortification }
 		cwp_rad_close = { TYPE = building_naval_logistics_center }
+		cwp_rad_close = { TYPE = building_cwp_nw_weapons_plant }
+		cwp_rad_close = { TYPE = building_cwp_nw_air_base }
+		cwp_rad_close = { TYPE = building_cwp_nw_missile_field }
 	}
 }
 
@@ -702,7 +730,7 @@ cwp_rad_lose_land = {
 	}
 	if = {
 		limit = {
-			global_var:cwp_rad_dead_count >= 4
+			global_var:cwp_rad_reactor_dead >= 4
 			NOT = { has_global_variable = cwp_rad_continental }
 		}
 		set_global_variable = cwp_rad_continental
@@ -735,11 +763,16 @@ cwp_rad_mark_orphan = {
 cwp_rad_count_world = {
 	set_global_variable = { name = cwp_rad_dead_count value = 0 }
 	set_global_variable = { name = cwp_rad_zone_count value = 0 }
+	set_global_variable = { name = cwp_rad_reactor_dead value = 0 }
 	every_in_global_list = {
 		variable = cwp_rad_regions
 		if = {
 			limit = { var:cwp_rad_level >= 3 }
 			change_global_variable = { name = cwp_rad_dead_count add = 1 }
+			if = {
+				limit = { NOT = { has_variable = cwp_rad_from_war } }
+				change_global_variable = { name = cwp_rad_reactor_dead add = 1 }
+			}
 		}
 		else = {
 			change_global_variable = { name = cwp_rad_zone_count add = 1 }
@@ -808,6 +841,7 @@ cwp_rad_monthly_world = {
 cwp_rad_give_up = {
 	owner = { save_scope_as = cwp_rad_culprit }
 	state_region = { save_scope_as = cwp_rad_empty_region }
+	cwp_rad_close_all = yes
 	cwp_rad_move_out = { RATE = 0.9 }
 	save_scope_as = cwp_rad_site
 	if = {
@@ -817,9 +851,9 @@ cwp_rad_give_up = {
 		set_state_owner = c:NML
 	}
 	else = {
+		# no origin: it could pass on its variables (nuclear power, UN member, recognized) and its laws
 		create_country = {
 			tag = NML
-			origin = scope:cwp_rad_culprit
 			state = scope:cwp_rad_site
 			on_created = { set_country_type = decentralized }
 		}
@@ -947,14 +981,14 @@ cwp_rad_tell_claimant = {
 	}
 }
 
-# State scope, a colony that was just founded: the first settlers, from the largest clean state of the same country. Only
+# State scope, a colony that was just founded: the first settlers, from the largest habitable state of the same country. Only
 # its four largest groups send people, so that no swarm of tiny groups appears.
 cwp_rad_send_settlers = {
 	save_scope_as = cwp_rad_colony
 	owner = {
 		ordered_scope_state = {
 			limit = {
-				cwp_rad_clean = yes
+				cwp_rad_habitable = yes
 				NOT = { this = scope:cwp_rad_colony }
 			}
 			order_by = state_population
@@ -1013,8 +1047,8 @@ cwp_rad_release_land = {
 }
 
 # State scope. RATE: the share that leaves this month. Most go to the larger clean states of their own country; if another
-# country has opened its border, every second month to that one. If their own country has no clean state left, they walk to
-# a clean state next door, whoever owns it. With nowhere to go they stay.
+# country has opened its border, every second month to that one. If their own country has no clean state left, they go
+# to its largest exclusion zone, and if there is none, to a clean state next door, whoever owns it. Otherwise they stay.
 cwp_rad_move_out = {
 	save_scope_as = cwp_rad_from
 	clear_saved_scope = cwp_rad_dst
@@ -1051,6 +1085,21 @@ cwp_rad_move_out = {
 					modifier = { state_population >= 5000000 add = 40 }
 					modifier = { state_population >= 10000000 add = 75 }
 				}
+				save_scope_as = cwp_rad_dst
+			}
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_rad_dst } }
+		owner = {
+			ordered_scope_state = {
+				limit = {
+					cwp_rad_habitable = yes
+					NOT = { state_region = scope:cwp_rad_from.state_region }
+				}
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
 				save_scope_as = cwp_rad_dst
 			}
 		}

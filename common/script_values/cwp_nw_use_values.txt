@@ -38,17 +38,45 @@ cwp_nw_hit_dead = {
 	round = yes
 }
 
-# Fallout: 1 where a fifth of the people died. 0.75 leaves restricted farmland, 1.5 an exclusion zone and 2.4 land nobody
-# can live on (about 24 thermonuclear weapons on a state of up to 15 million people, or 7 burst on the ground).
+# Fallout: 1 for weapons that would kill a fifth of the people in a state of 1.5 to 15 million, so that a handful of weapons
+# on a thinly peopled state does not count as a whole exchange, and only for this owner's share of the state region. 0.75
+# leaves restricted farmland, 1.5 an exclusion zone and 2.4 land nobody can live on (about 24 thermonuclear weapons, or 7
+# burst on the ground).
+cwp_nw_fallout_x = {
+	value = var:cwp_nw_n
+	if = {
+		limit = { scope:cwp_nw_att ?= { has_variable = cwp_nw_thermonuclear } }
+		multiply = 0.1
+	}
+	else = { multiply = 0.02 }
+	divide = 0.6
+	multiply = 15
+	divide = {
+		value = cwp_nw_state_millions
+		min = 15
+	}
+}
+cwp_nw_region_people = {
+	value = 0
+	every_scope_state = { add = state_population }
+	min = 1
+}
 cwp_nw_fallout_strength = {
-	value = cwp_nw_aim_dust
-	add = 1
-	divide = 2
-	multiply = var:cwp_nw_pct
-	divide = cwp_nw_aim_deaths
+	value = cwp_nw_fallout_x
+	multiply = 60
+	divide = {
+		value = 1
+		add = cwp_nw_fallout_x
+	}
 	divide = 20
-	min = 0.1
-	max = 3
+	multiply = {
+		value = cwp_nw_aim_dust
+		add = 1
+		divide = 2
+	}
+	multiply = state_population
+	divide = state_region.cwp_nw_region_people
+	max = 4
 }
 
 # ---- The order. Country scope = the attacker, scope:cwp_nw_vic = the country struck.
