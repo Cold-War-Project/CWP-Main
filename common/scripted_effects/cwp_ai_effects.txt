@@ -173,6 +173,7 @@ cwp_ai_empty_building_cleanup = {
 cwp_ai_close_empty_building = {
 	if = {
 		limit = {
+			has_building = $TYPE$ # cheap test first: most states lack most types
 			any_scope_building = {
 				is_building_type = $TYPE$
 				level >= 1	# ownership triggers error on buildings with no built levels yet
@@ -728,6 +729,13 @@ cwp_ai_plan_industry = {
 		limit = {
 			local_var:cwp_plan_n < $PASS$
 			local_var:cwp_planned < local_var:cwp_plan_cap
+			market ?= {
+				# Not glutted (a plan grows output wherever the market still pays at least ~base price;
+				# observer 8e7224176: at "25% above base" the USSR planner fired once in ten years while
+				# its market sat at or below base and 424M lay idle) and its main input not scarce.
+				NOT = { mg:$GOODS$ ?= { market_goods_cheaper > local_var:cwp_plan_glut } }
+				NOT = { mg:$INPUT$ ?= { market_goods_pricier > 0.5 } }
+			}
 			# at most $T5$/$T10$/$T20$/$T40$ projects of a type at a time (about 5, 10, 20 or 40 pre-resize levels of
 			# output, by cwp_plan_type_cap), so prices can answer before more (review). With $PASS$ above 1 a level
 			# queued earlier in this call may not be counted yet, so the cap can be passed by up to $PASS$ - 1.
@@ -773,13 +781,6 @@ cwp_ai_plan_industry = {
 						}
 					}
 				}
-			}
-			market ?= {
-				# Not glutted (a plan grows output wherever the market still pays at least ~base price;
-				# observer 8e7224176: at "25% above base" the USSR planner fired once in ten years while
-				# its market sat at or below base and 424M lay idle) and its main input not scarce.
-				NOT = { mg:$GOODS$ ?= { market_goods_cheaper > local_var:cwp_plan_glut } }
-				NOT = { mg:$INPUT$ ?= { market_goods_pricier > 0.5 } }
 			}
 			any_scope_state = {
 				is_incorporated = yes
