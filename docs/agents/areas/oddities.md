@@ -25,8 +25,8 @@ The article in the last column was read for the facts on 25 Dec 2026.
 | `.7` | 1987: Mathias Rust lands beside Red Square; the defense minister and hundreds of officers are dismissed | Major power, rival, civilian airlines, military aviation | | [Wikipedia](https://en.wikipedia.org/wiki/Mathias_Rust) |
 | `.8` | 1962: Vasily Arkhipov refuses to agree to fire a nuclear torpedo from B-59 | Nuclear, coast, submarines, brinkmanship; coastal major-power rival with submarines | Told as the government learns of it, after the danger | [Wikipedia](https://en.wikipedia.org/wiki/Vasily_Arkhipov) |
 | `.9` | 1983: Stanislav Petrov reports five missiles as a false alarm, and is later faulted for his logbook | Nuclear, satellites, nuclear rival | | [Wikipedia](https://en.wikipedia.org/wiki/Stanislav_Petrov) |
-| `.10` | 1966: a hydrogen bomb is lost off Palomares; a fisherman knows where; the ambassador swims for the press | Nuclear, heavy jet engines, coastal bloc partner | | [Wikipedia](https://en.wikipedia.org/wiki/1966_Palomares_B-52_crash) |
-| `.11` | 1979: the Strelzyk and Wetzel families fly over the inner German border | Communist, closed or controlled borders, synthetic polymers, adjacent non-communist country | | [Wikipedia](https://en.wikipedia.org/wiki/East_Germany_balloon_escape) |
+| `.10` | 1966: a hydrogen bomb is lost off Palomares; a fisherman knows where; the ambassador swims for the press | Nuclear, heavy jet engines, coastal bloc partner | The bombs fall on an ally by design, as Spain was: tankers fly over partners | [Wikipedia](https://en.wikipedia.org/wiki/1966_Palomares_B-52_crash) |
+| `.11` | 1979: the Strelzyk and Wetzel families fly over the inner German border | Communist, closed or controlled borders, synthetic polymers, adjacent non-communist country with a higher standard of living (the highest is chosen) | | [Wikipedia](https://en.wikipedia.org/wiki/East_Germany_balloon_escape) |
 | `.12` | 1958: the United States Air Force studies a nuclear explosion on the Moon (Project A119) | Nuclear, rocketry, rival with rocketry | | [Wikipedia](https://en.wikipedia.org/wiki/Project_A119) |
 | `.13` | 1984: Canada and Denmark leave each other whisky and schnapps on Hans Island | Coastal neighbor on cordial terms; neither has a Muslim state religion | | [Wikipedia](https://en.wikipedia.org/wiki/Whisky_War) |
 | `.14` | 1959: the CIA takes apart a touring Soviet Lunik overnight and puts it back | Rocketry; rival with guided missiles | | [Space.com](https://www.space.com/how-the-cia-kidnapped-a-soviet-moon-probe-during-the-space-race) |
@@ -36,7 +36,7 @@ None of the stories existed in the mod before (searched 25 Dec 2026).
 
 ## To check in game
 
-- The console skips an event's trigger. Use a country that meets the gate, or the other country's name is blank.
+- The console skips an event's trigger. Use a country that meets the gate, or the other country's name is blank (`.4` never comes to a communist country, so the USSR shows NULL_STATE).
 - The popup for `.3` and `.12`, the longest descriptions.
 - `.2`, `.4`, `.6` and `.15`: the other country's adjective and capital read correctly.
 - Tooltip of `.6` option one (a `random_list`), and the money line of `.1` and `.12`.
