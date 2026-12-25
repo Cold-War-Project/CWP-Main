@@ -1,0 +1,102 @@
+﻿# Cold War Project: test scenes for our windows (events/cwp_show_events.txt, docs/agents/areas/screens.md, "Test scenes").
+# Only events typed into the console use these. They set the stage by hand, so that every state of a window can be seen in
+# a new game of 1946; the window's own script measures the world again next month.
+
+### Eastern Bloc
+
+# No scope: the window's script has run, and will not run again when the window opens today.
+cwp_show_open_bloc = {
+	set_global_variable = { name = cwp_sat_open value = 12 }
+	every_country = {
+		limit = { is_player = yes }
+		set_variable = { name = cwp_sat_watching value = yes years = 1 }
+		cwp_ui_drop = { V = cwp_sat_looked }
+		cwp_ui_drop = { V = cwp_sat_pick }
+	}
+	cwp_sat_refresh = yes
+	set_global_variable = { name = cwp_sat_gone value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_sat_left }
+		remove_variable = cwp_sat_left
+	}
+	every_country = {
+		limit = { is_player = yes }
+		clear_variable_list = cwp_sat_row
+		set_variable = { name = cwp_sat_count value = 0 }
+		set_variable = { name = cwp_sat_ruler value = c:RUS }
+		set_variable = { name = cwp_sat_seen value = 0 }
+	}
+}
+
+# Country scope: the next pole from the left, for every player. WISH = liberty desire, HEAT = how close it is to a crisis.
+cwp_show_pole = {
+	cwp_ui_drop = { V = cwp_sat_crisis }
+	cwp_ui_drop = { V = cwp_sat_strike }
+	cwp_ui_drop = { V = cwp_sat_crowd }
+	set_variable = { name = cwp_sat_heat value = $HEAT$ }
+	cwp_sat_fill_square = yes
+	if = {
+		limit = { is_subject = yes }
+		add_liberty_desire = -100
+		add_liberty_desire = $WISH$
+		set_variable = { name = cwp_sat_year value = cwp_sat_in_a_year }
+	}
+	save_scope_as = cwp_show_country
+	every_country = {
+		limit = { is_player = yes }
+		save_scope_as = cwp_sat_viewer
+		scope:cwp_show_country = { cwp_sat_set_up = yes }
+	}
+}
+
+# Country scope: the communists are taking over. CONTROL = how far they are
+cwp_show_takeover = {
+	set_variable = { name = cwp_sov_control_current_var value = $CONTROL$ }
+	cwp_show_pole = { WISH = 20 HEAT = $HEAT$ }
+}
+
+# Country scope: a satellite under party rule. The settled question closes the journal entry about the takeover.
+cwp_show_satellite = {
+	if = {
+		limit = { NOT = { has_law = law_type:law_single_party_state } }
+		activate_law = law_type:law_single_party_state
+	}
+	set_variable = cwp_sov_settled_var
+	cwp_ui_drop = { V = cwp_sov_control_current_var }
+	cwp_ui_drop = { V = cwp_sat_taken }
+	cwp_show_pole = { WISH = $WISH$ HEAT = $HEAT$ }
+}
+
+# Country scope: it has left the bloc. TIE = relations with Moscow, PLACE = its place in the order in which they left
+cwp_show_leaves = {
+	set_variable = cwp_sov_settled_var
+	cwp_ui_drop = { V = cwp_sov_control_current_var }
+	cwp_ui_drop = { V = cwp_sat_taken }
+	if = {
+		limit = { is_subject = yes }
+		make_independent = yes
+	}
+	if = {
+		limit = { is_in_power_bloc = yes }
+		leave_power_bloc = yes
+	}
+	cwp_ui_drop = { V = cwp_sat_ally }
+	cwp_ui_drop = { V = cwp_sat_tanks }
+	cwp_ui_drop = { V = cwp_sat_year }
+	cwp_show_pole = { WISH = 0 HEAT = 0 }
+	set_variable = { name = cwp_sat_tie value = $TIE$ }
+	set_variable = { name = cwp_sat_left value = $PLACE$ }
+	if = {
+		limit = { global_var:cwp_sat_gone < $PLACE$ }
+		set_global_variable = { name = cwp_sat_gone value = $PLACE$ }
+	}
+}
+
+### The Military Balance
+
+# No scope. K = men, tanks, air, ships or subs; WEST and EAST = how many each camp has; SLOTS = as in cwp_bal_refresh
+cwp_show_arms = {
+	set_global_variable = { name = cwp_bal_$K$_w value = $WEST$ }
+	set_global_variable = { name = cwp_bal_$K$_e value = $EAST$ }
+	cwp_bal_draw_rank = { K = $K$ SLOTS = $SLOTS$ }
+}
