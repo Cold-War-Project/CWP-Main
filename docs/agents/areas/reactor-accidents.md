@@ -2,14 +2,14 @@
 
 Civilian nuclear power that can go wrong, up to a large part of a continent uninhabitable. Prefix `cwp_rad_`, event namespace `cwp_rad`. **Nothing here has been run in game.** Jack, 23 Dec 2026: "nuclear power should be able to go horribly wrong. Think rendering large portions of the map uninhabitable", in the spirit of "able to go historically, but also go a little crazy". Two independent plans and a judge; the build follows the judge.
 
-It extends [civil-nuclear.md](civil-nuclear.md) and uses nothing of the weapons content ([nuclear-forces.md](nuclear-forces.md)). To leave it out: delete the `cwp_rad_*` files and the three state trait icons, the line `cwp_rad_can_build_reactor_here = yes` in `common/buildings/06_urban.txt`, the reads of `cwp_rad_clean` and `state_trait_cwp_rad_dead` in the files under "Other systems", and the rows `rad_*` in `outcome-targets.tsv`.
+It extends [civil-nuclear.md](civil-nuclear.md) and uses nothing of the weapons content ([nuclear-forces.md](nuclear-forces.md)); the weapons content uses its land levels. To leave it out: delete the `cwp_rad_*` files and the three state trait icons, the line `cwp_rad_can_build_reactor_here = yes` in `common/buildings/06_urban.txt`, the reads of `cwp_rad_clean` and `state_trait_cwp_rad_dead` in the files under "Other systems", and the rows `rad_*` in `outcome-targets.tsv`.
 
 ## How it works
 
 1. **Faults.** Every state with a plant has faults (`cwp_rad_faults`, `common/script_values/cwp_rad_values.txt`): old kind of reactor, too few staff, no fuel, low literacy, no workplace safety institution, censorship, unrest, bankruptcy, devastation, occupation. 0-2 sound, 3-4 strained, 5-7 poor, 8+ critical. `je_cwp_rad_safety` opens when a plant is poor and lists the faults of the worst one. The remedies are laws, the institution, production methods, staffing, peace, `decree_cwp_rad_inspections` (2 faults less) and shutting a plant down (it makes no electricity for 5 years).
 2. **Accident.** Rolled once a year per plant (`cwp_rad_roll`): contained, partial meltdown (the plant is lost) or major release.
 3. **Emergency** (`je_cwp_rad_emergency`, one year). Four conditions: engineers (`light_water_reactors` and literacy, or foreign specialists), money, evacuation (at once, or by button in the first half year), order. Chance of losing the land with 4 / 3 / 2 / fewer met: 4, 15, 35, 65%.
-4. **Land.** Three state traits, set only by `cwp_rad_set_level`: uninhabitable (40 years), exclusion zone (20), restricted farmland (10); each falls to the next lower one. Uninhabitable land loses its buildings and 95% of its farmland, and 12% of its people leave every month until 20,000 are left. A capital region stops at exclusion zone, so no country loses its last state.
+4. **Land.** Three state traits, set only by `cwp_rad_set_level`: uninhabitable (40 years), exclusion zone (20), restricted farmland (10); each falls to the next lower one. Uninhabitable land loses its buildings and 95% of its farmland, and 12% of its people leave every month until 20,000 are left. A country's last habitable state stops at an exclusion zone. What happens to land once it is empty, and the harvest condition Fallout, are in [fallout.md](fallout.md).
 5. **Spread.** When a state is lost, every neighboring region rises one level, so land between several lost plants dies too; a plant of 10 levels or more reaches two rings. The crews of all plants within two regions leave, and about four months later each is lost with 25 / 40 / 50 / 80% (sound / strained / poor / critical, war or bankruptcy), a quarter of that if it was shut down in time. At most 60 uninhabitable regions.
 6. **After.** The owner cleans the zone (1.5 times as fast), leaves it alone or lets people return early (`cwp_rad.12`). `je_cwp_rad_zones` is the world map of contaminated land.
 
@@ -48,7 +48,7 @@ To see it quickly: in a debug game run `effect = { random_scope_state = { limit 
 
 ## Left out
 
-Strikes on reactors as a war goal, waste accidents (weapons content has one), a safety treaty, sea contamination, a contamination bar, moving a capital (`set_capital` takes a fixed key). Refugees move with this system's own effect; it doesn't read the mass-migration, climate or disaster-relief content.
+Strikes on reactors as a war goal, waste accidents (weapons content has one), a safety treaty, sea contamination, a contamination bar. Refugees move with this system's own effect; it doesn't read the mass-migration, climate or disaster-relief content.
 
 ## Other systems
 

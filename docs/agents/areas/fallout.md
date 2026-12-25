@@ -1,0 +1,48 @@
+# Fallout, empty land and settling it again
+
+What radioactive fallout does to land, whether a reactor, a weapon, a test or nuclear waste released it. **Nothing here has been run in game.** Jack, 25 Dec 2026: "a harvest condition for nuclear fallout, and that should apply for both civilian nuclear disasters and for post-nuclear war. With the ultimate consequence is, the province or state becoming uninhabited and able to be colonized later. And colonization should be open and enabled by default. I don't want to re-enable the colonization law group." It is meant as a quiet mechanic: no entry announces it, only the map, two events and the tooltips.
+
+It is one scale, and no step on it is scripted to follow another:
+
+1. **Cloud.** The harvest condition Fallout (`cwp_fallout`, `common/harvest_condition_types/cwp_harvest_condition_types.txt`), intensity 2, 4, 6 or 9 for 1, 2, 4 or 6 years. Only `cwp_rad_cloud` starts it. It never spawns by itself and has no radius: the script picks every region.
+2. **Soil.** The three state traits of [reactor-accidents.md](reactor-accidents.md): restricted farmland, exclusion zone, uninhabitable.
+3. **Empty.** On uninhabitable land 12% of the people leave every month. At 20,000 the government leaves too (`cwp_rad_give_up`, end of the monthly pass; the owner must be at peace and hold the state): the state falls to **NML, No Man's Land**, a decentralized country that is not on the map in 1946. The last owner keeps a claim.
+4. **Settled again.** Any country can colonize NML with the game's own tool (map lens, Establish Colony).
+5. **A remnant.** A country can lose any number of states, its capital included, and keeps claims on all of them. Only its last habitable state stops at an exclusion zone (`cwp_rad_can_die`).
+
+## Where fallout comes from
+
+| Source | What it does |
+|---|---|
+| Reactor accident | `cwp_rad_raise_to`, `cwp_rad_lose_land` as before; the cloud follows the level (6 on an exclusion zone, 2 on restricted farmland, 9 on uninhabitable land) |
+| Weapons, tests, waste | `cwp_nw_add_fallout = { AMOUNT }` on a state, 1 for a strike that kills a fifth of its people. Adds to `cwp_rad_dose` on the region, kept for ten years. From 0.4 the cloud has intensity 4; from 0.75 restricted farmland, from 1.5 exclusion zone, from 2.4 uninhabitable |
+
+2.4 takes about 24 arriving thermonuclear weapons on a state of up to 15 million people, or 7 burst on the ground (aimed at forces). Kiloton weapons hardly reach it, so a war of the 1950s leaves restricted farmland, and an exchange with thousands of weapons empties whole countries. Land contaminated by weapons recovers twice as fast (`cwp_rad_from_war`), and the limit of 60 uninhabitable regions holds for reactors only.
+
+The condition replaces the old state modifier `cwp_nw_fallout` and its monthly pass over every state.
+
+## Colonizing without the colonial laws
+
+Read from the game's files, not tried: the reasons the game gives for refusing a colony (`ESTABLISH_COLONY_*` in vanilla's loc) are no colonial growth, no interest of tier Engaged, out of range, the wrong rank, a truce, a treaty, a diplomatic play there, a technology that a state trait asks for, and another country's claim while that country has an interest there. No law and no institution is on the list. Growth comes from `state_colony_growth_creation_factor`, which vanilla's institution gives and which vanilla also hands out through plain country modifiers. So `base_values` gives it to every country. If a launch shows "We do not produce any Colonial Growth", this is the place that failed.
+
+- Speed, estimated from `NEconomy` in the defines (0.1 growth a day for each 10 million people at factor 1, never more than that, shared by all colonies; at most 0.02 of a province a day for each): with factor 1 a country of 10 million people settles a clean state of ordinary size in about 7 years, an exclusion zone in 14, uninhabitable land in 70, up to five at a time. Traits slow it (-50%, -90%).
+- `country_tension_decay_mult` in `base_values` keeps the tension with NML at zero, so no native uprising starts. NML is the only decentralized country in the mod.
+- A new colony gets up to 4,000 settlers from the largest clean state (`cwp_rad_send_settlers`, `on_colony_created`) and `cwp_rad_settled`, so that it is not given up again.
+- AI: `stance_colonize_region` in the default strategy, only for empty land that has become habitable; a region it has a claim in counts four times.
+- `cwp_rad.15` tells the last owner when its land can be lived on again: homesteads (+50% speed) or a wildlife reserve (no claim).
+
+## Shared files touched
+
+`zz_vanilla_static_modifiers.txt` (`base_values`), `00_code_on_actions.txt` (Fallout goes to the feed, not a toast), `00_default_strategy.txt` (stance), `cwp_nw_effects.txt`, `cwp_nw_use_*`, `cwp_nw_forces.txt`.
+
+## Check in game
+
+1. **The whole idea:** as any country beside empty land, the lens shows Establish Colony, it can be placed, and a day count runs on the colony. `colonial_growth_per_colony > 0` is the trigger to read.
+2. NML appears with its name, grey flag and one state; no errors about laws, a ruler, or missing techs. A second state joins it; when the last one is settled it disappears, and it can be created again later.
+3. A country that loses its **capital** gets a new one and does not break (market, power bloc, armies, government).
+4. The claim is on the lost land, and another country with an interest there cannot settle it.
+5. `finish_harvest_condition` and `start_harvest_condition_with_params` on the same day leave one condition with the new intensity and length.
+6. The condition's icon, tooltip and map color; a strike on 50 states puts lines in the feed, not 50 toasts.
+7. After a general exchange: how long the monthly pass takes with 100 to 200 contaminated regions.
+8. Financial districts and company headquarters in a given-up state: who owns what they owned?
+9. AI countries found colonies only on habitable empty land.
