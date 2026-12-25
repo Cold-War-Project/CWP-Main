@@ -111,7 +111,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    - With the planner running from 1946 (8cf2352f4) the vanilla AI still added no construction sector until
      1948. `cwp_ai_command_construction_backstop` (monthly) adds one sector level, two above 40M people, when a
      solvent command economy (GDP 2M+) runs a surplus, holds at least 0.8 of its reserve limit, wastes no
-     construction, has fewer than 3 sector levels under way, and its government queue holds 2+ levels
+     construction, has fewer than 3 sector levels under way, and its government queue holds 5+ levels
      estimated at 26 weeks or more.
    - Subjects at peace, other than dominions, want no naval fortifications (colonies were building them).
    Not changed here: Yugoslavia has a bureaucracy surplus, but its income fell from 53k to 41k a week while
@@ -249,7 +249,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       from `tools/labour_density/factors.tsv`. Changes 11 and 14's "levels a month" and "projects per type" are
       these caps. The monthly cap keeps total output, not each good's share (high-f goods at the front of the
       list can use it up); details and known effects in [labour-density.md](labour-density.md).
-    - `law_command_economy` gives `country_max_weekly_construction_progress_add = 40` (base 40, techs up to +120; all four times the first values since the queues were shortened, see pop-count.md):
+    - `law_command_economy` gives `country_max_weekly_construction_progress_add = 10` (base 10, techs up to +30):
       a planner concentrates on priority projects. It applies to players under the law too.
     - The construction target for cash-rich countries is unchanged.
 
