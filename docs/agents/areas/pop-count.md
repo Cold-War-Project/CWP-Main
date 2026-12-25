@@ -74,7 +74,8 @@ timed.
   the shorter queues. The save's queues were far above the new limit, so the AI made no investment decisions until they had drained.
 - **The launch option `-disable_renderframeifneeded` works.** August 2002 on the hotfix took 40.1 seconds with it against 55.1 (27% faster;
   an earlier, looser run gave 25%). It stops the game from drawing between the steps of a tick. The price is about 16 frames a second
-  while time runs at speed 5 and slow menus; a paused game is normal. Only the player can set it. Not yet timed on this branch.
+  while time runs at speed 5 and slow menus; a paused game is normal. Only the player can set it. On
+  this branch without the pop merging (a3ae9a203) the month took 49.5 seconds, and 38.5 with the option: 30% under the plain hotfix.
 - Zoomed out to the paper map the same month took 49.7 seconds, 10% faster.
 - **Time outside the listed steps** was 158 ms a tick in August 2002, 55 in October 1947 (October 1947 took 13.5 seconds in all), 154 on
   the paper map and 100 with the launch option. So it grows with the world, but not with pops, queues or 3D objects on the map.
