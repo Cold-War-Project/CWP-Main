@@ -14,6 +14,19 @@ python3 -m unittest discover tools/gui_preview/tests
 The second argument is the `name` of a widget in the file, or the name of any type. It is drawn even when its own
 `visible` is false; everything inside it follows `visible`.
 
+## Does the game know these functions?
+
+```
+python3 tools/gui_preview/check_functions.py --types FOLDER                       (all of gui/ and localization/english/)
+python3 tools/gui_preview/check_functions.py --types FOLDER gui/cwp_space_window.gui
+```
+
+Follows every `[Country.GetX.GetY(...)]` in windows and texts through the game's own list of functions, and reports
+names the game does not have, wrong numbers of arguments, and a number of one kind compared with one of another. Such
+faults only show in the game's log, as a missing text or a widget that never appears. `FOLDER` (or `CWP_DATA_TYPES`)
+holds the files that the console command `dump_data_types` writes to `logs/data_types`. They are not in this
+repository. On vanilla's own 208 `.gui` files it reports six leftovers of vanilla, so take each finding seriously.
+
 ## Vanilla files
 
 They are not in this repository. Name the folders once; without them boxes stand in for textures, and widgets that

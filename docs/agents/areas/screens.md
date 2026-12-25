@@ -22,7 +22,7 @@ The parts that all windows of the mod share, the places in the main interface th
 | `common/scripted_effects/cwp_ui_effects.txt` | `cwp_ui_drop` and its like: clean-up of what script stored for a window |
 | `gfx/interface/cwp_ui/` | Our pictures, made by `tools/ui_art` and `tools/world_board` |
 | `gfx/skins/cwp_war_room/cwp_ui/` | Second versions of eleven of them for the war room look, painted on the skin's branch. They stand here because a skin's picture whose original is not in the build writes a line into the error log (seen in the first launch of the skin); without the skin the folder does nothing |
-| `tools/gui_preview/` | Draws a `.gui` window as a picture without the game |
+| `tools/gui_preview/` | Draws a `.gui` window as a picture without the game. `check_functions.py` there finds functions in windows and texts that the game does not have |
 
 ## Rules
 
@@ -50,7 +50,8 @@ The parts that all windows of the mod share, the places in the main interface th
 - Layers (`layers.gui`): `layer_ingame_menu` lies UNDER the game's interface, so its "Paused" sign, construction box and messages cover a window there (seen in game). `cwp_ui_board` therefore uses `layer_ingame_menu_save`, which vanilla does not use: above the interface, below map lenses, events, menus and tooltips. It hides itself while the pause menu is open, because that one belongs to the interface.
 - Right of the game's top bar stand its "Current Situation" button and up to ten alerts and proposals (x 720 to 1420, y 0 to 66). Free places for a button of ours: below the date (x 1346 to 1478, y 78 to 152), left of the map lenses (x 616 to 740, y 1000 to 1080). A panel of the game's own reaches to x 615.
 - `GetPlayerJournalEntry` is only known to find entries that belong to a country. For entries without one (our world-wide ones), take `AccessPlayer.AccessActiveNonPlayerObjectiveJournalEntries` and compare `JournalEntry.GetType.GetKey`.
-- `GetStateRegion('STATE_X')` works anywhere in a `.gui` file; `.GetLargestStateOwner` is a country, `.GetLargestStateInRegion` a state.
+- `GetStateRegion('STATE_X')` works anywhere in a `.gui` file; `.GetLargestStateOwner` is a country. `.GetLargestStateInRegion`, a state, cannot follow it directly ("requires non const promote", seen in the log): set `datacontext = "[GetStateRegion('STATE_X')]"` and ask `StateRegion.GetLargestStateInRegion`.
+- Only numbers and yes or no can be written out in a function, as in `'(int32)3'`, `'(CFixedPoint)0.5'`, `'(float)1'` and `'(bool)yes'`. A color cannot (`'(CVector4f){...}'`, seen in the log): take two widgets, each with its own condition and color.
 - `DataModelRepeatedItem(n)` is a list of n empty items: with it a widget draws a number as a row of pictures (`cwp_balance_board.gui`). `n` is an int32: `FixedPointToInt(...)`.
 - Round bars are `animated_progresspie` with `framesize = { 164 164 } frame = 2` and one texture of two frames, empty and full. `invertprogress = yes` lets a straight bar grow from the right.
 - An upright bar (`direction = vertical`) fills from the bottom, and `invertprogress = yes` turns that round (`v3_plotline_marker`, the bar of a country's rank). Its `marker` hangs from the end of the filled part as a box 2 high, so what stands in the marker needs its own position.
