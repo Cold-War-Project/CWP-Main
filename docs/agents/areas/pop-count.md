@@ -63,9 +63,15 @@ timed.
   levels were lowered with it (`cwp_ai_effects.txt`). For players: a project finishes up to four times sooner if the country has the
   construction output, and fewer run at once. Monuments, canals and wartime
   barracks are quicker too.
-- Timed for August 2002, one month, about 4% noise: hotfix 55.1 seconds, everything built before the queues 49.0, with the queues 41.5
-  (a test version: 0.0125 with vanilla's upper limits, and a limit of 180 a week per project in 2002 against 160 here). To be
-  measured before landing: the values here, and the levels built over nine months from 2002 and over some years from 1946.
+- **Nine months with everything on this page (550a04462): 6.30 minutes against 7.37, 14.5% faster**, about 8.4 minutes a game year.
+  Part of the game's memory was swapped out in that run, which may have cost a little. Between January 2003 and January 2004 the world
+  gained about 22,800 productive levels a year (hotfix 21,250 on the same count), GDP grew 4.2% (3.1%), the investment pools ended at
+  21.8 billion (21.6), and queues held 2,900 projects (6,600). All of the gain is in the simulation steps; about 143 ms a tick passes
+  outside them, as before.
+- **Don't trust one-month tests of the queues.** August 2002 took 55.1 seconds on the hotfix, 49.0 with everything before the queues and
+  42.0 with them. But the save's queues were far above the new limits, so the AI made no investment decisions until they had drained.
+  By December 2003 the queues stood at their limits and investment took 52 ms a tick again, against 59 before the shorter queues in
+  that August. So the queues' lasting effect on speed is probably small. A nine-month run without them is still to be timed.
 - Tried on top and dropped, no clear gain: 5 to 10 levels per investment decision (48.0), following a finished level with another (49.3),
   and slower wage changes, hiring retries, trade, politics and migration together (49.2). Frame caps, vsync off and the lowest graphics
   preset did not help either. The launch option `-disable_renderframeifneeded` cut a tick from 414 to 312 ms once, with a choppy picture.
