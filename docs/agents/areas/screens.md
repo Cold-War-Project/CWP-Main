@@ -148,7 +148,7 @@ What a communist state holds, is taking over or has lost, as a row of flagpoles 
 | Table | The country in the beam: communist control and resistance, or how close the crisis is and foreign support for its independence; its keys for more or less autonomy or a treaty | live and as above |
 | Keys at the right | Our decisions about the bloc and the buttons of our open journal entries about it, with their own conditions, prices and tooltips | `GetPlayer.GetDecisions`, found by name; `icon` in `cwp_ebloc_buttons.txt` and `cwp_sovietization_buttons.txt` |
 
-**When a crisis opens** is repeated here from the journal entry "Crisis in the Bloc": 15% radicals and a movement against the party with 20% support, 15% once the overlord has denounced the cult or the Helsinki Final Act is signed (`cwp_sat_radicals_limit`, `cwp_sat_unrest_limit`, `cwp_sat_is_against_party`). If the entry's conditions change, these and the text `cwp_sat_heat_text` have to follow.
+**When a crisis opens** is repeated here from the journal entry "Crisis in the Bloc": 15% radicals and a movement against the party with 20% support, 15% once the overlord has denounced the cult or the Helsinki Final Act is signed (`cwp_sat_radicals_limit`, `cwp_sat_unrest_limit`, `cwp_sat_is_against_party`). If the entry's conditions change, these and the text `cwp_sat_heat_text` have to follow. While a satellite's workers are on strike ("Workers' Unrest"), no crisis can open: the table shows the strike instead (`cwp_sat_strike`).
 
 **Whose bloc a country was in** is noted while a player uses the window (`cwp_sat_from`). A country that left before anybody looked is only known by `cwp_ebloc_was_bloc_var`; it counts as one of the Soviet Union's.
 
