@@ -41,7 +41,7 @@ Units, ships, mobilization, commanders, and the AI's army and navy sizing. The h
 | West Germany | 165 / 0 / 0 / 0 | 295 / 0 / 0 / 0 | 578 / 0 / 0 / 0 | 578 / 0 / 0 / 0 |
 
 - **Mix.** The AI never raised one battalion that was not infantry. Armor, artillery and aircraft are those of the 1946 history. Neither technology nor money explains it: West Germany had both. The likely cause: `combat_unit_group_weights` still gave the three old ship groups weights (escort ships 100, as much as infantry). They have no battalions since ships became their own database, so the group furthest below its share was always one that cannot be raised, and the AI fell back on the default group. The engine's choice is not documented, so this is a deduction. Vanilla has no such groups. The weights and the groups are gone.
-- **Safety net** (`cwp_army_*`, own commit): once a year an AI great or major power at peace, with 20 battalions or more and fewer than it wants, raises one arm that is below its floor (armor 7%, artillery 10%, aircraft 2%; the weights aim at 12%, 17% and 3% in 1946): 2, 5 or 10 battalions of its newest type, by army size. They go to the most populous incorporated state whose barracks can still grow, and to the capital only if there is none. The battalions are free to raise, but cost upkeep and count toward `wanted_army_size_script_value`. If the weights work, it hardly ever acts.
+- **Safety net** (`cwp_army_*`, own commit): once a year an AI great or major power at peace, with 20 battalions or more and fewer than it wants, raises one arm that is below its floor (armor 7%, artillery 10%, aircraft 2%; the weights aim at 12%, 17% and 3% in 1946; more during a superpower rearmament, see below): 2, 5 or 10 battalions of its newest type, by army size. They go to the most populous incorporated state whose barracks can still grow, and to the capital only if there is none. The battalions are free to raise, but cost upkeep and count toward `wanted_army_size_script_value`. If the weights work, it hardly ever acts.
 - **Upgrades of unit types.** The engine does this: a formation holds a list of types to upgrade (`regular_unit_types_to_upgrade` in a save), and up to 10% of it changes a week. It works: 4,653 infantry battalions had become air mobile by 1980. No script effect starts an upgrade. Two gaps in our `upgrades` lists are closed: rocket artillery could not become ballistic missile launchers, and no aircraft could become stealth aircraft, though the AI had both as its default (111 rocket battalions stood still from 1970 to 1991).
 - **Not repaired: formations the engine passes over.** 30% of the larger formations in 1970 and 9% in 1991 were still mostly 1946 infantry in countries with airmobile warfare (seven of the USA's, some 300 battalions, the same ones for 20 years). They stand at home at full supply; neither place, age nor supply explains it.
 - **Training methods.** The AI moves barracks to NCO Instruction. It hardly ever takes the last one, Combat Schooling (7 of 623 barracks in 1991, though 80 countries had the technology). It gives 22 training against 19; left alone.
@@ -80,3 +80,32 @@ History to compare with: about a quarter of the Soviet Army's 210 divisions in t
 - The start-force floor's flat estimate (1,500 a week per battalion) is above 30% of income at start for 22 countries whose measured army cost passes S4's cap (cheap tier-0.6 infantry armies: HND, YUG, PER, EGY...), so the floor lapses for them from day one. An estimate from the unit mix and cost tier would keep it.
 - Protectors paying for their protectorates' defence (the Gulf states, Djibouti, Greenland) has been proposed by the AI thread.
 - STATE_PANAMA's city and port hubs must stay swapped against vanilla (see `.claude/rules/map.md`).
+
+## The AI's forces against the real balance (25 December 2026, not launched)
+
+**What the saves show** (observer saves without the branch; regular battalions, defense without nuclear programs):
+
+| | USA | USSR | China |
+|---|---|---|---|
+| 1950 | 366,000 men, 4.3% of GDP | 559,000, 15.3% | two countries, in civil war |
+| 1958 | 563,000, 4.5% | 448,000, 10.5% | 36,000 for 704M people |
+| 1991 | 1,558,000, 2.6% | 2,171,000, 8.4% | 154,000 |
+
+Real: USA 2.60M men in 1958 and 1.99M in 1991, defense and foreign affairs 10.9% of GDP in 1958; USSR 3.62M on 1 January 1960, 14% of GDP in 1959 (CIA); China 3.2M in 1990. Real shares include nuclear weapons, so compare them with the game's army, navy, nuclear forces and bomb programs together: USSR 23.8% in February 1958 (10.5 + 5.8 + three bomb programs of 2.5), USA 6.8% (4.5 + 2.3). The American gap is one of size: an American soldier costs 14 times GDP per head in the game and, by estimate, about 6 times in 1955. Large carriers in 1958: USSR 21, really none.
+
+- **Superpower rearmament** (`cwp_buildup_*`). Once a year each AI superpower sets `var:cwp_buildup`, 0 to 1, half way from last year's value to the product of four factors: tension with rivals of great power rank or more, added up (one is enough at relations of -50; nothing at 0), burden (full while the estimated cost is under 11% of GDP, nothing from 15%; the estimate reads 1.4 times too high for the USA, up to 1.9 for the USSR), debt (nothing from 30% of the limit) and programs (full under 20% of income, nothing from 40%). The programs' factor reads `modifier:country_expenses_add`, as `cwp_cost_ai_room` of the growth branch does, so cheaper programs leave more for the army. Nothing depends on a date or a country tag. The USSR's army is too dear for it in the 1950s.
+- **What it does at 1:** army target +10%; weights armor +60, artillery +25, aircraft +10; floors of the yearly program 25%, 16% and 5%, and that program raises 8 battalions of every arm below its floor each year instead of 10 of one arm; and the modifier Rearmament: military goods cost as much more as one basic price (+40% on the American tier), units +5% offense and defense. The modifier is there because an existing battalion never changes its arm: the weights only steer new ones, and more battalions slow the game.
+- **Population floor** (`cwp_army_population_floor`). Countries of 100M incorporated people or more, independent, solvent and not disarmed, keep at least one level per 6M people, at most one per 0.9M GDP, less with debt. China 1958: about 89 instead of 36; India about 67 less debt. Off for both Chinas while their civil war runs, because its endings are tuned.
+- **Sea denial** (`cwp_navy_is_sea_denial`). An AI command economy without colonies has carrier weight 0 until `multi_role_jets`, a tenth after, and twice the submarine weight. Carriers it already has stay. `cached_ai_overseas_subject_population` is no test for colonies: it counts every subject without a common border.
+
+By hand, 1958: USA about 620 battalions instead of 563 and about 6.5 to 7.5% of GDP without nuclear programs once the new arms are there. All countries together 3% more units.
+
+| # | Test | If it fails |
+|---|---|---|
+| B1 | Observer save of 1958 or 1960: `cwp_buildup` on the USA above 0.3, army and navy 6 to 8% of its GDP (4.5% before) | Read the four factors; most likely programs over 20% of income |
+| B2 | American `principal` 0 or under a tenth of its credit; its GDP not below the last run by more than 3% | Lower `country_military_goods_cost_mult` from 1 to 0.5 |
+| B3 | USA: armor above 10% of its regular battalions, aircraft above 20 wings; tanks and military aircraft not at the highest price | Lower aircraft +10 |
+| B4 | USSR: `cwp_buildup` 0 and no Rearmament; defense at most a point from the last run; no carrier newer than the last run's 1950 | Check the burden estimate, or the trigger |
+| B5 | China, once unified: more than 60 regular battalions, not in default | Raise the 0.9M |
+| B7 | New one-arm formations: does the AI merge them (as A2)? Up to three a year now | Raise all arms in one formation |
+| B6 | All combat units in 1958 at most 5% above 5,469 | Lower the +10% and the 6M |

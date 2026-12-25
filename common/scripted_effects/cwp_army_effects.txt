@@ -1,10 +1,35 @@
 ﻿# Cold War Project: AI armies keep up with their time (docs/agents/areas/military.md). ROOT = the country, once a year.
 # The AI should raise armor, artillery and aircraft by the shares of combat_unit_group_weights. In the observer saves of
 # 1948 to 1991 it raised none. This is the safety net: one arm a year, the first below its floor, and only while the AI
-# wants more battalions anyway. The new battalions bring their barracks levels, and those count toward that wish.
+# wants more battalions anyway; during a superpower rearmament, every arm below its floor. The new battalions bring their barracks levels, and those count toward that wish.
 
 cwp_army_modernize = {
+	# During a superpower rearmament every arm below its floor grows each year, or armor would take ten years alone
 	if = {
+		limit = {
+			has_variable = cwp_buildup
+			var:cwp_buildup >= 0.05
+		}
+		if = {
+			limit = {
+				has_technology_researched = armored_warfare
+				cwp_army_armor_battalions < cwp_army_armor_floor
+			}
+			cwp_army_raise_armor = yes
+		}
+		if = {
+			limit = { cwp_army_artillery_battalions < cwp_army_artillery_floor }
+			cwp_army_raise_artillery = yes
+		}
+		if = {
+			limit = {
+				has_technology_researched = military_aviation
+				cwp_army_aircraft_battalions < cwp_army_aircraft_floor
+			}
+			cwp_army_raise_aircraft = yes
+		}
+	}
+	else_if = {
 		limit = {
 			has_technology_researched = armored_warfare
 			cwp_army_armor_battalions < cwp_army_armor_floor
@@ -92,7 +117,7 @@ cwp_army_raise_aircraft = {
 	}
 }
 
-# TYPE = a combat unit type. 2, 5 or 10 battalions a year by army size: 1 to 3% of an army of 150 or more, up to 10% of
+# TYPE = a combat unit type. 8 battalions of each arm during a superpower rearmament, else 2, 5 or 10 by army size: 1 to 3% of an army of 150 or more, up to 10% of
 # the smallest. They go to the most populous incorporated state whose barracks can still grow, else to the capital.
 cwp_army_raise = {
 	capital = { save_scope_as = cwp_army_state }
@@ -108,6 +133,13 @@ cwp_army_raise = {
 		save_scope_as = cwp_army_state
 	}
 	if = {
+		limit = {
+			has_variable = cwp_buildup
+			var:cwp_buildup >= 0.05
+		}
+		cwp_army_raise_count = { TYPE = $TYPE$ COUNT = 8 }
+	}
+	else_if = {
 		limit = { army_size >= 400 }
 		cwp_army_raise_count = { TYPE = $TYPE$ COUNT = 10 }
 	}
