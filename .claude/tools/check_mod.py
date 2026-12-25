@@ -24,6 +24,8 @@ Checks
      Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
   8. Build tabs (when the targets include buildings or building groups, or the whole mod): a buildable building needs
      a lens one of the build tabs shows (its own or its building group's), and a potential without 'always = no'
+  9. Modifier type colours: `color` is good, bad or neutral. The game shows any other word as bad (a bonus turns
+     red)
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -103,6 +105,13 @@ def check_script(path, text, top_keys):
                 pass
     if depth != 0:
         report(path, line, f"{depth} unclosed opening brace(s) at end of file")
+
+
+def check_modifier_colors(path, text):
+    for i, line in enumerate(text.splitlines(), 1):
+        m = re.search(r'\bcolor\s*=\s*([^\s}]+)', line.split('#', 1)[0])
+        if m and m.group(1) not in ('good', 'bad', 'neutral'):
+            report(path, i, f"modifier type color '{m.group(1)}' is not good, bad or neutral")
 
 
 def check_je_bars(path, text):
@@ -383,6 +392,8 @@ def main():
                 check_script(path, text, keys)
                 if os.path.dirname(r).startswith('common/journal_entries'):
                     check_je_bars(path, text)
+                if os.path.dirname(r).startswith('common/modifier_type_definitions'):
+                    check_modifier_colors(path, text)
                 if os.path.dirname(r).startswith('common/scripted_buttons'):
                     check_button_regrind(path, text, grind_hits)
                     button_files.add(path)

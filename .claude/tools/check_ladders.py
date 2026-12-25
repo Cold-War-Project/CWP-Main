@@ -41,6 +41,10 @@ Checks (the rules of the 3 Dec 2026 economy audit, P0-4 and P0-5):
          mod nor in the game's gfx (base game and DLC folders).
   REF    a PM's unlocking_technologies names a tech that does not exist (the other checks would count it
          as era 0, a 1946 rung, and could miss a SAME or BACK finding).
+  LEVEL  a percentage that adds up without end. For the country: any percentage on a building that is not
+         unique (a level limit holds per state, and an unscaled one still counts once per state). For the
+         state: one scaled by workforce, level or throughput on a building without a level limit (not
+         unique, no has_max_level, not expandable = no). Percentages are told by name (PERCENT below).
 Law and tech gates are ignored by HEAD and GOODS (conservative); GOODS respects
 unlocking_production_methods (an add-on tied to one base PM is held to that PM), HEAD does not.
 """
@@ -59,6 +63,9 @@ GAME_CANDIDATES = [os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 
                    os.path.expanduser('~/.local/share/Steam/steamapps/common/Victoria 3/game')]
 
 PENDING_STEP = "open: step above x2 not yet re-derived (economy audit 2026-12-03 P0-5 fixed same-tech pairs and backward rungs only)"
+# LEVEL: modifier names that are percentages (vanilla's percent = yes types that a PM could plausibly carry)
+PERCENT = ('_mult', '_throughput_add', '_efficiency_add', '_throughput_bonus_add', '_interest_rate_add',
+           '_enactment_success_add', '_conscription_rate_add', '_education_access_add', '_access_price_impact')
 # Documented exceptions: (check, PM) -> reason. Keep each reason a rule, not a balance wish.
 EXCEPTIONS = {
     ('ICON', 'pmg_dummy'): "engine default group, never shown (vanilla's has no texture either)",
@@ -337,6 +344,22 @@ def main():
                 best = (tot, list(combo))
         return best
 
+    # LEVEL: percentages that add up without a limit
+    for bk, gl in sorted(live_groups.items()):
+        b = bld_raw[bk]
+        if get(b, 'unique') == 'yes':
+            continue
+        capped = get(b, 'has_max_level') == 'yes' or get(b, 'expandable') == 'no'
+        for p in (p for g in gl for p in G[g]['pms']):
+            for sect in ('country_modifiers', 'state_modifiers'):
+                for scale, body in (get(pm_raw[p], sect) or []):
+                    if not isinstance(body, list) or (sect == 'state_modifiers' and (capped or scale == 'unscaled')):
+                        continue
+                    for k, x in body:
+                        if k and num(x) and k.endswith(PERCENT):
+                            flag('LEVEL', p, f"{bk}: {p} gives the {sect.split('_')[0]} {k} = {x} "
+                                              f"({scale}), which adds up without a limit")
+
     # HEAD and GOODS: every combination's lowest total per pop type / good, per building
     swap_slots = defaultdict(set)
     for bk, gl in sorted(live_groups.items()):
@@ -385,7 +408,7 @@ def main():
     counts = defaultdict(int)
     for f in findings:
         counts[f.split()[0]] += 1
-    summary = ', '.join(f"{k} {counts[k]}" for k in ('SAME', 'BACK', 'STEP', 'HEAD', 'GOODS', 'SWAP', 'ICON', 'REF'))
+    summary = ', '.join(f"{k} {counts[k]}" for k in ('SAME', 'BACK', 'STEP', 'HEAD', 'GOODS', 'SWAP', 'ICON', 'REF', 'LEVEL'))
     print(f"check_ladders: {len(findings)} finding(s) ({summary}); {len(users)} live groups, "
           f"{len(EXCEPTIONS)} documented exceptions")
     return 1 if findings else 0
