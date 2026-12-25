@@ -13,7 +13,7 @@ What counts as "used"
      ($NAME$) are filled in from every call.
   3. Custom localization: each text, including the parent + suffix form, and each GetCustom('...') call
   4. Modifier types the script uses, or that the mod defines
-  5. State region and hub names (map_data)
+  5. State region and hub names, and what a discovery notice calls each resource (map_data)
   6. Keys inside other texts ($key$, [concept_x], tooltips, Localize) and in the mod's gui files
 
 It also reports data functions ([SCOPE.sCountry('x').GetName]) that vanilla never uses in any text or gui file, because
@@ -519,6 +519,10 @@ class Usage:
                     for hub in HUBS:
                         if has(hub)(v):
                             self.add(f'HUB_NAME_{k}_{hub}', f'{f}:{ln}', f'{hub} hub')
+                    for name, body, line in v:
+                        if name == 'resource' and isinstance(body, list) and has('undiscovered_amount')(body):
+                            for building in (x.strip('"') for n, x, _ in body if n == 'type'):
+                                self.add(f'{building}_discovered_resource', f'{f}:{line}', 'discovery notice')
 
     # 6. keys inside other texts and in gui files
     def _refs(self, text, where, why):
