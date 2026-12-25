@@ -280,3 +280,14 @@ So every state gets the offices it needs to tax what it could before (none to fo
 Other effects: 200 less authority from arbitrary legalism against about 40 from the two institutions, 15% less political strength for aristocrats, and countries that split off India inherit the new laws.
 
 Check in game: India, Burma and Ceylon show the two laws and level 1 institutions; bureaucracy and authority are positive; no tax waste from bureaucracy in the first months, and tax capacity by state no worse than before; offices find clerks and paper; Pakistan opens solvent after a partition.
+## Names that follow the law (Jack, 2026-12-24)
+
+An institution's name depends on the law that provides it: Education reads "Public School System" under Public Schools and "Religious School System" under Religious Schools. Not run in game yet.
+
+- **Names and calls:** `localization/english/cwp/institutions/cwp_institution_names_l_english.yml`; **which law gives which name:** `common/customizable_localization/cwp_institution_names.txt` (one entry per institution, country scope).
+- `institution_x` itself is a call that reads the laws of the played or observed country, so every engine text that names an institution follows. With no such country, or no law that provides the institution, it falls back to `cwp_institution_x_generic`.
+- **Country panel:** `gui/00_cwp_institution_names.gui` replaces vanilla's `country_panel_institution_item` so another country's institutions are named after *its* laws. It tells institutions apart by comparing names, so no two names may be the same.
+- **Laws that are not in force:** the tooltip texts of a law that would replace the current one say "its institution", and modifier names (cost, maximum investment, impact) keep the generic name (`localization/english/replace/institutions/`), because the institution's own name is the one under the current law. Write `$cwp_institution_x_generic$` in a new modifier's text.
+- **Known limit:** other engine texts about another country or a power bloc (trigger tooltips such as "Has the X institution", the state incorporation tooltip, principle effects) use the player's name for the institution.
+- **When adding a law that provides an institution**, add its name in both files. For a new institution also add a row in the `.gui` file.
+- Model: The Great Rework (Workshop) names institutions with `GetCustom` inside `institution_x` and compares `Institution.GetNameNoFormatting` with `Localize('institution_x')` in its GUI.
