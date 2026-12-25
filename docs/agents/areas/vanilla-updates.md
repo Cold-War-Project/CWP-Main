@@ -83,3 +83,5 @@ Not ported, on purpose:
 - Subsistence land-law PMs: every land law has a PM in `pmg_serfdom_*` (vanilla coverage), converted to CWP scale
   (grain x2.5, farmer share halved). With the subsistence ceiling (`subsistence.md`) the land-law PM carries the
   whole subsistence income, absolute: serfdom/corvee 3, peasant proprietorship and homesteading 4, every other law 3.
+
+**Panel of No Man's Land (25 Dec 2026, [fallout.md](fallout.md)):** `gui/00_cwp_empty_land_panel.gui` replaces two types of vanilla's `gui/country_panel.gui`, `country_panel` and `country_panel_information_content`. After each game update copy both again and put back the lines marked "Cold War Project" (no ruler and no treaty button on colonizable land).
