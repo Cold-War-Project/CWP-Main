@@ -160,7 +160,7 @@ gov_cwp_example = {
 	uses_regnal_numbers = yes                   # optional
 }
 ```
-- A country takes the **first** government type whose `possible` is true, in file load order: put specific ones before generic fallbacks and make sure every combination of governance/distribution laws lands somewhere.
+- A country takes the **first** government type whose `possible` is true, in file load order: put specific ones before generic fallbacks and make sure every combination of governance/distribution laws lands somewhere. It keeps the type it has for as long as that type's own `possible` holds, even when an earlier type becomes valid or its law is re-activated (seen in game, Dec 2026): to move it, the old type's `possible` must fail.
 - The `change_to_*` / `post_change_to_*` scripted effects must match `transfer_of_power`. Ruler title keys need loc.
 
 ## Social structure

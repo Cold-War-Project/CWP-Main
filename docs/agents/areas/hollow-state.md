@@ -1,7 +1,8 @@
 # The slide into corporate rule ("The Hollow State")
 
 A country can hand its public services to private firms one law at a time, and take each back the same way. Nothing
-forces it. Untested in game.
+forces it. First launch 25 Dec 2026 (USA, 1946): laws, entry, events and near-future pieces work; the debt modifier
+and the government type did not and were changed after it.
 
 ## The seven services
 
@@ -33,7 +34,10 @@ activated and once a year, only for countries with `economic_globalization`.
   Bourgeoisie none on records. The Industrialists and Trade Unions judge only the private version of the groups added.
 - **Far end:** all seven private makes an independent republic a Corporatocracy
   (`common/government_types/cwp_0000_corporatocracies.txt`). The ruler and the way power changes hands stay. Military
-  rule, minority rule, Switzerland, monarchies and subjects keep their own type. The file name must sort before the other government types: the first valid type wins.
+  rule, minority rule, Switzerland, monarchies and subjects keep their own type. A country leaves its government type only when that
+  type's own `possible` fails (seen in the first launch, and in India, which kept a governor-general for decades), so
+  every ordinary republic type starts with `cwp_slide_is_named_corporatocracy = no`: a new republic type needs that
+  line too. The file name must sort before the others: of the valid types, the first wins.
 
 `je_cwp_hollow_state` opens at two services and shows which is where. It is opened by script and may come back, so it
 must not declare `is_shown_when_inactive` or `possible`. The legitimacy for taking everything back comes once a game.
