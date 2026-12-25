@@ -655,7 +655,7 @@ def camps_gui(states, shapes):
             text += (f"\t\t\t{shape} = {{ block \"camp_{camp}\" {{ using = cwp_ui_world_camp_{camp} }} "
                      f"blockoverride \"shape_color\" {{ block \"camp_{camp}_color\" "
                      f"{{ using = cwp_ui_world_camp_{camp}_color }} }} }}\n")
-        text += (f"\t\t\t{shape} = {{ visible = \"[Or(GetStateRegion('{state}').GetLargestStateInRegion.HasOccupation, "
+        text += (f"\t\t\t{shape} = {{ datacontext = \"[GetStateRegion('{state}')]\" visible = \"[Or(StateRegion.GetLargestStateInRegion.HasOccupation, "
                  "Country.MakeScope.Var('cwp_wb_alert').IsSet)]\" "
                  "using = cwp_ui_blink }\n\t\t}\n")
     return text + "\t}\n}\n"
