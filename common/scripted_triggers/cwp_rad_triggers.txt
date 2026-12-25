@@ -129,11 +129,51 @@ cwp_rad_clean = {
 	}
 }
 
-# State region scope. A capital region never becomes uninhabitable, so no country loses its last state this way.
+# State scope: people can live here, if only outside the fence.
+cwp_rad_habitable = {
+	NOT = { has_state_trait = state_trait_cwp_rad_dead }
+}
+
+# State region scope. Every owner here keeps a habitable state elsewhere, so no country loses its last one this way.
+# A capital can be lost: the country goes on without it.
 cwp_rad_can_die = {
+	save_temporary_scope_as = cwp_rad_dying
 	NOT = {
-		any_scope_state = { is_capital = yes }
+		any_scope_state = {
+			owner = {
+				NOT = { is_country_type = decentralized }
+				NOT = {
+					any_scope_state = {
+						cwp_rad_habitable = yes
+						NOT = { state_region = scope:cwp_rad_dying }
+					}
+				}
+			}
+		}
 	}
+}
+
+# State scope, on uninhabitable land: the people are gone and the owner has peace to leave in. Land that was settled
+# again is not given up a second time. The two canals stay with a government, or no ship could pass.
+cwp_rad_can_be_given_up = {
+	state_population <= 20000
+	NOR = {
+		has_variable = cwp_rad_settled
+		has_building = building_suez_strait
+		has_building = building_panama_strait
+	}
+	controller = owner
+	owner = {
+		NOT = { is_country_type = decentralized }
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		any_scope_state = { cwp_rad_habitable = yes }
+	}
+}
+
+# State scope.
+cwp_rad_is_empty_land = {
+	owner ?= { c:NML ?= this }
 }
 
 cwp_rad_world_full = {

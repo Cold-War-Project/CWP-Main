@@ -3,18 +3,19 @@
 #
 # VARIABLE CONTRACT
 # State:   cwp_rad_grade (0 sound, 1 strained, 2 poor, 3 critical), cwp_rad_pm and cwp_rad_age (kind of reactor, years with
-#          it), cwp_rad_cold (timed: shut down), cwp_rad_restart (timed), cwp_rad_volunteers (timed).
+#          it), cwp_rad_cold (timed: shut down), cwp_rad_restart (timed), cwp_rad_volunteers (timed), cwp_rad_settled (colony on empty land).
 # Region:  cwp_rad_level (1 restricted, 2 exclusion zone, 3 uninhabitable; the trait says the same), cwp_rad_clock (months to
 #          the next lower level), cwp_rad_clean_up (clock runs at 1.5), cwp_rad_arable (land before), cwp_rad_arable_out
 #          (land taken away), cwp_rad_out (months a zone still empties), cwp_rad_orphan (months until a plant next to
 #          uninhabitable land is rolled for), cwp_rad_fail, cwp_rad_clear (marks for the end of the monthly pass),
 #          cwp_rad_big (the plant had 10 levels or more), cwp_rad_swept (timed: buildings given up this year), cwp_rad_hit (mark while a plume spreads), cwp_rad_abroad (country that takes in refugees),
 #          cwp_rad_cloud (timed: intensity of the harvest condition Fallout), cwp_rad_dose (timed: fallout from weapons, one
-#          for a strike that kills a fifth of the people), cwp_rad_from_war (contaminated by weapons: recovers twice as fast).
+#          for a strike that kills a fifth of the people), cwp_rad_from_war (contaminated by weapons: recovers twice as fast),
+#          cwp_rad_leave (mark for the end of the monthly pass), cwp_rad_old_owner (the last government of empty land).
 # Country: cwp_rad_em_state (state of the emergency), cwp_rad_em_money, _evac, _result (1 contained, 2 lost),
 #          cwp_rad_experts, cwp_rad_lesson (timed), cwp_rad_moratorium (timed), cwp_rad_worst
-#          (state with the most faults), cwp_rad_orphan_told, cwp_rad_dead_told, cwp_rad_zone_told (timed: asked lately), cwp_rad_em_region, cwp_rad_good_months.
-# Global:  cwp_rad_regions (LIST of contaminated regions), cwp_rad_dead_count, cwp_rad_zone_count, cwp_rad_entry_open.
+#          (state with the most faults), cwp_rad_empty_told (timed), cwp_rad_orphan_told, cwp_rad_dead_told, cwp_rad_zone_told (timed: asked lately), cwp_rad_em_region, cwp_rad_good_months.
+# Global:  cwp_rad_regions (LIST of contaminated regions), cwp_rad_dead_count, cwp_rad_zone_count, cwp_rad_entry_open, cwp_rad_empty_land (land was given up at least once).
 
 cwp_rad_rm = {
 	if = {
@@ -362,7 +363,7 @@ cwp_rad_war_fallout = {
 	}
 }
 
-# State region scope. A capital region stops at an exclusion zone.
+# State region scope. A region that holds the last habitable state of a country stops at an exclusion zone.
 cwp_rad_make_dead = {
 	if = {
 		limit = {
@@ -453,6 +454,7 @@ cwp_rad_set_level = {
 		set_variable = { name = cwp_rad_clock value = 480 }
 		cwp_rad_arable_to = { SHARE = 0.95 }
 		every_scope_state = {
+			cwp_rad_rm = { V = cwp_rad_settled }
 			add_devastation = 50
 			cwp_rad_close_all = yes
 		}
@@ -780,6 +782,65 @@ cwp_rad_monthly_world = {
 			cwp_rad_release_land = yes
 		}
 	}
+	while = {
+		count = 100
+		limit = {
+			any_in_global_list = {
+				variable = cwp_rad_regions
+				has_variable = cwp_rad_leave
+			}
+		}
+		random_in_global_list = {
+			variable = cwp_rad_regions
+			limit = { has_variable = cwp_rad_leave }
+			remove_variable = cwp_rad_leave
+			random_scope_state = {
+				limit = { cwp_rad_can_be_given_up = yes }
+				cwp_rad_give_up = yes
+			}
+		}
+	}
+}
+
+# State scope, on uninhabitable land with no more than 20,000 people: the government leaves. Nine in ten of those still
+# here go too. The land falls to the tag NML, a decentralized country and therefore open to colonization, and the last
+# owner keeps a claim: the game lets nobody else settle a claimed region while the claimant has an interest in it.
+cwp_rad_give_up = {
+	owner = { save_scope_as = cwp_rad_culprit }
+	state_region = { save_scope_as = cwp_rad_empty_region }
+	cwp_rad_move_out = { RATE = 0.9 }
+	save_scope_as = cwp_rad_site
+	if = {
+		limit = {
+			c:NML ?= { is_country_alive = yes }
+		}
+		set_state_owner = c:NML
+	}
+	else = {
+		create_country = {
+			tag = NML
+			origin = scope:cwp_rad_culprit
+			state = scope:cwp_rad_site
+			on_created = { set_country_type = decentralized }
+		}
+	}
+	set_global_variable = cwp_rad_empty_land
+	scope:cwp_rad_empty_region = {
+		add_claim = scope:cwp_rad_culprit
+		set_variable = { name = cwp_rad_old_owner value = scope:cwp_rad_culprit }
+		# two states of one region merge when they fall to the same owner
+		random_scope_state = {
+			limit = { cwp_rad_is_empty_land = yes }
+			save_scope_as = cwp_rad_site
+		}
+	}
+	scope:cwp_rad_culprit = {
+		if = {
+			limit = { NOT = { has_variable = cwp_rad_empty_told } }
+			set_variable = { name = cwp_rad_empty_told months = 6 }
+			trigger_event = { id = cwp_rad.14 days = 3 popup = yes }
+		}
+	}
 }
 
 # State region scope.
@@ -790,6 +851,12 @@ cwp_rad_monthly_region = {
 		every_scope_state = {
 			limit = { state_population > 20000 }
 			cwp_rad_move_out = { RATE = 0.12 }
+		}
+		if = {
+			limit = {
+				any_scope_state = { cwp_rad_can_be_given_up = yes }
+			}
+			set_variable = cwp_rad_leave
 		}
 	}
 	else_if = {
@@ -860,6 +927,7 @@ cwp_rad_monthly_region = {
 # State region scope: what to do with an exclusion zone (cwp_rad.12), asked of the owner with the largest share.
 cwp_rad_ask_owner = {
 	ordered_scope_state = {
+		limit = { cwp_rad_is_empty_land = no }
 		order_by = state_population
 		position = 0
 		check_range_bounds = no
@@ -895,7 +963,8 @@ cwp_rad_release_land = {
 }
 
 # State scope. RATE: the share that leaves this month. Most go to the larger clean states of their own country; if another
-# country has opened its border, every second month to that one. With nowhere to go they stay.
+# country has opened its border, every second month to that one. If their own country has no clean state left, they walk to
+# a clean state next door, whoever owns it. With nowhere to go they stay.
 cwp_rad_move_out = {
 	save_scope_as = cwp_rad_from
 	clear_saved_scope = cwp_rad_dst
@@ -931,6 +1000,18 @@ cwp_rad_move_out = {
 					modifier = { state_population >= 2500000 add = 20 }
 					modifier = { state_population >= 5000000 add = 40 }
 					modifier = { state_population >= 10000000 add = 75 }
+				}
+				save_scope_as = cwp_rad_dst
+			}
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_rad_dst } }
+		state_region = {
+			random_neighbouring_state = {
+				limit = {
+					cwp_rad_clean = yes
+					cwp_rad_is_empty_land = no
 				}
 				save_scope_as = cwp_rad_dst
 			}
