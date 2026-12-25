@@ -1,0 +1,150 @@
+﻿# Cold War Project: docs/agents/areas/hollow-state.md. Country scope unless noted.
+
+# After every law change and once a year. Countries with nothing in private hands carry no variable.
+cwp_slide_recount = {
+	if = {
+		limit = { cwp_slide_count_now >= 1 }
+		set_variable = {
+			name = cwp_slide_count_var
+			value = cwp_slide_count_now
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_slide_count_var }
+		remove_variable = cwp_slide_count_var
+	}
+	# The entry is opened by script because a self-opening entry never comes back once it has concluded.
+	if = {
+		limit = {
+			cwp_slide_is_open = yes
+			cwp_slide_count >= 2
+			cwp_slide_count <= 6
+			NOT = { has_journal_entry = je_cwp_hollow_state }
+		}
+		add_journal_entry = { type = je_cwp_hollow_state }
+	}
+}
+
+cwp_slide_yearly = {
+	if = {
+		limit = { cwp_slide_is_open = yes }
+		cwp_slide_recount = yes
+		cwp_slide_read_debt = yes
+		if = {
+			limit = { cwp_slide_has_contract = yes }
+			cwp_slide_check_contractor = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_slide_gdp_var }
+			remove_variable = cwp_slide_gdp_var
+		}
+	}
+}
+
+cwp_slide_read_debt = {
+	if = {
+		limit = { in_default = yes }
+		if = {
+			limit = { has_modifier = cwp_slide_fiscal_crisis }
+			remove_modifier = cwp_slide_fiscal_crisis
+		}
+		if = {
+			limit = {
+				NOT = { has_modifier = cwp_slide_fiscal_crisis_deep }
+				NOT = { has_law_or_variant = law_type:law_command_economy }
+			}
+			add_modifier = { name = cwp_slide_fiscal_crisis_deep }
+		}
+	}
+	else_if = {
+		limit = { scaled_debt >= 0.5 }
+		if = {
+			limit = { has_modifier = cwp_slide_fiscal_crisis_deep }
+			remove_modifier = cwp_slide_fiscal_crisis_deep
+		}
+		if = {
+			limit = {
+				NOT = { has_modifier = cwp_slide_fiscal_crisis }
+				NOT = { has_law_or_variant = law_type:law_command_economy }
+			}
+			add_modifier = { name = cwp_slide_fiscal_crisis }
+		}
+	}
+	else = {
+		if = {
+			limit = { has_modifier = cwp_slide_fiscal_crisis }
+			remove_modifier = cwp_slide_fiscal_crisis
+		}
+		if = {
+			limit = { has_modifier = cwp_slide_fiscal_crisis_deep }
+			remove_modifier = cwp_slide_fiscal_crisis_deep
+		}
+	}
+	if = {
+		limit = {
+			in_default = yes
+			has_law_or_variant = law_type:law_cwp_contract_army
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_slide_unpaid_contractors } }
+			add_modifier = { name = cwp_slide_unpaid_contractors }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_slide_unpaid_contractors }
+		remove_modifier = cwp_slide_unpaid_contractors
+	}
+}
+
+# A contractor can go under while we are in default, or in a year in which our output fell by 7% or more.
+cwp_slide_check_contractor = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_slide_contractor_cooldown_var }
+			OR = {
+				in_default = yes
+				AND = {
+					has_variable = cwp_slide_gdp_var
+					gdp <= cwp_slide_slump_gdp
+				}
+			}
+		}
+		random = {
+			chance = 35
+			set_variable = {
+				name = cwp_slide_contractor_cooldown_var
+				value = 1
+				years = 10
+			}
+			random_list = {
+				1 = {
+					trigger = { has_law_or_variant = law_type:law_cwp_contract_policing }
+					trigger_event = { id = cwp_slide.1 }
+				}
+				1 = {
+					trigger = { has_law_or_variant = law_type:law_cwp_contract_army }
+					trigger_event = { id = cwp_slide.2 }
+				}
+				1 = {
+					trigger = { has_law_or_variant = law_type:law_cwp_contracted_administration }
+					trigger_event = { id = cwp_slide.3 }
+				}
+			}
+		}
+	}
+	set_variable = {
+		name = cwp_slide_gdp_var
+		value = gdp
+	}
+}
+
+# Shared by the three contractor events.
+cwp_slide_burned = {
+	hidden_effect = {
+		set_variable = {
+			name = cwp_slide_burned_var
+			value = 1
+			years = 10
+		}
+	}
+}

@@ -1,0 +1,115 @@
+﻿# Cold War Project: how much of the state is in private hands (docs/agents/areas/hollow-state.md).
+
+# Counted when a law is activated and once a year (cwp_slide_recount), then read from cwp_slide_count_var.
+cwp_slide_count_now = {
+	value = 0
+	if = {
+		limit = { has_law_or_variant = law_type:law_private_health_insurance }
+		add = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_private_schools }
+		add = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_corporatized_lobbying }
+		add = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_corporate_deregulation }
+		add = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_cwp_contract_policing }
+		add = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_cwp_contract_army }
+		add = 1
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_cwp_contracted_administration }
+		add = 1
+	}
+}
+
+cwp_slide_count = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_slide_count_var }
+		add = var:cwp_slide_count_var
+	}
+}
+
+# AI weights, country scope. The base weight of a law is in the low hundreds.
+# Private versions: debt makes them attractive; a contractor that failed here puts the country off for ten years.
+cwp_slide_ai_private_weight = {
+	value = 0
+	if = {
+		limit = { has_modifier = cwp_slide_fiscal_crisis }
+		add = 150
+	}
+	if = {
+		limit = { has_modifier = cwp_slide_fiscal_crisis_deep }
+		add = 350
+	}
+	if = {
+		limit = { has_variable = cwp_slide_burned_var }
+		add = -400
+	}
+}
+
+# Public versions: a country that has handed much over and is solvent again, or was let down, takes services back.
+cwp_slide_ai_public_weight = {
+	value = 0
+	if = {
+		limit = {
+			cwp_slide_count >= 3
+			NOR = {
+				has_modifier = cwp_slide_fiscal_crisis
+				has_modifier = cwp_slide_fiscal_crisis_deep
+			}
+		}
+		add = 150
+	}
+	if = {
+		limit = {
+			cwp_slide_count >= 1
+			has_variable = cwp_slide_burned_var
+		}
+		add = 250
+	}
+}
+
+# Corporate Deregulation can only be enacted under Laissez-Faire.
+cwp_slide_ai_laissez_faire_weight = {
+	value = 0
+	if = {
+		limit = {
+			has_modifier = cwp_slide_fiscal_crisis_deep
+			cwp_slide_count >= 2
+		}
+		add = 250
+	}
+}
+
+# What a failed contractor costs: shares of our yearly output, rounded.
+cwp_slide_bailout_cost = {
+	value = gdp
+	multiply = -0.02
+	round = yes
+}
+cwp_slide_takeover_cost = {
+	value = gdp
+	multiply = -0.01
+	round = yes
+}
+
+cwp_slide_slump_gdp = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_slide_gdp_var }
+		add = var:cwp_slide_gdp_var
+		multiply = 0.93
+	}
+}
