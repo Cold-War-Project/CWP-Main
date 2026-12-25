@@ -158,6 +158,7 @@ cwp_nw_begin_strike = {
 	}
 	else = { set_variable = { name = cwp_nw_orders value = 1 months = 12 } }
 	scope:cwp_nw_vic = {
+		cwp_rem_record = yes
 		set_variable = { name = cwp_nw_people value = total_population }
 		set_variable = { name = cwp_nw_dead_now value = 0 }
 		set_variable = { name = cwp_nw_hit_kind value = $KIND$ }
@@ -359,6 +360,11 @@ cwp_nw_finish_strike = {
 			trigger_event = { id = cwp_nw_use.10 days = 365 }
 		}
 		set_variable = { name = cwp_nw_struck value = scope:cwp_nw_att years = 2 }
+		# Continuity of Government (remnant.md): a twentieth of the people dead within a year
+		if = {
+			limit = { var:cwp_nw_dead_recent >= 5 }
+			trigger_event = { id = cwp_rem.21 days = 2 }
+		}
 	}
 	cwp_nw_pay_for_use = yes
 	cwp_nw_add_soot = yes
@@ -677,43 +683,19 @@ cwp_nw_expect_general_strike = {
 
 # ---- Fallout
 
-# State scope: what is left of earlier fallout stays, and AMOUNT adds to it. Ten years, fading evenly. The modifier
-# cannot be read back, so cwp_nw_fallout_here follows it: cwp_nw_fallout_monthly takes the same step off each month.
+# State scope. AMOUNT: 1 for a strike that kills a fifth of the people. It lies on the whole state region for ten years,
+# and further fallout adds to it. The cloud (harvest condition Fallout) and the contaminated land follow from the sum:
+# cwp_rad_war_fallout, common/scripted_effects/cwp_rad_effects.txt.
 cwp_nw_add_fallout = {
-	if = {
-		limit = { NOT = { has_variable = cwp_nw_fallout_here } }
-		set_variable = { name = cwp_nw_fallout_here value = 0 }
-	}
-	change_variable = { name = cwp_nw_fallout_here add = $AMOUNT$ }
-	if = {
-		limit = { var:cwp_nw_fallout_here > 1.5 }
-		set_variable = { name = cwp_nw_fallout_here value = 1.5 }
-	}
-	set_variable = { name = cwp_nw_fallout_step value = var:cwp_nw_fallout_here }
-	change_variable = { name = cwp_nw_fallout_step divide = 120 }
-	remove_modifier = cwp_nw_fallout
-	add_modifier = {
-		name = cwp_nw_fallout
-		multiplier = var:cwp_nw_fallout_here
-		years = 10
-		is_decaying = yes
-	}
-}
-
-# No scope, monthly, from cwp_nw_world_monthly.
-cwp_nw_fallout_monthly = {
-	every_state = {
-		limit = { has_variable = cwp_nw_fallout_here }
+	set_variable = { name = cwp_nw_fallout_now value = $AMOUNT$ }
+	state_region = {
 		if = {
-			limit = {
-				has_variable = cwp_nw_fallout_step
-				var:cwp_nw_fallout_here > var:cwp_nw_fallout_step
-			}
-			change_variable = { name = cwp_nw_fallout_here subtract = var:cwp_nw_fallout_step }
+			limit = { NOT = { has_variable = cwp_rad_dose } }
+			set_variable = { name = cwp_rad_dose value = 0 }
 		}
-		else = {
-			remove_variable = cwp_nw_fallout_here
-			remove_variable = cwp_nw_fallout_step
-		}
+		change_variable = { name = cwp_rad_dose add = prev.var:cwp_nw_fallout_now }
+		set_variable = { name = cwp_rad_dose value = var:cwp_rad_dose years = 10 }
+		cwp_rad_war_fallout = yes
 	}
+	remove_variable = cwp_nw_fallout_now
 }

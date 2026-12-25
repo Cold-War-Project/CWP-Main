@@ -69,16 +69,37 @@ cwp_recognition_extend = {
 
 # Country scope (the unrecognized state): recognition is won. Removes the former sovereign's claims.
 cwp_recognition_grant = {
-	clear_saved_scope = cwp_recognition_sovereign
-	var:cwp_former_sovereign ?= { save_scope_as = cwp_recognition_sovereign }
 	if = {
-		limit = { exists = scope:cwp_recognition_sovereign }
-		every_scope_state = {
-			state_region = { remove_claim = scope:cwp_recognition_sovereign }
+		# A rival government of a remnant country (remnant.md) that the old government itself has not recognized
+		limit = {
+			has_variable = cwp_rem_rival_of
+			exists = var:cwp_rem_rival_of
+			NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = var:cwp_rem_rival_of } }
 		}
+		hidden_effect = { cwp_rem_rival_recognized = yes }
+		add_modifier = { name = cwp_recognition_won years = 5 }
 	}
-	cwp_recognition_set_recognized = yes
-	add_modifier = { name = cwp_recognition_won years = 5 }
+	else = {
+		hidden_effect = {
+			if = {
+				limit = { exists = var:cwp_rem_rival_of }
+				save_scope_as = cwp_rem_new
+				var:cwp_rem_rival_of = { save_scope_as = cwp_rem_me }
+				cwp_rem_split_for_good = yes
+			}
+			cwp_rad_rm = { V = cwp_rem_rival_of }
+		}
+		clear_saved_scope = cwp_recognition_sovereign
+		var:cwp_former_sovereign ?= { save_scope_as = cwp_recognition_sovereign }
+		if = {
+			limit = { exists = scope:cwp_recognition_sovereign }
+			every_scope_state = {
+				state_region = { remove_claim = scope:cwp_recognition_sovereign }
+			}
+		}
+		cwp_recognition_set_recognized = yes
+		add_modifier = { name = cwp_recognition_won years = 5 }
+	}
 }
 
 # No scope: game start. Flags every country from its 1946 type, and opens the journal entry for the five de facto

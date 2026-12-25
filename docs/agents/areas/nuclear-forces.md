@@ -154,7 +154,7 @@ Three state-owned buildings of the group `bg_nuclear_weapons`, only for nuclear 
 ## Accidents
 
 - `cwp_nw_accidents_monthly`: a weapon lost over a host country, an explosion of waste at home; each at most once in ten years for a country. Both ask whether to admit it.
-- `cwp_nw_add_fallout` is the only way to put fallout on a state. `cwp_nw_fallout_here` fades with the modifier, so a second strike adds to what is really left.
+- `cwp_nw_add_fallout` is the only way to put fallout on a state. It adds to `cwp_rad_dose` on the state region (ten years); the harvest condition Fallout and the contaminated land follow from it ([fallout.md](fallout.md)).
 
 ## Check in game
 

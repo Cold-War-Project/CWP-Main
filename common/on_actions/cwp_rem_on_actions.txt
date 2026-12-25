@@ -1,0 +1,63 @@
+﻿# Cold War Project: remnant countries (docs/agents/areas/remnant.md). Chained into code on_actions; nothing on a pulse.
+
+# Root = the diplomatic play. Not for revolutions and secessions: a people that leaves is no lost region.
+on_diplo_play_war_start = {
+	on_actions = { cwp_rem_on_war_start }
+}
+
+# Root = a country that signed the peace
+on_peace_agreement_signed_war_participant = {
+	on_actions = { cwp_rem_on_peace }
+}
+on_capitulation = {
+	on_actions = { cwp_rem_on_peace }
+}
+
+cwp_rem_on_war_start = {
+	effect = {
+		if = {
+			limit = {
+				NOR = {
+					is_diplomatic_play_type = dp_revolution
+					is_diplomatic_play_type = dp_secession
+					is_diplomatic_play_type = dp_independence
+					is_diplomatic_play_type = dp_cwp_chinese_civil_war
+					is_diplomatic_play_type = dp_cwp_frag_secession_war
+					is_diplomatic_play_type = dp_cwp_afr_secession_war
+				}
+			}
+			every_scope_play_involved = {
+				limit = { is_subject = no }
+				cwp_rem_record = yes
+			}
+		}
+		else = {
+			# the two sides themselves, not those who back them
+			save_scope_as = cwp_rem_play
+			every_scope_play_involved = {
+				limit = {
+					save_temporary_scope_as = cwp_rem_side
+					scope:cwp_rem_play = {
+						OR = {
+							initiator_is = scope:cwp_rem_side
+							target_is = scope:cwp_rem_side
+						}
+					}
+				}
+				cwp_rem_drop_record = yes
+			}
+		}
+	}
+}
+
+cwp_rem_on_peace = {
+	effect = {
+		if = {
+			limit = {
+				has_variable = cwp_rem_total
+				NOT = { has_journal_entry = je_cwp_rem }
+			}
+			trigger_event = { id = cwp_rem.20 days = 5 }
+		}
+	}
+}
