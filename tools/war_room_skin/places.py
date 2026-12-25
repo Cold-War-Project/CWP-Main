@@ -1,11 +1,14 @@
 """Works out who names each picture, which decides where our version of it belongs. Writes named_by.tsv.
 
     python3 places.py --game <game folder>     after a game patch, or after new windows of the mod
-    python3 places.py --check                  is every picture of the skin one that the theme can swap?
+    python3 places.py --check                  is every picture of the skin one that the theme can swap, and has every
+                                               button of the lens bar a sign?
     python3 places.py --missing                pictures of the mod's own windows without a war room version
 
 A theme swaps a picture only where a .gui file names it. Where a database or a text icon names it (journal entries,
-alerts, traits, @money! in a text), the game shows the file below gfx/interface/ in every look.
+alerts, traits, @money! in a text), the game shows the file below gfx/interface/ in every look. The lens bar at the
+bottom of the screen names nothing: it takes icons/lens_toolbar_icons/<key of the diplomatic action>.dds. So do windows,
+if the action has no texture line of its own.
 """
 import argparse
 import json
@@ -20,8 +23,9 @@ SIZES = os.path.join(HERE, "vanilla_sizes.tsv")
 SKIN = os.path.join(ROOT, "gfx", "skins", "cwp_war_room")
 PLAIN = os.path.join(ROOT, "gfx", "interface")
 PICTURE = re.compile(r"gfx/interface/+([^\"'\s\[\]]+?\.(?:dds|png))")
+LENS = "icons/lens_toolbar_icons/"
 # Folders whose pictures the game picks by itself, from the key of the thing
-BY_CODE = ("icons/ai_attitude_icons/", "icons/infamy_icons/", "icons/relations_icons/", "icons/lens_toolbar_icons/lens_tabs/")
+BY_CODE = ("icons/ai_attitude_icons/", "icons/infamy_icons/", "icons/relations_icons/", LENS + "lens_tabs/")
 
 
 def files(root, folder, ending):
@@ -37,27 +41,41 @@ def text(path):
         return re.sub(r"(?m)#.*$", "", f.read())
 
 
-def split(gui):
-    """A .gui file without its text icons, and the text icons alone."""
-    rest, icons, end = [], [], 0
-    for m in re.finditer(r"\btexticon\s*=\s*\{", gui):
+def blocks(t, start):
+    """Every block that begins with this pattern, and where it ends. Blocks inside one of them are left out."""
+    end = 0
+    for m in re.finditer(start, t):
         if m.start() < end:
             continue
-        depth, i = 1, m.end()
-        while depth and i < len(gui):
-            depth += {"{": 1, "}": -1}.get(gui[i], 0)
-            i += 1
-        rest.append(gui[end:m.start()])
-        icons.append(gui[m.start():i])
-        end = i
-    return "".join(rest + [gui[end:]]), "".join(icons)
+        depth, end = 1, m.end()
+        while depth and end < len(t):
+            depth += {"{": 1, "}": -1}.get(t[end], 0)
+            end += 1
+        yield m, end
+
+
+def split(gui):
+    """A .gui file without its text icons, and the text icons alone."""
+    rest, icons, last = [], [], 0
+    for m, end in blocks(gui, r"\btexticon\s*=\s*\{"):
+        rest.append(gui[last:m.start()])
+        icons.append(gui[m.start():end])
+        last = end
+    return "".join(rest + [gui[last:]]), "".join(icons)
+
+
+def actions(t):
+    """The diplomatic actions of a file that show the picture of their key."""
+    for m, end in blocks(t, r"(?m)^(?:[A-Z_]+:)?(\w+)\s*=\s*\{"):
+        if not (re.search(r"\bshow_in_lens\s*=\s*no\b", t[m.end():end]) and re.search(r"\btexture\s*=", t[m.end():end])):
+            yield m[1]
 
 
 def scan(game):
     """picture -> {"gui", "data"}, over all files that the game loads with this mod"""
     with open(os.path.join(ROOT, ".metadata", "metadata.json"), encoding="utf-8") as f:
         replaced = tuple(p.rstrip("/") for p in json.load(f)["game_custom_data"]["replace_paths"])
-    out = {}
+    out, acts, others = {}, set(), set()
     for folder, ending in (("gui", ".gui"), ("common", ".txt"), ("events", ".txt"), ("gfx", ".txt")):
         ours = dict(files(ROOT, folder, ending))
         loaded = {n: p for n, p in files(game, folder, ending) if n not in ours and os.path.dirname(n) not in replaced}
@@ -66,9 +84,19 @@ def scan(game):
             for who, t in (("gui", window), ("data", data)):
                 for m in PICTURE.finditer(t):
                     out.setdefault(m[1].replace("//", "/"), set()).add(who)
-    for n, _ in list(files(os.path.join(game, "gfx", "interface"), "", ".dds")):
-        if n.startswith(BY_CODE):
-            out.setdefault(n, set()).add("data")
+            kind = os.path.basename(os.path.dirname(path))
+            if kind == "diplomatic_actions":
+                acts.update(actions(data))
+            elif kind == "map_interaction_types":
+                others.update(actions(data))
+    code = {LENS + k + ".dds" for k in acts}
+    for root in (game, ROOT):
+        for n, _ in files(os.path.join(root, "gfx", "interface"), "", ".dds"):
+            lens = re.fullmatch(LENS + r"(\w+?)(_break|_obligation|_lens_option)?\.dds", n)
+            if n.startswith(BY_CODE) and "/unused/" not in n or lens and (lens[1] in acts | others or lens[2] == "_lens_option"):
+                code.add(n)
+    for n in code:
+        out.setdefault(n, set()).add("data")
     return out
 
 
@@ -95,6 +123,11 @@ def check():
             bad.append(f"{n}: no .gui file names it, so no theme can swap it")
         if not (n in vanilla or n in named or os.path.exists(os.path.join(PLAIN, n))):
             bad.append(f"{n}: no original below gfx/interface, the game writes a line into the error log")
+    lens = {n for n in named if n.startswith(LENS)}
+    lens |= {LENS + k + ".dds" for _, p in files(ROOT, "common/diplomatic_actions", ".txt") for k in actions(text(p))}
+    for n in sorted(lens):
+        if not os.path.exists(os.path.join(PLAIN, n)):
+            bad.append(f"{n}: missing, so the lens bar shows " + ("the game's old picture" if n in vanilla else "an empty button"))
     print(*bad, sep="\n")
     print(len(bad), "findings")
     return len(bad)

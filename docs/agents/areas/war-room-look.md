@@ -11,7 +11,7 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Part | Files | Without it |
 |---|---|---|
 | Interface | `gfx/skins/cwp_war_room.skin` and the folder of that name: while the theme is on, a file there takes the place of the file with the same path under `gfx/interface/`, the mod's own included, wherever a `.gui` file names it | delete both and the first theme in the theme file |
-| Signs | the 1,291 pictures below `gfx/interface/` that the tables in `tools/war_room_skin/signs/` list: one set of icons for both looks | revert the commit "War room: one set of signs for both looks" |
+| Signs | 1,382 icons below `gfx/interface/`, nearly all listed in the tables in `tools/war_room_skin/signs/`: one set for both looks | `git revert -X ours` the commits "War room: a clearer sign for Create Army", "War room: the lens bar shows its signs" and "War room: one set of signs for both looks", in this order (tried on 25 December 2026). "Admit Local Leaders" keeps its sign, the game has no picture for it |
 | Maps and scenes | 39 pictures below `gfx/interface/`: maps above journal entries (`illustrations/journal/`), the council room of a bloc, the ink stamp under a treaty, letter signs, battle markers. They show in both looks | delete them: the game's own pictures show again |
 | Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, six shaders in `gfx/FX/` | delete them and the other themes in the theme file; without `pdxborder.shader` alone, borders are black again; without `tree.shader` alone, snowy trees are white grain on the dark land |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
@@ -21,6 +21,8 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 A skin holds **pictures only**. `.gui` files, fonts and text colours are shared by both looks, so a new window must work with both sets of pictures: use the templates and types of the game, no colours of its own behind text, and draw it once in each look.
 
 **A new picture under `gfx/interface/`** shows in both looks, and an icon should: draw it as a flat ivory sign that stands on black and on blue-green. If a frame or a background doesn't fit the black room, put a second version of the same name and size into the skin folder. That works only for a picture whose path a `.gui` file names in plain text. What a database, script or a text icon (`@money!`) names keeps its picture in every look: journal entries, alerts, traits, laws, buildings. A skin file for one of those does nothing, and one without an original writes a line into the error log. `python3 tools/war_room_skin/places.py --check` finds both.
+
+**A new diplomatic action** needs a sign of 100 by 100 pixels named after its key, `gfx/interface/icons/lens_toolbar_icons/<key>.dds`. The bar at the bottom of the screen finds it by that name, and so does every window if the action has no `texture`. The same check lists every button of the bar without a sign.
 
 ## The map
 

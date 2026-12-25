@@ -301,6 +301,15 @@ def shrine(p):
 
 
 @sign
+def mast(p):
+    """A transmitter and its waves."""
+    tower = join(p.line((50, 30), (29, 98), w=7), p.line((50, 30), (71, 98), w=7), p.line((41, 60), (59, 60), w=6),
+                 p.line((35, 80), (65, 80), w=6))
+    return [("a", join(tower, p.disc(50, 26, 9))),
+            ("c", join(*[p.bow(50, 26, r, 7, a, a + 80) for r in (23, 40) for a in (50, 230)]))]
+
+
+@sign
 def turbine(p):
     blades = [p.at(50, 38, 1, a).poly((46, 46), (54, 46), (57, 32), (51, 4), (48, 4), (45, 30), r=1) for a in (0, 120, 240)]
     tower = p.poly((47.5, 40), (52.5, 40), (56, 99), (44, 99))
