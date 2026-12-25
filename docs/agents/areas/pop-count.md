@@ -72,7 +72,7 @@ timed.
   project up to four times sooner when the country has the output, with fewer under way at once.
 - **Don't trust one-month tests when a limit is lowered.** August 2002 took 55.1 seconds on the hotfix, 49.0 on c20136193 and 42.0 with
   the shorter queues. The save's queues were far above the new limit, so the AI made no investment decisions until they had drained.
-- Playing as Iberia instead of observing took the same time (55.1 seconds for August 2002).
+- Playing a country costs nothing extra: August 2002 took 55.1 seconds as Iberia, 52.8 as the USA and 55.1 as an observer.
 - Tried on top and dropped, no clear gain: 5 to 10 levels per investment decision (48.0), following a finished level with another (49.3),
   and slower wage changes, hiring retries, trade, politics and migration together (49.2). Frame caps, vsync off and the lowest graphics
   preset did not help either. The launch option `-disable_renderframeifneeded` cut a tick from 414 to 312 ms once, with a choppy picture.
