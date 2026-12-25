@@ -2861,6 +2861,35 @@ REPLACE:wanted_army_size_script_value = {
 			value = var:cwp_start_army_size
 			multiply = 0.8
 		}
+
+		# A country that runs out of cash in a war borrows before it disbands. The Netherlands went from 28 barracks
+		# levels to 15 in May and June 1946, when its cash ran out, with 1% of its credit used. The engine does not cut
+		# an army further once it is below half its target (MONEY_SPENDING_MILITARY_CRITICAL_THRESHOLD = 0.5), so a
+		# target of 2.1 times the 1946 army puts that army, and 5% more, on the protected side. That reading rests on
+		# the define's comment and the levels seen after the cut; a run must confirm it. Only with cash below 5% of
+		# the reserve, half of what the AI needs before it adds spending (MONEY_SPENDING_MIN_GOLD_RESERVE_FRACTION_
+		# TO_ADD_SHOULD_HAVE = 0.1), so the high target should not make it build. Not for China's two sides in their
+		# civil war, whose balance is tuned.
+		if = {
+			limit = {
+				is_at_war = yes
+				scaled_gold_reserves < 0.05
+				scaled_debt < 0.5
+				NOT = {
+					AND = {
+						OR = {
+							c:PRC ?= this
+							c:ROC ?= this
+						}
+						cwp_ccw_war_running = yes
+					}
+				}
+			}
+			min = {
+				value = var:cwp_start_army_size
+				multiply = 2.1
+			}
+		}
 	}
 
 	# A floor that content sets for a country in danger (cwp_army_floor), whatever its GDP. Israel had no brigade in 1950 to
