@@ -21,13 +21,19 @@ activated and once a year, only for countries with `economic_globalization`.
 ## What moves a country
 
 - **Toward private hands:** debt over half the limit (`cwp_slide_fiscal_crisis`, +10% enactment) or default
-  (`_deep`, +20%), and the industrialists' political strength, which five of the seven laws raise.
+  (`_deep`, +20%), and the industrialists' political strength, which all seven laws raise (a weak push: +5% to +10%
+  on top of the +150% that Corporatized Lobbying alone gives).
 - **Back:** the stances in `common/ideologies`, and a contractor that goes under. A country with a contract law, in
   default or in a year in which GDP fell 7%, has a 35% chance a year of `cwp_slide.1` to `.3`, at most once in 10 years.
-- **AI:** `cwp_slide_ai_private_weight` and `cwp_slide_ai_public_weight` are added to the law weights.
+- **AI:** `cwp_slide_ai_private_weight` and `cwp_slide_ai_public_weight` are added to the law weights, the public one only
+  to the public law of a service that is in private hands. AI strategies also cap the size of one regressive step
+  (areas/regime-change.md), so the new laws sit 5 points from their public neighbour. Corporatized Lobbying is 100
+  points from Regulated Lobbying, which only the reactionary strategy can take: AI countries rarely reach seven.
+- **Stances:** the Devout have none on the three new laws, Rural Folk none on police and records, and the Petty
+  Bourgeoisie none on records. The Industrialists and Trade Unions judge only the private version of the groups added.
 - **Far end:** all seven private makes an independent republic a Corporatocracy
-  (`common/government_types/cwp_0000_corporatocracies.txt`). Each type keeps the transfer of power the constitution
-  gave it. The file name must sort before the other government types: the first valid type wins.
+  (`common/government_types/cwp_0000_corporatocracies.txt`). The ruler and the way power changes hands stay. Military
+  rule, minority rule, Switzerland, monarchies and subjects keep their own type. The file name must sort before the other government types: the first valid type wins.
 
 `je_cwp_hollow_state` opens at two services and shows which is where. It is opened by script and may come back, so it
 must not declare `is_shown_when_inactive` or `possible`. The legitimacy for taking everything back comes once a game.
@@ -41,10 +47,10 @@ The same tool does something else depending on who holds the service.
 | Piece | Technology | In public hands | In private hands |
 |---|---|---|---|
 | Citizen scoring | `machine_learning` | Social Credit System amendment | Consumer Scoring amendment |
-| Patrol robots | `autonomous_vehicles` | a decree, state by state | a country modifier, everywhere |
-| Drones | `infantry_combat_drones` | Combat Drones (existing) | Contract Drones |
+| Patrol robots | `autonomous_vehicles` | a decree, state by state (Order family) | a country modifier, everywhere, half as strong |
+| Drones | `infantry_combat_drones` | Combat Drones (existing) | Contract Drones as well |
 | Arcology | `hyperdense_urbanism` | Public Housing | Company Town |
-| Life extension | `gene_therapies` | lower mortality, dearer health system | longer lives for politicians, resentful poor |
+| Life extension | `gene_therapies` | lower mortality | longer lives for politicians, resentful poor |
 
 Speed: everything runs on a yearly pulse behind a technology check, or when a law changes. No monthly script.
 
@@ -54,7 +60,7 @@ A company that is given a port city and becomes a country of its own. It waits f
 
 ## To check in game
 
-1. Private laws show their tooltips; stances appear for every interest group.
+1. Private laws show their tooltips; the contractor warning shows.
 2. The entry opens at two, its two lists fit, its status line shows the right number.
 3. All seven: the name and ruler title change, the ruler and election date do not.
 4. The three contractor events: money, law change, approval.
