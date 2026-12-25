@@ -55,6 +55,8 @@ if __name__ == "__main__":
     p.add_argument("zoom", nargs="?", type=float, default=1.1)
     p.add_argument("lift", nargs="?", type=float, default=1.0)
     a = p.parse_args()
+    if a.zoom < 1:
+        p.error("zoom must be 1 or more: a smaller picture leaves black strips")
     png = a.out + ".png"
     im = compose(Image.open(a.src).convert("RGB"), a.fx, a.fy, a.zoom)
     if a.lift != 1:
