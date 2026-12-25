@@ -811,34 +811,9 @@ def divider_gold(w, h, name):
 
 
 # --- scroll bars, selections -----------------------------------------------------------------------
-@tex("scrollbars/scrollbar_slider.dds", "scrollbars/scrollbar_slider_horizontal.dds")
-def scrollbar_slider(w, h, name):
-    t = Tex(w, h, ss=2)
-    d = round_box(t.x, t.y, 2, 2, w - 2, h - 2, 3)
-    t.over("#3C3C3A", cov(t, d))
-    return ring(t, d + 1, 2, 0.66, 0.35)
-
-
 @tex("scrollbars/scrollbar_track.dds", "scrollbars/scrollbar_track_horizontal.dds")
 def scrollbar_track(w, h, name):
     return Tex(w, h).over("#000000", 0.45)
-
-
-@tex("selections/highlighted_square_selection.dds", "selections/selected_square_selection.dds",
-     "selections/active_square_selection.dds")
-def square_selection(w, h, name):
-    t = Tex(w, h)
-    d = round_box(t.x, t.y, 6, 6, w - 6, h - 6, 5)
-    t.over(LAMP, 0.28 * np.exp(-np.square(d / 4)))
-    return t.over(CORE, line(t, d, 3) * 0.92)
-
-
-@tex("selections/highlighted_circle_selection_big.dds", "selections/highlighted_circle_selection_small.dds")
-def circle_selection(w, h, name):
-    t = Tex(w, h, ss=2)
-    d = circle(t.x, t.y, w / 2, h / 2, w / 2 - 7)
-    t.over(LAMP, 0.28 * np.exp(-np.square(d / 4)))
-    return t.over(CORE, line(t, d, 3.4) * 0.92)
 
 
 @tex("selections/highlighted_square_selection_anim.dds")
