@@ -45,7 +45,7 @@ This fits "multiracial democracy costs capacity": a liberal state buys rights, n
 
 Only one law makes capacity cheaper: elected bureaucrats, -10% investment cost per Administration level. Two amendments add -5%.
 
-**Max levels.** Laws and era_1 technologies set them. Radio, telephone, economic_science, academia and medical_science each give +5 to some institutions. Society tiers 4 and 5 (50 countries) start without radio, telephone and medical_science, so poor states can't build Health, Social Security, Workplace Safety, Police, Home Affairs or Free Speech above their law's allowance until the technology spreads. That is a second capacity gate from mechanics.
+**Max levels.** Laws and era_1 technologies set them. Radio, telephone, economic_science, academia and medical_science each give +5 to some institutions. Society tiers 4 and 5 (50 countries) start without radio, telephone and medical_science, so poor states can't build Health, Workplace Safety, Police, Home Affairs or Free Speech above their law's allowance until the technology spreads. That is a second capacity gate from mechanics. Social Security follows its own two technologies (last section).
 
 ## 1946 start levels
 
@@ -261,3 +261,37 @@ Locks: ROC and PRC are not touched (the Chinese Civil War thread owns the tags; 
 **Rerun on the combined round-2 tree (460eb0c62 probe, saves 1946.11.1 and 1947.9.1).** Net about -90 offices: the USA (-153), South Africa (-37), Japan (-16), France (-12) and a dozen others shed provision the merged laws and institutions no longer need; Russia (+105), Indonesia (+23), Spain (+20), Ethiopia (+13) and Iceland (+7) gain. India's result (+44) was not applied: by 1946.11 Pakistan had split off with part of its offices, so the save understates British India's 1 January administration (it opened at 0.83). Every country is at <= 0.85 after it except ROC (1.01, locked). The first save of that probe is ten months in, so AI-built or AI-downsized offices count as history (Iceland measured 1 of its 6 offices); rerun on a 1946.2 save when one exists.
 
 Rerun the tool (`--save <first autosave> --later <1946.12 save> --save-has-provision --write`) after any change to 1946 laws, tiers, populations or administration, on a start save of that build. Open: confirm in a run that the tax take of the former zero-tax states is non-zero from the first month, and watch paper prices in isolated markets (Indonesia).
+
+## Social Security grows with the decades (25 December 2026)
+
+Welfare payments top up every worker below a share of the normal wage: 30% a level under old-age pensions. Level 5 is 150%, so most of
+the workforce draws them; level 3 (90%) reaches mainly the unemployed and the poor. Costs on 1 January 1947 in two builds that differ in
+the start level, among other things:
+
+| | Level 5 (next-patch, item 11 run) | Level 3 (combined build 60269e37e) |
+|---|---|---|
+| Netherlands | 84% of income | 33% |
+| Belgium | 77% | 33% |
+| Norway | 69% | 21% |
+| Britain | 64% | 21% |
+| Denmark | 62% | 21% |
+| Australia | 62% | 11% |
+
+At level 5 the Netherlands spent its cash by June 1946 and the AI then cut its army during the war on Java. Starting at 3 repairs 1946, but
+the AI often raises the level again: in the combined run Britain, Sweden, Norway and the Netherlands paid 51 to 71% of income
+again by 1950, and at level 5 in 1962 welfare took 14 to 24% of GDP in Britain, Sweden, the Netherlands and Belgium. Real social transfers there
+were 10 to 13% of GDP in 1960, 13 to 23% in 1970 and 16 to 30% in 1980 ([Lindert, table 1, OECD data](https://personal.lse.ac.uk/LARCINES/SummerSchool/lindert.pdf); health included).
+
+So the ceiling follows the decades, in vanilla too technologies raise it. Old-age pensions allow level 3 (was 5), `management_cybernetics`
+(era 4) adds one and `automated_teller_machines` (era 5) another; `medical_science` no longer gives +5, which had left every law's own ceiling
+without effect. Poor laws start
+from 3 as well and gain the same two levels (Japan, Spain, Portugal and Mexico had 4 or 5 in the 1962 save). Wage subsidies keep 5 (they cost
+the USSR 1 to 4% of income). The Social Revolution entry asks for level 3 or more instead of exactly 5.
+
+**Open.** This postpones the cost, it doesn't cure it. Level 4 took 51% of income in Britain and 58% in the Netherlands in 1950, and level 5 took 74%
+in Britain, 52% in Canada and 48% in Belgium in the 1991 save. If budgets break after the first technology (late 1960s), levels 4 and 5 need a lower payment.
+
+Not run in game. A run to 1962 should show no country above level 3 on pensions before the first of the two technologies and Dutch welfare
+payments (`weekly_expenses`, item 14) under 35% of income from March 1946 on (the first weeks have little income). Watch the standard of living and radicals of the poor in Britain and
+Scandinavia: they lose payments they had at level 5, and movements a small calming bonus. The freed bureaucracy goes to other institutions. A player
+can't build a large welfare state before the late 1960s.
