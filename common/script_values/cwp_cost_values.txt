@@ -1,7 +1,7 @@
 ﻿# Cold War Project: money costs for journal entry buttons and event options. Country scope.
 # Rule (Jack, 2026-11-28): a money cost is a timed weekly expense, a share of the payer's realized weekly
 # revenue, rounded to two significant figures. Apply with
-#   add_modifier = { name = <stem>_cost months = N multiplier = cwp_cost_s|m|l }
+#   add_modifier = { name = <stem>_cost months = N multiplier = cwp_cost_xs|s|m|l }
 # on a modifier that holds only country_expenses_add = 1. A named script value is evaluated in the scope
 # where it is used, so call it inside the paying country's scope. See docs/agents/je-design-patterns.md.
 
@@ -31,6 +31,48 @@ cwp_cost_ai_room = {
 			add = 1
 		}
 	}
+}
+
+# The smallest tier, for programs that were a sliver of any real budget: covert funds, state sport, advisers, one client's aid.
+cwp_cost_xs_raw = {
+	value = cwp_revenue_week
+	multiply = cwp_cost_ai_room
+	multiply = 0.005
+}
+
+# 0.5% of weekly revenue, two significant figures, at least 100.
+cwp_cost_xs = {
+	value = cwp_cost_xs_raw
+	if = {
+		limit = { cwp_cost_xs_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_cost_xs_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_cost_xs_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_cost_xs_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
 }
 
 cwp_cost_s_raw = {
@@ -174,7 +216,7 @@ cwp_ai_money_factor = {
 }
 
 # ---- The same shares in full for every country, player or AI: money received or saved, penalties, and sums that two countries
-# agree on or that a text states. A price that the reader pays for its own program uses cwp_cost_s, _m, _l.
+# agree on or that a text states. A price that the reader pays for its own program uses cwp_cost_xs, _s, _m, _l.
 
 cwp_sum_s_raw = {
 	value = cwp_revenue_week
