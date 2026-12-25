@@ -39,6 +39,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/latin-america.md` | The `cwp_latam_` module: global agrarian reform, populism, debt crisis, nationalization and intervention JEs, the worldwide coup chain (stable API and coup flavor-hook contract), Latin American flavor on the `cwp_tmpl_` templates |
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/fallout.md` | Fallout as a harvest condition, land that loses its people and its government (No Man's Land), colonizing it without the colonial laws |
+| `areas/remnant.md` | Countries broken by a nuclear war, a lost war or fallout: Continuity of Government, regions out of reach, rival governments |
 | `areas/reactor-accidents.md` | Reactor accidents: faults of a plant, the emergency, contaminated and uninhabitable land, how it spreads, the odds and what to check in game |
 | `areas/nuclear-forces.md` | Nuclear arsenals, deterrence, arms limits, crises and use in war: variables, monthly pulse, AI terms, what to check in game |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
