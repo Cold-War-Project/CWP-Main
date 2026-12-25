@@ -106,7 +106,7 @@ assimilation for 27 years removes about 4,000 pops, creates up to 6,700, and lea
 `cwp_ai_can_open_site` (`common/scripted_triggers/cwp_site_triggers.txt`) is in the `possible` block of all industry and of banks,
 hotels, media and skyscrapers. In an AI country, government and investors open a kind of industry that a state lacks only if the state
 has at least 1.25 times the country's average state population, or 50 million people, or the country has none of it yet. The three
-largest incorporated states, and at least a quarter of all, always qualify. Existing sites always expand. Player countries and countries with fewer
+largest incorporated states, and at least a quarter of all, always qualify. Existing sites always expand. The rural states and coalfields marked by their journal entries (`cwp_cs_mark`, `cwp_coal_mark`) also stay open, because the entries wait for new factories there. Player countries and countries with fewer
 than 4 states are exempt. The numbers are in `common/script_values/cwp_site_values.txt`; `cwp_site_update` refreshes the threshold once
 a year and at the start, so new countries and old saves are exempt until their next yearly update. In 2002, 15 of 58 American, 28 of 96
 Soviet and 18 of 34 Chinese states would be open.
