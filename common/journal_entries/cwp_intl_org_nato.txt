@@ -138,6 +138,17 @@ je_cwp_nato = {
 
 	on_monthly_pulse = {
 		effect = {
+			# Before Article 5 below: a member that attacks another must be outside the treaty when it is invoked.
+			cwp_io_note_prior_wars = { ORG = nato }
+			cwp_io_expel_breachers = {
+				ORG = nato JE = je_cwp_nato
+				EXEMPT = cwp_io_breach_never_exempt ON_BREACH = cwp_nato_on_breach
+			}
+			# The chair has left or been expelled.
+			if = {
+				limit = { global_var:cwp_io_nato_president ?= { NOT = { has_variable = cwp_io_member_nato } } }
+				cwp_io_rotate_presidency = { ORG = nato }
+			}
 			cwp_io_count_members = { ORG = nato }
 			cwp_io_sync_involved = { ORG = nato JE = je_cwp_nato }
 			cwp_io_queue_admission = { ORG = nato PROP = nato_admission TARGET = cwp_nato_admission_target }
@@ -159,10 +170,39 @@ je_cwp_nato = {
 					NOT = { exists = global_var:cwp_nato_article5_victim }
 					any_country = { cwp_nato_under_attack = yes }
 				}
-				random_country = {
-					limit = { cwp_nato_under_attack = yes }
-					cwp_nato_invoke_article5 = yes
+				# One member at a time; those that have not been heard yet come first.
+				if = {
+					limit = {
+						any_country = {
+							cwp_nato_under_attack = yes
+							NOT = { has_variable = cwp_nato_article5_heard }
+						}
+					}
+					random_country = {
+						limit = {
+							cwp_nato_under_attack = yes
+							NOT = { has_variable = cwp_nato_article5_heard }
+						}
+						cwp_nato_invoke_article5 = yes
+						set_variable = { name = cwp_nato_article5_heard days = 360 }
+					}
 				}
+				else = {
+					random_country = {
+						limit = { cwp_nato_under_attack = yes }
+						cwp_nato_invoke_article5 = yes
+					}
+				}
+			}
+			# Former members too, so that an old count is cleared.
+			every_country = {
+				limit = {
+					OR = {
+						has_variable = cwp_io_member_nato
+						has_variable = cwp_nato_bystander_months
+					}
+				}
+				cwp_nato_bystander_check = yes
 			}
 		}
 	}
@@ -344,6 +384,11 @@ je_cwp_wp = {
 
 	on_monthly_pulse = {
 		effect = {
+			cwp_io_note_prior_wars = { ORG = wp }
+			cwp_io_expel_breachers = {
+				ORG = wp JE = je_cwp_wp
+				EXEMPT = cwp_wp_breach_is_discipline ON_BREACH = cwp_wp_on_breach
+			}
 			cwp_io_count_members = { ORG = wp }
 			cwp_io_sync_involved = { ORG = wp JE = je_cwp_wp }
 			cwp_io_queue_admission = { ORG = wp PROP = wp_admission TARGET = cwp_wp_admission_target }
