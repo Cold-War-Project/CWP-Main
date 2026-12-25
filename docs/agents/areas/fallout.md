@@ -42,7 +42,7 @@ It works (see "Seen in game"). From the game's files: the reasons the game gives
 ## Check in game
 
 1. **The whole idea:** as any country beside empty land, the lens shows Establish Colony, it can be placed, and a day count runs on the colony. `colonial_growth_per_colony > 0` is the trigger to read.
-2. NML appears with its name, grey flag and one state; no errors about laws, a ruler, or missing techs. A second state joins it; when the last one is settled it disappears, and it can be created again later.
+2. NML appears with its name, grey flag and one state; no errors about laws, a ruler, or missing techs. In a save it always holds a ruler and interest group leaders: the engine makes them for every country, vanilla's decentralized ones too. The test is the country panel, which must not show them. A second state joins it; when the last one is settled it disappears, and it can be created again later.
 3. A country that loses its **capital** gets a new one and does not break (market, power bloc, armies, government).
 4. The claim is on the lost land, and another country with an interest there cannot settle it.
 5. `finish_harvest_condition` and `start_harvest_condition_with_params` on the same day leave one condition with the new intensity and length.
