@@ -17,7 +17,7 @@ It is one scale, and no step on it is scripted to follow another:
 | Reactor accident | `cwp_rad_raise_to`, `cwp_rad_lose_land` as before; the cloud follows the level (6 on an exclusion zone, 2 on restricted farmland, 9 on uninhabitable land) |
 | Weapons, tests, waste | `cwp_nw_add_fallout = { AMOUNT }` on a state, 1 for weapons that would kill a fifth of the people in a state of 1.5 to 15 million, times the owner's share of the region's people. Adds to `cwp_rad_dose` on the region; the sum does not fade, but ends ten years after the last addition. From 0.4 the cloud has intensity 4; from 0.75 restricted farmland, from 1.5 exclusion zone, from 2.4 uninhabitable |
 
-2.4 takes about 24 arriving thermonuclear weapons on a state, or 7 burst on the ground (aimed at forces). Kiloton weapons hardly reach it, so a war of the 1950s leaves restricted farmland, and an exchange with thousands of weapons empties whole countries. Land contaminated by weapons recovers twice as fast (`cwp_rad_from_war`), and the limit of 60 uninhabitable regions holds for reactors only.
+2.4 takes about 24 arriving thermonuclear weapons on a state, or 7 burst on the ground (aimed at forces). That is for one strike: the first weapons count most, so two strikes of 5 each reach it too. Kiloton weapons hardly reach it, so a war of the 1950s leaves restricted farmland, and an exchange with thousands of weapons empties whole countries. Land contaminated by weapons recovers twice as fast (`cwp_rad_from_war`), and the limit of 60 uninhabitable regions holds for reactors only.
 
 The condition replaces the old state modifier `cwp_nw_fallout` and its monthly pass over every state.
 
