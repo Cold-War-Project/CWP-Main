@@ -161,6 +161,10 @@ def flatmap(opt):
     if not opt.dark:
         return print("flatmap: needs --dark")
     t = np.array(Image.open(opt.dark).convert("RGB"))
+    # The old file has a pale rim, which showed as a line down the Pacific, where the map wraps around.
+    # The pixels beside it cover it, mirrored.
+    t[:, :8], t[:, -8:] = t[:, 15:7:-1].copy(), t[:, -9:-17:-1].copy()
+    t[:4], t[-8:] = t[7:3:-1].copy(), t[-9:-17:-1].copy()
     # "BEUFORT S.": the rest of the name moves on by one letter, the A comes from ALASKA.
     name = t[45:90, 691:905].copy()
     t[45:90, 691:719] = t[45:90, 905:933]
