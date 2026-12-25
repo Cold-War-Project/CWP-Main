@@ -72,10 +72,16 @@ timed.
   project up to four times sooner when the country has the output, with fewer under way at once.
 - **Don't trust one-month tests when a limit is lowered.** August 2002 took 55.1 seconds on the hotfix, 49.0 on c20136193 and 42.0 with
   the shorter queues. The save's queues were far above the new limit, so the AI made no investment decisions until they had drained.
+- **The launch option `-disable_renderframeifneeded` works.** August 2002 on the hotfix took 40.1 seconds with it against 55.1 (27% faster;
+  an earlier, looser run gave 25%). It stops the game from drawing between the steps of a tick. The price is about 16 frames a second
+  while time runs at speed 5 and slow menus; a paused game is normal. Only the player can set it. Not yet timed on this branch.
+- Zoomed out to the paper map the same month took 49.7 seconds, 10% faster.
+- **Time outside the listed steps** was 158 ms a tick in August 2002, 55 in October 1947 (October 1947 took 13.5 seconds in all), 154 on
+  the paper map and 100 with the launch option. So it grows with the world, but not with pops, queues or 3D objects on the map.
 - Playing a country costs nothing extra: August 2002 took 55.1 seconds as Iberia, 52.8 as the USA and 55.1 as an observer.
 - Tried on top and dropped, no clear gain: 5 to 10 levels per investment decision (48.0), following a finished level with another (49.3),
   and slower wage changes, hiring retries, trade, politics and migration together (49.2). Frame caps, vsync off and the lowest graphics
-  preset did not help either. The launch option `-disable_renderframeifneeded` cut a tick from 414 to 312 ms once, with a choppy picture.
+  preset did not help either.
 - A profile of a 1947 save (another build, 534ce2ec7) fits this. The functions that value a possible building, count the construction
   queue and work out free arable land are among the largest of the simulation thread in 2002 and missing from the 1947 list.
   Everything else shown there grew two to seven times per game week.
