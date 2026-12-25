@@ -634,3 +634,20 @@ rivalry or war, not just poor relations. The third security-motive clause now ne
 our population and in rivalry or war with us (poor relations alone could have made Bangladesh, Vietnam or Nigeria proliferate).
 **Watch `sys_ahistoric_bomb`** in observer runs: a bomb outside USA RUS GBR FRA PRC IND ISR PAK SAF means one of these
 clauses is too loose; tighten rivalry or capacity first. Untested in game.
+
+32. Former occupiers and the countries they release (branch `claude/project-thread-6a9yr1`, 2026-12-24; Jack: "Let's
+   make sure that Japan and the US don't end up at odds after a successful occupation end"). Seven older test runs, 14
+   saves from 1950 to 1962: in three runs the USA held the secret goal *antagonize* toward Japan while relations stood
+   at 30 to 90. The engine's reasons "natural enemy" and "natural ally" (75 points) appear exactly when the goal is
+   antagonize or befriend, so the goal is the cause. Release takes the country out of the occupier's power bloc, the catalyst
+   `catalyst_left_power_bloc` makes the AI choose again, and the bloc bonuses are gone. Of the four security treaties
+   signed, three were gone by 1962, with truces that fit a withdrawal right after the ten-year term; which side left
+   is not known. Three runs had no treaty.
+   Fix, for every occupation that content ends (Japan and the general exit, the FRG, the GDR, Austria, Libya and Somalia through decolonization):
+   `cwp_occ_part_as_friends` records the former occupier and sets both AIs' goal to befriend. While
+   `cwp_ai_parted_as_friends` holds, neither AI may antagonize, conquer or dominate the other, befriend scores +400,
+   and both weigh the pact and the base rights at +50 (`cwp_ai_parted_as_allies`: not for a country released as a
+   permanent neutral). It lapses with poor relations, a rivalry, a war, opposite Cold War
+   camps, a communist government on one side only, or when the AI plays to win against a player. An occupier short of
+   influence now chooses the exit without a security treaty less often. Not covered: a release by hand in the
+   diplomacy panel, and saves from before the change.

@@ -1,0 +1,92 @@
+﻿# Cold War Project: a territory taken from us at the end of the war and administered by another power
+# (docs/agents/areas/territorial-reversion.md). Shape: a mission with a choice of terms (je-design-patterns.md pattern
+# 3); the holder decides. Twist: we choose what to offer, base rights by treaty or nothing, and every refusal makes
+# the next one harder. Any road that brings the territory back completes it. Added by cwp_rvn_try_open.
+
+je_cwp_territorial_reversion = {
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = no }
+
+	possible = { always = yes }
+
+	scripted_button = cwp_rvn_request_with_bases_button
+	scripted_button = cwp_rvn_request_without_bases_button
+
+	on_monthly_pulse = {
+		effect = {
+			save_scope_as = cwp_rvn_claimant
+			cwp_rvn_refresh = yes
+			cwp_ai_mission_wait = { NAME = cwp_rvn_request READY = cwp_rvn_request_ready DAYS = 365 }
+			if = {
+				limit = { has_variable = cwp_rvn_request_ai_due }
+				remove_variable = cwp_rvn_request_ai_due
+				cwp_rvn_ai_send_request = yes
+			}
+			cwp_rvn_neglect = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_territorial_reversion_status_pending
+				trigger = { has_variable = cwp_rvn_pending }
+			}
+			triggered_desc = {
+				desc = je_cwp_territorial_reversion_status_refused
+				trigger = { has_variable = cwp_rvn_refused }
+			}
+			triggered_desc = {
+				desc = je_cwp_territorial_reversion_status
+				trigger = { exists = var:cwp_rvn_holder }
+			}
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_territorial_reversion_returned_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_rvn_returned_tt
+				cwp_rvn_territory_returned = yes
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_rvn_territory_restored years = 5 }
+			cwp_rvn_cleanup = yes
+			# No longer under a separate administration: the AI may incorporate it, and secession rules apply as usual
+			hidden_effect = { remove_list_global_variable = { name = cwp_rvn_regions target = var:cwp_rvn_region } }
+			cwp_record_ending = { JE = territorial_reversion END = returned }
+		}
+	}
+
+	# We are no longer sovereign, or nobody holds the territory whom we could ask (independent, or its people gone).
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_territorial_reversion_void_desc
+		trigger = {
+			cwp_rvn_territory_returned = no
+			OR = {
+				is_subject = yes
+				NOT = { exists = var:cwp_rvn_holder }
+			}
+		}
+		effect = {
+			cwp_rvn_cleanup = yes
+			remove_variable = cwp_rvn_opened
+			cwp_record_ending = { JE = territorial_reversion END = void }
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

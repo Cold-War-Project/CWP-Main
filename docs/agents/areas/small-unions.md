@@ -10,7 +10,7 @@ The history review of the after-action reports found Somaliland (British protect
 
 - Major pan-national unions (`cwp_union_`, [major-unions.md](major-unions.md)): a journal entry, a lead, a unification war; four fixed formations. Not reused: a different scale and a different shape. The small unions are separate files and variables, and need no war.
 - Fragmentation (`cwp_frag_`) only splits states.
-- Occupation exit (`events/cwp_postwar_settlement_events.txt`, option `cwp_occ.1.h`): a Fezzan, Eritrea or Ryukyus fragment may rejoin its parent once the parent is sovereign, with the occupier's consent, tag-listed (`cwp_occ_is_fragment`) and at AI weight 15 among the options. Left as it is. Once the Fezzan is free by any road (this option included) it has an open window here too.
+- Occupation exit (`events/cwp_postwar_settlement_events.txt`, option `cwp_occ.1.h`): a Fezzan or Eritrea fragment may rejoin its parent once the parent is sovereign, with the occupier's consent, tag-listed (`cwp_occ_is_fragment`) and at AI weight 15 among the options. Left as it is. Once the Fezzan is free by any road (this option included) it has an open window here too.
 
 ## The rule
 
