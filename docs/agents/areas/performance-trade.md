@@ -41,3 +41,8 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 - An earlier version (5, 10 and 20 levels) gained nothing, because the queues doubled and every new entry checks the whole queue. This
   one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
 - A launch must check: queue sizes against a run without it, especially in small countries, and growth.
+- What the benchmark save (November 2002) shows: private investment takes 60 ms a tick, 19% of all time, more than any other task. It
+  runs at about 150 ms a tick for the first ten ticks after each Monday and settles near 25. The private queues hold 6,292 levels but only
+  1,886 different sites (USA: 1,259 levels, 213 sites), so most decisions repeat an earlier one: work for a batch. At 5 million the USA decides 7 to 8
+  times a tick and needs roughly 60 levels a week, so the divisor goes to 20 million together with the batches. Test growth: a divisor of 10
+  million alone built a fifth fewer levels.
