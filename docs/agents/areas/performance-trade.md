@@ -1,9 +1,10 @@
 # Late-game speed: trade centers and refresh intervals
 
 Second part of the speed work ([pop-count.md](pop-count.md) is the first). Target: the late game, about 40 years before the end, runs
-at least as fast as vanilla in 1929. **State on 26 Dec 2026, after round 4:** the benchmark takes 98.6 to 101.2 seconds, the control took 115.7 in an earlier session and
-vanilla's pace is 98.1. The branch holds the fastest version timed (T20 below) plus batches in player countries. Vanilla itself ran 4% faster in
-round 4's session (30.5 seconds a month against 31.8), so like for like the gap is probably still about 5 seconds. What is left and why settings alone won't close it: the last two sections.
+at least as fast as vanilla in 1929. **State on 26 Dec 2026, after round 6:** with `MinLockTime 100` (set by the mod itself, that part
+untested) the benchmark takes 96.3 and 96.4 seconds, without it 101.3 and 101.6 in the same session; the control took 115.7 in an earlier one. Vanilla's pace is 98.1
+as first timed (130.1 seconds for 122 days). Vanilla ran 4 to 5% faster in rounds 4 and 6 (30.4 seconds for the month that first took 31.8), which makes its pace about 93.8, scaling that one month to the quarter.
+So the mark as first set is beaten by 2%, and **like for like we are about 2.5 seconds, 3%, behind**; 4% if vanilla used the setting too. What is left and why settings alone won't close it: the sections near the end.
 
 ## Trade centers
 
@@ -126,6 +127,8 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 
 ## Where a tick's time goes, and what a saving is worth
 
+This section and the estimates in the next are from before `MinLockTime 100`, which takes another 5 seconds off.
+
 - At 103 seconds a tick takes 280 ms. The mark is 267 ms. **About 13 ms a tick of real time are missing.**
 - **A millisecond saved in the task list is worth roughly half a millisecond of real time, between a quarter and three quarters.** From 5 to 20 million the list fell by
   28 ms and the tick by 12. Over all versions the slope is 0.5 with a lot of scatter (correlation 0.6; several sessions); it is 0.76 over round 2 alone and 0.24 without the
@@ -147,7 +150,7 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 
 ## What is left
 
-All are estimates; seconds are of the benchmark's 103, at half the listed time, so each can be half as much again or half as little. 4.8 seconds are needed.
+All are estimates; seconds are of the benchmark's 103, at half the listed time, so each can be half as much again or half as little. 4.8 seconds were needed then, about 2.5 now.
 
 | Change | Old saves too? | Listed ms a tick | Seconds, about | Why |
 |---|---|---|---|---|
@@ -160,7 +163,7 @@ All are estimates; seconds are of the benchmark's 103, at half the listed time, 
 Shorter construction queues save nothing (half the queue: investment 51.6 ms against 48.5), and Jack wants them left alone.
 
 So **ordinary settings can find perhaps half a second to 1 second of the 4.8 in Jack's old save.** A new campaign started on the branch would come close: its two rules are worth
-3.5 to 4.4 seconds on paper, just short of the mark. Only a run to 2002 can show it.
+3.5 to 4.4 seconds on paper, just short of the 4.8 and more than the 2.5 needed now. Only a run to 2002 can show it.
 
 **Fewer frames.** The game stops the simulation between steps to draw. The console variable `GameStateTick.RenderFrameIfNeeded` turns that off, the same as the launch option, and mods for
 Europa Universalis V, on the same engine, switch it with a button. Round 4 timed it (9510821e6, one session, 26 Dec 2026):
@@ -175,7 +178,14 @@ Europa Universalis V, on the same engine, switch it with a button. Round 4 timed
 - Building levels at the end differ by 8 in a million, with the ends half a day apart, so the simulation seems unaffected.
 - With the switch off the map pans in jerks, usually half a second to a second behind the key, and menus open late.
 - Vanilla gains as much: a month of 1929 went from 30.5 to 24.6 seconds. So the switch makes the game faster but doesn't close the gap to vanilla.
-- `Graphics.CapFramerate` 20 and 30 and `MinLockTime 0` gave nothing. Higher values of `MinLockTime` are still to be timed.
+- `Graphics.CapFramerate` 20 and 30 and `MinLockTime 0` gave nothing.
+
+**`MinLockTime 100`** (round 6, a774528ef, one session): the quarter took 96.28 and 96.41 seconds, against 101.33 and 101.64 at 1. That is 5% faster at 39 to 61 frames a second
+and without any lag that could be measured. 200, 400 and 1000 save no more. Vanilla gains next to nothing (30.03 seconds a month against 30.26 and 30.55). The mod sets it through an
+invisible widget (`gui/cwp_simulation_speed.gui`, created by `gui/scripted_widgets/`) and is meant to do so each time a campaign opens; that is untested. It overrides a value the player typed. Timed on one
+fast PC only: slow PCs and multiplayer are untested.
+
+## Older measurements
 
 - **Sites in January 1962**, one run each and different builds, so only a hint: 1,925 industrial sites in closed states with the site rule against
   2,118 without it, and 6% fewer pops in industry although it has 17% more levels. The rule works, but slowly. India with Pakistan had 800
