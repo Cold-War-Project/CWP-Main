@@ -14,7 +14,7 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 - **Minus only where it is the theme:** state tax waiver -5/-10/-25% (`state_tax_collection_mult`), output -5%,
   lives (turmoil mortality). No budget or weekly-revenue costs (Jack rejected them, 3 Dec).
 - **Magnitude:** +20% for broad building groups, +40% for narrow building sets (SEZ +25%: manufacturing only, coast only).
-- **Families, one per state:** Industrial Policy (three Encourage decrees, `decree_cwp_special_economic_zone`,
+- **Families, one per state:** Settlement (`decree_greener_grass_campaign` = Land Settlement Scheme, `decree_cwp_public_housing`; since 26 Dec 2026, after a player stacked both and drew close to a billion people into Suzhou), Industrial Policy (three Encourage decrees, `decree_cwp_special_economic_zone`,
   `decree_cwp_defense_production`; a new member must be added to every member's `NOR`, including the mining
   branch's resource decree if it lands) and Order (`decree_violent_suppression` = State of Emergency, `decree_cwp_hearts_and_minds`).
 - **Threshold decrees** use a stay band: `OR = { <enter>  AND = { has_decree = <self>  <lower value> } }`.
