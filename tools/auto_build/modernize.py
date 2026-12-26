@@ -27,7 +27,8 @@ ALTERNATIVES = {"pm_early_electric_arc_furnaces", "pm_advanced_electric_arc_furn
 # Lines in buildings that sell nothing, where each step does the same job better. They cost the treasury, so they also wait
 # for cwp_auto_money_allows. The methods left out are choices: "none" (whether to have it at all), nuclear weapons, what the
 # spy halls work on. "-" marks a method that plants leave but don't take by themselves (the army's or the civilian
-# launcher is an event's choice, and heavy lift costs three times as much).
+# launcher is an event's choice, and heavy lift costs three times as much). The refueled ship is a choice too: more lift for
+# twice the cost.
 # Buildings and methods that a branch doesn't have are passed over.
 PUBLIC = {
     "building_cwp_air_base": [
@@ -131,8 +132,8 @@ def lines(db):
                     continue
                 new, older = made[key], [m for m, _u, _l in line]
                 more = sorted({g for m in older for g, v in new.use.items() if v > max(m.use[g], 0)})
-                line.append((new, None if word != key else more, False))
-            if len(line) > 1:
+                line.append((new, None if word != key else more, any(new.jobs < m.jobs for m in older)))
+            if any(more is not None for _m, more, _l in line[1:]):
                 keep.append((building, line, True))
     return keep, left
 
@@ -153,8 +154,8 @@ def text(keep):
         for building in list(by)[part::PARTS]:
             out += ["\tif = {", f"\t\tlimit = {{ country_has_building_type_levels = {{ target = bt:{building} value >= 1 }} }}"]
             for line, public in by[building]:
-                last = len(line) - 1
-                takes = [n for n in range(1, last + 1) if line[n][1] is not None]
+                takes = [n for n in range(1, len(line)) if line[n][1] is not None]
+                last = takes[-1]
                 for n in takes:
                     method, more, _labour = line[n]
                     out += [f"\t\tset_local_variable = {{ name = cwp_mod_ok_{n} value = 0 }}", "\t\tif = {", "\t\t\tlimit = {"]
