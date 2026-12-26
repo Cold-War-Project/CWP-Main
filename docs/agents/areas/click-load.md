@@ -29,11 +29,12 @@ The answer built for it is "Modernize our plants" in the Automatic Building pane
 
 ## Compressed lines
 Jack, 26 Dec 2026: cut the steps that land close together in time, first in long groups and where little changes, so that a long line steps every other era or so; side groups with 2 or 3 methods stay. Rule used: in a group of four or more real methods ("none" doesn't count), steps after the 1940s are at least two eras apart, choosing the set that loses the least output over the campaign; of two close steps a landmark of its time stays (high-yield varieties, personal computers). 123 methods in 89 groups went.
-- A kept step that also covers a cut one's years took the average of both over those years, in 33 cases (goods and jobs), so an industry's output over the campaign stays about level. It comes earlier and stays flat longer. Steps cut before a kept one are not made up for: up to ten years of a smaller gain.
+- A kept step that also covers a cut one's years took the average of both over those years, in 35 cases, so an industry's output over the campaign stays about level. It comes earlier and stays flat longer. Not averaged: gains under 10%, mine blasting, jumps over 2.75 times (semiconductors excepted), and goods or jobs that only the cut step had. Steps cut before a kept one are not made up for: 10 years of a smaller gain, 20 for military jets and food automation (1940s to 1970s).
 - Left whole: nuclear plants, shipyards (1946 yards already build bulk carriers), propulsion, aluminum refining (recycling depends on its steps).
 - Technologies that lost their only method give 5% throughput to that industry instead (`tools/tech_tree/tree.csv`): assault rifles, float glass, home media, digital finance, paracetamol, 5G.
 - `check_ladders.py` now allows a step of 2.75 times the value added (was 2).
 - **Don't rerun the writers in `tools/mining` and `tools/labour_density`** without taking the cut methods out of their tables: they still list the old lines.
+- `tools/round_pm.py`, `tools/econ_bench/longterm.py` and some notes in this folder also name cut methods.
 - **Adding a method:** put it at least two eras from its neighbours, or replace one.
 - **Untested in game.** Check: no error lines at load; a save from before the cut (what plants on a removed method do); prices of semiconductors, missiles, grain and explosives from 1950 to 1990 against a run without it.
 

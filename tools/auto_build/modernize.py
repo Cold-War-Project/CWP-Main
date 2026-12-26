@@ -23,7 +23,7 @@ GATES = ("unlocking_laws", "disallowing_laws", "unlocking_principles", "unlockin
          "unlocking_company_categories")
 # Alternatives that the data can't tell from a later step.
 # A line passes over them: plants on the method before go on to the one after.
-ALTERNATIVES = {"pm_early_electric_arc_furnaces", "pm_advanced_electric_arc_furnaces"}
+ALTERNATIVES = {"pm_early_electric_arc_furnaces"}
 # Lines in buildings that sell nothing, where each step does the same job better. They cost the treasury, so they also wait
 # for cwp_auto_money_allows. The methods left out are choices: "none" (whether to have it at all), nuclear weapons, what the
 # spy halls work on. "-" marks a method that plants leave but don't take by themselves (the army's or the civilian
