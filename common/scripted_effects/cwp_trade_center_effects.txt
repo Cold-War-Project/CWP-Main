@@ -1,9 +1,10 @@
-﻿# Cold War Project: how many trade centers AI countries may open (docs/agents/areas/performance-trade.md).
+﻿# Cold War Project: how many trade centers AI countries may have (docs/agents/areas/performance-trade.md).
 
 # Country scope, once a year
 cwp_trade_center_yearly_effect = {
 	if = {
 		limit = { is_player = no }
+		cwp_trade_centers_close_small = { COUNT = cwp_trade_centers_closed_a_year }
 		cwp_trade_centers_mark = yes
 	}
 	else_if = {
@@ -21,5 +22,35 @@ cwp_trade_centers_mark = {
 	else_if = {
 		limit = { has_variable = cwp_trade_centers_full }
 		remove_variable = cwp_trade_centers_full
+	}
+}
+
+# Country scope: a country above its limit closes its smallest trade centers, but only those with less than half as many levels
+# as its average one, so little trade is lost. The capital, the market capital and treaty ports keep theirs. Nothing moves to
+# another state: merging trade centers was tried and cost growth (the page above).
+# $COUNT$: at most this many at a time
+cwp_trade_centers_close_small = {
+	set_local_variable = { name = cwp_tc_surplus value = cwp_trade_center_count }
+	change_local_variable = { name = cwp_tc_surplus subtract = cwp_trade_centers_allowed }
+	if = {
+		limit = { local_var:cwp_tc_surplus >= 1 }
+		if = {
+			limit = { local_var:cwp_tc_surplus > $COUNT$ }
+			set_local_variable = { name = cwp_tc_surplus value = $COUNT$ }
+		}
+		set_local_variable = { name = cwp_tc_small value = cwp_trade_center_small_level }
+		ordered_scope_state = {
+			limit = {
+				cwp_has_open_trade_center = yes
+				is_capital = no
+				is_treaty_port = no
+				NOT = { this = owner.market_capital }
+				b:building_trade_center.level < local_var:cwp_tc_small
+			}
+			order_by = cwp_trade_center_smallest_first
+			max = local_var:cwp_tc_surplus
+			check_range_bounds = no
+			remove_building = building_trade_center
+		}
 	}
 }
