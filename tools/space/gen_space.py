@@ -610,10 +610,10 @@ class Space:
 		first, later = int(r["first_prestige"] or 0), int(r["later_prestige"] or 0)
 		if first:
 			s(f"if = {{\nlimit = {{ NOT = {{ has_global_variable = cwp_sp_first_{k} }} }}\ncustom_tooltip = cwp_sp_prestige_{first}_tt\n}}")
-			self.loc[f"cwp_sp_prestige_{first}_tt"] = f"We gain #positive_value {first}#! prestige as the first country in the world, fading over 10 years."
+			self.loc[f"cwp_sp_prestige_{first}_tt"] = f"We gain #positive_value {first}#! prestige as the first country in the world, for 5 years."
 			if later:
 				s(f"else_if = {{\nlimit = {{ NOT = {{ has_variable = cwp_sp_did_{k} }} }}\ncustom_tooltip = cwp_sp_later_{later}_tt\n}}")
-				self.loc[f"cwp_sp_later_{later}_tt"] = f"We gain #positive_value {later}#! prestige, fading over 10 years. Another country was first."
+				self.loc[f"cwp_sp_later_{later}_tt"] = f"We gain #positive_value {later}#! prestige for 5 years. Another country was first."
 
 	def custom_loc(self):
 		c = Out()

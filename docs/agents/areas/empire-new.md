@@ -16,8 +16,8 @@ Package P3 of the end-of-empire story. **Untested in game.** Three commits, each
 |---|---|---|---|
 | `cwp_emp_cooperation` | new state | bureaucracy +5%, loan interest -10%, coup resistance +10% (half without bases) | while the treaty stands |
 | `cwp_emp_friendship` | metropole | influence +5%, not stacked; relations +20 | 24 months |
-| `cwp_emp_abrupt_withdrawal` | new state | bureaucracy and construction -10%, fading; relations -30 if the metropole chose it | 24 months |
-| `cwp_emp_terms_refused` | new state | legitimacy +10, fading | 60 months |
+| `cwp_emp_abrupt_withdrawal` | new state | bureaucracy and construction -10%; relations -30 if the metropole chose it | 12 months |
+| `cwp_emp_terms_refused` | new state | legitimacy +10 | 30 months |
 
 ## Common currency
 

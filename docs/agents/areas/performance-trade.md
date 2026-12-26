@@ -25,7 +25,7 @@ So the mark as first set is beaten by 2%, and **like for like we are about 2.5 s
   state's owner is SET to the scripted level and other owners keep theirs; if it is lower, nothing happens (ownership records in four saves).
 
 - **Small surplus centers close** (new, untested in game): a country above its limit closes up to 5 a year, smallest first, but only those with less than
-  half its average levels (`cwp_trade_centers_close_small`). Nothing moves elsewhere, which is what went wrong with the mergers. In the November 2002
+  half its average levels (`cwp_trade_centers_close_small`). In the combined test build, a country that got its centers at independence closes none for ten years. Nothing moves elsewhere, which is what went wrong with the mergers. In the November 2002
   save this would close about 200 of 629 centers holding 6.5% of the levels and of the staffed capacity, so the pairs fall to about half. (Counted
   from the save without the exceptions for capitals and treaty ports.) In July 1946 one pass would close about 105 of 452, with 5% of the capacity.
 
@@ -46,6 +46,8 @@ or interest group is cheap. `python3 .claude/tools/check_fading.py` lists the on
 - The end of the Cold War gave **every** country one that faded over 20 years. By this table that costs about 60 ms a day, 15 ms a tick, a tenth of all listed tasks, for 20 years.
 - Changed: nearly all of ours that can come after about 1960 (not the Carnation Revolution's, Portugal only, which other script checks), and vanilla's coups, assassinations, rejected petitions, repudiated debts and flagship battles. Left: the Chinese civil war
   and Indochina (short and early), new nations (`cwp_new_nation`, ten years, checked by other script), Victorian leftovers, and the ten years after a bankruptcy, which the game itself applies.
+- In the combined test build 86 more were converted the same way, from the features built in the sprints of December 2026. Left there: `cwp_new_nation`, the Chinese civil war, Indochina,
+  the Carnation Revolution, and the ones on states (`cwp_mig_refugee_housing`, `cwp_nw_forces_wrecked`, `cwp_nw_industry_wrecked`, `cwp_space_contamination`), which the tool lists by mistake.
 - Two journal entries come from vanilla's own files and are replaced in `zz_vanilla_unfading_journal_entries.txt`: a met petition (20 countries in the 2002 save; half the legitimacy for the
   same ten years, because its time also holds off the next petition) and an imposed law. The checking tool reads only the mod's files, so look through vanilla's journal entries after a game update.
 - **Proven, 26 Dec 2026 (round 11):** one save of 1 November 2004, with and without the fading on its 132 country modifiers, three months each, twice:

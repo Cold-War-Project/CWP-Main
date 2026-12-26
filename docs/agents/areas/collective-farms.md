@@ -40,7 +40,7 @@ At resistance 20 the drive costs 8% for three years, at 80 it costs 32%, livesto
 
 ## Contracting (`cwp_farm_contract_decision`)
 
-After five years. It adds the amendment `cwp_amendment_household_contracting` to the law: peasant farm output +10%, peasant income +30%, Rural Folk strength +25%, authority -10%, peasants' education access -5% and mortality +3%. A second +10% of output fades over eight years (`cwp_farm_first_harvests`; once a game, and gone if the law changes), and legitimacy is 5 lower for three years. The quota stays, so deliveries go on. It can be repealed like any amendment.
+After five years. It adds the amendment `cwp_amendment_household_contracting` to the law: peasant farm output +10%, peasant income +30%, Rural Folk strength +25%, authority -10%, peasants' education access -5% and mortality +3%. A second +10% of output lasts four years (`cwp_farm_first_harvests`; once a game, and gone if the law changes), and legitimacy is 5 lower for three years. The quota stays, so deliveries go on. It can be repealed like any amendment.
 
 - **What it costs.** The communes lose the common income that paid for village clinics and schools (China's rural cooperative health care nearly vanished after 1980), and the state loses control. For good, a contracted farm makes slightly less than Peasant Proprietorship (198 against 201) and pays its peasants less (3.5 against 4). What it keeps is the deliveries and the way out without a breakup.
 
@@ -56,7 +56,7 @@ The food shock of a forced drive is taken back in the month its two years end (m
 
 ## Leaving the law
 
-Output falls at once and recovers over eight years (`cwp_farm_breakup`): 10%, plus up to 15% where farmland is plentiful, plus 10% outside a command economy, less 5% or 10% from level 2 or 4 of the Land Reform institution. Nothing after contracting, or with less than five years of collective farming. Russia lost about 40% of its farm output from 1990 to 1998, China and Vietnam nothing: land-rich, mechanized farming depended on suppliers and buyers that vanished (Rozelle and Swinnen, *Journal of Economic Literature*, 2004). The law change counts, not a date.
+Output falls at once and stays down for four years (`cwp_farm_breakup`): 10%, plus up to 15% where farmland is plentiful, plus 10% outside a command economy, less 5% or 10% from level 2 or 4 of the Land Reform institution. Nothing after contracting, or with less than five years of collective farming. Russia lost about 40% of its farm output from 1990 to 1998, China and Vietnam nothing: land-rich, mechanized farming depended on suppliers and buyers that vanished (Rozelle and Swinnen, *Journal of Economic Literature*, 2004). The law change counts, not a date.
 
 The historical percentages on this page are quoted from memory. Only the titles of the two papers were looked up, not the figures.
 
