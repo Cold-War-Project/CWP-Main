@@ -11,14 +11,18 @@
 decree_road_maintenance = {
 	texture = "gfx/interface/icons/decree/decree_road_maintenance.dds"
 
+	# Cold War Project: for states whose traffic is close to what they can carry. Vanilla's +10% construction is
+	# Reconstruction's business (docs/agents/areas/decrees.md).
 	state_trigger = {
-		NOT = { has_decree = decree_cwp_reconstruction }	# both raise construction
+		OR = {
+			relative_infrastructure < 1.5
+			has_decree = decree_road_maintenance	# no lower limit once enacted: the decree itself moves this ratio
+		}
 	}
 
 	modifier = {
 		state_infrastructure_from_population_add = 1
-		state_infrastructure_from_population_max_add = 20
-		state_construction_mult = 0.10
+		state_infrastructure_from_population_max_add = 30
 	}
 
 	unlocking_technologies = {
@@ -144,14 +148,12 @@ decree_promote_social_mobility = {
 				}
 			}
 		}
-		NOT = { has_decree = decree_cwp_science_city }	# both raise qualifications
-		# Cold War Project: Literacy Campaign, ends at 75% literacy.
+		# Cold War Project: Literacy Campaign, ends at 75% literacy. Qualifications are Science City's business.
 		literacy_rate < 0.75
 	}
 
 	modifier = {
-		state_education_access_add = 0.25
-		state_pop_qualifications_mult = 0.15
+		state_education_access_add = 0.3
 	}
 
 	cost = 100
@@ -507,13 +509,18 @@ decree_encourage_manufacturing_industry = {
 			has_decree = decree_encourage_agricultural_industry
 			has_decree = decree_encourage_resource_industry
 			has_decree = decree_cwp_special_economic_zone
-			has_decree = decree_cwp_defense_production
 		}
 	}
 
+	# Cold War Project: Heavy Industry Drive. Basic industry only; arms belong to Defense Production, consumer goods and
+	# electronics to the Special Economic Zone.
 	modifier = {
-		building_group_bg_manufacturing_throughput_add = 0.2
-		building_group_bg_service_throughput_add = 0.2
+		building_steelworks_throughput_add = 0.3
+		building_aluminum_refinery_throughput_add = 0.3
+		building_chemical_plants_throughput_add = 0.3
+		building_cement_plants_throughput_add = 0.3
+		building_motor_industry_throughput_add = 0.3
+		building_tool_manufactories_throughput_add = 0.3
 	}
 
 	cost = 100
@@ -622,14 +629,15 @@ decree_encourage_agricultural_industry = {
 			has_decree = decree_encourage_manufacturing_industry
 			has_decree = decree_encourage_resource_industry
 			has_decree = decree_cwp_special_economic_zone
-			has_decree = decree_cwp_defense_production
 		}
 	}
 
-	# Cold War Project: bg_ranching is a child of bg_agriculture here, so the vanilla ranching line counted twice.
+	# Cold War Project: Farm Price Supports. bg_ranching and bg_logging are children of bg_agriculture here, so neither
+	# gets a line of its own.
 	modifier = {
 		building_group_bg_agriculture_throughput_add = 0.2
 		building_group_bg_plantations_throughput_add = 0.2
+		building_farmers_standard_of_living_add = 1
 	}
 
 	cost = 100
@@ -753,15 +761,14 @@ decree_encourage_resource_industry = {
 			has_decree = decree_encourage_manufacturing_industry
 			has_decree = decree_encourage_agricultural_industry
 			has_decree = decree_cwp_special_economic_zone
-			has_decree = decree_cwp_defense_production
 		}
 	}
 
+	# Cold War Project: Strategic Materials Drive. Ores, coal, oil and gas; it pollutes, which can bring Clean Air Controls.
 	modifier = {
-		building_group_bg_mining_throughput_add = 0.2
-		building_group_bg_logging_throughput_add = 0.2
-		building_group_bg_fishing_throughput_add = 0.2
-		building_group_bg_fossil_fuels_throughput_add = 0.2
+		building_group_bg_mining_throughput_add = 0.3
+		building_group_bg_fossil_fuels_throughput_add = 0.3
+		state_pollution_generation_add = 25
 	}
 	cost = 100
 
@@ -877,7 +884,8 @@ decree_greener_grass_campaign = {
 	texture = "gfx/interface/icons/decree/decree_greener_grass_campaign.dds"
 	
 	# Cold War Project: Land Settlement Scheme. Settles free farmland (arable units: docs/agents/areas/arable-land.md);
-	# Public Housing covers migration to cities and excludes this one in the same state.
+	# Public Housing covers migration to cities and excludes this one in the same state. A flat pull, not vanilla's
+	# percentage: it moves people to empty land and does little for a state that already draws many.
 	state_trigger = {
 		NOT = { has_decree = decree_cwp_public_housing }	# one settlement decree a state: together they piled migration pull on one state
 		is_isolated_from_market = no
@@ -891,8 +899,8 @@ decree_greener_grass_campaign = {
 	}
 
 	modifier = {
-		state_migration_pull_add = 20
-		state_migration_pull_mult = 0.25
+		state_migration_pull_add = 30
+		building_farmers_job_attractiveness_mult = 0.25
 	}
 
 	unlocking_technologies = {
