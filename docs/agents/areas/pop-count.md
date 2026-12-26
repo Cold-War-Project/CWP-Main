@@ -106,7 +106,7 @@ assimilation for 27 years removes about 4,000 pops, creates up to 6,700, and lea
 `cwp_ai_can_open_site` (`common/scripted_triggers/cwp_site_triggers.txt`) is in the `possible` block of all industry and of banks,
 hotels, media and skyscrapers. In an AI country, government and investors open a kind of industry that a state lacks only if the state
 has at least 1.25 times the country's average state population, or 50 million people, or the country has none of it yet. The three
-largest incorporated states, and at least a quarter of all, always qualify. Existing sites always expand. Player countries and countries with fewer
+largest incorporated states, and at least a quarter of all, always pass this bar (a second, stricter step follows below). Existing sites always expand. Player countries and countries with fewer
 than 4 states are exempt. The numbers are in `common/script_values/cwp_site_values.txt`; `cwp_site_update` refreshes the threshold once
 a year and at the start, so new countries and old saves are exempt until their next yearly update. In 2002, 15 of 58 American, 28 of 96
 Soviet and 18 of 34 Chinese states would be open.
@@ -118,6 +118,10 @@ Soviet and 18 of 34 Chinese states would be open.
 - **Work for poor countries:** India's and China's largest states stay open through the 50 million line. In the 2002 save, before either rule could act, people without
   work were 12% in closed states, 20% in the states that now wait for the 100 levels, 14% in the three largest and 24% in countries of under 4 states (exempt).
   Farms, mines, services, power and government buildings open anywhere as before.
+  A small poor economy may never reach 100 levels of a kind, so there the three largest states is the lasting rule. With up to 12 states
+  that is what the first rule mostly gave already. Compare Pakistan, Egypt and Congo in a run, and lower the 100 if they fall behind.
+- **To time:** the new check adds up a country's levels inside `possible`, only for states between the two bars. If the spending and
+  investment tasks get dearer, store the answer once a year instead.
 - Local goods (power, telecommunications, services), farms, mines, transport and government buildings are left alone.
 - On paper, about 1,900 sites opened between 1947 and 2002 would have been stopped, with 7% of the pops. That is an upper bound:
   their levels and workers go elsewhere. Nothing happens to sites already standing.
