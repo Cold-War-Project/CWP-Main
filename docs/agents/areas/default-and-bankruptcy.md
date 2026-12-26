@@ -17,7 +17,7 @@ credit and reputation, but factories and armies went on.
 | fades over | 10 years | 6 years |
 
 Unchanged: interest +50%, leverage -75%, forced privatization, the radicals of a bankruptcy, the stop to construction in
-default. New: a second bankruptcy within 20 years adds another +50% interest for 6 years (`cwp_def_second_bankruptcy`).
+default. New: a second bankruptcy within 20 years adds another +50% interest for 3 years (`cwp_def_second_bankruptcy`).
 
 - Files: `common/static_modifiers/zz_vanilla_cwp_default_modifiers.txt`, `common/defines/cwp_default.txt`,
   `common/on_actions/cwp_def_on_actions.txt`, `common/scripted_effects/cwp_def_effects.txt`, two text files.

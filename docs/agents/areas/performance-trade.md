@@ -13,7 +13,7 @@ So the mark as first set is beaten by 2%, and **like for like we are about 2.5 s
   vanilla's, so nearly every state passes.
 - The rule: an AI country with trade centers in a third of its states, rounded up, and in at least three opens no new ones
   (`cwp_ai_can_open_trade_center`; the variable `cwp_trade_centers_full` is refreshed once a year). The capital, the market capital and treaty
-  ports may always open one. Standing centers stay, so an old save is hardly affected. Player countries are exempt. Because the count
+  ports may always open one. Standing centers stay, except the small ones the next point closes. Player countries are exempt. Because the count
   is yearly and leaves out centers under construction, a country can pass the limit within a year, and a new country is free until its first yearly update.
 - **Merging surplus centers was tried and taken out** (a0286d082 has the working script). In the 2002 save 629 centers became 363 with all
   levels kept. `UpdateWorldMarket` fell from 15 to 8 ms a tick and migration from 11 to 6.5, but `UpdateStateTrades` rose from 15 to 29 and
@@ -37,7 +37,7 @@ or interest group is cheap. `python3 .claude/tools/check_fading.py` lists the on
 
 | Month timed | Buildings in countries with a fading modifier | `RecalculateModifierNodes`, first tick of a normal day |
 |---|---|---|
-| December 2002 | 22% (save of 1 November) | 12 to 14 ms (10 dumps; 21 in the 2 with merged trade centers) |
+| December 2002 | 22% (save of 1 November) | 11 to 14 ms (10 dumps; 21 in the 2 with merged trade centers) |
 | December 2003 | 53 to 55% (two saves of November 2003 and 2004) | 33 to 37 ms (7 dumps) |
 | All buildings, for scale: each Monday | | 72 to 103 ms |
 
@@ -46,6 +46,10 @@ or interest group is cheap. `python3 .claude/tools/check_fading.py` lists the on
 - The end of the Cold War gave **every** country one that faded over 20 years. By this table that costs about 60 ms a day, 15 ms a tick, a tenth of all listed tasks, for 20 years.
 - Changed: nearly all of ours that can come after about 1960 (not the Carnation Revolution's, Portugal only, which other script checks), and vanilla's coups, assassinations, rejected petitions, repudiated debts and flagship battles. Left: the Chinese civil war
   and Indochina (short and early), new nations (`cwp_new_nation`, ten years, checked by other script), Victorian leftovers, and the ten years after a bankruptcy, which the game itself applies.
+- Two journal entries come from vanilla's own files and are replaced in `zz_vanilla_unfading_journal_entries.txt`: a met petition (20 countries in the 2002 save; half the legitimacy for the
+  same ten years, because its time also holds off the next petition) and an imposed law. The checking tool reads only the mod's files, so look through vanilla's journal entries after a game update.
+- **Not proven yet:** the table is a correlation. Round 11 times one save with and without its fading country modifiers. Watch too that the communist appeal after the Cold War
+  now ends at once after ten years instead of fading out.
 - Expected gain: about 6 ms a tick listed when half the world has one, so 3 ms real or 1%, and nothing when nobody has. More if the daily change also sets off
   `RunCounterBasedUpdates`; not known. Old saves keep the ones they have until those run out.
 
