@@ -24,6 +24,26 @@ GATES = ("unlocking_laws", "disallowing_laws", "unlocking_principles", "unlockin
 # Alternatives that the data can't tell from a later step.
 # A line passes over them: plants on the method before go on to the one after.
 ALTERNATIVES = {"pm_early_electric_arc_furnaces", "pm_advanced_electric_arc_furnaces"}
+# Lines in buildings that sell nothing, where each step does the same job better. They cost the treasury, so they also wait
+# for cwp_auto_money_allows. The methods left out are choices: "none" (whether to have it at all), nuclear weapons, what the
+# spy halls work on. "-" marks a method that plants leave but don't take by themselves (the army's or the civilian
+# launcher is an event's choice, and heavy lift costs three times as much).
+# Buildings and methods that a branch doesn't have are passed over.
+PUBLIC = {
+    "building_cwp_air_base": [
+        "pm_cwp_air_field_airstrip pm_cwp_air_field_runway pm_cwp_air_field_hardened pm_cwp_air_field_dispersed",
+        "pm_cwp_air_wings_propeller pm_cwp_air_wings_jet pm_cwp_air_wings_missile pm_cwp_air_wings_multirole "
+        "pm_cwp_air_wings_stealth pm_cwp_air_wings_uncrewed",
+        "pm_cwp_air_defense_guns pm_cwp_air_defense_missiles pm_cwp_air_defense_integrated pm_cwp_air_defense_layered "
+        "pm_cwp_air_defense_directed"],
+    "building_cwp_intelligence_directorate": [
+        "pm_cwp_spy_card_files pm_cwp_spy_punched_cards pm_cwp_spy_mainframes pm_cwp_spy_secure_networks "
+        "pm_cwp_spy_bulk_collection pm_cwp_spy_machine_analysis"],
+    "building_government_administration": [
+        "pm_cwp_hl_general_wards pm_cwp_hl_specialist_departments pm_cwp_hl_intensive_care pm_cwp_hl_electronic_records"],
+    "building_space_launch_complex": [
+        "pm_space_converted_missile -pm_space_civilian_launcher -pm_space_heavy_lift pm_space_reusable_launcher"],
+}
 PARTS = 3  # each building type has its turn every third month
 
 
@@ -52,7 +72,8 @@ class Method:
 
 
 def lines(db):
-    """[(building, first method, [(method, goods it uses more of, saves labour only)])], and what is left out."""
+    """[(building, [(method, goods it uses more of, saves labour only)], public)], and what is left out. The first method of
+    a line, and any with None for goods, is only left, never taken."""
     cost = {k: float(scalar(v, "cost") or 0) for k, v in load(str(ROOT), "goods").items()}
     made = {k: Method(db, k, cost) for k in db.methods}
     keep, left = [], []
@@ -93,7 +114,7 @@ def lines(db):
                     if why in ("an alternative beside the line", "costs more and saves no labour"):
                         continue
                     if len(line) > 1:
-                        keep.append((building, line))
+                        keep.append((building, line, False))
                     line, old = [], new
                     continue
                 line = line or [(old, [], False)]
@@ -101,7 +122,18 @@ def lines(db):
                 line.append((new, more, labour))
                 old = new
             if len(line) > 1:
-                keep.append((building, line))
+                keep.append((building, line, False))
+    for building, group in PUBLIC.items():
+        for words in group if building in db.buildings else ():
+            line = []
+            for word in words.split():
+                if (key := word.lstrip("-")) not in made:
+                    continue
+                new, older = made[key], [m for m, _u, _l in line]
+                more = sorted({g for m in older for g, v in new.use.items() if v > max(m.use[g], 0)})
+                line.append((new, None if word != key else more, False))
+            if len(line) > 1:
+                keep.append((building, line, True))
     return keep, left
 
 
@@ -114,31 +146,34 @@ def text(keep):
            "# Country scope, once a month for each player with the switch on. For each line of methods: which of them the country can",
            "# afford (cwp_mod_ok_N), then every plant on an older method takes the newest of these. Rules: cwp_auto_modernize_effects.txt."]
     by = collections.defaultdict(list)
-    for building, line in keep:
-        by[building].append(line)
+    for building, line, public in keep:
+        by[building].append((line, public))
     for part in range(PARTS):
         out += ["", f"cwp_auto_modernize_rows_{part} = {{"]
         for building in list(by)[part::PARTS]:
             out += ["\tif = {", f"\t\tlimit = {{ country_has_building_type_levels = {{ target = bt:{building} value >= 1 }} }}"]
-            for line in by[building]:
+            for line, public in by[building]:
                 last = len(line) - 1
-                for n in range(1, last + 1):
+                takes = [n for n in range(1, last + 1) if line[n][1] is not None]
+                for n in takes:
                     method, more, _labour = line[n]
                     out += [f"\t\tset_local_variable = {{ name = cwp_mod_ok_{n} value = 0 }}", "\t\tif = {", "\t\t\tlimit = {"]
                     out += [f"\t\t\t\thas_technology_researched = {t}" for t in method.techs]
+                    if public:
+                        out += ["\t\t\t\tcwp_auto_money_allows = yes"]
                     if more:
                         out += ["\t\t\t\tmarket ?= {"]
                         out += [f"\t\t\t\t\tmg:{g} ?= {{ market_goods_pricier <= 0.25 }}" for g in more]
                         out += ["\t\t\t\t}"]
                     out += ["\t\t\t}", f"\t\t\tset_local_variable = {{ name = cwp_mod_ok_{n} value = 1 }}", "\t\t}"]
                 out += ["\t\tif = {", "\t\t\tlimit = {", "\t\t\t\tOR = {"]
-                out += [f"\t\t\t\t\tlocal_var:cwp_mod_ok_{n} = 1" for n in range(1, last + 1)]
+                out += [f"\t\t\t\t\tlocal_var:cwp_mod_ok_{n} = 1" for n in takes]
                 out += ["\t\t\t\t}", "\t\t\t}", "\t\t\tevery_scope_state = {", "\t\t\t\tlimit = {",
                         f"\t\t\t\t\thas_building = {building}", "\t\t\t\t\tOR = {"]
                 active = "is_production_method_active = {{ building_type = {} production_method = {} }}"
                 out += [f"\t\t\t\t\t\t{active.format(building, m.key)}" for m, _u, _l in line[:last]]
                 out += ["\t\t\t\t\t}", "\t\t\t\t}"]
-                for n in range(last, 0, -1):
+                for n in reversed(takes):
                     method, _more, labour = line[n]
                     out += [f"\t\t\t\t{'if' if n == last else 'else_if'} = {{", "\t\t\t\t\tlimit = {",
                             f"\t\t\t\t\t\tlocal_var:cwp_mod_ok_{n} = 1"]
@@ -146,7 +181,8 @@ def text(keep):
                         out += ["\t\t\t\t\t\tOR = {"]
                         out += [f"\t\t\t\t\t\t\t{active.format(building, m.key)}" for m, _u, _l in line[:n]]
                         out += ["\t\t\t\t\t\t}"]
-                        out += [f"\t\t\t\t\t\tNOT = {{ has_variable = {mark(building, m)} }}" for m, _u, _l in line[n + 1:]]
+                        out += [f"\t\t\t\t\t\tNOT = {{ has_variable = {mark(building, m)} }}" for m, more, _l in line[n + 1:]
+                                if more is not None]
                     if labour:
                         out += ["\t\t\t\t\t\tstate_unemployment_rate <= 0.05"]
                     done = mark(building, method)
@@ -170,5 +206,5 @@ if __name__ == "__main__":
         print(f"{OUT.name}: stale, run tools/auto_build/modernize.py" if stale else "modernize: up to date")
         sys.exit(stale)
     OUT.write_text(text(keep), encoding="utf-8", newline="\n")
-    print(sum(len(line) - 1 for _b, line in keep), "steps written; left to the player:",
+    print(sum(more is not None for _b, line, _p in keep for _m, more, _l in line[1:]), "steps written; left to the player:",
           dict(collections.Counter(r[3] for r in left)))
