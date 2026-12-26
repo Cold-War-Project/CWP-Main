@@ -15,17 +15,20 @@ at least as fast as vanilla in 1929. **Built on 25 Dec 2026. Run once with a fau
   and treaty ports keep theirs and may always open one. Player countries are exempt. Numbers: `common/script_values/cwp_trade_center_values.txt`.
 - The limit is checked once a year, so a country just below it can pass it in between; the next years close the surplus.
 - On paper: 344 centers instead of 632 in 2004. The largest countries take about ten years to get there from 1946.
-- **What `create_building` does to a building that stands** (two runs, 25 and 26 Dec): if the scripted level is higher than the building's own,
-  it is ADDED to it (3,051 levels and a scripted 3,472 gave 6,523); if it is not higher, nothing happens (Japan closed 432 levels and its
-  other centers gained none). The reference says the larger of the two counts. Hence the mergers: the larger center of a pair moves
-  into the smaller.
+- **What `create_building` does to a building that stands** (ownership records in four saves, 25 and 26 Dec): if the scripted level is above the
+  building's own level, the share held by the state's owner is SET to the scripted level and other owners keep theirs (183 private levels
+  and a scripted 249 gave 432; a scripted 532 after that gave 715, not 964). If it is lower, nothing happens. The reference says the larger
+  of the two levels counts. Hence the mergers: the larger center of a pair moves into the smaller, scripted as the state's share
+  there plus the levels that move in.
+- Side effect: moved levels become state-owned, whoever held them. AI governments can sell them again. In a campaign from 1946 this
+  concerns the smallest centers only; in a late save about a fifth of all levels.
 - Runs so far: f5173e6ae closed 268 centers but doubled the rest (73,000 to 115,000 levels), so its speed says nothing about the rule;
-  its `UpdateWorldMarket` halved. e73aa3342 lost 1,800 levels in a year. The mergers have not been run.
+  its `UpdateWorldMarket` halved. e73aa3342 lost 1,800 levels in a year. eddbe25ef closed 267 and lost 5% of the levels in the second
+  and third pass; corrected since, not run.
 - **To test at once in a late save** (the console has no `effect` command), fire a hidden test event, in the test copy only, with the
   line below, on two or three days in a row, since one pass closes at most half of a country's centers:
   `every_country = { limit = { is_player = no } cwp_trade_centers_move = { COUNT = 100 } cwp_trade_centers_mark = yes }`
-- A launch must check: the world's total levels stay nearly the same when centers merge, who owns the moved levels (nearly all centers of the
-  1946 start are state-owned), whether the smaller state can staff them, exports, shortages, and the build tooltip.
+- A launch must check: the world's total levels stay nearly the same when centers merge, whether AI governments sell the moved levels, whether the smaller state can staff them, exports, shortages, and the build tooltip.
 
 ## Refresh intervals
 

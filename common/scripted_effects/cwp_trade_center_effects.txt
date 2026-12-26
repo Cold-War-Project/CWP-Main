@@ -25,10 +25,11 @@ cwp_trade_centers_mark = {
 	}
 }
 
-# Country scope: surplus trade centers merge in pairs, smallest first, so each merger closes one and no level is lost (two of equal size gain one). The
-# capital, the market capital and treaty ports keep theirs.
-# The larger of a pair moves into the smaller: create_building adds its level to a building that stands, but only if it is
-# higher than that building's own (seen in saves).
+# Country scope: surplus trade centers merge in pairs, smallest first, so each merger closes one and no level is lost (two
+# of equal size may gain one). The capital, the market capital and treaty ports keep theirs.
+# The larger of a pair moves into the smaller, because create_building with a level above the building's own sets the
+# levels held by the state's owner to it, and leaves other owners' levels alone; with a lower one nothing happens (seen in
+# saves). So the scripted level is what the state holds there already plus the levels that move in. They become state-owned.
 # $COUNT$: at most this many mergers at a time
 cwp_trade_centers_move = {
 	set_local_variable = { name = cwp_tc_surplus value = cwp_trade_center_count }
@@ -56,6 +57,10 @@ cwp_trade_centers_move = {
 				set_local_variable = { name = cwp_tc_smaller value = this }
 				set_local_variable = { name = cwp_tc_least value = b:building_trade_center.level }
 				change_local_variable = { name = cwp_tc_least add = 1 }
+				set_local_variable = {
+					name = cwp_tc_state_held
+					value = cwp_trade_center_state_held
+				}
 				set_local_variable = { name = cwp_tc_waiting value = 1 }
 			}
 			else = {
@@ -63,6 +68,7 @@ cwp_trade_centers_move = {
 					name = cwp_tc_level
 					value = {
 						value = b:building_trade_center.level
+						add = local_var:cwp_tc_state_held
 						min = local_var:cwp_tc_least
 					}
 				}
