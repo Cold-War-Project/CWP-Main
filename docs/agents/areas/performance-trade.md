@@ -26,15 +26,16 @@ timed. What is left and why settings alone won't close it: the last two sections
 
 ## Weekly trades in large trade centers
 
-`UpdateStateTrades` takes 17 to 19 ms a tick in the December dumps, vanilla 7. Large trade centers get far fewer adjustments a week (8 for each
+`UpdateStateTrades` takes 15 to 19 ms a tick in the December dumps, vanilla 7. Large trade centers get far fewer adjustments a week (8 for each
 center plus 0.15 a level, vanilla 1 a level), and swapping one good for another needs a better trade (`AUTONOMOUS_TRADE_STICKYNESS` 3).
 
 | December dumps | ms a tick |
 |---|---|
-| Without the change | 17.5, 18.2, 18.8 |
+| Without the change | 15.5 and 15.9 (first timings of 20 million), 17.5 (control), 18.2 and 18.8 (U) |
 | With it | 17.3 (T), 13.1 (THIN), 10.7 (T20), 11.2 and 11.5 (arm B) |
 
-It was taken out after T's reading and is back since round 3: it saves 6 to 7 ms in two pairs of dumps from one session, and only T disagrees, unexplained.
+It was taken out after T's reading and is back since round 3. It probably saves 4 to 7 ms: single dumps scatter a lot, T shows no gain, unexplained, and arm B
+had four other changes.
 T and T20, which had it, grew as much as the control. In seconds it is small: T20 (with it) and U (without it, but with player batches) are 1 second apart.
 
 ## Refresh intervals
@@ -107,27 +108,27 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 ## Where a tick's time goes, and what a saving is worth
 
 - At 103 seconds a tick takes 280 ms. The mark is 267 ms. **About 13 ms a tick of real time are missing.**
-- **A millisecond saved in the task list is worth about half a millisecond of real time.** From 5 to 20 million the list fell by 28 ms and the tick by 12.
-  Over nine versions the slope is 0.5, with a lot of scatter (correlation 0.6; several sessions). Arm B's list was shorter than U's, and it was slower.
-  Earlier estimates on this page's older versions counted 10 ms as 3.7 seconds; count 1.5 to 2. A likely reason, not proven: the game draws frames between the steps of long tasks, so
-  their listed time contains waiting.
+- **A millisecond saved in the task list is worth roughly half a millisecond of real time, between a quarter and three quarters.** From 5 to 20 million the list fell by
+  28 ms and the tick by 12. Over all versions the slope is 0.5 with a lot of scatter (correlation 0.6; several sessions); it is 0.76 over round 2 alone and 0.24 without the
+  control. The control against 5 million went the other way: 11 ms listed, 23 real. Older versions of this page counted 10 ms as 3.7 seconds, full value; count about 1 to 3.
+  A likely reason, not proven: the game draws frames between the steps of long tasks, so part of the listed time is waiting.
 - The December dump has 5 Mondays in 31 days, the benchmark 13 in 92, so it overstates weekly tasks by about an eighth. Weighted to the benchmark: T20 153 ms, U 157 and 162,
   B 153 and 156, vanilla 120.
-- **Outside the listed tasks** pass 115 to 120 ms a tick (vanilla about 147). From call stacks of T20's simulation thread and the timed launch option:
+- **Outside the listed tasks** pass about 125 ms a tick (280 less 153; vanilla about 147). From call stacks of T20's simulation thread and the timed launch option:
 
 | What | ms a tick, rough | Can the mod change it? |
 |---|---|---|
-| Waiting while frames are drawn | 65 | Only by drawing fewer frames: the game's own switch, below |
+| Waiting while frames are drawn | 50 to 65, some of it perhaps inside the listed tasks | Only by drawing fewer frames: the game's own switch, below |
 | Refreshing prices, budgets, buildings and legitimacy after orders (`RunCounterBasedUpdates`) | 35 | No setting found |
-| The rest | 15 to 20 | Not broken down |
+| The rest | 25 to 40 | Not broken down |
 
-- The 65 ms: `-disable_renderframeifneeded` took August 2002 from 43.70 to 35.64 seconds on the paper map (d0309a116, one month each), 124 ticks.
+- The frames: `-disable_renderframeifneeded` took August 2002 from 43.70 to 35.64 seconds on the paper map (d0309a116, one month each), 124 ticks. At that share of a 280 ms tick it is 52.
 - Things to draw are not a lever: the benchmark over the empty Pacific took 114.9 seconds, against 115.7 to 118.0 over Europe, though our map's moving objects cost the main thread
   more than vanilla's (17.5% of its time against 10.6%).
 
 ## What is left
 
-All are estimates; seconds are of the benchmark's 103, at half the listed time. 4.8 seconds are needed.
+All are estimates; seconds are of the benchmark's 103, at half the listed time, so each can be half as much again or half as little. 4.8 seconds are needed.
 
 | Change | Old saves too? | Listed ms a tick | Seconds, about | Why |
 |---|---|---|---|---|
@@ -139,11 +140,11 @@ All are estimates; seconds are of the benchmark's 103, at half the listed time. 
 
 Shorter construction queues save nothing (half the queue: investment 51.6 ms against 48.5), and Jack wants them left alone.
 
-So **ordinary settings can find perhaps half a second to 1 second of the 4.8 in Jack's old save.** A new campaign started on the branch might reach the mark: its two rules are worth
-3.5 to 4.4 seconds on paper. That needs a run to 2002 to show.
+So **ordinary settings can find perhaps half a second to 1 second of the 4.8 in Jack's old save.** A new campaign started on the branch would come close: its two rules are worth
+3.5 to 4.4 seconds on paper, just short of the mark. Only a run to 2002 can show it.
 
 **Fewer frames.** The game stops the simulation between steps to draw. The console variable `GameStateTick.RenderFrameIfNeeded` turns that off, the same as the launch option, and mods for
-Europa Universalis V, on the same engine, switch it with a button. At the rate above, the benchmark would take about 79 to 84 seconds, with 6 to 13 frames a second instead of 47
+Europa Universalis V, on the same engine, switch it with a button. At the 18% above, or the full 65 ms a tick, the benchmark would take about 79 to 84 seconds, with 6 to 13 frames a second instead of 47
 to 59. Vanilla would gain from it too, so it beats the mark but isn't a like-for-like win. Not known for our game: whether the variable can be switched during play and back, whether a button works
 without debug mode, and whether something between on and off exists. Round 4 tests that.
 
