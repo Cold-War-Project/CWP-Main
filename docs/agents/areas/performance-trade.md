@@ -1,7 +1,8 @@
 # Late-game speed: trade centers and refresh intervals
 
 Second part of the speed work ([pop-count.md](pop-count.md) is the first). Target: the late game, about 40 years before the end, runs
-at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier versions were timed (below); the version on the branch has not been run.**
+at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier versions were timed (below); the version on the branch (05d55c57d with 20 million, batches for players and
+no weekly trades change) has not been run.**
 
 ## Trade centers
 
@@ -25,8 +26,9 @@ at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier vers
 ## Weekly trades: tried and taken out
 
 `UpdateStateTrades` takes 16 to 17 ms a tick, vanilla 7. Giving large trade centers far fewer adjustments a week (8 for each center plus 0.15 a level,
-vanilla 1 a level) and a higher bar for swapping goods (`AUTONOMOUS_TRADE_STICKYNESS` 3) changed nothing: 17.3 against 17.5 (16f84d415,
-timed 26 Dec 2026). So the task's cost does not come from the number of adjustments allowed.
+vanilla 1 a level) and a higher bar for swapping goods (`AUTONOMOUS_TRADE_STICKYNESS` 3) gave 17.3 against 17.5 (16f84d415,
+timed 26 Dec 2026), so it was taken out. A second run with the same change and the 20 million divisor showed 10.7. Not explained: one more
+comparison with and without the change is planned.
 
 ## Refresh intervals
 
@@ -38,24 +40,36 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 
 ## Batches of private construction
 
-- Each private level the AI queues makes it weigh every building in every state again, about two thirds of what
+- Each private level the AI queues makes it weigh every building in every state again, about half of what
   `HandleAutonomousInvestment` costs (37 ms a tick, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
   more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100
   (timed so far with 3, 5 and 10). The pool pays as usual.
   The game does not say who ordered a level, so the chance is the private share of the queue, and government orders set it off at times.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
-- **The number of decisions allowed sets the cost, not the levels ordered.** Timed 26 Dec 2026 (05d55c57d): with 5 million and these batches the
-  task still took 59.4 ms a tick, against 59.8 without them, although the queues held a third fewer separate orders for as many levels.
-  With 20 million and smaller batches it took 34. A country goes on deciding while the game sees room, and each try weighs its
-  states again. An earlier version of this page said the opposite; that was wrong.
+- **Timed 26 Dec 2026** (05d55c57d, one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):
+
+| | Seconds | Tasks, ms a tick | Investment, ms | Growth in a year, levels without companies and trade centers |
+|---|---|---|---|---|
+| Control (d0309a116) | 115.7 | 199 | 59.8 | 23,985 |
+| Divisor 5 million with these batches | 106.8 and 107.8 | 188 | 59.4 | 24,397 |
+| Divisor 20 million with these batches | 102.7 and 103.0 | 160 | 34.6 | 25,757 |
+
+  Investment pools ended the year no fuller than in the control (21.0 billion against 21.4). The private queues of a few rich countries
+  were short in November 2003 (Japan 4 levels against 134, Germany 177 against 321), so watch those.
+- **What the investment task spends its time on** (call stacks of the 20 million run; shares of the simulation thread, so rough): 6.7% is
+  weighing every building in every state, 3.3% queueing the levels the game orders, and 4.3% queueing the batches' levels. After each queued
+  level the game checks the country's whole queue again, so a level costs the same whether the game or a batch orders it. A batch saves
+  only the weighing. An earlier version of this page said larger batches make the task much cheaper; that was wrong.
+- **A still higher divisor gives little.** Every country with an investment pool decides at least once a tick. Worked out from the save, at 20
+  million only Iberia, the USA and Brazil decide more than once; 40 million brings those to once, about an eighth less weighing.
 - Two more limits of the batches: nearly half of the separate orders are abroad, where script would charge the host country's
   pool, so they stay single; and the largest queues (USA, Italy) already hold about 20 weeks of work, where batches stop.
-- So the batches' use is to keep growth up when the divisor is high. With 5 million, investors gained 12,400 levels a year (trade centers
-  left out) against 12,000 in the control; with 20 million and small batches 10,700. 20 million with the 5, 10 and 20 is being timed. If it goes in, a
-  player's investors need batches too, because they would decide four times less often than now.
-- **The whole branch at 05d55c57d:** 106.8 and 107.8 seconds against 115.7, 7% faster, with the same growth as the control. Tasks took 188 ms a tick
-  against 199: spending plans 5 less, migration 4, `UpdateAI` 2.
+- **Player countries have batches too** (not run yet), because the divisor also applies to them. The game does not say who ordered a level,
+  so for a player the effect remembers the number of government levels in the queue; an order that raised it was the player's own and sets
+  off nothing. The first order after the start, or after government levels were finished, can slip through; then the usual chance applies.
+- **The whole branch at 05d55c57d:** 7% faster than the control with 5 million, 11% with 20 million, with the same growth. Besides investment,
+  spending plans took 5 ms a tick less, migration 4 and `UpdateAI` 2.
 - A launch must check: queue sizes against a run without it, especially in small countries, and growth.
 - What the benchmark save (November 2002) shows: private investment takes 60 ms a tick, 19% of all time, more than any other task. It
   runs at about 150 ms a tick for the first ten ticks after each Monday and settles near 25. The private queues hold 6,292 levels but only
@@ -76,7 +90,7 @@ task times and saves, not timings. 10 ms a tick is about 3.7 seconds of the benc
 
 | Change | At most | Why |
 |---|---|---|
-| Private investors deciding less often (divisor 20 million) | 25 ms | 34 against 59, timed with smaller batches; growth must hold |
+| Private investors deciding less often (divisor 20 million) | on the branch | 35 against 59, timed; growth held |
 | Trade centers limited from 1946 | 12 ms | world market 8 and migration 4, as with the merged centers. Only in campaigns started with the rule |
 | Industrial sites steered from 1946 | 8 ms | 9 to 16% fewer pops. Only in campaigns started with the rule |
 | Stricter steering (100 levels first) | under 1 ms | 1% fewer pops |

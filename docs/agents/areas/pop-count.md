@@ -55,9 +55,8 @@ timed.
   pops as before. In its end save, 13 months later, the world had gained 16,900 productive levels a year, against 21,250 in the plain
   run and 19,400 in the hiring limit's run (one count for every run on this page: farms, mines, factories, power and services; no
   government, military, trade, port or ownership buildings). World GDP grew 2.7% a year against 3.1% and 4.7%. GDP differs that much
-  between runs anyway, but the missing levels are probably real. We therefore use 5 million (about 160 decisions a tick), which keeps
-  nearly all of the drop and lets rich countries decide twice as often. It also applies to a player's private investors: to check, a
-  rich player country's investment pool and private queue over a few years.
+  between runs anyway, but the missing levels are probably real. We therefore used 5 million (about 160 decisions a tick), until investors
+  were made to order several levels at once: with that, 20 million holds the growth ([performance-trade.md](performance-trade.md)).
 - **Nine months with everything on this page (c20136193): 6.38 minutes against 7.37, 13.5% faster**, about 8.5 minutes a game year. Of a
   tick's 353 ms, about 40% passes outside the simulation steps the game lists, as before. Over the year from January 2003 the world
   gained 21,900 productive levels (plain hotfix 21,250), GDP grew 3.0% (3.1%) and the investment pools ended at 22.4
