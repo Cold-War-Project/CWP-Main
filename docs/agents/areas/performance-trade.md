@@ -28,8 +28,9 @@ at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier vers
   staffed level gives a trade center one adjustment a week, so the save allows about 77,000. For each one the game works out prices again
   for the goods it could trade. A center stops after five failures.
 - **Built, untimed:** 8 adjustments a week for every center plus 0.15 a level, instead of 1 a level. Centers under about 10 levels get
-  more than before, the median center of the save (about 59 levels) 17 instead of 59, the largest (about 4,000) 620 instead of 4,000. A new level brings
-  capacity of 10, so a center of any size can still fill its new levels if it grows by less than about 1.5% a week. On top of that,
+  more than before, the median center of the save (about 59 levels) 17 instead of 59, the largest (about 4,000) 608 instead of 4,000. A new level brings
+  capacity of 10, so at best, if every adjustment succeeds, a large center fills its new levels while it grows by less than 1.5% a week.
+  **Player countries get this too**: a player's trade center of 59 levels reacts more slowly than now. On top of that,
   `AUTONOMOUS_TRADE_STICKYNESS` 3 (vanilla 2): fewer swaps for a small gain.
 - The saving is a guess, up to about 6 ms a tick: nobody has counted how many adjustments succeed in a week. If the task does not get cheaper, take it out.
 - A launch must check: used against available trade capacity, shortages after a war or an embargo starts, and trade in 1946 (centers
@@ -67,3 +68,24 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 - Growth, November 2002 to November 2003, per 365 days: 11,900 productive levels against 12,500 without the change, 5% less, one run each and
   within what separates two runs. All building levels: 24,800 against 35,900, but half of that count is not construction by investors:
   trade centers (the fault above), army logistics (Brazil and France armed in one run only) and ownership levels of companies.
+
+## What is left, and what the big changes could give
+
+A benchmark tick (November 2002 to January 2003) took 199 ms in listed tasks on the control and 165 to 168 with the first investment
+settings; vanilla's 1929 tick takes 115. Time outside the tasks is already no longer than vanilla's. All savings below are estimates from
+task times and saves, not timings. 10 ms a tick is about 3.7 seconds of the benchmark's 113 to 118.
+
+| Change | At most | Why |
+|---|---|---|
+| Larger batches of private construction | 10 to 15 ms | about 220 private levels a week, each decision weighs every state again |
+| Fewer weekly trades | 6 ms | the gap to vanilla is 9 |
+| Trade centers limited from 1946 | 12 ms | world market 8 and migration 4, as with the merged centers. Only in campaigns started with the rule |
+| Industrial sites steered from 1946 | 8 ms | 9 to 16% fewer pops. Only in campaigns started with the rule |
+| Stricter steering (100 levels first) | under 1 ms | 1% fewer pops |
+| Fewer states, 10% or 18% | 6 or 11 ms | investment, spending plans, migration and shortages (62 ms) taken as proportional to states |
+| Larger building levels, twice the size | not on top | halves the same decisions the batches already cut; the whole economy would need new numbers |
+
+- An old campaign can't show the two rules that work from 1946, so the benchmark save understates a new campaign on the same build.
+- **The test that removed small sites** (`arm-cutsites`, about 30% of all buildings) took listed tasks from 235 to 206 ms a tick. 12 of those 29 ms
+  were private investment, which the batches also go after, and 8 were employment, which had been unusually dear in the comparison run.
+  About 10 to 15 ms are the sites' own.
