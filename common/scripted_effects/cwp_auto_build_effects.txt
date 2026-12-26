@@ -89,7 +89,8 @@ cwp_auto_set_monthly_limit = {
 	}
 }
 
-# State scope: orders 1 level, 5 where 20 or more stand, 10 where 100 or more stand, within the month's limit.
+# State scope: orders 1 level, 5 where 20 or more stand, 10 where 100 or more stand, within the month's limit. $WAIT$ is the
+# state's variable that holds back the next order for 180 days: cwp_auto_<building>, or one for a family of buildings.
 cwp_auto_order = {
 	if = {
 		limit = { local_var:cwp_auto_left > 0 }
@@ -99,7 +100,7 @@ cwp_auto_order = {
 				has_building = $BUILDING$
 				b:$BUILDING$ = { level >= 100 can_queue_building_levels = 10 }
 			}
-			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 10 }
+			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 10 WAIT = $WAIT$ }
 		}
 		else_if = {
 			limit = {
@@ -107,10 +108,10 @@ cwp_auto_order = {
 				has_building = $BUILDING$
 				b:$BUILDING$ = { level >= 20 can_queue_building_levels = 5 }
 			}
-			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 5 }
+			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 5 WAIT = $WAIT$ }
 		}
 		else = {
-			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 1 }
+			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 1 WAIT = $WAIT$ }
 		}
 	}
 }
@@ -123,8 +124,7 @@ cwp_auto_order_for_need = {
 			local_var:cwp_auto_left > 0
 			cwp_auto_plant_not_idle = { BUILDING = $BUILDING$ }
 		}
-		cwp_auto_order = { BUILDING = $BUILDING$ }
-		set_variable = { name = $WAIT$ days = 180 }
+		cwp_auto_order = { BUILDING = $BUILDING$ WAIT = $WAIT$ }
 	}
 }
 
@@ -134,7 +134,7 @@ cwp_auto_order_levels = {
 		count = $LEVELS$
 		start_building_construction = $BUILDING$
 	}
-	set_variable = { name = cwp_auto_$BUILDING$ days = 180 }
+	set_variable = { name = $WAIT$ days = 180 }
 	change_local_variable = { name = cwp_auto_left subtract = $LEVELS$ }
 	change_local_variable = { name = cwp_auto_ordered add = $LEVELS$ }
 }
@@ -163,7 +163,7 @@ cwp_auto_build_sectors = {
 			order_by = state_population
 			max = 1
 			check_range_bounds = no
-			cwp_auto_order_levels = { BUILDING = building_construction_sector LEVELS = 1 }
+			cwp_auto_order_levels = { BUILDING = building_construction_sector LEVELS = 1 WAIT = cwp_auto_building_construction_sector }
 		}
 	}
 }
@@ -223,7 +223,7 @@ cwp_auto_local_row = {
 		order_by = state_population
 		max = 3
 		check_range_bounds = no
-		cwp_auto_order = { BUILDING = $BUILDING$ }
+		cwp_auto_order = { BUILDING = $BUILDING$ WAIT = cwp_auto_$BUILDING$ }
 	}
 }
 
@@ -265,7 +265,7 @@ cwp_auto_build_transport = {
 		order_by = state_population
 		max = 2
 		check_range_bounds = no
-		cwp_auto_order = { BUILDING = building_port }
+		cwp_auto_order = { BUILDING = building_port WAIT = cwp_auto_building_port }
 	}
 }
 
@@ -280,7 +280,7 @@ cwp_auto_build_offices = {
 		order_by = cwp_auto_tax_shortage
 		max = 3
 		check_range_bounds = no
-		cwp_auto_order = { BUILDING = building_government_administration }
+		cwp_auto_order = { BUILDING = building_government_administration WAIT = cwp_auto_building_government_administration }
 	}
 	if = {
 		limit = { bureaucracy < 0 }
@@ -292,7 +292,7 @@ cwp_auto_build_offices = {
 			order_by = state_population
 			max = 1
 			check_range_bounds = no
-			cwp_auto_order = { BUILDING = building_government_administration }
+			cwp_auto_order = { BUILDING = building_government_administration WAIT = cwp_auto_building_government_administration }
 		}
 	}
 }
@@ -309,7 +309,7 @@ cwp_auto_build_universities = {
 			order_by = state_population
 			max = 1
 			check_range_bounds = no
-			cwp_auto_order = { BUILDING = building_university }
+			cwp_auto_order = { BUILDING = building_university WAIT = cwp_auto_building_university }
 		}
 	}
 }
@@ -359,7 +359,7 @@ cwp_auto_build_industry = {
 		order_by = state_population
 		max = 3
 		check_range_bounds = no
-		cwp_auto_order = { BUILDING = building_service_sectors }
+		cwp_auto_order = { BUILDING = building_service_sectors WAIT = cwp_auto_building_service_sectors }
 	}
 }
 
@@ -384,7 +384,7 @@ cwp_auto_row = {
 				order_by = state_population
 				max = 1
 				check_range_bounds = no
-				cwp_auto_order = { BUILDING = $BUILDING$ }
+				cwp_auto_order = { BUILDING = $BUILDING$ WAIT = cwp_auto_$BUILDING$ }
 			}
 			set_local_variable = { name = cwp_auto_done_$GOODS$ value = 1 }
 			change_local_variable = { name = cwp_auto_types add = 1 }
@@ -399,7 +399,7 @@ cwp_auto_row = {
 				order_by = state_population
 				max = 1
 				check_range_bounds = no
-				cwp_auto_order = { BUILDING = $BUILDING$ }
+				cwp_auto_order = { BUILDING = $BUILDING$ WAIT = cwp_auto_$BUILDING$ }
 			}
 			set_local_variable = { name = cwp_auto_done_$GOODS$ value = 1 }
 			change_local_variable = { name = cwp_auto_types add = 1 }

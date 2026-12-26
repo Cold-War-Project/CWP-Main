@@ -28,9 +28,11 @@ Every number a player needs is in the tooltips (`cwp_auto_build_l_english.yml`);
 ## The limit of 1,000 private projects
 A setting: `NAI.CONSTRUCTION_MAX_NUM_PRODUCTION_BUILDING_CONSTRUCTIONS_SCALED_MAX`. Unchanged. Four late technologies add 10 each to what a project takes in a week (`country_max_weekly_construction_progress_add` in `tools/tech_tree/tree.csv`), which doubles 40 to 80, so half as many projects use the same construction.
 
-## What a launch must check (nothing here has run)
-1. The construction panel looks as before, the section opens, every tick box works, texts fit; no new error.log lines.
-2. Two calls of `start_building_construction` for one state queue two levels, and `while = { count = N }` queues N.
-3. `b:building_x` after `has_building` logs nothing in states without the building.
-4. Italy 1957 and USA 2002, five years with the panel on: debt, staffing of new plants, queue length, length of the first tick of a month.
-5. Switches survive a save and reload; two players in one game don't change each other's.
+## Tested in game (26 Dec 2026)
+The section opens and closes, texts and tooltips fit, every switch works and survives a reload; orders of 10, 50, 100, 250 and 500 levels work. Italy 1957: nothing ordered while the budget was negative, 2 levels the month after. USA December 2002, all switches and reserves on: 40 levels ordered in a 3.37 s tick (others 0.9 to 5.1 s). The national queue grew by 37: most likely three projects finished between the readings (about 3 a week do), since the count adds what was ordered.
+
+## Still to test
+1. No "set but is never used" line for `cwp_auto_building_railway` and five power plants; no 180 day repeat of a railway or power plant order.
+2. Orders of 10 levels: none came up in one month of the USA.
+3. Italy 1957 and USA 2002, five years with the panel on: debt, staffing of new plants, queue length.
+4. Two players in one game don't change each other's switches.
