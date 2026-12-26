@@ -413,7 +413,6 @@ cwp_trial.19 = {
 	hidden = yes
 	immediate = {
 		cwp_trade_need_read = yes
-		set_variable = { name = cwp_trial_tc_need value = local_var:cwp_trade_need }
 		set_variable = {
 			name = cwp_trial_tc_before
 			value = {
@@ -422,6 +421,22 @@ cwp_trial.19 = {
 					limit = { has_building = building_trade_center }
 					add = b:building_trade_center.level
 				}
+			}
+		}
+		# What the levels must come to: up to the need, with the limit of 0.8% of the people on what is added
+		set_variable = {
+			name = cwp_trial_tc_expected
+			value = {
+				value = local_var:cwp_trade_need
+				subtract = var:cwp_trial_tc_before
+				max = {
+					value = total_population
+					multiply = 0.008
+					divide = 500
+				}
+				round = yes
+				min = 0
+				add = var:cwp_trial_tc_before
 			}
 		}
 		cwp_independence_trade_centers = yes
@@ -450,18 +465,27 @@ cwp_trial.20 = {
 		}
 		debug_log_scopes = no
 		if = {
-			limit = { var:cwp_trial_tc_after <= var:cwp_trial_tc_before }
-			debug_log = "cwp_trial trade centers: nothing was added"
+			limit = { var:cwp_trial_tc_expected <= var:cwp_trial_tc_before }
+			debug_log = "cwp_trial trade centers: not checked, no new levels were needed"
 		}
 		else_if = {
 			limit = {
-				var:cwp_trial_tc_after <= {
-					value = var:cwp_trial_tc_need
-					add = 1
+				var:cwp_trial_tc_after < {
+					value = var:cwp_trial_tc_expected
+					subtract = 0.5
 				}
 			}
-			debug_log = "cwp_trial trade centers: right, no more than the need"
+			debug_log = "cwp_trial trade centers: TOO FEW"
 		}
-		else = { debug_log = "cwp_trial trade centers: TOO MANY, more than the need" }
+		else_if = {
+			limit = {
+				var:cwp_trial_tc_after > {
+					value = var:cwp_trial_tc_expected
+					add = 0.5
+				}
+			}
+			debug_log = "cwp_trial trade centers: TOO MANY"
+		}
+		else = { debug_log = "cwp_trial trade centers: right" }
 	}
 }

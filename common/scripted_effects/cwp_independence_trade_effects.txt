@@ -87,6 +87,17 @@ cwp_trade_need_read = {
 	cwp_trade_need_of = { GOOD = wine UNITS = 10 }
 }
 
+# State scope without a trade center: one of scope:cwp_trade_level levels. Left to itself it would start on small-scale
+# trading, which halves the goods each trade moves.
+cwp_trade_center_create = {
+	create_building = {
+		building = building_trade_center
+		activate_production_methods = { pm_trade_center $METHOD$ }
+		level = scope:cwp_trade_level
+		reserves = 0.5
+	}
+}
+
 # Country scope: a country that has just come out of another country's market.
 cwp_independence_trade_centers = {
 	cwp_trade_need_read = yes
@@ -133,25 +144,35 @@ cwp_independence_trade_centers = {
 			}
 			change_local_variable = { name = cwp_trade_need subtract = local_var:cwp_trade_add }
 			change_local_variable = { name = cwp_trade_people subtract = state_population }
-			# create_building adds its levels to a building that stands (seen in a save; the game's own text says it takes
-			# the higher number), and leaves its methods alone.
-			save_temporary_scope_value_as = { name = cwp_trade_level value = local_var:cwp_trade_add }
+			# Read before the center goes: its levels, and the method it had reached (0 regular trading, 1 mass, 2 globalized).
+			set_local_variable = { name = cwp_trade_method value = 0 }
 			if = {
 				limit = { has_building = building_trade_center }
-				create_building = {
-					building = building_trade_center
-					level = scope:cwp_trade_level
+				change_local_variable = { name = cwp_trade_add add = b:building_trade_center.level }
+				if = {
+					limit = { b:building_trade_center = { has_active_production_method = pm_mass_trade } }
+					set_local_variable = { name = cwp_trade_method value = 1 }
 				}
-			}
-			# A new one would start on its first method, small-scale trading, which halves the goods each trade moves.
-			else = {
-				create_building = {
-					building = building_trade_center
-					activate_production_methods = { pm_trade_center pm_regular_trading }
-					level = scope:cwp_trade_level
-					reserves = 0.5
+				else_if = {
+					limit = { b:building_trade_center = { has_active_production_method = pm_globalized_trade } }
+					set_local_variable = { name = cwp_trade_method value = 2 }
 				}
+				# create_building can't be trusted to raise a building that stands: in the game it added the level given when
+				# that was higher than the building's own, and otherwise did nothing (saves of 25 and 26 Dec 2026). So the
+				# center is built anew at its full size. It loses its workers and hires again,
+				# and starts with half its cash reserves.
+				remove_building = building_trade_center
 			}
+			save_temporary_scope_value_as = { name = cwp_trade_level value = local_var:cwp_trade_add }
+			if = {
+				limit = { local_var:cwp_trade_method = 1 }
+				cwp_trade_center_create = { METHOD = pm_mass_trade }
+			}
+			else_if = {
+				limit = { local_var:cwp_trade_method = 2 }
+				cwp_trade_center_create = { METHOD = pm_globalized_trade }
+			}
+			else = { cwp_trade_center_create = { METHOD = pm_regular_trading } }
 		}
 	}
 }
