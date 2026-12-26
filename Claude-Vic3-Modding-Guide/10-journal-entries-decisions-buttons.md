@@ -186,7 +186,7 @@ order declared.
 |---|---|
 | `group` | Journal section; also supplies the default context (`country` or `none`). Groups: `je_group_objectives`, `je_group_historical_content`, `je_group_internal_affairs`, `je_group_foreign_affairs`, `je_group_crises`, `je_group_technology`, `je_group_expeditions`, … (`reference/vanilla/database_keys.md`). |
 | `context = none/country` | Overrides the group's context. A `none` ("contextless") JE is shared by several involved countries. |
-| `is_shown_when_inactive`, `possible` | Automatic activation, as above. Both are **ignored** when the JE is added with `add_journal_entry`. Default for `possible` is yes. |
+| `is_shown_when_inactive`, `possible` | Automatic activation, as above. **Leave both out of a JE that script adds.** The vanilla docs say `add_journal_entry` ignores them, but a JE that declares `is_shown_when_inactive` already exists inactive in every country, and the effect then fails with "already has a journal entry" (seen in game logs). Default for `possible` is yes. |
 | `disable_evaluation` | Cheap, permanent identity check; when true the JE is removed for that country for good. Use it so a country-specific JE is not evaluated by 150 other countries. |
 | `can_deactivate = yes` | The JE may return to inactive if `possible` becomes false. |
 | `immediate`, `immediate_all_involved` | Effects on activation. |
@@ -224,7 +224,7 @@ order declared.
 ### Activating a journal entry
 
 1. **Automatically**: when `is_shown_when_inactive` and `possible` are both true for a country.
-2. **By script** [DOCS], which skips those two triggers:
+2. **By script**, for a JE that declares neither trigger:
 
 ```
 add_journal_entry = { type = je_mm_canal }
@@ -232,8 +232,9 @@ add_journal_entry = { type = je_mm_canal target = scope:mm_state }
 add_contextless_journal_entry = je_mm_world_event        # a JE with context = none (used in history/global)
 ```
 
-A JE meant to start only from script needs no `possible`; most vanilla JEs of that kind have neither
-`possible` nor `is_shown_when_inactive`.
+Choose one of the two ways. The docs say `add_journal_entry` skips the triggers, but with `is_shown_when_inactive`
+declared it fails with "already has a journal entry" (seen in game logs), even if the trigger is `always = no`. Most
+vanilla JEs that script starts have neither `possible` nor `is_shown_when_inactive`.
 
 ### Journal entry script reference [DOCS]
 

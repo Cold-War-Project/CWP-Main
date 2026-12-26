@@ -48,6 +48,7 @@ One bar per JE is a sensible ceiling unless the content is a genuine tug-of-war 
 - Which pattern is it, and which vanilla JE is it modelled on? Write both in the area doc.
 - What does the player do **in the simulation** (pass a law, build, fight, appoint, court an IG), not only in the JE panel?
 - Is it different from the last three CWP JEs? If it uses a bar, why can't a game value or a checklist do the job?
+- What does it cost to ignore it? A problem left alone must cost something through a game system ([areas/je-neglect.md](areas/je-neglect.md)); a tracker or a voluntary opportunity need not.
 - Are its outcomes conditions the player can see (`custom_tooltip`), and does no outcome follow from the calendar?
 - Guard every `je:<key>` in an event option with `has_journal_entry`: an AI can resolve an event after the JE has concluded.
 

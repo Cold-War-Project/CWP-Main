@@ -42,10 +42,41 @@ cwp_occ_cleanup = {
 	remove_variable = cwp_occ_probe_communists
 }
 
+# Country scope = the occupied country, still a subject. The occupation ends by agreement: sovereignty, and both sides
+# start out as friends. Leaving the occupier's power bloc makes the AI choose its goals again, and in test games the
+# United States then chose to antagonize Japan. cwp_occ_former_occupier is lasting: the AI reads it through
+# cwp_ai_parted_as_friends (docs/agents/areas/ai.md item 32). Called wherever content ends an
+# occupation and the country lives on (not when it is annexed to a parent state at once: Fezzan, Eritrea).
+cwp_occ_part_as_friends = {
+	hidden_effect = {
+		overlord ?= {
+			save_scope_as = cwp_occ_former_occupier_scope
+			PREV = { set_variable = { name = cwp_occ_former_occupier value = scope:cwp_occ_former_occupier_scope } }
+		}
+	}
+	make_independent = yes
+	hidden_effect = {
+		var:cwp_occ_former_occupier ?= {
+			if = {
+				limit = { is_ai = yes }
+				set_secret_goal = { country = PREV secret_goal = befriend }
+			}
+			save_scope_as = cwp_occ_former_occupier_scope
+		}
+		if = {
+			limit = {
+				is_ai = yes
+				exists = var:cwp_occ_former_occupier
+			}
+			set_secret_goal = { country = var:cwp_occ_former_occupier secret_goal = befriend }
+		}
+	}
+}
+
 # The occupier lets go. Root = the occupier, scope:cwp_occ_subject = the occupied country.
 cwp_occ_release = {
 	scope:cwp_occ_subject = {
-		make_independent = yes
+		cwp_occ_part_as_friends = yes
 		add_modifier = {
 			name = cwp_occ_sovereignty_restored
 			years = 5

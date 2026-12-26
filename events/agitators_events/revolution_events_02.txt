@@ -521,6 +521,12 @@ revolution_pulse_events.3 = {
 		default_option = yes
 		ai_chance = {
 			base = 10
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
 		}
 		scope:ongoing_revolution = {
 			add_civil_war_progress = revolution_retreat_medium
@@ -540,12 +546,6 @@ revolution_pulse_events.3 = {
 		name = revolution_pulse_events.3.b
 		ai_chance = {
 			base = 10
-			modifier = {
-				trigger = {
-					ai_wants_radicals = yes
-				}
-				add = 10
-			}
 		}
 		scope:ongoing_revolution = {
 			add_civil_war_progress = revolution_advance_medium
@@ -1352,27 +1352,15 @@ revolution_pulse_events.9 = {
 	desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = revolution_pulse_events.9.d
+				desc = revolution_pulse_events.9.d2
 				trigger = {
-					any_political_movement = {
-						is_insurrectionary = yes
-						NOT = {
-							any_supporting_character = {
-								has_role_of_type = agitator
-							}
-						}
-					}
+					exists = scope:agitation_af_agitator # CWP: was any agitator in the movement, who need not be the one named
 				}
 			}
 			triggered_desc = {
-				desc = revolution_pulse_events.9.d2
+				desc = revolution_pulse_events.9.d
 				trigger = {
-					any_political_movement = {
-						is_insurrectionary = yes
-						any_supporting_character = {
-							has_role_of_type = agitator
-						}
-					}
+					always = yes
 				}
 			}
 		}
@@ -1498,12 +1486,6 @@ revolution_pulse_events.9 = {
 		name = revolution_pulse_events.9.b
 		ai_chance = {
 			base = 1
-			modifier = {
-				trigger = {
-					ai_wants_radicals = yes
-				}
-				add = 10
-			}
 		}
 		scope:ongoing_revolution = {
 			add_civil_war_progress = revolution_advance_small
@@ -1592,17 +1574,6 @@ revolution_pulse_events.10 = {
 		name = revolution_pulse_events.10.a
 		ai_chance = {
 			base = 10
-			modifier = {
-				trigger = {
-					ai_avoids_radicals = yes
-					NOR = {
-						scope:revolutionaries_law ?= law_type:law_parliamentary_republic
-						scope:revolutionaries_law ?= law_type:law_presidential_republic
-						scope:revolutionaries_law ?= law_type:law_council_republic
-					}
-				}
-				add = 10
-			}
 		}
 		scope:ongoing_revolution = {
 			add_civil_war_progress = revolution_retreat_very_large
@@ -1653,17 +1624,6 @@ revolution_pulse_events.10 = {
 					}
 				}
 				add = -3
-			}
-			modifier = {
-				trigger = {
-					ai_avoids_radicals = yes
-					OR = {
-						scope:revolutionaries_law ?= law_type:law_parliamentary_republic
-						scope:revolutionaries_law ?= law_type:law_presidential_republic
-						scope:revolutionaries_law ?= law_type:law_council_republic
-					}
-				}
-				add = 10
 			}
 			modifier = {
 				trigger = {
@@ -2057,7 +2017,7 @@ revolution_pulse_events.13 = {
 		random_civil_war = {
 			limit = {
 				civil_war_is_socialist_revolution = yes
-				civil_war_progress_low = yes
+				civil_war_progress_medium = yes # CWP: vanilla has low, which never matches the trigger
 			}
 			civil_war_save_scopes = yes
 		}
@@ -5985,13 +5945,18 @@ revolution_pulse_events.34 = {
 			value = small_radicals
 			pop_type = academics
 		}
-		scope:little_dark_age_state = {
-			remove_building = building_university
-			create_building={
- 				building="building_university"
- 				level=1
- 				reserves=1
- 			}
+		if = { # CWP: the state can be lost or gone by the time the popup is answered
+			limit = {
+				any_scope_state = { scope:little_dark_age_state ?= this }
+			}
+			scope:little_dark_age_state = {
+				remove_building = building_university
+				create_building={
+ 					building="building_university"
+ 					level=1
+ 					reserves=1
+ 				}
+			}
 		}
 		add_modifier = {
 			name = modifier_intelligentsia_plan
@@ -6414,6 +6379,7 @@ revolution_pulse_events.37 = {
 		}
 		random_country = {
 			limit = {
+				NOT = { this = root } # CWP: our own states border each other too
 				any_scope_state = {
 					is_incorporated = yes
 					any_neighbouring_state = {
@@ -6449,6 +6415,9 @@ revolution_pulse_events.37 = {
 
 	option = {
 		name = revolution_pulse_events.37.b
+		trigger = {
+			exists = scope:neighbour_country
+		}
 		ai_chance = {
 			base = 1
 			modifier = {

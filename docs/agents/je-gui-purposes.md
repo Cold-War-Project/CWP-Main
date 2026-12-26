@@ -16,7 +16,7 @@ Basis: an evidence pack built from the vanilla 1.15.2 files on Forge (`~/forge/j
 | `_goal` | What must be true to finish (the native bar's caption)? |
 | Native bar | How close is the completion trigger? |
 | Scripted bar `desc` | What is this quantity, and what is it now? |
-| Scripted bar `second_desc` | Who is the other side? |
+| Scripted bar `second_desc` | Who is the other side, or what happens when the bar is full? |
 | Scripted bar `name` | What is this quantity called (tooltip heading)? |
 | Bar factor `desc` | What is moving it? |
 | Button name / desc / possible / effect | What can I do? Why would we? What stops me? What will it do? |
@@ -83,10 +83,18 @@ Vanilla types (60 used bars, some in two rows): progress toward a good outcome (
 - **Auditor rule:** 40 visible characters or fewer; contains a value data function (`GetCurrentBarValue` or `GetCurrentBarProgress`) unless it is a pole label.
 
 ### 7c. Bar `second_desc` (on the bar, right)
-- **Purpose:** the opposite pole of a two-sided bar (13 of 14 vanilla uses: "Reds: %" against "Whites: %", "CHI" against "JAP", "Versailles: v" against "Paris: v"). The one exception shows the tier reached (rlit prestige).
+- **CWP rule (Jack, 2026-12-24: "bars should be clearer what their purpose is with less text"), which wins over the vanilla notes below:**
+  - A bar never explains itself in brackets: no "(0 West, 100 East)", "(revolt at 100)", "/100".
+  - **Two sides:** name one at each end ("Communist camp" / "Western camp", "Yes" / "No"), give each its color (`progress_texture`, `background_texture`), set `marker = yes`, and add `left_icon` / `right_icon` where an emblem exists. In East-West contests the communist side is on the left, in red. The number goes in the explanation tooltip, unless it is a vote share.
+  - **One side:** `Name: value` on the left, and on the right one to three words for what a full bar brings ("Open revolt", "First device", "Referendum").
+  - **Ends when empty:** a red `background_texture` that grows as the bar falls (GDR legitimacy).
+  - **A threshold in the middle:** let the right label change with a `triggered_desc` (India: "United India" / "Partition"; Germany: "Basic Law", then "Sovereignty") that reads a global variable, and state the number in the tooltip and the outcome condition.
+  - A bar with nothing at its end (anti-colonial nationalism) has no right label.
+  - `default` and `default_bad` do not draw a right label: use the same art through `progress_texture`, `glow_texture` and `glow_line_texture`.
+- **Purpose in vanilla:** the opposite pole of a two-sided bar (13 of 14 vanilla uses: "Reds: %" against "Whites: %", "CHI" against "JAP", "Versailles: v" against "Paris: v"). The one exception shows the tier reached (rlit prestige).
 - **Where:** drawn only on `default_green` and script-defined looks. `default` and `default_bad` bars silently drop it.
-- **Forbidden:** thresholds, hints, goals, instructions (vanilla never does this).
-- **Auditor rule:** if present, the bar is two-sided (an outcome or clear meaning at each end) and its look is `default_green` or script-defined.
+- **Forbidden:** numbers, thresholds, hints, instructions.
+- **Auditor rule:** if present, it names a side or what the full end brings, in three words or fewer, and the look is `default_green` or script-defined.
 
 ### 7d. Bar `name`
 - **Purpose:** heading of the bar's hover tooltip ("**Name** progress (JE)") and of its block in Progress Conditions. **Never drawn on the bar.**
@@ -222,10 +230,10 @@ Audit of the 67 CWP journal entries on CWP2 against this map. "Fixed" items are 
 | # | CWP practice found | Vanilla purpose | Status |
 |---|---|---|---|
 | D1 | `_reason` in an encyclopedic third person (loc-style.md voice, Jack 18 Nov) | 59% first person plural: the country speaking about its situation | **Fixed** (Jack, 23 Nov: "Our side, sourced wording"). The 12 single-country JEs that were in third person now speak as the government; shared JEs stay third person (loc-style.md) |
-| D2 | `second_desc` held thresholds ("Basic Law at 60", "Regime falls at 100", "Referendum at 100", "First device at 100") | Opposite pole only | **Fixed.** Removed; the thresholds are in the outcome conditions and the bar's `_explain_tt` |
+| D2 | `second_desc` held thresholds ("Basic Law at 60", "Regime falls at 100", "Referendum at 100", "First device at 100") | Opposite pole only | **Fixed.** Removed; the thresholds are in the outcome conditions and the bar's `_explain_tt`. Since 2026-12-24 the full end's outcome is named again, without the number (7c) |
 | D3 | `second_desc` on a `default` bar (Chinese civil war balance), so never drawn | Drawn only on `default_green` and script-defined looks | **Fixed.** The bar now uses explicit textures like the Korean balance bar |
 | D4 | Bar `desc` is `#tooltippable` with a hand-written `<bar>_explain_tt` | Hover is the engine breakdown | **Kept, deliberate.** Fixed real playtest confusion (18 Nov). Use it only to say what the quantity is and what its ends mean; drivers go in factor descs |
-| D5 | Two-sided bars label both poles in `second_desc` as a legend ("Nationalists - · Communists +") and keep the signed value in `desc` | Left pole in `desc`, right pole in `second_desc` | **Kept, deliberate.** The signed value is what the outcome and button conditions test, so it stays on the bar |
+| D5 | Two-sided bars labeled both poles in `second_desc` as a legend ("Nationalists - · Communists +") and kept the signed value in `desc` | Left pole in `desc`, right pole in `second_desc` | **Fixed** 2026-12-24: a side at each end, the signed value in the explanation tooltip (7c) |
 | D6 | Custom outcome headers that were bare names ("Unity", "Armistice", "Österreich ist frei"), effect headers without `$EFFECT$` (Germany, Saar, Austria: effects were not shown at all) | Custom headers end in `:\n` in vanilla's templates; effect headers carry `$EFFECT$` | **Fixed** in all 9 JEs; every custom header now has an effect header naming the same ending |
 | D7 | Several endings all titled "Will complete if:" (Institutional Question, Energy Crisis, Red Scare, Royal Question; two "Will fail if:" in Japan) | Distinct endings get custom headers naming them | **Fixed** for those 5. **Open** for China, India, Indochina, Algeria, Kenya, Portuguese Africa (redesign threads) |
 | D8 | `flags = { historical }` on single-path JEs (Austria, NATO and Warsaw Pact founding, both UN resolutions, Ostpolitik) | Only the real branch of a multi-path JE | **Fixed** |

@@ -1,0 +1,32 @@
+﻿# Cold War Project: ports the engine leaves cut off after the map of markets changes.
+# Inferred from the saves of every 1946 test game: Ceylon traded through Bombay while India shared Britain's market. When India left, the
+# engine recalculated Ceylon's market access once, before its own sea route to Britain existed, and never again, so the
+# island stayed cut off for good with a staffed port and an open route. Burma had the same fault and recovered only when
+# its infrastructure crossed its usage, which makes the engine recalculate. The effect below causes that crossing on
+# purpose. Evidence: docs/agents/areas/start-situation.md, "Ceylon". Chained into the code on_action.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_shipping_routes_monthly }
+}
+
+# Root = country
+cwp_shipping_routes_monthly = {
+	effect = {
+		every_scope_state = {
+			limit = {
+				OR = {
+					is_isolated_from_market = yes
+					market_access <= 0.05
+				}
+				has_building = building_port
+				blockade_level <= 0
+				infrastructure >= infrastructure_usage
+				NOT = { has_variable = cwp_shipping_routes_checked }
+			}
+			# At most every three months, for a port that is cut off for another reason.
+			set_variable = { name = cwp_shipping_routes_checked months = 3 }
+			# Costs nothing: a cut-off state has no market access to lose. It ends after ten days, which recalculates again.
+			add_modifier = { name = cwp_shipping_routes_reorganized days = 10 }
+		}
+	}
+}

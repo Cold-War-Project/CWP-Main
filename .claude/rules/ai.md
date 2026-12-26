@@ -54,7 +54,7 @@ ai_strategy_cwp_example = {
 | buildings | `ai_value`, `ai_nationalization_desire` | build priority (state scope, perf sensitive); privatise/nationalise lean |
 | building_groups | `economy_of_scale_ai_factor`, `foreign_investment_ai_factor` | |
 | production_methods / groups | `ai_value`, `ai_weight`, `ai_selection = most_productive` | PM choice |
-| technologies | `ai_weight` | research priority (about 1 normal, 3 key) |
+| technologies | `ai_weight` | research priority (1 to 1.3 before preferences; `technology.md`) |
 | laws | `ai_will_do`, `ai_enact_weight_modifier`, `ai_impose_chance` | enactment; base weight is in the low hundreds |
 | decisions, scripted buttons, event options | `ai_chance` | 0 = never |
 | decrees, mobilization options, ship types/modifications, principles, identities, charters, companies | `ai_weight` (+ `ai_will_do`, `ai_possible`, `ai_construction_targets`) | |

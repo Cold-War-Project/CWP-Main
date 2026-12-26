@@ -11,13 +11,6 @@ Art the mining rework needs but does not have yet. Each entry works in game toda
 
 The text icons `@ferroalloys!` and `@lithium!` (`gui/cwp_goods_texticons.gui`) read the same files.
 
-## Building icons (`gfx/interface/icons/building_icons/`)
-
-| File | Placeholder copied from | Wanted |
-|---|---|---|
-| `ferroalloy_mine.dds` | `copper_mine.dds` | Ferroalloy mine (nickel/chromite open pit or shaft) |
-| `lithium_mine.dds` | `rare_earth_elements_mine.dds` | Lithium mine: brine evaporation ponds or a spodumene pit |
-
 ## Technology icons (`common/technology/technologies/cwp_mining_technologies.txt`)
 
 All 11 techs use `invention_placeholder.dds`, like most of the tree. Unused icons already in `gfx/interface/icons/invention_icons/` that could fit, if the tech-tree owner has not claimed them:

@@ -1,0 +1,253 @@
+﻿namespace = cwp_reversion
+
+# The holder answers a request. Root = the holder, scope:cwp_rvn_claimant = the claimant; the claimant's cwp_rvn_terms
+# says what it offered.
+cwp_reversion.1 = {
+	type = country_event
+	placement = scope:cwp_rvn_state_scope
+
+	title = cwp_reversion.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_reversion.1.d.bases
+				trigger = { scope:cwp_rvn_claimant = { var:cwp_rvn_terms ?= flag:bases } }
+			}
+			desc = cwp_reversion.1.d.no_bases
+		}
+	}
+	flavor = cwp_reversion.1.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_rvn_claimant
+		scope:cwp_rvn_claimant = {
+			is_subject = no
+			has_journal_entry = je_cwp_territorial_reversion
+			var:cwp_rvn_holder ?= root
+		}
+	}
+
+	immediate = {
+		scope:cwp_rvn_claimant.var:cwp_rvn_state ?= { save_scope_as = cwp_rvn_state_scope }
+	}
+
+	option = { # Reversion, and our bases stay by treaty
+		name = cwp_reversion.1.a
+		trigger = {
+			scope:cwp_rvn_claimant = { var:cwp_rvn_terms ?= flag:bases }
+		}
+		cwp_rvn_transfer = yes
+		change_relations = { country = scope:cwp_rvn_claimant value = 20 }
+		custom_tooltip = cwp_rvn_bases_treaty_tt
+		hidden_effect = { trigger_event = { id = cwp_reversion.3 days = 1 } }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scope:cwp_rvn_claimant = { cwp_rvn_holder_is_partner = yes } }
+				add = 5
+			}
+			modifier = {
+				trigger = { scope:cwp_rvn_claimant = { country_rank >= rank_value:major_power } }
+				add = 5
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_rvn_claimant)" >= relations_threshold:amicable }
+				add = 5
+			}
+			# Each refusal makes the next one harder to defend, at home and abroad
+			modifier = {
+				trigger = { scope:cwp_rvn_claimant = { has_variable = cwp_rvn_refusals var:cwp_rvn_refusals = 1 } }
+				add = 10
+			}
+			modifier = {
+				trigger = { scope:cwp_rvn_claimant = { has_variable = cwp_rvn_refusals var:cwp_rvn_refusals = 2 } }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_rvn_claimant = {
+						has_variable = cwp_rvn_refusals
+						var:cwp_rvn_refusals >= 3
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	option = { # Reversion without a new treaty
+		name = cwp_reversion.1.c
+		trigger = {
+			scope:cwp_rvn_claimant = {
+				OR = {
+					var:cwp_rvn_terms ?= flag:no_bases
+					NOT = { has_variable = cwp_rvn_terms }
+				}
+			}
+		}
+		cwp_rvn_transfer = yes
+		change_relations = { country = scope:cwp_rvn_claimant value = 30 }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { scope:cwp_rvn_claimant = { cwp_rvn_holder_is_partner = yes } }
+				add = 5
+			}
+			modifier = {
+				trigger = { scope:cwp_rvn_claimant = { country_rank >= rank_value:major_power } }
+				add = 5
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_rvn_claimant)" >= relations_threshold:amicable }
+				add = 5
+			}
+			# Each refusal makes the next one harder to defend, at home and abroad
+			modifier = {
+				trigger = { scope:cwp_rvn_claimant = { has_variable = cwp_rvn_refusals var:cwp_rvn_refusals = 1 } }
+				add = 10
+			}
+			modifier = {
+				trigger = { scope:cwp_rvn_claimant = { has_variable = cwp_rvn_refusals var:cwp_rvn_refusals = 2 } }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_rvn_claimant = {
+						has_variable = cwp_rvn_refusals
+						var:cwp_rvn_refusals >= 3
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	option = { # Not yet
+		name = cwp_reversion.1.b
+		default_option = yes
+		custom_tooltip = cwp_rvn_not_yet_tt
+		scope:cwp_rvn_claimant = {
+			remove_variable = cwp_rvn_pending
+			set_variable = { name = cwp_rvn_refused days = 1460 }
+			if = {
+				limit = { NOT = { has_variable = cwp_rvn_refusals } }
+				set_variable = { name = cwp_rvn_refusals value = 0 }
+			}
+			change_variable = { name = cwp_rvn_refusals add = 1 }
+			trigger_event = { id = cwp_reversion.2 days = 7 popup = yes }
+		}
+		scope:cwp_rvn_state_scope ?= { add_radicals_in_state = { value = 0.1 } }
+		change_relations = { country = scope:cwp_rvn_claimant value = -10 }
+		ai_chance = {
+			base = 100
+			modifier = { # the bases there serve a war
+				trigger = { is_at_war = yes }
+				add = 50
+			}
+			modifier = { # no treaty would hold with a government of the other camp
+				trigger = { cwp_ai_other_cold_war_camp = { TARGET = scope:cwp_rvn_claimant } }
+				add = 150
+			}
+		}
+	}
+}
+
+# The holder refused. Root = the claimant.
+cwp_reversion.2 = {
+	type = country_event
+	placement = scope:cwp_rvn_state_scope
+
+	title = cwp_reversion.2.t
+	desc = cwp_reversion.2.d
+	flavor = cwp_reversion.2.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_territorial_reversion
+		exists = var:cwp_rvn_holder
+		exists = var:cwp_rvn_state
+	}
+
+	immediate = {
+		var:cwp_rvn_holder = { save_scope_as = cwp_rvn_holder_scope }
+		var:cwp_rvn_state = { save_scope_as = cwp_rvn_state_scope }
+	}
+
+	option = { # Protest: we may ask again sooner, and refusing again will be harder
+		name = cwp_reversion.2.a
+		change_relations = { country = scope:cwp_rvn_holder_scope value = -10 }
+		custom_tooltip = cwp_rvn_protest_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rvn_refused days = 730 }
+			change_variable = { name = cwp_rvn_refusals add = 1 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_rvn_holder_is_partner = no }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Accept it for now
+		name = cwp_reversion.2.b
+		default_option = yes
+		custom_tooltip = cwp_rvn_wait_tt
+		add_modifier = { name = cwp_rvn_refusal_accepted years = 2 }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_rvn_holder_is_partner = yes }
+				add = 20
+			}
+		}
+	}
+}
+
+# The day after a reversion with bases: the base treaty, unless one is already in force. Root = the former holder.
+cwp_reversion.3 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		exists = scope:cwp_rvn_claimant
+		scope:cwp_rvn_claimant = { is_subject = no }
+		NOT = {
+			any_scope_treaty = {
+				binds = scope:cwp_rvn_claimant
+				any_scope_article = {
+					has_type = military_access
+					source_country = scope:cwp_rvn_claimant
+				}
+			}
+		}
+	}
+
+	immediate = {
+		create_treaty = {
+			first_country = root
+			second_country = scope:cwp_rvn_claimant
+			is_draft = no
+			binding_period = { years = 10 }
+			articles_to_create = {
+				{
+					article = military_access
+					source_country = scope:cwp_rvn_claimant
+					target_country = root
+				}
+			}
+		}
+	}
+}
