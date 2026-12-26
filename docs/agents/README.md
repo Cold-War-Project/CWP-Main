@@ -55,6 +55,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/major-unions.md` | Major pan-national unions (`cwp_union_`): one union awake at a time, candidacy from its journal entry, stances, lead, rarity calibration, the human-only `all_formable_nations` sandbox |
 | `areas/gdp-display.md` | GDP shown a thousand times larger (1990 dollars): the script that writes it, what is not scaled, what a launch must check. Read before writing text or an interface that shows GDP. |
 | `areas/automatic-building.md` | Fewer clicks: larger orders, the automatic building panel, its script and generator, the 1,000 project limit, launch checks |
+| `areas/click-load.md` | Before adding technologies, production methods, buildings or recurring tasks: how much the player has to click against vanilla, and the check that caps it |
 | `areas/late-game-money.md` | State pensions paid from the budget, and why skyscrapers make less |
 | `areas/oddities.md` | Strange but true stories (`cwp_odd`): rare player-only events, their gates, sources and tone |
 
