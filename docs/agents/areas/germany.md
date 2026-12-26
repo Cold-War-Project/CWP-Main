@@ -75,6 +75,10 @@ Jack asked for the Bizone and the Trizone to show on the map. The merger stays d
 - **Guards:** a zone a player holds is never absorbed by the Bizone or Trizone merger (`cwp_gq_absorb_zone`, `is_player = no`); with two players the zones stay separate and keep the old modifier-only Bizone, and the Basic Law merges them as before. Neither the core nor the absorbed zone may answer to a non-western power (same test as `cwp_gq_merge_zone`).
 - **Unverified in game (no launch on this branch):** what the engine does with the absorbed zone's characters (BOZ holds Adenauer, Schumacher, Arnold, Böckler at start; the Basic Law's annexation already did the same two years later, so this is not new behaviour, only earlier), its emergency relief decrees, and its AOZ-BOZ transit treaty; and that the dynamic names switch at once. Check in the next observer run: the map shows one Bizone in 1947, Adenauer's fate, the western bar's relief factors after the merger, and the USA's authority.
 
+## East Germany's map color (Jack, 2026-12-26)
+
+Puppets and occupied countries take their overlord's color. From its proclamation on (Soviet Control Commission, then sovereignty) the GDR shows its own, which was yellow, so while it is a communist state it is now a brick red of its own (`cwp_communist_east_germany` in `common/dynamic_country_map_colors/`, color in `cwp_cold_war_colors.txt`): reddish, but not the USSR's red.
+
 ## Chapter 2: the two Germanies (`je_cwp_two_germanies`)
 
 Contextless, same group as chapter 1. Activates once chapter 1 has left both states sovereign (`cwp_gq_frg_sovereign`, `cwp_gq_gdr_sovereign`) and GER and DDR exist. Involved: GER, DDR, USA, RUS.
