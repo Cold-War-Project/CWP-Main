@@ -305,14 +305,13 @@ An institution's name depends on the law that provides it: Education reads "Publ
 - **When adding a law that provides an institution**, add its name in both files. For a new institution also add a row in the `.gui` file.
 - Model: The Great Rework (Workshop) names institutions with `GetCustom` inside `institution_x` and compares `Institution.GetNameNoFormatting` with `Localize('institution_x')` in its GUI.
 
-## Obstinance and Social Security (Jack, 2026-12-26)
+## Obstinance (Jack, 2026-12-26)
 
-Obstinance is vanilla's: when 20% of a state's workforce backs cultural, religious or national movements at 50% activism, the state loses 100% of every institution's effect (`OBSTINANCE_MAX`, static modifier `state_obstinance`). With Social Security that made a loop players could not leave: poor pops turn radical, radicals make the movement obstinate, benefits stop, pops get poorer. Jack: keep the hit on institutions, but keep Social Security paying the normal amount.
+When 20% of a state's workforce backs cultural, religious or national movements at 50% activism, the state loses 100% of every institution's effect (vanilla's `OBSTINANCE_MAX` and static modifier `state_obstinance`). With Social Security that made a loop players could not leave: poor pops turn radical, radicals make the movement obstinate, benefits stop, pops get poorer. Jack: keep the hit on institutions, add no separate state modifier, and have obstinance itself dampen the radicals and loyalists that come from changes in standard of living.
 
-- Every month (`cwp_obstinance_on_actions.txt`), a country with Social Security and an obstinate movement gives each incorporated obstinate state a 40-day modifier worth exactly the benefits it lost: level x share lost x what one level pays under the welfare law. Schools, clinics, police, taxes and conscription still take the full hit, and so do Social Security's other effects (food security, minimum wage).
-- No engine modifier exempts one institution, and `state_welfare_payments_mult` can't do it, because at full strength it would multiply zero.
-- Bankruptcy's cut of welfare still applies to the restored part. The veterans' pension amendment is not touched by obstinance or by this.
-- **When the pay per level changes** (`00_institutions.txt`, `00_welfare.txt`, a new welfare law), change `cwp_obstinance_benefits_modifiers.txt` with it.
-- Timing: the monthly run means a newly obstinate state can miss up to a month of benefits, and a state that calms down keeps the extra for up to 40 days.
-- Cost: two cheap checks per country a month, and states only where a movement is obstinate (44 such movements worldwide in a November 2002 save).
-- Untested in game. Check: the modifier has non-zero values; an obstinate state's welfare payments equal those of a calm state in the same country; the modifier's text; dependents' income under Old Age Pension matches too; it is gone within 40 days of the movement calming down; no new error.log lines.
+- `common/static_modifiers/zz_vanilla_obstinance_modifiers.txt` keeps vanilla's five penalties and adds two, both -50% at full obstinance: radicals and loyalists from standard of living changes, and radicals from political movements (from 50% activism a movement turns 0.5% to 2.5% of its supporters radical each month).
+- By its name and text, the first covers only a *change* in standard of living (about 3% of a pop per level, less for the well-off). Pops living below what they expect also turn radical every month (`RADICALS_MONTHLY_FROM_LOW_SOL`), and no modifier type covers that.
+- The cut works both ways: a recovery wins people back more slowly too.
+- Tried and dropped the same day: a monthly script that paid the lost benefits back through a second state modifier (9c0d8c928). `state_welfare_payments_mult` can't do it either: at full obstinance it would multiply zero.
+- With Hearts and Minds (-25%), an African independence modifier (-25%) and emergency powers (-15%), radicals from movements can total -115%. The engine should stop at zero; not confirmed.
+- Untested in game. Check: the obstinance tooltip lists all seven effects and fits; whether the first also cuts the monthly radicals from low standard of living; no new error.log lines; over a long run, whether obstinate movements calm down sooner.
