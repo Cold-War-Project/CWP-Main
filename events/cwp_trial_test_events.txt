@@ -8,6 +8,8 @@
 #   .14 an offer of project aid to you, from the richest country that can lend (.15 is its helper; don't fire it)
 #   .16 as Britain in 1946: Egypt annuls the Suez concession; the event about it (cwp_cd.1) comes after seven days
 #   .17 as Britain, after .16: the United States warns us off (cwp_cd.3)
+#   .18 Burma and Tanganyika leave the British market; ten days later each gets its trade centers, and debug.log says
+#       "cwp_trial trade centers: ..." (.19 and .20 are its helpers; don't fire them)
 
 namespace = cwp_trial
 
@@ -386,5 +388,80 @@ cwp_trial.17 = {
 		c:EGY ?= { save_scope_as = cwp_cd_claimant }
 		c:USA ?= { save_scope_as = cwp_cd_arbiter }
 		trigger_event = { id = cwp_cd.3 popup = yes }
+	}
+}
+
+cwp_trial.18 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		c:MYM ?= {
+			make_independent = yes
+			trigger_event = { id = cwp_trial.19 days = 10 }
+		}
+		c:TNZ ?= {
+			make_independent = yes
+			trigger_event = { id = cwp_trial.19 days = 10 }
+		}
+	}
+}
+
+# Root: the new country. The real grant, called by hand, so that the need and the levels are read on the same day.
+cwp_trial.19 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		cwp_trade_need_read = yes
+		set_variable = { name = cwp_trial_tc_need value = local_var:cwp_trade_need }
+		set_variable = {
+			name = cwp_trial_tc_before
+			value = {
+				value = 0
+				every_scope_state = {
+					limit = { has_building = building_trade_center }
+					add = b:building_trade_center.level
+				}
+			}
+		}
+		cwp_independence_trade_centers = yes
+		if = {
+			limit = { has_variable = cwp_in_ruler_market }
+			remove_variable = cwp_in_ruler_market
+		}
+		set_variable = cwp_trade_known
+		trigger_event = { id = cwp_trial.20 days = 1 }
+	}
+}
+
+cwp_trial.20 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		set_variable = {
+			name = cwp_trial_tc_after
+			value = {
+				value = 0
+				every_scope_state = {
+					limit = { has_building = building_trade_center }
+					add = b:building_trade_center.level
+				}
+			}
+		}
+		debug_log_scopes = no
+		if = {
+			limit = { var:cwp_trial_tc_after <= var:cwp_trial_tc_before }
+			debug_log = "cwp_trial trade centers: nothing was added"
+		}
+		else_if = {
+			limit = {
+				var:cwp_trial_tc_after <= {
+					value = var:cwp_trial_tc_need
+					add = 1
+				}
+			}
+			debug_log = "cwp_trial trade centers: right, no more than the need"
+		}
+		else = { debug_log = "cwp_trial trade centers: TOO MANY, more than the need" }
 	}
 }
