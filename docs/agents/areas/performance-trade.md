@@ -68,6 +68,12 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 
   Investment pools ended the year no fuller than in the control (21.0 billion against 21.4). The private queues of a few rich countries
   were short in November 2003 (Japan 4 levels against 134, Germany 177 against 321), so watch those.
+- **Risk: short queues in rich countries.** A level under construction is built at a fixed top speed, so where nothing waits, a country builds no faster than its queue is long, and
+  the rest of its construction capacity stands idle while the pool fills. In November 2003, 20 million against the control: Japan 4 private levels against 134, Germany 177 against
+  321, France 93 against 178, with pools of 1.4 to 2.3 billion. The world had 11% fewer private levels queued (3,907 against 4,396), after a year of equal growth. Japan's private queue
+  was nearly empty in all three runs at 20 million or more. A second year has not been run; `perf/round5-plan.md` in the project files has the test and a patch.
+- **Player's investors:** Germany's gained 392 levels a year when played (passively), against 642 (20 million), 641 (arm B) and 523 (control) under the AI, and its pool grew by 575M
+  against 312M to 422M. The AI's Japan and France fell behind T20 by as much in the same run, so this is mostly the short queues, not the rules for players. One run each.
 - **What the investment task spends its time on** (call stacks of the 20 million run; shares of the simulation thread, so rough): 6.7% is
   weighing every building in every state, 3.3% queueing the levels the game orders, and 4.3% queueing the batches' levels. After each queued
   level the game checks the country's whole queue again, so a level costs the same whether the game or a batch orders it. A batch saves
@@ -76,7 +82,7 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   million only Iberia, the USA and Brazil decide more than once; 40 million brings those to once, about an eighth less weighing.
 - Two more limits of the batches: nearly half of the separate orders are abroad, where script would charge the host country's
   pool, so they stay single; and the largest queues (USA, Italy) already hold about 20 weeks of work, where batches stop.
-- **Player countries have batches too** (a check as Germany is running, 26 Dec), because the divisor also applies to them. The game does not say who ordered a level,
+- **Player countries have batches too** (checked as Germany, 26 Dec: no batch after any of the player's three orders, batches elsewhere), because the divisor also applies to them. The game does not say who ordered a level,
   so for a player the effect remembers the number of government levels in the queue; an order that raised it was the player's own, and
   no batch follows for a day. The first order after the start, or after government levels were finished, can slip through; then the usual
   chance applies. The same goes for orders that other countries place in a player's country.
@@ -91,7 +97,7 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 | U | 103.5 and 104.5 | 165 and 170 | 34.0 and 34.9 | 9.0 and 9.3 | not run |
 | B | 105.1 and 105.9 | 160 and 164 | 30.6 and 31.6 | 12.2 and 12.5 | 30,063 / 22,874 |
 
-  B's plans got dearer, not cheaper, its private queues longer (9,500 levels in November 2002 against 7,500), and it built 11 to 13% less than T20 (6% less in farms,
+  B's plans got dearer, not cheaper, its private queues longer (6,300 levels in November 2002 against 4,700, though no more of them under construction), and it built 11 to 13% less than T20 (6% less in farms,
   mines, factories and services alone). None of B's other four changes is kept. They ran together, so each one's part is not known.
 - A launch must check: queue sizes against a run without it, especially in small countries, and growth.
 - What the benchmark save (November 2002) shows: private investment takes 60 ms a tick, 19% of all time, more than any other task. It
