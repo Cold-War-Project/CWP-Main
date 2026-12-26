@@ -1,4 +1,4 @@
-﻿# Cold War Project: AI countries keep their trade in their larger trade centers (docs/agents/areas/performance-trade.md).
+﻿# Cold War Project: AI countries merge their surplus trade centers (docs/agents/areas/performance-trade.md).
 
 # Country scope, once a year
 cwp_trade_center_yearly_effect = {
@@ -25,9 +25,11 @@ cwp_trade_centers_mark = {
 	}
 }
 
-# Country scope: the smallest trade centers above the allowed number close, and the others take over their levels in
-# proportion to their size. The capital, the market capital and treaty ports keep theirs.
-# $COUNT$: at most this many at a time
+# Country scope: surplus trade centers merge in pairs, smallest first, so each merger closes one and no level is lost (two of equal size gain one). The
+# capital, the market capital and treaty ports keep theirs.
+# The larger of a pair moves into the smaller: create_building adds its level to a building that stands, but only if it is
+# higher than that building's own (seen in saves).
+# $COUNT$: at most this many mergers at a time
 cwp_trade_centers_move = {
 	set_local_variable = { name = cwp_tc_surplus value = cwp_trade_center_count }
 	change_local_variable = { name = cwp_tc_surplus subtract = cwp_trade_centers_allowed }
@@ -37,8 +39,8 @@ cwp_trade_centers_move = {
 			limit = { local_var:cwp_tc_surplus > $COUNT$ }
 			set_local_variable = { name = cwp_tc_surplus value = $COUNT$ }
 		}
-		set_local_variable = { name = cwp_tc_moved value = 0 }
-		set_local_variable = { name = cwp_tc_kept value = 0 }
+		change_local_variable = { name = cwp_tc_surplus multiply = 2 }
+		set_local_variable = { name = cwp_tc_waiting value = 0 }
 		ordered_scope_state = {
 			limit = {
 				cwp_has_open_trade_center = yes
@@ -49,38 +51,29 @@ cwp_trade_centers_move = {
 			order_by = cwp_trade_center_smallest_first
 			max = local_var:cwp_tc_surplus
 			check_range_bounds = no
-			change_local_variable = { name = cwp_tc_moved add = b:building_trade_center.level }
-			remove_building = building_trade_center
-		}
-		every_scope_state = {
-			limit = { cwp_has_open_trade_center = yes }
-			change_local_variable = { name = cwp_tc_kept add = b:building_trade_center.level }
-		}
-		if = {
-			limit = {
-				local_var:cwp_tc_moved >= 1
-				local_var:cwp_tc_kept >= 1
+			if = {
+				limit = { local_var:cwp_tc_waiting = 0 }
+				set_local_variable = { name = cwp_tc_smaller value = this }
+				set_local_variable = { name = cwp_tc_least value = b:building_trade_center.level }
+				change_local_variable = { name = cwp_tc_least add = 1 }
+				set_local_variable = { name = cwp_tc_waiting value = 1 }
 			}
-			set_local_variable = { name = cwp_tc_left value = local_var:cwp_tc_moved }
-			ordered_scope_state = {
-				limit = { cwp_has_open_trade_center = yes }
-				order_by = cwp_trade_center_level
-				max = cwp_trade_center_count
-				check_range_bounds = no
-				if = {
-					limit = { local_var:cwp_tc_left >= 1 }
-					set_local_variable = { name = cwp_tc_taken value = cwp_trade_center_levels_taken }
-					change_local_variable = { name = cwp_tc_left subtract = local_var:cwp_tc_taken }
-					# create_building adds these levels to the ones that stand (seen in a save; the game's own text says otherwise)
-					save_temporary_scope_value_as = {
-						name = cwp_tc_level
-						value = local_var:cwp_tc_taken
+			else = {
+				save_temporary_scope_value_as = {
+					name = cwp_tc_level
+					value = {
+						value = b:building_trade_center.level
+						min = local_var:cwp_tc_least
 					}
+				}
+				remove_building = building_trade_center
+				local_var:cwp_tc_smaller = {
 					create_building = {
 						building = building_trade_center
 						level = scope:cwp_tc_level
 					}
 				}
+				set_local_variable = { name = cwp_tc_waiting value = 0 }
 			}
 		}
 	}
