@@ -198,8 +198,9 @@ add_resource_potential = building_iron_mine         # also state region scope
 change_resource_potential = { type = building_iron_mine amount = 5 }
 ```
 
-If the building already exists, `create_building` takes the *higher* of the existing and scripted level and
-cash reserves; it never lowers them. Ownership (who owns the levels) is given with `add_ownership`, which has
+If the building already exists, `create_building` **adds** the scripted `level` to it [GAME, 1.15.3 save, 2002 test on 25 Dec
+2026: trade centers given their old level plus a share more than doubled]. The game's own documentation says it takes the higher of the
+two, which is wrong. To add levels, script only the extra ones. Ownership (who owns the levels) is given with `add_ownership`, which has
 three sub-block forms in vanilla history [GAME]:
 
 ```
