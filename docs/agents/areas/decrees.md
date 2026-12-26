@@ -21,7 +21,7 @@ Jack, 26 Dec 2026: the mod's own decrees are "a little bit more flavorful than t
 
 Consequences: Infrastructure Program and Reconstruction, and Literacy Campaign and Science City, share nothing and may stand together again. Defense Production leaves the Industrial Policy family and excludes only the Special Economic Zone, which also raises arms plants. AI weights: Reconstruction, Defense Production, the Special Economic Zone and Clean Air were raised (they had 0 to 2 states in twelve saves of 1946 to 1962); the Heavy Industry and Strategic Materials weights count only the buildings those decrees help. Decree events 100, 101, 104 and 105 name only those buildings too.
 
-**Untested in game.** Watch in a run: output of states that lose +20% on consumer goods, electronics and services; whether the AI uses the four raised decrees; and that decrees still suit the Spanish vernacular buttons, which ask for the three Encourage keys.
+Launched for one month on a 2002 save (26 Dec 2026): tooltips and exclusions work, no log lines. `relative_infrastructure` has no text for a named state (the tooltip prints a BUG line), so a trigger a player can see wraps it in `custom_tooltip`. The AI's own weight only starts an Infrastructure Program under 1.25, as before. Still to watch in a run to 1962: output of states that lose +20% on consumer goods, electronics and services; whether the AI uses the four raised decrees; and that decrees still suit the Spanish vernacular buttons, which ask for the three Encourage keys.
 
 ## Grammar
 
