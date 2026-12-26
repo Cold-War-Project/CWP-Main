@@ -9,26 +9,17 @@ at least as fast as vanilla in 1929. **Built on 25 Dec 2026. Run once with a fau
   one in 1946, 632 of 763 in 2004; vanilla has at most 357 in 1929. The weekly `UpdateWorldMarket` step takes 382 ms against vanilla's 105.
 - Cause: the AI opens a trade center where a state's yearly GDP passes `TRADE_CENTER_MINIMUM_GDP_*`. Our GDPs are about 100 times
   vanilla's, so nearly every state passes.
-- The rule: an AI country has trade centers in at most a third of its states, rounded up, and never fewer than three are allowed.
-  `cwp_ai_can_open_trade_center` stops new ones once the country is full. Once a year the smallest surplus centers merge in pairs, at most
-  two mergers per country, so no level is lost (two of equal size gain one), but a moved level trades only once its jobs are filled. The capital, the market capital
-  and treaty ports keep theirs and may always open one. Player countries are exempt. Numbers: `common/script_values/cwp_trade_center_values.txt`.
-- The limit is checked once a year, so a country just below it can pass it in between; the next years close the surplus.
-- On paper: 344 centers instead of 632 in 2004. The largest countries take about ten years to get there from 1946.
-- **What `create_building` does to a building that stands** (ownership records in four saves, 25 and 26 Dec): if the scripted level is above the
-  building's own level, the share held by the state's owner is SET to the scripted level and other owners keep theirs (183 private levels
-  and a scripted 249 gave 432; a scripted 532 after that gave 715, not 964). If it is lower, nothing happens. The reference says the larger
-  of the two levels counts. Hence the mergers: the larger center of a pair moves into the smaller, scripted as the state's share
-  there plus the levels that move in.
-- Side effect: moved levels become state-owned, whoever held them. AI governments can sell them again. In a campaign from 1946 this
-  concerns the smallest centers only; in a late save about a fifth of all levels.
-- Runs so far: f5173e6ae closed 268 centers but doubled the rest (73,000 to 115,000 levels), so its speed says nothing about the rule;
-  its `UpdateWorldMarket` halved. e73aa3342 lost 1,800 levels in a year. eddbe25ef closed 267 and lost 5% of the levels in the second
-  and third pass; corrected since, not run.
-- **To test at once in a late save** (the console has no `effect` command), fire a hidden test event, in the test copy only, with the
-  line below, on two or three days in a row, since one pass closes at most half of a country's centers:
-  `every_country = { limit = { is_player = no } cwp_trade_centers_move = { COUNT = 100 } cwp_trade_centers_mark = yes }`
-- A launch must check: the world's total levels stay nearly the same when centers merge, whether AI governments sell the moved levels, whether the smaller state can staff them, exports, shortages, and the build tooltip.
+- The rule: an AI country with trade centers in a third of its states, rounded up, and in at least three opens no new ones
+  (`cwp_ai_can_open_trade_center`; the variable `cwp_trade_centers_full` is refreshed once a year). The capital, the market capital and treaty
+  ports may always open one. Standing centers stay, so an old save is hardly affected. Player countries are exempt.
+- **Merging surplus centers was tried and taken out** (a0286d082 has the working script). In the 2002 save 629 centers became 363 with all
+  levels kept. `UpdateWorldMarket` fell from 15 to 8 ms a tick and migration from 11 to 6.5, but `UpdateStateTrades` rose from 15 to 29 and
+  `RecalculateModifierNodes` from 9 to 16. Three quarters of a year's industrial growth remained: 9,500 productive levels against
+  12,500 (11,900 without the mergers). The moved levels became state-owned, so companies lost 23,000 of their 294,000 levels in three
+  months, and a tenth of the staffed trade capacity was still missing a year later.
+- Not known: whether fewer centers save time once staffing has settled. To be timed from the November 2003 saves of the two runs.
+- **What `create_building` does to a building that stands**: if the scripted level is above the building's own level, the share held by the
+  state's owner is SET to the scripted level and other owners keep theirs; if it is lower, nothing happens (ownership records in four saves).
 
 ## Refresh intervals
 
@@ -42,7 +33,8 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 
 - Each private level the AI queues makes it weigh every building in every state again, about two thirds of what
   `HandleAutonomousInvestment` costs (37 ms a tick, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
-  more levels, `cwp_invest_batch_effect` queues more with it: 3 in all from 10 levels, 5 from 20, 10 from 100. The pool pays as usual.
+  more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100
+  (timed so far with 3, 5 and 10). The pool pays as usual.
   The game does not say who ordered a level, so the chance is the private share of the queue, and government orders set it off at times.
 - An earlier version (5, 10 and 20 levels) gained nothing, because the queues doubled and every new entry checks the whole queue. This
   one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
