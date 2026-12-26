@@ -25,6 +25,16 @@ Every number a player needs is in the tooltips (`cwp_auto_build_l_english.yml`);
 - **AI countries:** `cwp_auto_build` doesn't ask who runs the country, so it can serve them later. That waits for tests of the switches for the engine's investment and of the cost. Never run it for all countries on one day.
 - **Five-Year Plan branch:** it lets a player of a command economy hand factories to the ministry (`cwp_plan_ministry`). When both land, one of the two must yield, or two planners order.
 
+## Modernize our plants
+A switch of its own in the same section, off by default, which works without the rest. From the 1950s to the 1980s new technologies ask for 8 to 11 method switches a year, vanilla 1 to 3 ([click-load.md](click-load.md)). With it on, 4 a year are left to the player in the 1950s, 2 in the 1960s and under 1 after that, if nothing makes the methods wait.
+
+- Monthly, players only (`cwp_auto_modernize_pass`), a third of the building types at a time, at most 200 switches. `tools/auto_build/modernize.py` writes `cwp_auto_modernize_rows.txt`; run it after any change to methods, groups, buildings, goods prices or technologies (`--check` fails when stale, `--list` shows what stays with the player).
+- Each state moves straight to the newest method of the line that it can use and whose added goods cost at most 25% over base. "Added" compares with every older method of the line, since a plant may skip steps.
+- 195 of 500 steps lower the value of goods at base prices and save labour instead. They wait in states with over 5% unemployment. Where the limit of 200 is reached, the building types last in their third wait for the next turn.
+- `cwp_mod_<building>_<method>` on the state, for ten years, marks a switch we made. Such a plant stays back when the player sets it back, until the next method or for ten years. A plant that reached its method by the player's hand carries no mark, so setting it back is undone within three months.
+- **Left to the player:** the first step away from a method without a technology (mostly the first automation), alternatives, methods that make other goods, methods behind a law or company, steps that would switch off another method of the building (aluminum recycling), steps that cost more without saving labour, nuclear plants, and buildings that sell nothing.
+- **Untested in game.** Check: the row in the panel fits; three months with it on in USA 2002 (length of the ticks, no error lines, plants on the new methods the month after); a plant set back by hand stays back; prices, unemployment and GDP after a year against the same year with it off.
+
 ## The limit of 1,000 private projects
 A setting: `NAI.CONSTRUCTION_MAX_NUM_PRODUCTION_BUILDING_CONSTRUCTIONS_SCALED_MAX`. Unchanged. Four late technologies add 10 each to what a project takes in a week (`country_max_weekly_construction_progress_add` in `tools/tech_tree/tree.csv`), which doubles 40 to 80, so half as many projects use the same construction.
 
