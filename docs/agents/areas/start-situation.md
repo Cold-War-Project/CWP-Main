@@ -50,7 +50,10 @@ on a newer CWP2 instead of rebasing its output.
   it as a known duplicate (then the pair is locked). There is none since S2 merged the CZH `STATE_MORAVIA` pair
   (`00_west_europe.txt`). It also warns about one building twice in a state, e.g. monuments created both in a
   region file and in `16_special.txt` (Big Ben, the Eiffel Tower, the Statue of Liberty, Cristo Redentor, the
-  Djenne mosque) and three trade centres there.
+  Djenne mosque).
+  In the game the later block wins (read from the 1946.1.1 save of c8c858588): leftover trade centres in `16_special.txt` cut
+  Egypt's from 9 to 3 and Cambodia's from 3 to 2 until 26 Dec 2026. Only monuments may stand in both files. During play
+  `create_building` adds its levels to a standing building instead.
 - **Locks.** `locks.tsv` (other threads may append rows: tag, state, building, commit, mode, reason) plus the
   blame rule: a block whose data lines `git blame` gives to a commit other than the bulk generators (f61a8147b,
   15db926c9, c7999a7f7) is locked unless `overrides.tsv` names that commit for that building with a reason. Locks with a commit also close a state/owner pair to new rows when one of its rows carries that commit (the
