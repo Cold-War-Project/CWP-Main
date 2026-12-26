@@ -1,7 +1,7 @@
 # Late-game speed: trade centers and refresh intervals
 
 Second part of the speed work ([pop-count.md](pop-count.md) is the first). Target: the late game, about 40 years before the end, runs
-at least as fast as vanilla in 1929. **Built on 25 Dec 2026, not run in game.**
+at least as fast as vanilla in 1929. **Built on 25 Dec 2026. Run once with a fault (below); the corrected version has not been run.**
 
 ## Trade centers
 
@@ -17,10 +17,13 @@ at least as fast as vanilla in 1929. **Built on 25 Dec 2026, not run in game.**
 - The limit is checked once a year, so a country just below it can pass it in between; the next years close the surplus.
 - On paper: 344 centers instead of 632 in 2004, and 22% of the levels move.
 - The 1946 start is unchanged; the largest countries take about ten years to get there.
-- **To test at once in a late save**, observer mode, in the console:
-  `effect every_country = { limit = { is_player = no } cwp_trade_centers_move = { COUNT = 100 } cwp_trade_centers_mark = yes }`
-- A launch must check: `create_building` raises the level of an existing trade center (compare the world's total levels before and
-  after) and who owns the new levels (nearly all centers of the 1946 start are state-owned); staffing and infrastructure in the
+- **To test at once in a late save** (the console has no `effect` command), fire a hidden test event, in the test copy only, with
+  `every_country = { limit = { is_player = no } cwp_trade_centers_move = { COUNT = 100 } cwp_trade_centers_mark = yes }`
+- First run (f5173e6ae, 2002 save): closing works, 362 centers were left in November instead of 630. But the kept ones doubled:
+  `create_building` on a building that stands ADDS its `level` (3,051 levels became 6,523 where 3,472 were asked for), although the
+  reference says it takes the larger of the two. World levels rose from 73,000 to 115,000, so that run says nothing about speed as
+  a whole. In its dump `UpdateWorldMarket` halved, while `UpdateStateTrades` doubled with the surplus capacity. Corrected since.
+- A launch must check: the world's total levels stay the same when centers move, and who owns the new levels (nearly all centers of the 1946 start are state-owned); staffing and infrastructure in the
   receiving states; the number of centers falls and stays down; exports, shortages and joblessness in the states that lost theirs;
   the build tooltip.
 
