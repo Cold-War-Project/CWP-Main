@@ -180,6 +180,16 @@ je_cwp_india_transfer_of_power = {
 
 	immediate = {
 		set_global_variable = cwp_india_active
+		# Whether an AI Congress is ready to share power with the League. Only the talks keep India united once the Cabinet
+		# Mission's year and the six months to the handover have passed, so this sets the odds (outcome-targets.tsv).
+		c:HND ?= {
+			hidden_effect = {
+				random_list = {
+					25 = { set_variable = { name = cwp_india_congress_seeks_talks months = 60 } }
+					75 = { }
+				}
+			}
+		}
 		c:GBR ?= { trigger_event = { id = cwp_india.1 popup = yes } }
 		c:HND ?= { trigger_event = { id = cwp_india.1 popup = yes } }
 	}
@@ -210,6 +220,15 @@ je_cwp_india_transfer_of_power = {
 
 	on_monthly_pulse = {
 		effect = {
+			# Read by the bar's right-hand label; 45 is the outcomes' threshold.
+			if = {
+				limit = { scope:journal_entry = { "scripted_bar_progress(cwp_india_communal_bar)" < 45 } }
+				set_global_variable = cwp_india_union_likely
+			}
+			else_if = {
+				limit = { has_global_variable = cwp_india_union_likely }
+				remove_global_variable = cwp_india_union_likely
+			}
 			if = {
 				limit = {
 					NOT = { has_global_variable = cwp_india_direct_action_fired }
@@ -349,6 +368,12 @@ je_cwp_indonesian_revolution = {
 		always = yes
 	}
 
+	# Open while cwp_indonesia_active is set (cwp_decolonization_monthly_pulse). A colonial victory or a void does not conclude
+	# the entry, because a concluded contextless entry can never open again: cwp_indonesia_close_check clears the flag
+	# and the entry goes quiet until cwp_indonesia_can_open holds once more.
+	is_shown_when_inactive = { has_global_variable = cwp_indonesia_active }
+	possible = { has_global_variable = cwp_indonesia_active }
+
 	should_be_involved = {
 		OR = {
 			c:NET ?= this
@@ -382,11 +407,7 @@ je_cwp_indonesian_revolution = {
 			add = 1
 		}
 		if = {
-			limit = {
-				c:NET ?= { has_variable = cwp_indonesia_police_action_taken }
-				has_global_variable = cwp_indonesia_war_months
-				global_var:cwp_indonesia_war_months >= 18
-			}
+			limit = { cwp_indonesia_war_fought = yes }
 			add = 1
 		}
 	}
@@ -397,6 +418,8 @@ je_cwp_indonesian_revolution = {
 
 	on_monthly_pulse = {
 		effect = {
+			# Ignored: docs/agents/areas/je-neglect.md
+			c:NET ?= { cwp_neglect = { X = indonesia GRACE = 12 } }
 			c:IDS ?= {
 				if = {
 					limit = { NOT = { has_modifier = cwp_guerrilla_war } }
@@ -412,19 +435,23 @@ je_cwp_indonesian_revolution = {
 					set_global_variable = { name = cwp_indonesia_war_months value = 0 }
 				}
 				change_global_variable = { name = cwp_indonesia_war_months add = 1 }
-				# The Dutch did not win: their war support fell below 30 while the war ran (the Round Table needs it).
+				# Runs out two years after the last month of war (cwp_indonesia_war_fought).
+				set_global_variable = { name = cwp_indonesia_recent_fighting months = 24 }
+				# The Dutch did not win: their war support fell below 40 while the war ran (the Round Table needs it;
+				# two runs made peace at 35 and 39).
 				if = {
 					limit = {
 						c:NET ?= {
 							any_scope_war = {
 								is_war_participant = c:IDS
-								has_war_support = { target = c:NET value < 30 }
+								has_war_support = { target = c:NET value < 40 }
 							}
 						}
 					}
 					set_global_variable = cwp_indonesia_dutch_war_weary
 				}
 			}
+			cwp_indonesia_close_check = yes
 		}
 	}
 
@@ -446,7 +473,7 @@ je_cwp_indonesian_revolution = {
 	}
 
 	# The Round Table: the war has been fought, the Republic holds its core and The Hague has been pressed, and the
-	# war ends by the game's own peace in which the Dutch did not win (their war support fell below 30 during the war),
+	# war ends by the game's own peace in which the Dutch did not win (their war support fell below 40 during the war),
 	# with the Netherlands still holding Indonesian states. Sovereignty over the
 	# rest passes to the Republic, as at the Hague conference of 1949.
 	outcome = {
@@ -518,63 +545,8 @@ je_cwp_indonesian_revolution = {
 		}
 	}
 
-	# The Republic is broken: made a Dutch dominion by the war, or destroyed.
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		color = "blue_negative"
-		conclusion_desc = je_cwp_indonesia_restoration_desc
-		trigger = {
-			custom_tooltip = {
-				text = cwp_indonesia_dutch_restored_tt
-				OR = {
-					NOT = { exists = c:IDS }
-					c:IDS ?= { is_subject_of = c:NET }
-				}
-			}
-		}
-		effect = {
-			cwp_record_ending_global_first = { JE = indonesian_revolution END = restoration }
-			remove_global_variable = cwp_indonesia_active
-			cwp_indonesia_stances_end_all = yes
-			c:IDS ?= { remove_modifier = cwp_guerrilla_war }
-			set_global_variable = {
-				name = cwp_indonesia_je_cooldown
-				years = 10
-			}
-			c:NET = {
-				cwp_decolonization_add_setback = yes
-				trigger_event = { id = cwp_indonesia.11 popup = yes }
-			}
-			c:IDS ?= { trigger_event = { id = cwp_indonesia.11 popup = yes } }
-		}
-	}
-
-	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_decolonization_invalid_desc
-		trigger = {
-			custom_tooltip = {
-				text = cwp_indonesia_invalid_tt
-				OR = {
-					NOT = { exists = c:NET }
-					c:IDS ?= {
-						is_subject = yes
-						NOT = { is_subject_of = c:NET }
-					}
-				}
-			}
-		}
-		effect = {
-			cwp_record_ending_global_first = { JE = indonesian_revolution END = void }
-			remove_global_variable = cwp_indonesia_active
-			cwp_indonesia_stances_end_all = yes
-			c:IDS ?= { remove_modifier = cwp_guerrilla_war }
-		}
-	}
-
 	transferable = no
-	can_deactivate = no
+	can_deactivate = yes
 	weight = 100
 }
 
@@ -592,6 +564,12 @@ je_cwp_indochina_war = {
 	activation_description = {
 		always = yes
 	}
+
+	# Open while cwp_indochina_active is set (cwp_decolonization_monthly_pulse). A colonial victory or a void does not conclude
+	# the entry, because a concluded contextless entry can never open again: cwp_indochina_close_check clears the flag
+	# and the entry goes quiet until cwp_indochina_can_open holds once more.
+	is_shown_when_inactive = { has_global_variable = cwp_indochina_active }
+	possible = { has_global_variable = cwp_indochina_active }
 
 	should_be_involved = {
 		OR = {
@@ -768,6 +746,7 @@ je_cwp_indochina_war = {
 				}
 				c:DAI = { trigger_event = { id = cwp_indochina.3 popup = yes } }
 			}
+			cwp_indochina_close_check = yes
 		}
 	}
 
@@ -785,6 +764,10 @@ je_cwp_indochina_war = {
 		}
 		effect = {
 			cwp_record_ending_global_first = { JE = indochina_war END = partition }
+			if = {
+				limit = { has_global_variable = cwp_indochina_can_return }
+				remove_global_variable = cwp_indochina_can_return
+			}
 			remove_global_variable = cwp_indochina_active
 			cwp_indochina_end_war = yes
 			cwp_indochina_release_kingdoms = yes
@@ -829,6 +812,10 @@ je_cwp_indochina_war = {
 		}
 		effect = {
 			cwp_record_ending_global_first = { JE = indochina_war END = viet_minh_win }
+			if = {
+				limit = { has_global_variable = cwp_indochina_can_return }
+				remove_global_variable = cwp_indochina_can_return
+			}
 			remove_global_variable = cwp_indochina_active
 			cwp_indochina_release_kingdoms = yes
 			cwp_indochina_cleanup = yes
@@ -844,68 +831,8 @@ je_cwp_indochina_war = {
 		}
 	}
 
-	# The Viet Minh are broken: the war was fought and ended with the DRV still under France, or destroyed
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		color = "blue_negative"
-		conclusion_desc = je_cwp_indochina_french_union_desc
-		trigger = {
-			custom_tooltip = {
-				text = cwp_indochina_french_union_tt
-				OR = {
-					NOT = { exists = c:DAI }
-					AND = {
-						has_global_variable = cwp_indochina_war_fought
-						c:DAI ?= {
-							is_subject_of = c:FRA
-							liberty_desire < 25
-						}
-						NOT = { c:FRA ?= { has_war_with = c:DAI } }
-					}
-				}
-			}
-		}
-		effect = {
-			cwp_record_ending_global_first = { JE = indochina_war END = french_union }
-			remove_global_variable = cwp_indochina_active
-			set_global_variable = {
-				name = cwp_indochina_je_cooldown
-				years = 10
-			}
-			cwp_indochina_cleanup = yes
-			c:FRA = {
-				cwp_decolonization_add_setback = yes
-				trigger_event = { id = cwp_indochina.12 popup = yes }
-			}
-			c:DAI ?= { trigger_event = { id = cwp_indochina.12 popup = yes } }
-		}
-	}
-
-	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_decolonization_invalid_desc
-		trigger = {
-			custom_tooltip = {
-				text = cwp_indochina_invalid_tt
-				OR = {
-					NOT = { exists = c:FRA }
-					c:DAI ?= {
-						is_subject = yes
-						NOT = { is_subject_of = c:FRA }
-					}
-				}
-			}
-		}
-		effect = {
-			cwp_record_ending_global_first = { JE = indochina_war END = void }
-			remove_global_variable = cwp_indochina_active
-			cwp_indochina_cleanup = yes
-		}
-	}
-
 	transferable = no
-	can_deactivate = no
+	can_deactivate = yes
 	weight = 100
 }
 
@@ -922,6 +849,12 @@ je_cwp_algerian_question = {
 		always = yes
 	}
 
+	# Open while cwp_algeria_active is set (cwp_decolonization_monthly_pulse). A colonial victory or a void does not conclude
+	# the entry, because a concluded contextless entry can never open again: cwp_algeria_close_check clears the flag
+	# and the entry goes quiet until cwp_algeria_can_open holds once more.
+	is_shown_when_inactive = { has_global_variable = cwp_algeria_active }
+	possible = { has_global_variable = cwp_algeria_active }
+
 	should_be_involved = {
 		c:FRA ?= this
 	}
@@ -932,6 +865,7 @@ je_cwp_algerian_question = {
 
 	immediate = {
 		set_global_variable = cwp_algeria_active
+		scope:journal_entry = { set_bar_progress = { name = cwp_algeria_insurgency_bar value = 25 } }   # a rising that returns starts afresh
 		c:FRA ?= { trigger_event = { id = cwp_algeria.1 popup = yes } }
 	}
 
@@ -964,6 +898,7 @@ je_cwp_algerian_question = {
 				set_global_variable = cwp_algeria_crisis_fired
 				c:FRA ?= { trigger_event = { id = cwp_algeria.2 popup = yes } }
 			}
+			cwp_algeria_close_check = yes
 		}
 	}
 
@@ -981,6 +916,10 @@ je_cwp_algerian_question = {
 		}
 		effect = {
 			cwp_record_ending_global_first = { JE = algerian_question END = evian }
+			if = {
+				limit = { has_global_variable = cwp_algeria_can_return }
+				remove_global_variable = cwp_algeria_can_return
+			}
 			remove_global_variable = cwp_algeria_active
 			cwp_algeria_stances_end_all = yes
 			cwp_algeria_independence_effect = yes
@@ -1028,6 +967,10 @@ je_cwp_algerian_question = {
 		}
 		effect = {
 			cwp_record_ending_global_first = { JE = algerian_question END = fln_win }
+			if = {
+				limit = { has_global_variable = cwp_algeria_can_return }
+				remove_global_variable = cwp_algeria_can_return
+			}
 			remove_global_variable = cwp_algeria_active
 			cwp_algeria_stances_end_all = yes
 			cwp_algeria_independence_effect = yes
@@ -1057,54 +1000,7 @@ je_cwp_algerian_question = {
 		}
 	}
 
-	# Algérie française
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		color = "blue_negative"
-		conclusion_desc = je_cwp_algeria_held_desc
-		trigger = {
-			custom_tooltip = {
-				text = cwp_algeria_insurgency_0_tt
-				scope:journal_entry = { "scripted_bar_progress(cwp_algeria_insurgency_bar)" <= 0 }
-			}
-		}
-		effect = {
-			cwp_record_ending_global_first = { JE = algerian_question END = french_held }
-			remove_global_variable = cwp_algeria_active
-			cwp_algeria_stances_end_all = yes
-			set_global_variable = {
-				name = cwp_algeria_je_cooldown
-				years = 10
-			}
-			remove_global_variable = cwp_algeria_crisis_fired
-			c:FRA = {
-				cwp_decolonization_add_setback = yes
-				trigger_event = { id = cwp_algeria.13 popup = yes }
-			}
-		}
-	}
-
-	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_decolonization_invalid_desc
-		trigger = {
-			custom_tooltip = {
-				text = cwp_algeria_invalid_tt
-				OR = {
-					NOT = { exists = c:FRA }
-					NOT = { exists = s:STATE_ALGIERS.region_state:FRA }
-				}
-			}
-		}
-		effect = {
-			cwp_record_ending_global_first = { JE = algerian_question END = void }
-			remove_global_variable = cwp_algeria_active
-			cwp_algeria_stances_end_all = yes
-		}
-	}
-
 	transferable = no
-	can_deactivate = no
+	can_deactivate = yes
 	weight = 100
 }

@@ -581,6 +581,122 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       communists fighting it now (the target is still picked at random among eligible governments).
     - Not built: the Cold War camp cache counts only communist states as East, so a Soviet client stays
       non-aligned (Cold War thread's call); PRC's late command economy (econ thread).
+29. Technology priorities (branch `claude/project-thread-3si1xz`, 2026-12-23). Every technology had `ai_weight = 1`, so
+    the AI's research order was the engine's dice alone.
+    - Weight = base (1 ordinary, 1.15 important, 1.3 key; column `ai_weight` of `tools/tech_tree/tree.csv`) x at most one
+      preference (column `ai_profile` -> script value `cwp_ai_tech_<profile>`, `cwp_ai_tech_values.txt`) x the pace of its
+      era (`cwp_ai_tech_pace_era_N`, generated). The mining technologies carry the same lines by hand; `gen.py --check`
+      fails if their pace line is missing.
+    - Preferences read regime, strategy, rank and geography, never a date or tag: planned economies lead with heavy
+      industry and mining and put consumer goods, finance and electronics lower; export economies and superpowers lead
+      with electronics and science; oil exporters with oil; agricultural exporters and large poor countries with farming;
+      camp leaders, countries at war and hardline party-states with weapons (missiles most for camp leaders and nuclear
+      powers); pacifist or disarmed countries less, smaller countries slightly less; navies by fleet and port.
+      A country playing to win against a player drops the regime's own handicaps.
+    - Why the pace: the engine divides a weight by the ahead-of-time penalty, but that penalty counts only the
+      technology's own category. The military tree has 4 to 7 technologies an era, so any lasting preference for weapons runs
+      it far ahead while civilian eras stand still. The pace compares the country's technology count with the number
+      of technologies in all earlier eras (0.725 or less: x0.1; 0.95 or more: x1).
+    - Order model (`ai-rp-weights/research/model.py` in project files; it rebuilds the engine's formula from the define
+      comments, with real 1946 starting technologies, a constant 28,000 points a year for the USA, USSR and Japan and
+      18,000 for India, and no technology spread, so read the order and not the years). An early version with
+      preferences of 1.5 to 2 and no pace put the superpowers 17 technologies two or more eras ahead by 1980. As built, against
+      equal weights: total by 1991 USA 166 (165), USSR 162 (163), Japan 163 (165), India 123 (122); none two eras ahead by
+      1980. Transistors: Japan 1954 (1961), USA 1956 (1958), USSR 1956 (1963). Color television: Japan 1961 (1972), USA 1965
+      (1970), USSR 1982 (1971). Green revolution in India 1990 (after 1991). Japan holds 19 military technologies in 1991 (35).
+      The superpowers' military count hardly changes, because with equal weights the small military tree was already
+      researched early; what changes is the civilian order.
+    - A poor country far below the count of era 1 and 2 (India starts with 29 technologies) finishes the cheap era 1 ones first.
+    - Untested in game. Measure at 1960, 1975 and 1991 against a baseline: technologies per category and era for
+      USA RUS JAP HND and an oil exporter; no country two eras ahead in one category; Japan's military technologies with
+      spread; superpower GDP ratios unchanged or better.
+30. Radicals in event choices (same branch). `ai_avoids_radicals` / `ai_wants_radicals` were `always = no`, so about 390
+    options in vanilla events lost their only political weight. This was not only the rebuild: vanilla uses the two
+    triggers for the French monarchist journal entry alone, so its other AI countries ignore them too.
+    - Now (`cwp_ai_event_triggers.txt`) a government conciliates when it is elected, has a liberal or reforming ruler, is
+      shaken (revolution, legitimacy under 25, 15% radicals) or plays to win; it accepts unrest when it is a secure
+      repressive regime (hardline planned party-state; unelected with a secret police or a ban on dissent; a
+      segregationist settler minority); an unelected government with neither stays neutral. A shaken hardliner conciliates.
+      At the 1946 start: USSR, Yugoslavia, Spain, Portugal and South Africa accept unrest; USA, UK, France and Iran
+      conciliate; both Chinas and India are neutral. Poland, Romania and Bulgaria count as elected (broad franchise).
+    - Most hooks add 10 to a base of 1, so they decide about 90% of cases.
+    - Hooks removed where the vanilla meaning was the French republic and not unrest: all 47 of
+      `agitators_election_events` (they describe a party's campaign and mostly move its momentum),
+      `revolution_pulse_events.9` option b and `.10` (conceding enacts the revolution's law), `coup_aftermath_events.1`,
+      `movement_events.13`, `exiles_events.6`, `citizenship_laws.6`, `internal_security_events.6` and the `invite_exile`
+      bonus for republicans. Moved to the crackdown option: `revolution_pulse_events.3`, `revolution_pulse1_events.17`.
+      Added to `cwp_latam_land.2`. The other CWP events that create radicals keep their own weights, several of them
+      tuned to outcome targets.
+    - Both triggers ask the scope's `owner`, because some events have a character as root (`jail.1`, fired by an
+      interaction): in the run of 24 Dec 2026 the country triggers failed there.
+    - Untested in game. Measure: radicals and revolutions per decade against a baseline (fewer in democracies is
+      expected; a collapse of revolutions worldwide would mean the conciliating group is too wide).
+31. Tiny oil states (same branch, issue 863, 2026-12-23). `ai_strategy_oil_entrepot` for Middle Eastern countries under
+    3 million people with offshore oil in the capital's region that trade abroad (`cwp_ai_is_tiny_oil_state`: Kuwait, Bahrain, Qatar and the
+    Trucial States at the start). Oil and trade x3; heavy industry, mining and farming x0.25 (on top of the default farming x1.25); light industry x0.5, because
+    refineries sit in it (the subsidy list keeps the refineries). The three strategies they could otherwise draw
+    exclude them.
+    - Before: they could take `ai_strategy_petroleum_export_economy`, written for Iran and Saudi Arabia, which wants
+      heavy industry x1.25 and other factories x0.75. In two December runs none passed one oil well by 1991 or had a
+      trade centre. Those runs started them on isolationism, which bans trade centres; next-patch starts them on
+      protectionism.
+    - The larger producers' strategy now wants trade x2.5 (was 1.75), oil or no oil: a well needs tools and engines, and
+      automobiles or steel, from abroad, and Saudi trade capacity was full in the 1946 shortage games.
+    - It cannot make them rich alone. A well needs 4,000 workers and Kuwait has about 36,000 (economy sprint draft 4), so
+      expect a second or third well, not a boom. Foreign workers, concessions and output per worker are that draft's.
+    - Branch `claude/project-thread-ipanep`: `TRADE_CENTER_MINIMUM_GDP_MARKET_CAPITAL` 100,000 -> 1,000, for every AI
+      country. In three 1991 runs (da73, 9d95, 6b31) Kuwait, Bahrain, Qatar and the Trucial States had no trade centre in any
+      yearly save, and after leaving the British market their GDP was far below the vanilla limit (Kuwait 210-400 thousand
+      before, 10-60 thousand in the years after; Qatar 1.5-4 thousand), so protectionism alone may not get them one. The runs' isolationism
+      would also explain it; which of the two mattered is not separated. Vanilla warns that lower limits cost
+      performance; 14 to 21 countries a save sat under 2 million GDP without a trade centre.
+    - Same branch: a tiny oil state no longer counts as a patrimonial elite (item 26). Qatar and the Trucial States start
+      with landowner and clergy governments and no well, so at independence they would have built at x0.8.
+    - Not solved here: about 30 of 52 released countries a run lost more than half their GDP within about two years of
+      leaving their overlord, many of them with trade centres.
+    - Untested in game. Measure wells, trade centres, trade capacity and population for KUW BHN QAT ABU NEJ against a
+      baseline, whether all four hold the strategy at the start (if not, `has_potential_resource` may wait for the offshore
+      technology), and that they have enough food.
+    - Every strategy the country panel can list now has a name and description
+      (`localization/english/cwp/ai/cwp_ai_l_english.yml`, or vanilla's); a new strategy needs both.
+33. Colonial powers that never let go (branch `claude/project-thread-ipanep`, 2026-12-24). Colonies' liberty desire wore
+    down to under 10 while the AI kept funds and emergencies running over quiet colonies, so no handover ever qualified
+    before the tide reached tier 2. New routes to a handover, stances that end, and weights: `decolonization.md`,
+    "Neighbors' example, trust territories and stances that end". Untested in game.
+34. Superpowers failed tests written for great powers (2026-12-25). Vanilla has no rank above great power, so its
+    `country_rank = rank_value:great_power` means "the top rank"; here it left out superpowers. Now `>=`: the reach of
+    the `protect` and `dominate` secret goals, hostility toward pariahs (never against the other superpower while
+    `cwp_ai_restrained_against` holds), the value of a superpower's obligation, rivalries between two superpowers outside each
+    other's region, reluctance to join another country's bloc, bloc mandate progress from
+    member superpowers, infamy for threatening a superpower's ships
+    (15, was 10), anti-piracy treaties, two leader ideologies, war lobbies. Armed isolationism is closed to them. The rank also gets the two AI lines a great power has.
+    - Own camp first: a superpower gains no hostility toward a pariah, nor a rivalry, inside its own Cold War camp.
+    - The embassy article keeps vanilla's `=`: it tests the bloc leader, not the host, so `>=` could cost the USA embassies.
+    - Left on purpose: `ai_strategy_economic_imperialism` (superpowers always hold global liberalism or international
+      socialism, weight 10000), the great power weights inside it and in armed isolationism and colonial expansion,
+      the entries that handle superpowers already, and Victorian content (Hawaii, Balkan wars, Rhine, canals, exhibition).
+    - Effect expected to be moderate: in the January 1950 save the USA already held `protect` toward 27 countries, Iceland,
+      Turkey, Yemen, Peru and New Zealand among them, so `has_strategic_adjacency` reaches much further than next door.
+      `dominate` stays closed toward recognized countries outside one's own camp (`cwp_ai_no_hostile_domination`).
+    - Who holds the rank varies: see item 35.
+    - Untested in game. Measure secret goals of each superpower by kind in 1950, 1955 and 1960 (`dominate` toward
+      allies should stay rare; `protect` toward the other camp), plays started by superpowers, and direct USA-USSR wars (none more than before).
+35. The USSR rarely reached superpower rank (2026-12-25). The rank needs 20 times the average prestige. Without the power
+    bloc branch the USSR never held it in any save read: 14 times the average in January 1950 and 11 in February 1958 (trial
+    build 5a096d598), 10 in 1950 and 1958 and 11 in 1962 (60269e37e). In the power bloc branch's test games to 1962 it held the rank
+    from about 1947 at 19 to 26 times, through one rule Jack asked for on 12 December: the leader of the Eastern camp gets
+    +6% prestige per other communist state, at most +90%, while the Cold War runs. That rule is carried over here alone.
+    - Not a guarantee: it needs communist states and an economy. Applied to the trial builds' own numbers, the USSR reaches
+      about 22 times the average until 1948 to 1950, then 16 in 1950, 14 in 1955, 18 in 1958 and 20 in 1962 (60269e37e), or
+      18 in 1958 (5a096d598): there it would lose the rank around 1949-55 and perhaps not return by 1962. Soviet GDP grew
+      14% from 1950 to 1958 in one trial build and 3% in the other, against 30% from 1950 to 1956 in the power bloc branch's
+      saves (two different runs). That is an economy matter, and the better lever than a larger bonus.
+    - Britain held the rank in one of the two trial runs, from before January 1950 until 13 May 1956, and in none of the
+      power bloc saves read. Left alone. (A country keeps its superpower strategy for a while after losing the rank.)
+    - Merging with `claude/project-thread-hk3umk`: take that branch's `cwp_power_bloc_values.txt`,
+      `cwp_power_bloc_modifiers.txt` and `cwp_power_blocs_l_english.yml`, and keep the block in `cwp_ai_effects.txt` once.
+    - Untested in this build. Measure the rank and prestige over average of USA, USSR and Britain every year to
+      1962, and whether a country near 20 times flips in and out of the rank.
 
 ## Workshop AI mods
 
@@ -634,3 +750,20 @@ rivalry or war, not just poor relations. The third security-motive clause now ne
 our population and in rivalry or war with us (poor relations alone could have made Bangladesh, Vietnam or Nigeria proliferate).
 **Watch `sys_ahistoric_bomb`** in observer runs: a bomb outside USA RUS GBR FRA PRC IND ISR PAK SAF means one of these
 clauses is too loose; tighten rivalry or capacity first. Untested in game.
+
+32. Former occupiers and the countries they release (branch `claude/project-thread-6a9yr1`, 2026-12-24; Jack: "Let's
+   make sure that Japan and the US don't end up at odds after a successful occupation end"). Seven older test runs, 14
+   saves from 1950 to 1962: in three runs the USA held the secret goal *antagonize* toward Japan while relations stood
+   at 30 to 90. The engine's reasons "natural enemy" and "natural ally" (75 points) appear exactly when the goal is
+   antagonize or befriend, so the goal is the cause. Release takes the country out of the occupier's power bloc, the catalyst
+   `catalyst_left_power_bloc` makes the AI choose again, and the bloc bonuses are gone. Of the four security treaties
+   signed, three were gone by 1962, with truces that fit a withdrawal right after the ten-year term; which side left
+   is not known. Three runs had no treaty.
+   Fix, for every occupation that content ends (Japan and the general exit, the FRG, the GDR, Austria, Libya and Somalia through decolonization):
+   `cwp_occ_part_as_friends` records the former occupier and sets both AIs' goal to befriend. While
+   `cwp_ai_parted_as_friends` holds, neither AI may antagonize, conquer or dominate the other, befriend scores +400,
+   and both weigh the pact and the base rights at +50 (`cwp_ai_parted_as_allies`: not for a country released as a
+   permanent neutral). It lapses with poor relations, a rivalry, a war, opposite Cold War
+   camps, a communist government on one side only, or when the AI plays to win against a player. An occupier short of
+   influence now chooses the exit without a security treaty less often. Not covered: a release by hand in the
+   diplomacy panel, and saves from before the change.

@@ -124,7 +124,8 @@ cwp_handover_check = {
 
 # Country scope (saved as scope:cwp_handover_country), in the month colonial rule ends. Saves scope:cwp_handover_capital.
 # Other threads may call it in the same way (save the country as scope:cwp_handover_country first).
-# Every culture with a homeland in the capital state and at least a fifth of its population becomes primary; a primary culture of the
+# Every culture with a homeland in the capital state and at least a fifth of its population becomes primary, except the
+# nation of a country that was divided from this one (Punjabis in Delhi after the partition of India); a primary culture of the
 # former overlord without a homeland there and under half the population stops being primary (vanilla drops the
 # colonial power's cultures the same way). Jack (11 Dec 2026): a colony takes on its local culture at independence;
 # a colonial administration may keep the metropole's culture as primary while it lasts.
@@ -135,6 +136,7 @@ cwp_handover_take_local_culture = {
 			limit = {
 				has_homeland = scope:cwp_handover_capital
 				NOT = { is_primary_culture_of = scope:cwp_handover_country }
+				NOT = { cwp_handover_has_divided_state = { COUNTRY = scope:cwp_handover_country } }
 				scope:cwp_handover_capital = {
 					culture_percent_state = {
 						target = PREV
@@ -238,6 +240,8 @@ cwp_handover_pick_fallback = {
 					}
 				}
 				order_by = popularity
+				position = 0
+				check_range_bounds = no
 				save_scope_as = cwp_handover_successor
 			}
 		}
@@ -274,6 +278,8 @@ cwp_handover_pick_fallback = {
 					}
 				}
 				order_by = popularity
+				position = 0
+				check_range_bounds = no
 				save_scope_as = cwp_handover_successor
 			}
 		}
@@ -298,6 +304,8 @@ cwp_handover_pick_successor = {
 			ordered_interest_group = {
 				limit = { cwp_handover_ig_civilian_candidate = yes }
 				order_by = cwp_handover_ig_weight
+				position = 0
+				check_range_bounds = no
 				save_scope_as = cwp_handover_pick_ig
 			}
 		}
@@ -412,12 +420,16 @@ cwp_handover_install_local_ruler = {
 		ordered_interest_group = {
 			limit = { is_in_government = yes }
 			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
 			save_scope_as = cwp_handover_power_ig
 		}
 	}
 	else = {
 		ordered_interest_group = {
 			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
 			save_scope_as = cwp_handover_power_ig
 		}
 	}
@@ -568,12 +580,24 @@ cwp_handover_reform_government = {
 		limit = {
 			is_subject = no
 			cwp_handover_governor_government = yes
-			NOT = { has_variable = cwp_handover_reformed_var }
+			OR = {
+				NOT = { has_variable = cwp_handover_reformed_var }
+				# The attempt before 24 Dec 2026 failed for a realm with an elected parliament, because the
+				# governor-general's type was still valid for it. Such a realm gets one more.
+				AND = {
+					cwp_crown_is_self_governing_realm = yes
+					NOT = { has_variable = cwp_handover_reformed_realm_var }
+				}
+			}
 			NOT = { exists = var:cwp_gg_var }
 			# Only a country that came out of an overlord's administration (not a native state that happens to read the type).
 			exists = var:cwp_handover_former_overlord_var
 		}
 		set_variable = cwp_handover_reformed_var	# one attempt only: no loop if the type does not change
+		if = {
+			limit = { cwp_crown_is_self_governing_realm = yes }
+			set_variable = cwp_handover_reformed_realm_var
+		}
 		cwp_handover_save_citizenship = yes
 		if = {
 			limit = {

@@ -1,0 +1,42 @@
+﻿# Cold War Project: the constituent assembly of a newly independent country (events/cwp_decolonization/cwp_constituent_events.txt).
+# cwp_new_nation marks the new states: tracked colonies by any road (war included), Pakistan, Laos, Cambodia, Algeria,
+# Indonesia, communal partitions and the successor states of a collapsed union. Engine secessions, Katanga and countries
+# released in a peace deal do not carry it and get no assembly.
+
+on_monthly_pulse = {
+	on_actions = { cwp_constituent_monthly_pulse }
+}
+
+cwp_constituent_monthly_pulse = {
+	effect = {
+		# The window opens once, in the first month of independence. A state born with universal suffrage has settled the question.
+		every_country = {
+			limit = {
+				has_modifier = cwp_new_nation
+				is_subject = no
+				NOT = { has_variable = cwp_constituent_seen }
+			}
+			set_variable = cwp_constituent_seen
+			set_variable = { name = cwp_constituent_window months = 24 }
+			if = {
+				limit = { has_law = law_type:law_universal_suffrage }
+				set_variable = cwp_constituent_settled
+			}
+			# cwp_fought_overlord lasts 90 days, less than the wait for the event.
+			if = {
+				limit = { has_variable = cwp_fought_overlord }
+				set_variable = cwp_constituent_won_by_war
+			}
+		}
+		every_country = {
+			limit = {
+				has_modifier = cwp_new_nation
+				NOT = { has_variable = cwp_constituent_called }
+				cwp_constituent_is_eligible = yes
+			}
+			# Expires, so an assembly that could not meet (a revolution, a return to foreign rule) is called again.
+			set_variable = { name = cwp_constituent_called months = 9 }
+			trigger_event = { id = cwp_constituent.1 days = 180 popup = yes }
+		}
+	}
+}

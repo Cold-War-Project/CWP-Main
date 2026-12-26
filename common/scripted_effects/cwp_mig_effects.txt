@@ -15,7 +15,8 @@
 #                  when started), _state_path (flag: flight by state, EXC-3; ignores closed borders), _exc (flag).
 # Country:         cwp_mig_seen, _born (3 months), _origin (24 months), _part_done (hook 1 ran, permanent), _h1_cd (60
 #                  months after hook 1: hook 4 skips the country), _settler_done, _fc_seen, _exc_settler (an exception
-#                  country for hook 2), _was_communist, _takeover (months left), _flight_done, _wave_cd (3 months),
+#                  country for hook 2), _was_communist, _takeover (months left), _flight_done, _drain_cd (3 months,
+#                  sender), _screened (120 months, a host that turned the steady flight away),
 #                  _recv_cd (12), _expel_cd (60), _round (hook 4 batches), _3c_n (states used by path 3c, 12 months),
 #                  _tw_done, _tw_pending (EXC-3), _h1_base, _ev_* (event inputs: _ev_origin country, _ev_cu, _ev_rel,
 #                  _ev_kind; cleared by cwp_mig_ev_clear before each trigger and after each event).
@@ -449,27 +450,90 @@ cwp_mig_pick_dest = {
 	}
 }
 
-# Country scope = the host H. Parameters: ORIGIN and CULTURE (saved scopes, written scope:name). Callable by other
-# threads (the Israel thread). At most one wave per host every 3 months.
-cwp_mig_wave = {
+# Country scope = the origin O (reads scope:cwp_mig_h, the host, and scope:cwp_mig_cu, the refugee culture). The steady
+# flight: once a quarter every state of O sends a small share of that culture to one state of H. A host with the same
+# primary culture takes 0.3% (about 1.2% a year), any other host a third of that. The share falls with the size of O
+# against H, so a small host is not swamped by a giant neighbour. A share rather than create_mass_migration: the engine
+# runs each such wave for 12 months at up to 1.5% of a state a week, and script can stack them.
+cwp_mig_drain = {
 	if = {
-		limit = { NOT = { has_variable = cwp_mig_wave_cd } }
-		save_scope_as = cwp_mig_wave_h
-		if = {
-			limit = {
-				$CULTURE$ = { culture_can_have_mass_migration_to_country = scope:cwp_mig_wave_h }
+		limit = {
+			NOT = { has_variable = cwp_mig_drain_cd }
+			scope:cwp_mig_h = { NOT = { has_variable = cwp_mig_screened } }
+		}
+		set_variable = { name = cwp_mig_drain_cd months = 3 }
+		clear_saved_scope = cwp_mig_dst
+		scope:cwp_mig_cu = { save_scope_as = cwp_mig_cu_s }
+		save_scope_value_as = { name = cwp_mig_mode_v value = 4 }
+		scope:cwp_mig_h = {
+			random_scope_state = {
+				limit = {
+					is_incorporated = yes
+					state_region = { is_homeland = scope:cwp_mig_cu }
+				}
+				save_scope_as = cwp_mig_dst
 			}
-			ordered_scope_state = {
-				limit = { state_is_eligible_as_mass_migration_target = yes }
-				order_by = state_population
-				position = 0
-				check_range_bounds = no
-				create_mass_migration = {
-					origin = $ORIGIN$
-					culture = $CULTURE$
+			if = {
+				limit = { NOT = { exists = scope:cwp_mig_dst } }
+				random_scope_state = {
+					limit = { is_incorporated = yes }
+					save_scope_as = cwp_mig_dst
 				}
 			}
-			set_variable = { name = cwp_mig_wave_cd months = 3 }
+		}
+		if = {
+			limit = { exists = scope:cwp_mig_dst }
+			if = {
+				limit = {
+					scope:cwp_mig_h = { country_has_primary_culture = scope:cwp_mig_cu }
+					total_population <= {
+						value = scope:cwp_mig_h.total_population
+						multiply = 2
+					}
+				}
+				cwp_mig_drain_move = { R = 0.003 MIN = 350 }
+			}
+			else_if = {
+				limit = {
+					total_population <= {
+						value = scope:cwp_mig_h.total_population
+						multiply = 6
+					}
+				}
+				cwp_mig_drain_move = { R = 0.001 MIN = 1000 }
+			}
+			else_if = {
+				limit = {
+					total_population <= {
+						value = scope:cwp_mig_h.total_population
+						multiply = 20
+					}
+				}
+				cwp_mig_drain_move = { R = 0.0003 MIN = 3500 }
+			}
+			else = {
+				cwp_mig_drain_move = { R = 0.00005 MIN = 20000 }
+			}
+		}
+		clear_saved_scope = cwp_mig_dst
+		clear_saved_scope = cwp_mig_cu_s
+		clear_saved_scope = cwp_mig_mode_v
+	}
+}
+
+# Country scope. R: the share of matching people who leave every state this quarter. MIN: the smallest pop of which that
+# share is at least one person, so that nobody is moved in numbers of zero.
+cwp_mig_drain_move = {
+	every_scope_state = {
+		every_scope_pop = {
+			limit = {
+				cwp_mig_pop_matches = yes
+				total_size >= $MIN$
+			}
+			move_partial_pop = {
+				state = scope:cwp_mig_dst
+				population_ratio = $R$
+			}
 		}
 	}
 }
@@ -811,6 +875,7 @@ cwp_mig_hook3_tick = {
 	}
 }
 
+# Country scope O, monthly, with a window open or (after it) with Republikflucht running.
 cwp_mig_hook3_flow = {
 	save_scope_as = cwp_mig_o
 	cwp_mig_clear_params = yes
@@ -840,6 +905,7 @@ cwp_mig_hook3_flow = {
 		# Phase A: the elites of the capital and the five most populous states.
 		if = {
 			limit = {
+				has_variable = cwp_mig_takeover
 				NOT = { has_variable = cwp_mig_flight_done }
 				global_var:cwp_mig_active < cwp_mig_room_hook3
 			}
@@ -853,15 +919,15 @@ cwp_mig_hook3_flow = {
 				cwp_mig_hook3_send = yes
 			}
 		}
-		# Phase B: from month 4, the engine's own mass migration, once a quarter.
+		# Phase B: from month 4, everyone else, a small share once a quarter.
 		if = {
-			limit = { var:cwp_mig_takeover <= 116 }
-			scope:cwp_mig_h = {
-				cwp_mig_wave = {
-					ORIGIN = scope:cwp_mig_o
-					CULTURE = scope:cwp_mig_cu
+			limit = {
+				trigger_if = {
+					limit = { has_variable = cwp_mig_takeover }
+					var:cwp_mig_takeover <= 116
 				}
 			}
+			cwp_mig_drain = yes
 		}
 		if = {
 			limit = { has_global_variable = cwp_mig_debug }
@@ -1137,6 +1203,15 @@ cwp_mig_monthly_effect = {
 		limit = { has_variable = cwp_mig_takeover }
 		cwp_mig_hook3_tick = yes
 	}
+	# The window is over, but the two Germanies still have an open border and unequal living standards.
+	every_country = {
+		limit = {
+			NOT = { has_variable = cwp_mig_takeover }
+			has_modifier = cwp_tg_republikflucht
+			cwp_mig_origin_closed = no
+		}
+		cwp_mig_hook3_flow = yes
+	}
 	every_country = {
 		limit = {
 			NOT = { has_variable = cwp_mig_born }
@@ -1232,9 +1307,9 @@ cwp_mig_leave_run = {
 	}
 }
 
-# Country scope (the receiver), option c of cwp_mig.3 (hook 3): no wave, elite flows to us go one rung down.
+# Country scope (the receiver), option c of cwp_mig.3 (hook 3): the steady flight passes us by, elite flows to us go one rung down.
 cwp_mig_screen_run = {
-	set_variable = { name = cwp_mig_wave_cd months = 120 }
+	set_variable = { name = cwp_mig_screened months = 120 }
 	save_scope_as = cwp_mig_screen_c
 	every_state = {
 		limit = {

@@ -37,7 +37,7 @@ je_cwp_example = {
 	icon = "gfx/interface/icons/event_icons/event_industry.dds"
 	activation_description = { always = yes }
 	is_shown_when_inactive = { }             # root = country (country context)
-	possible = { }                           # both true -> activates; ignored when added by add_journal_entry
+	possible = { }                           # both true -> activates; add_journal_entry does not skip these two, it fails: leave both out
 	immediate = { }                          # on activation; save scopes/variables here
 	scripted_button = cwp_button_key         # repeatable
 	scripted_progress_bar = cwp_bar_key      # optional
@@ -55,7 +55,7 @@ je_cwp_example = {
 		effect_header = je_standard_on_completion_header
 		conclusion_desc = je_cwp_example_completed_desc
 		color = "gold_positive"
-		flags = { }                          # hidden / timeout / invalid_outcome (must also be hidden) / fails_subgoal / historical
+		flags = { }                          # hidden / timeout / invalid_outcome (must also be hidden) / fails_subgoal / historical; at most one timeout and one invalid_outcome per entry
 		trigger = { }                        # required unless timeout
 		effect = { }
 	}
@@ -71,6 +71,7 @@ je_cwp_example = {
 ```
 - Scopes: `root` = owning country (country context) or none (contextless); `scope:journal_entry`; `scope:target` when added with `add_journal_entry = { type = x target = <scope> }`. Contextless JEs use `should_be_involved`, `should_show_when_not_involved`, `immediate_all_involved`, `effect_all_involved`, `on_become_involved_after_activation`, `on_no_longer_involved`.
 - Contextless JEs (checked in game 2026-11-17, see `docs/agents/areas/intl-orgs.md`): a JE activates only when **both** `is_shown_when_inactive` and `possible` hold, so `is_shown_when_inactive = { always = no }` never activates. `should_be_involved` is read only at activation; add countries that qualify later (or that the JE's own `immediate` sets up) with `je:<key> ?= { add_involved_country = PREV }` from a country scope (`je:` needs one). Only involved countries can press the JE's buttons; the AI presses them, and takes decisions, through `ai_chance`.
+- **One way to open a country JE.** Either its own `is_shown_when_inactive` and `possible`, or `add_journal_entry` and then neither block: a JE that declares `is_shown_when_inactive` already exists inactive in every country, and the effect fails with "already has a journal entry". A concluded JE can open again by its own conditions (vanilla's `je_indian_famines` relies on it; not yet confirmed in one of our runs), so put a cooldown variable in them. `check_mod.py` rule 10 finds the clash.
 - `disable_evaluation = { }` permanently drops the JE for a country; use only cheap, permanent identity checks.
 - Variables set on the JE itself are read with `je:je_key ?= { has_variable = x }` or `scope:journal_entry`.
 - Map colouring (`map_color`, `map_color_second`, `map_tooltip`) and custom widgets (`widget = { gui = "gui/x.gui" name = "..." container = "custom_widget_container_1" }`) are optional; the full reference is vanilla `common/journal_entries/journal_entries.md`.

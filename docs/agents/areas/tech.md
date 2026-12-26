@@ -25,7 +25,7 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 
 ### Generator and checks
 
-- `tools/tech_tree/tree.csv` is the source of truth: era, category, key, prereqs, texture, modifiers (`type = value; ...`), ai_weight, name, description and `pm_to_create` (a note, not read by the game). Edit it, then run `python3 tools/tech_tree/gen.py`; it validates prereqs, eras, textures and modifier types and writes `10_production.txt`, `20_military.txt`, `30_society.txt` and `localization/english/cwp/technology/cwp_technologies_l_english.yml`. `--check` fails when a generated file is stale. Other files in the folder (engine dummies, a future `cwp_mining_technologies.txt`) are left alone and read only for prereqs.
+- `tools/tech_tree/tree.csv` is the source of truth: era, category, key, prereqs, texture, modifiers (`type = value; ...`), ai_weight, ai_profile (AI research priorities: [ai.md](ai.md) item 29), name, description and `pm_to_create` (a note, not read by the game). Edit it, then run `python3 tools/tech_tree/gen.py`; it validates prereqs, eras, textures and modifier types and writes `10_production.txt`, `20_military.txt`, `30_society.txt`, `common/script_values/cwp_ai_tech_pace_values.txt` and `localization/english/cwp/technology/cwp_technologies_l_english.yml`. `--check` fails when a generated file is stale. Other files in the folder (engine dummies, `cwp_mining_technologies.txt`) are left alone and read only for prereqs and for the era counts of the pace values.
 - `python3 tools/tech_tree/check.py`: no live reference to a removed key (`removed.txt` lists the 36 merged keys and their survivors), PM rung eras never decrease within a group, every building has a PM in each group at its own era, no unknown or duplicate unlock tech, and no tech that does nothing. Check F (econ/p0-parity): every PM group a building uses offers a PM under every combination of the laws its PMs name (`unlocking_laws` exact match; company-category gates count as met; identity/religion/principle/PM gates as unmet).
 - `python3 tools/tech_tree/start.py`: every building and PM in `common/history/buildings` is available to its owner at start (tier effects plus grants). `--stepdown` lists, and `--write` applies, a step-down to the highest earlier rung the owner has; a step-down never lowers a slot's start bureaucracy (the slot's bureaucracy PM goes to the owner's highest rung, then levels rise by the lost share; `--restore <rev>` re-applies this to step-downs already written, see [economy-ladders.md](economy-ladders.md)). It also checks the start closure rules (CLOSE lines: baseline, prerequisites, a producer for every consumed good; see "Start (1946)"), and `--close` writes the grants they ask for into the country history files (idempotent). No conflict is accepted any more: the 7 pharmaceutical buildings (CUB, MEX, POR, SPA, TUR) now get `chemical_synthesis` with its prerequisite.
 - Run `python3 -I .claude/tools/tech_refs.py` as well.
@@ -39,9 +39,20 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 
 - **Ahead-of-time penalty** (Dec 2026): `TECH_AHEAD_OF_TIME_PENALTY_FACTOR` 0.25 -> 0.1 in `common/defines/cwp_defines.txt`. The engine adds the factor x cost for every unresearched earlier-era tech in the same category, times the eras between. Vanilla's 0.25 is sized for ~25-year eras; CWP eras are decades, so it is scaled by 10/25. Reason: in observer run b66e35e3d (1991 save) leaders held 60-100% of era 5 and 20-50% of era 6, about a decade behind the design, while already holding scattered era 7-9 techs at a large markup; innovation was at or above the cap, so research itself was not short. An A/B to 1991 measures techs held per era by leaders.
 
+### Pipelines in the 1940s (Jack, 23 Dec 2026, issue 863)
+
+`long_distance_pipelines` moved from era_3 behind `hydraulic_fracking` to era_2 behind `mechanized_oil_and_gas_extraction`: trunk
+lines came before 1946 (Kirkuk to Haifa 1934, the Big Inch 1943) and owe nothing to fracking. Oil and gas wells can swap
+automobiles for steel and engines (`pm_pipelines`) from then on; `pm_dense_natural_gas_pumping` and the bonuses of 11 state
+traits come forward with it, for everyone. The Middle Eastern exporters of 1946 start with it: IRQ, PER, NEJ, KUW, BHN, and
+their wells use pipelines (Bahrain has none at the start). Kuwait and Bahrain also get its prerequisite. Not Qatar (first export 1949), the Trucial States and Oman (no oil yet) or Egypt (not counted as
+an exporter). The USA and other producers elsewhere research it. Side effects: `cwp_mining_tier_natural_gas` counts the technology, so gas discovery and the regional gas ceiling
+(0.5 to 1.0) start a decade earlier for whoever holds it; a well level on pipelines employs 500 fewer labourers (7,000 fewer
+jobs over the 14 start levels). Untested in game.
+
 ### Gas wells
 
-`pm_natural_gas_fracking` and `pm_dense_natural_gas_pumping` both sit on `shale_gas_fracturing` (2000s), so the gas-well group stays in order; `hydraulic_fracking` (1950s) keeps `pm_waterflooding_recovery`. Agreed with the mining rework, which lands after this tree and keeps its own new PMs and techs.
+`pm_natural_gas_fracking` sits on `shale_gas_fracturing` (2000s) and `pm_dense_natural_gas_pumping` on `long_distance_pipelines` (1940s), so the gas-well group stays in order; `hydraulic_fracking` (1950s) keeps `pm_waterflooding_recovery`. Agreed with the mining rework, which lands after this tree and keeps its own new PMs and techs.
 
 ### Merges and stacked modifiers
 
@@ -170,5 +181,5 @@ Use the table in `git show 083fd12af:_proposed_fixes/_notes/00_mapping.md` (sect
 - The reusable-launch and carbon-capture questions above, and late military unit types.
 - `modern_multinational_structure` only gives company slots; `terrestrial_broadcasting` keeps its PM only because start history uses it.
 - Era 12 has 6 techs; a grounded 2040s society tech could be added.
-- Icons: every tech has its own icon; the ones added in December 2026 are cut-outs of openly licensed photos (sources: `gfx/interface/icons/icon_sources.csv`).
-- AI weights are all `value = 1`.
+- Icons: every tech has its own icon; the ones added in December 2026 are cut-outs of openly licensed photos (sources: `gfx/interface/icons/icon_sources.csv`, tools: `tools/icon_art/README.md`).
+- AI research priorities (2026-12-23, [ai.md](ai.md) item 29) are untested in observer runs.

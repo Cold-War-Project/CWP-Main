@@ -1352,7 +1352,7 @@ lobby_events.3 = {
 	flavor = lobby_events.3.f
 
 	event_image = {
-		video = "unspecific_airship"
+		video = "middleeast_engineer_blueprint"
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -1772,15 +1772,28 @@ lobby_events.5 = {
 					is_political_lobby_type = lobby_pro_country
 					target = {
 						relations:root >= relations_threshold:poor
-						is_valid_lobby_target = yes
 						market_capital.market ?= {
 							NOT = { owner = root }
 							market_trade = { target = root.market value >= 100 }
+							owner = { # CWP: as in the check above
+								relations:root >= relations_threshold:poor
+								is_valid_lobby_target = yes
+							}
 						}
 					}
 				}
 				target = {
 					save_scope_as = relevant_country
+					market_capital.market ?= { # CWP: the text names the goods in this case too
+						ordered_market_goods = {
+							order_by = market_goods_imports
+							position = 0
+							check_range_bounds = no
+							goods = {
+								save_scope_as = relevant_goods
+							}
+						}
+					}
 				}
 				save_scope_as = relevant_lobby
 			}
@@ -1799,9 +1812,6 @@ lobby_events.5 = {
 					save_scope_as = relevant_country
 				}
 				ordered_market_goods = {
-					limit = {
-						market_goods_imports > 0
-					}
 					order_by = market_goods_imports
 					position = 0
 					check_range_bounds = no
@@ -1915,6 +1925,12 @@ lobby_events.6 = {
 				is_political_lobby_type = lobby_pro_country
 				target = {
 					has_law_or_variant = law_type:law_council_republic
+				}
+				any_lobby_member = { # CWP: the lobby must have a member who objects
+					law_stance = {
+						law = law_type:law_council_republic
+						value <= disapprove
+					}
 				}
 			}
 			save_scope_as = relevant_lobby
@@ -2268,15 +2284,18 @@ lobby_events.8 = {
 		is_revolutionary = no
 		any_active_party = {
 			party_has_members = yes
+			save_temporary_scope_as = cwp_lobby_party
 			any_member = {
 				is_member_of_any_lobby = yes
 				save_temporary_scope_as = first_member
-			}
-			any_member = {
-				NOT = {
-					any_political_lobby = {
-						any_lobby_member = {
-							this = scope:first_member
+				scope:cwp_lobby_party = {
+					any_member = { # CWP: a party colleague outside its lobbies, who could join
+						NOT = {
+							any_political_lobby = {
+								any_lobby_member = {
+									this = scope:first_member
+								}
+							}
 						}
 					}
 				}
@@ -2297,15 +2316,18 @@ lobby_events.8 = {
 		random_active_party = {
 			limit = {
 				party_has_members = yes
+				save_temporary_scope_as = cwp_lobby_party
 				any_member = {
 					is_member_of_any_lobby = yes
 					save_temporary_scope_as = first_member
-				}
-				any_member = {
-					NOT = {
-						any_political_lobby = {
-							any_lobby_member = {
-								this = scope:first_member
+					scope:cwp_lobby_party = {
+						any_member = { # CWP: a party colleague outside its lobbies, who could join
+							NOT = {
+								any_political_lobby = {
+									any_lobby_member = {
+										this = scope:first_member
+									}
+								}
 							}
 						}
 					}
@@ -2315,6 +2337,18 @@ lobby_events.8 = {
 			ordered_member = {
 				limit = {
 					is_member_of_any_lobby = yes
+					save_temporary_scope_as = first_member
+					scope:relevant_party = {
+						any_member = { # CWP: a party colleague outside its lobbies, who could join
+							NOT = {
+								any_political_lobby = {
+									any_lobby_member = {
+										this = scope:first_member
+									}
+								}
+							}
+						}
+					}
 				}
 				order_by = ig_clout
 				position = 0
@@ -3183,6 +3217,23 @@ lobby_events.11 = {
 			check_range_bounds = no
 			save_scope_as = relevant_ig
 		}
+		# CWP: the lobby the text and the options mean: the one the group leaves, else the one it can join
+		random_political_lobby = {
+			limit = {
+				is_political_lobby_type = lobby_anti_country
+				scope:relevant_country ?= target
+			}
+			save_scope_as = relevant_lobby
+		}
+		scope:relevant_ig ?= {
+			random_political_lobby = {
+				limit = {
+					is_political_lobby_type = lobby_pro_country
+					scope:relevant_country ?= target
+				}
+				save_scope_as = relevant_lobby
+			}
+		}
 	}
 
 	option = {
@@ -3207,14 +3258,31 @@ lobby_events.11 = {
 				}
 			}
 		}
-		if = {
+		if = { # CWP: the text says the group has left its pro-country lobby
 			limit = {
-				exists = scope:relevant_lobby
-				scope:relevant_lobby ?= {
-					is_political_lobby_type = lobby_anti_country
+				scope:relevant_ig ?= {
+					any_political_lobby = {
+						is_political_lobby_type = lobby_pro_country
+						scope:relevant_country ?= target
+					}
 				}
 			}
 			scope:relevant_lobby ?= {
+				remove_lobby_member = scope:relevant_ig
+			}
+		}
+		if = {
+			limit = {
+				any_political_lobby = {
+					is_political_lobby_type = lobby_anti_country
+					scope:relevant_country ?= target
+				}
+			}
+			random_political_lobby = { # CWP: joins the lobby that exists, instead of founding a second one
+				limit = {
+					is_political_lobby_type = lobby_anti_country
+					scope:relevant_country ?= target
+				}
 				add_lobby_member = scope:relevant_ig
 			}
 		}
@@ -3320,12 +3388,16 @@ lobby_events.11 = {
 		}
 		if = {
 			limit = {
-				exists = scope:relevant_lobby
-				scope:relevant_lobby ?= {
+				any_political_lobby = {
 					is_political_lobby_type = lobby_anti_country
+					scope:relevant_country ?= target
 				}
 			}
-			scope:relevant_lobby ?= {
+			random_political_lobby = { # CWP: joins the lobby that exists, instead of founding a second one
+				limit = {
+					is_political_lobby_type = lobby_anti_country
+					scope:relevant_country ?= target
+				}
 				add_lobby_member = scope:relevant_ig
 			}
 		}
@@ -3699,13 +3771,8 @@ lobby_events.13 = {
 					has_ideology = ideology:ideology_populist
 				}
 				NAND = {
-					OR = {
-						#has_ideology = ideology:ideology_socialist
-						leader ?= {
-							has_ideology = ideology:ideology_communist
-							has_ideology = ideology:ideology_anarchist
-							has_ideology = ideology:ideology_vanguardist
-						}
+					leader ?= { # CWP: vanilla asked for all three communist ideologies at once
+						cwp_has_communist_ideology = yes
 					}
 					PREV.target = {
 						has_law_or_variant = law_type:law_council_republic
@@ -3732,13 +3799,8 @@ lobby_events.13 = {
 						has_ideology = ideology:ideology_populist
 					}
 					NAND = {
-						OR = {
-							#has_ideology = ideology:ideology_socialist
-							leader ?= {
-								has_ideology = ideology:ideology_communist
-								has_ideology = ideology:ideology_anarchist
-								has_ideology = ideology:ideology_vanguardist
-							}
+						leader ?= { # CWP: vanilla asked for all three communist ideologies at once
+							cwp_has_communist_ideology = yes
 						}
 						PREV.target = {
 							has_law_or_variant = law_type:law_council_republic
@@ -3754,13 +3816,8 @@ lobby_events.13 = {
 						has_ideology = ideology:ideology_populist
 					}
 					NAND = {
-						OR = {
-							#has_ideology = ideology:ideology_socialist
-							leader ?= {
-								has_ideology = ideology:ideology_communist
-								has_ideology = ideology:ideology_anarchist
-								has_ideology = ideology:ideology_vanguardist
-							}
+						leader ?= { # CWP: vanilla asked for all three communist ideologies at once
+							cwp_has_communist_ideology = yes
 						}
 						PREV.target = {
 							has_law_or_variant = law_type:law_council_republic
@@ -5311,7 +5368,10 @@ fund_lobbies_events.4 = { # Politician implicated in improperly spending foreign
 		name = fund_lobbies_events.4.a
 		trigger = {
 			scope:relevant_character = {
-				is_immortal = no
+				OR = { # CWP: this event itself keeps the character alive while it waits
+					is_immortal = no
+					has_variable = temporary_immortality_var
+				}
 			}
 		}
 		random_list = {
@@ -5436,14 +5496,16 @@ fund_lobbies_events.5 = { # New IG joins a bolstered lobby
 				}
 			}
 			save_temporary_scope_as = relevant_pro_lobby
-		}
-		any_interest_group = {
-			NOT = {
-				any_political_lobby = {
-					is_political_lobby_type = lobby_pro_country
+			root = { # CWP: a group that wants to join this very lobby
+				any_interest_group = {
+					NOT = {
+						any_political_lobby = {
+							is_political_lobby_type = lobby_pro_country
+						}
+					}
+					"lobby_join_weight(scope:relevant_pro_lobby)" >= 75
 				}
 			}
-			"lobby_join_weight(scope:relevant_pro_lobby)" >= 75
 		}
 	}
 
@@ -5455,6 +5517,17 @@ fund_lobbies_events.5 = { # New IG joins a bolstered lobby
 					has_diplomatic_pact = {
 						who = ROOT
 						type = fund_lobbies
+					}
+				}
+				save_temporary_scope_as = relevant_pro_lobby
+				root = { # CWP: as in the trigger
+					any_interest_group = {
+						NOT = {
+							any_political_lobby = {
+								is_political_lobby_type = lobby_pro_country
+							}
+						}
+						"lobby_join_weight(scope:relevant_pro_lobby)" >= 75
 					}
 				}
 			}

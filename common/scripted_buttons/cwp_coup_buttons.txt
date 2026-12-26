@@ -112,8 +112,9 @@ cwp_coup_btn_rotate = {
 	}
 }
 
-# Higher pay and allowances for the officer corps.
+# Higher pay and allowances for the officer corps. Works once in full, once at half within five years (cwp_coup_pay_officers).
 cwp_coup_btn_pay = {
+	# cwp-grind-ok: once per plot, and no more than two raises, each within five years of the last
 	name = "cwp_coup_btn_pay"
 	desc = "cwp_coup_btn_pay_desc"
 
@@ -127,24 +128,28 @@ cwp_coup_btn_pay = {
 			text = cwp_coup_pay_once_tt
 			scope:journal_entry ?= { NOT = { has_variable = cwp_coup_pay_done } }
 		}
+		custom_tooltip = {
+			text = cwp_coup_pay_twice_tt
+			NOT = { has_variable = cwp_coup_raise_2 }
+		}
 	}
 
 	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_coup_military_pay_cost
-				months = 12
-				multiplier = cwp_cost_m
+		if = {
+			limit = { NOT = { has_variable = cwp_coup_raise_1 } }
+			custom_tooltip = cwp_coup_btn_pay_je_tt
+			hidden_effect = {
+				set_variable = { name = cwp_coup_pay_slow value = -1 months = 12 }
 			}
 		}
-		custom_tooltip = cwp_cost_m_12m_tt
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				months = 12
+		else = {
+			custom_tooltip = cwp_coup_btn_pay_half_tt
+			hidden_effect = {
+				set_variable = { name = cwp_coup_pay_slow value = -0.5 months = 12 }
 			}
 		}
-		custom_tooltip = cwp_coup_btn_pay_je_tt
+		cwp_coup_pay_officers = { MONTHS = 12 }
+		cwp_coup_show_causes = yes
 		hidden_effect = {
 			scope:journal_entry ?= { set_variable = cwp_coup_pay_done }
 		}
@@ -153,6 +158,10 @@ cwp_coup_btn_pay = {
 	ai_chance = {
 		value = 3
 		multiply = cwp_ai_money_factor
+		if = { # A second raise is worth half
+			limit = { has_variable = cwp_coup_raise_1 }
+			multiply = 0.5
+		}
 	}
 }
 

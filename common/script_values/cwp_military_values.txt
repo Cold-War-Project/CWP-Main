@@ -30,3 +30,81 @@ cwp_military_force_cost_estimate = {
 	}
 	multiply = cwp_military_cost_tier_factor
 }
+
+# Army floor paid from the budget (docs/agents/areas/military.md, "Budget floor"), in barracks levels. The GDP target
+# in wanted_army_size_script_value ignores revenue: in the December 2026 observer runs India spent 1-4% of its income
+# on its forces from 1956 to 1991 and kept the same army. An independent poor or middle-income country keeps the army
+# that 7% of its fixed income pays for. A level is priced at 1,500 a week times the cost tier: the runs' median cost,
+# above the 1,000 of cwp_military_force_cost_estimate because goods prices rise. It fades out with debt (gone at a
+# third of the credit limit) and is 0 in default, so a broke country is not told to arm.
+cwp_ai_affordable_army_floor = {
+	value = 0
+	if = {
+		limit = {
+			is_subject = no
+			in_default = no
+			gdp_per_capita_ranking > 40
+			NOT = { has_law_or_variant = law_type:law_disarmed_nation }
+		}
+		add = {
+			value = fixed_income
+			multiply = 0.07
+			divide = 1500
+			divide = cwp_military_cost_tier_factor
+		}
+		# A militia state keeps a smaller standing army, but not the third that the GDP target gives it.
+		if = {
+			limit = { has_law_or_variant = law_type:law_national_militia }
+			multiply = 0.6
+		}
+		# A country with a rival, or with a claim to press, arms beyond that.
+		if = {
+			limit = {
+				OR = {
+					any_rival_country = { always = yes }
+					any_rivaling_country = { always = yes }
+					number_of_claims > 0
+				}
+			}
+			multiply = 1.25
+		}
+		multiply = {
+			value = 1
+			subtract = {
+				value = scaled_debt
+				multiply = 3
+			}
+			min = 0
+			max = 1
+		}
+		# Phased in from the 40th to the 70th richest per head: no cliff for a country that moves across a rank, and
+		# richer countries, whose levels cost several times more, stay on the GDP target.
+		multiply = {
+			value = gdp_per_capita_ranking
+			subtract = 40
+			divide = 30
+			min = 0
+			max = 1
+		}
+		# The same budget carries the fleet: a ship counts as 0.8 of a battalion, as in the estimate above.
+		subtract = {
+			value = num_ships
+			multiply = 0.8
+		}
+		min = 0
+		# Never more than the economy or the population can carry.
+		max = {
+			value = gdp
+			divide = 750000
+		}
+		max = {
+			value = cached_ai_incorporated_population
+			divide = 100000
+			max = 10
+			add = {
+				value = cached_ai_incorporated_population
+				divide = 250000
+			}
+		}
+	}
+}

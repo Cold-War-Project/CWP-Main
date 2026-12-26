@@ -1,0 +1,58 @@
+﻿# Cold War Project: default and bankruptcy (docs/agents/areas/default-and-bankruptcy.md).
+# The game has no on_action for a bankruptcy, so each month looks for the traces of one.
+# Country variables: cwp_def_was_in_default (last month), cwp_def_bankrupt (its bankruptcy has been counted),
+# cwp_def_half_debt (half of last month's debt in default, as a share of the limit), cwp_def_record (timed, 20 years: it has gone bankrupt).
+
+# Country scope, monthly.
+cwp_def_month = {
+	if = {
+		limit = {
+			has_modifier = declared_bankruptcy
+			OR = {
+				NOT = { has_variable = cwp_def_bankrupt }
+				AND = {	# bankrupt again before the first one has faded: half the debt or more is suddenly gone
+					has_variable = cwp_def_was_in_default
+					in_default = no
+					has_variable = cwp_def_half_debt
+					scaled_debt < var:cwp_def_half_debt
+				}
+			}
+		}
+		set_variable = cwp_def_bankrupt
+		if = {
+			limit = { has_variable = cwp_def_record }
+			if = {
+				limit = { has_modifier = cwp_def_second_bankruptcy }
+				remove_modifier = cwp_def_second_bankruptcy
+			}
+			add_modifier = {
+				name = cwp_def_second_bankruptcy
+				years = 6
+				is_decaying = yes
+			}
+		}
+		set_variable = { name = cwp_def_record value = yes years = 20 }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_def_bankrupt
+			NOT = { has_modifier = declared_bankruptcy }
+		}
+		remove_variable = cwp_def_bankrupt
+	}
+	if = {
+		limit = { in_default = yes }
+		set_variable = cwp_def_was_in_default
+		set_variable = {
+			name = cwp_def_half_debt
+			value = {
+				value = scaled_debt
+				multiply = 0.5
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_def_was_in_default }
+		remove_variable = cwp_def_was_in_default
+	}
+}

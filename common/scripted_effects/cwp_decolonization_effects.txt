@@ -92,8 +92,14 @@ cwp_decolonization_monthly_update = {
 		remove_variable = cwp_colony
 		remove_variable = cwp_independence_promised
 		set_variable = cwp_former_colony
-		remove_modifier = cwp_anticolonial_tide
-		remove_modifier = cwp_philippine_independence_promised
+		if = {
+			limit = { has_modifier = cwp_anticolonial_tide }
+			remove_modifier = cwp_anticolonial_tide
+		}
+		if = {
+			limit = { has_modifier = cwp_philippine_independence_promised }
+			remove_modifier = cwp_philippine_independence_promised
+		}
 		change_global_variable = { name = cwp_tide_new_independences add = 1 }
 		save_scope_as = cwp_new_state
 		trigger_event = { id = cwp_decolonization.1 popup = yes }
@@ -248,7 +254,13 @@ cwp_decolonization_add_setback = {
 # Country scope (the new state): the shared consequences of independence agreed with the metropole.
 # $METROPOLE$ = the former overlord.
 cwp_decolonization_negotiated_independence = {
-	make_independent = yes
+	if = {
+		limit = { is_subject_type = subject_type_military_occupation }
+		cwp_occ_part_as_friends = yes # makes it independent
+	}
+	else = {
+		make_independent = yes
+	}
 	cwp_new_state_constitution = { METROPOLE = $METROPOLE$ }
 	add_modifier = {
 		name = cwp_new_nation
@@ -361,6 +373,8 @@ cwp_india_partition_effect = {
 				is_decaying = yes
 			}
 			set_variable = cwp_former_colony
+			set_variable = { name = cwp_su_seceded_from value = c:HND } # divided on purpose: no union by agreement (cwp_small_union_partner)
+			set_variable = { name = cwp_partition_from value = c:HND } # read by cwp_tmpl_partitioned_pair
 			every_scope_state = {
 				limit = {
 					OR = {
@@ -380,6 +394,16 @@ cwp_india_partition_effect = {
 			}
 		}
 		c:HND = {
+			# The nations of Pakistan have their own state now. Where the handover had already made Punjabis (half of Delhi) a
+			# primary culture of India, it ends here; otherwise the two would read as one divided nation.
+			hidden_effect = {
+				every_primary_culture = {
+					limit = { is_primary_culture_of = c:PAK }
+					save_temporary_scope_as = cwp_india_partition_culture
+					c:HND = { remove_primary_culture = scope:cwp_india_partition_culture }
+				}
+				recalculate_pop_ig_support = yes
+			}
 			every_scope_state = {
 				limit = {
 					OR = {
@@ -447,6 +471,10 @@ cwp_indochina_release_kingdoms = {
 # Country scope (LAO or CAM).
 cwp_indochina_new_kingdom_setup = {
 	set_variable = cwp_former_colony
+	if = {
+		limit = { exists = c:VNM }
+		set_variable = { name = cwp_su_seceded_from value = c:VNM } # left the federation: not offered a union with it
+	}
 	cwp_recognition_set_recognized = yes   # Laos and Cambodia left the French Union by agreement
 	if = {
 		limit = { NOT = { has_modifier = cwp_new_nation } }
@@ -602,6 +630,10 @@ cwp_algeria_independence_effect = {
 			state = s:STATE_ALGIERS.region_state:FRA
 			on_created = {
 				set_variable = cwp_former_colony
+				if = {
+					limit = { has_global_variable = cwp_tide_new_independences }
+					change_global_variable = { name = cwp_tide_new_independences add = 1 }
+				}
 				add_modifier = {
 					name = cwp_new_nation
 					years = 10
@@ -673,11 +705,16 @@ cwp_indonesia_transfer_sovereignty = {
 
 # Scope: none. Closes the Indonesian revolution once no Dutch rule remains (by war or by the Round Table).
 cwp_indonesia_independence_effects = {
+	if = {
+		limit = { has_global_variable = cwp_indonesia_can_return }
+		remove_global_variable = cwp_indonesia_can_return
+	}
 	remove_global_variable = cwp_indonesia_active
 	cwp_indonesia_stances_end_all = yes
 	c:IDS ?= { remove_modifier = cwp_guerrilla_war }
 	c:IDS ?= {
 		set_variable = cwp_former_colony
+		set_variable = cwp_constituent_won_by_war # read by the constituent assembly (cwp_constituent.1)
 		if = {
 			limit = { NOT = { has_modifier = cwp_new_nation } }
 			add_modifier = {
@@ -694,7 +731,7 @@ cwp_indonesia_independence_effects = {
 
 # Country scope (a state that just became independent). A colony governed by colonial administration,
 # or a monarchy whose crown (and ruler) belonged to the metropole, does not keep that constitution: from
-# Britain it becomes a Commonwealth dominion under the shared Crown, otherwise a parliamentary republic
+# Britain, with an elected parliament, it becomes a Commonwealth dominion under the shared Crown, otherwise a parliamentary republic
 # (India's Viceroy otherwise ruled on as a dynasty). Native
 # monarchies keep or regain theirs (Morocco and Tunisia already have law_monarchy; Libya, Malaya, Basutoland,
 # Swaziland, Zanzibar and Brunei are under colonial administration and get law_monarchy). Called in the
@@ -715,7 +752,12 @@ cwp_new_state_constitution = {
 			ruler ?= { culture = { NOT = { is_primary_culture_of = scope:cwp_new_state } } }
 		}
 		if = {
-			limit = { $METROPOLE$ = { c:GBR ?= this } }
+			# Only with an elected parliament: without one the shared Crown leaves the governor-general in power
+			# (Burma, a republic from its first day in 1948).
+			limit = {
+				$METROPOLE$ = { c:GBR ?= this }
+				cwp_crown_has_elected_parliament = yes
+			}
 			# A Commonwealth dominion under the shared Crown (India 1947-50, Pakistan to 1956, Ceylon to 1972):
 			# gov_cwp_dominion from feat/constitutional-monarchy; the PM rules and a Governor-General is
 			# appointed. Enacting a republic law later retires the Governor-General.
@@ -798,3 +840,188 @@ cwp_decolonization_cleanup = {
 	}
 }
 
+### Colonial victories and voids (scope: none, called last in each entry's monthly pulse, scope:journal_entry = the entry)
+# These close the entry without concluding it: clearing cwp_<x>_active makes it go quiet, and it opens again when
+# cwp_<x>_can_open holds after the cooldown. A concluded contextless entry can never open again (probe P1).
+
+cwp_indonesia_close_check = {
+	# The Republic is broken: made a Dutch dominion by the war, or destroyed.
+	if = {
+		limit = {
+			has_global_variable = cwp_indonesia_active
+			exists = c:NET
+			OR = {
+				NOT = { exists = c:IDS }
+				c:IDS ?= { is_subject_of = c:NET }
+			}
+		}
+		cwp_record_ending_global_first = { JE = indonesian_revolution END = restoration }
+		cwp_indonesia_go_quiet = yes
+		set_global_variable = {
+			name = cwp_indonesia_je_cooldown
+			years = 10
+		}
+		c:NET = {
+			cwp_decolonization_add_setback = yes
+			trigger_event = { id = cwp_indonesia.11 popup = yes }
+		}
+		c:IDS ?= { trigger_event = { id = cwp_indonesia.11 popup = yes } }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_indonesia_active
+			NOT = { c:IDS ?= { is_subject = no } }   # a free Republic without the Dutch has won: the independence outcome
+			OR = {
+				NOT = { exists = c:NET }
+				c:IDS ?= {
+					is_subject = yes
+					NOT = { is_subject_of = c:NET }
+				}
+			}
+		}
+		cwp_record_ending_global_first = { JE = indonesian_revolution END = void }
+		cwp_indonesia_go_quiet = yes
+	}
+}
+
+# A revolution that returns has its own war, its own pressure and its own peace to make.
+cwp_indonesia_go_quiet = {
+	set_global_variable = cwp_indonesia_can_return
+	remove_global_variable = cwp_indonesia_active
+	cwp_indonesia_stances_end_all = yes
+	c:IDS ?= {
+		if = {
+			limit = { has_modifier = cwp_guerrilla_war }
+			remove_modifier = cwp_guerrilla_war
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_indonesia_war_months }
+		remove_global_variable = cwp_indonesia_war_months
+	}
+	if = {
+		limit = { has_global_variable = cwp_indonesia_dutch_war_weary }
+		remove_global_variable = cwp_indonesia_dutch_war_weary
+	}
+	if = {
+		limit = { has_global_variable = cwp_indonesia_us_pressure_applied }
+		remove_global_variable = cwp_indonesia_us_pressure_applied
+	}
+	c:NET ?= {
+		if = {
+			limit = { has_variable = cwp_indonesia_police_action_taken }
+			remove_variable = cwp_indonesia_police_action_taken
+		}
+	}
+}
+
+cwp_indochina_close_check = {
+	# The Viet Minh are broken: the war was fought and ended with the DRV still under France, or destroyed.
+	if = {
+		limit = {
+			has_global_variable = cwp_indochina_active
+			exists = c:FRA
+			OR = {
+				NOT = { exists = c:DAI }
+				AND = {
+					has_global_variable = cwp_indochina_war_fought
+					c:DAI ?= {
+						is_subject_of = c:FRA
+						liberty_desire < 25
+					}
+					NOT = { c:FRA ?= { has_war_with = c:DAI } }
+				}
+			}
+			NOT = { c:FRA ?= { has_variable = cwp_indochina_negotiations } }
+		}
+		cwp_record_ending_global_first = { JE = indochina_war END = french_union }
+		set_global_variable = cwp_indochina_can_return
+		remove_global_variable = cwp_indochina_active
+		set_global_variable = {
+			name = cwp_indochina_je_cooldown
+			years = 10
+		}
+		cwp_indochina_cleanup = yes
+		c:FRA = {
+			cwp_decolonization_add_setback = yes
+			trigger_event = { id = cwp_indochina.12 popup = yes }
+		}
+		c:DAI ?= { trigger_event = { id = cwp_indochina.12 popup = yes } }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_indochina_active
+			NOT = { c:DAI ?= { is_subject = no } }   # a free DRV without the French has won: the Viet Minh outcome
+			OR = {
+				NOT = { exists = c:FRA }
+				c:DAI ?= {
+					is_subject = yes
+					NOT = { is_subject_of = c:FRA }
+				}
+			}
+		}
+		cwp_record_ending_global_first = { JE = indochina_war END = void }
+		set_global_variable = cwp_indochina_can_return
+		remove_global_variable = cwp_indochina_active
+		c:FRA ?= {
+			if = {
+				limit = { has_variable = cwp_indochina_negotiations }
+				remove_variable = cwp_indochina_negotiations
+			}
+		}
+		cwp_indochina_cleanup = yes
+	}
+}
+
+cwp_algeria_close_check = {
+	if = {
+		limit = {
+			has_global_variable = cwp_algeria_active
+			OR = {
+				NOT = { exists = c:FRA }
+				NOT = { exists = s:STATE_ALGIERS.region_state:FRA }
+			}
+		}
+		cwp_record_ending_global_first = { JE = algerian_question END = void }
+		cwp_algeria_go_quiet = yes
+	}
+	# Algerie francaise: the insurgency is crushed.
+	else_if = {
+		limit = {
+			has_global_variable = cwp_algeria_active
+			scope:journal_entry = { "scripted_bar_progress(cwp_algeria_insurgency_bar)" <= 0 }
+			NOT = { c:FRA ?= { has_variable = cwp_algeria_self_determination } }
+		}
+		cwp_record_ending_global_first = { JE = algerian_question END = french_held }
+		cwp_algeria_go_quiet = yes
+		set_global_variable = {
+			name = cwp_algeria_je_cooldown
+			years = 10
+		}
+		c:FRA = {
+			cwp_decolonization_add_setback = yes
+			trigger_event = { id = cwp_algeria.13 popup = yes }
+		}
+	}
+}
+
+# A rising that returns meets a new government in Paris: no crisis, strongman or offer is carried over.
+cwp_algeria_go_quiet = {
+	set_global_variable = cwp_algeria_can_return
+	remove_global_variable = cwp_algeria_active
+	cwp_algeria_stances_end_all = yes
+	if = {
+		limit = { has_global_variable = cwp_algeria_crisis_fired }
+		remove_global_variable = cwp_algeria_crisis_fired
+	}
+	c:FRA ?= {
+		if = {
+			limit = { has_variable = cwp_algeria_strongman }
+			remove_variable = cwp_algeria_strongman
+		}
+		if = {
+			limit = { has_variable = cwp_algeria_self_determination }
+			remove_variable = cwp_algeria_self_determination
+		}
+	}
+}

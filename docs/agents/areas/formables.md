@@ -47,6 +47,40 @@ Pan-national currents found in the mod (grep of `common/ideologies` and `common/
 
 **Design rule (Jack, 11 Dec 2026).** Ahistoric outcomes such as a union forming or the USSR thriving after a reform are fine when they are legible: content surfaces the cause (a movement, toasts, pop-ups). Gates here exist to require that cause, not to forbid the outcome.
 
+## Required territory (24 Dec 2026)
+
+**Rule.** The list is the nation's own territory in 1946 to 2046, and the number required can be reached inside it. A formable never needs land that belongs to another nation only because one of its cultures has a homeland there. Use `use_culture_states = yes` only where the homelands give that result; otherwise list the states. Check who holds each listed state at the start before lowering a requirement, because AI countries form same-nation formables as soon as they qualify.
+
+Jack asked for Iberia: the peninsula, 19 named states (15 Spanish, including the Balearic and Canary Islands, and 4 of mainland Portugal), all required. It was 21 of 23 homelands, counting Aquitaine and Cape Verde. The same check changed these (required of listed):
+
+| Formable | Was | Now | Why |
+|---|---|---|---|
+| CLM | 7 of 8 | 3 of 4 | needed Venezuela or Ecuador; the capital must now be in Colombia, and GCO and PTG cannot turn back into it |
+| BGL | 4 of 7 | 1 of 1 | needed Assam, Awadh, Bihar, Nepal or Arakan; now East Bengal, with the capital there (the tag's capital too), and not PAK, so in practice for a Bengali breakaway |
+| PAN | 5 of 5 | 2 of 2 | needed Kashmir, Delhi and the Pashtun lands; not PAK, so in practice for a Punjabi breakaway |
+| CZH | 4 of 4 | 3 of 3 | needed Soviet Ruthenia |
+| ITA | 16 of 17 | 14 of 15 | needed French Savoy or Istria |
+| SCA | 12 of 17 | 10 of 11 | the four Nordic states of its cultures hold 11 |
+| MUG | 20 of 20 | 17 of 18 | needed Arakan, left out Punjab and Rajputana. Arakan was all that kept India from turning into MUG at the start, so the AI no longer forms it as HND or BIC; a human India may |
+| HND | 21 of 27 | 21 of 27 | Nepal's state replaced by Bundelkhand |
+| KUR | 6 of 12 | 3 of 6 | listed Adana, Trabzon and Tabriz |
+| MAG | 13 of 21 | 10 of 16 | listed western Egypt, Niger and Timbuktu |
+| YUG | 9 of 11 | 9 of 12 | Slovenia and Macedonia were missing, the Romanian Banat was listed |
+| KUK | 24 of 30 | 21 of 26 | listed Venetia, Slovakia, Ruthenia and Greek Thrace |
+| MPH | 19 of 23 | 14 of 17 | listed Melanesia |
+| PNS | 12 of 16 | 10 of 14 | listed Western New Guinea and the Indian Ocean territories |
+| TWT | 7 of 13 | 6 of 10 | listed central Colombia |
+| GBR | 9 of 12 | 9 of 10 | listed the Cape and the South Atlantic islands |
+| SAF | 3 of 3 | 4 of 6 | was the Cape alone |
+| SGA | 2 of 2 | 1 of 1 | needed Guinea; now Senegal and Gambia, which share one state region that must not be split; not WAU |
+| KAZ, CAU, TRH | 3 of 4, 3 of 4, 9 of 11 | 4 of 6, 4 of 5, 12 of 15 | the dev map's lists missed states that exist on the vanilla map |
+| ARA, PTG | 18 of 23, 26 of 32 | 18 of 25, 26 of 34 | states inside the union were missing (Egyptian and Libyan Deserts; Arequipa, Tarapaca); the number needed is unchanged |
+| PLC, ZAP, TAN | 15 of 15, 18 of 18, 62 of 77 | 11 of 11, 12 of 12, 25 of 31 | closed or sandbox unions; listed Berlin, or most of Siberia |
+
+Left alone on purpose: CHI (36 of 40, set so that the PRC needs Taiwan; Chinese Civil War area) and VNM (12 of 14, needs Thailand and Burma; the Indochina content uses the tag).
+
+**To check in a launch.** Whether a state region held only in part counts as owned: Upper Andalusia is split with Gibraltar. If it does not count, set IBE's fraction to 0.94 (18 of 19), or Spain and Portugal together would still need Gibraltar.
+
 ## Not verified / open
 
 - **RUS (Jack, 10 Dec 2026: "only if it's multicultural").** RUS restores the 1946 Soviet tag, but its cultures span nations that later had their own states (Ukraine, Belarus, Kazakhstan, Uzbekistan, Kyrgyzstan, Tajikistan). The formation, its AI interest and `dp_unify_eurasia` (initiator) need `cwp_multinational_union_open`: multicultural citizenship (`law_multicultural` or a variant), or the all-formable-nations rule. The play already needs the Soviet tag gone (`NOT exists c:RUS`).

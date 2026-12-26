@@ -1,0 +1,105 @@
+﻿# Cold War Project: territorial reversion (docs/agents/areas/territorial-reversion.md). A territory taken from a country
+# at the end of the war and administered by another power without being annexed. The global list cwp_rvn_regions holds
+# the state regions (a start-state fact, cwp_rvn_mark_start); every rule below reads the list, never a tag.
+
+# State scope: a territory held under a separate administration.
+cwp_rvn_is_administered_state = {
+	has_global_variable_list = cwp_rvn_regions
+	state_region = {
+		is_target_in_global_variable_list = { name = cwp_rvn_regions target = this }
+	}
+}
+
+# State scope: scope:cwp_rvn_claimant can ask for this state. At least $SHARE$ of its people are the claimant's, and the holder is
+# another country, not a state of the same nation.
+cwp_rvn_state_owed_to_claimant = {
+	cwp_rvn_is_administered_state = yes
+	primary_cultures_percent_state = {
+		target_country = scope:cwp_rvn_claimant
+		value >= $SHARE$
+	}
+	owner = {
+		NOT = { this = scope:cwp_rvn_claimant }
+		NOT = {
+			any_primary_culture = { is_primary_culture_of = scope:cwp_rvn_claimant }
+		}
+	}
+}
+
+# Country scope: a sovereign country that may open the question.
+cwp_rvn_may_open = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { has_journal_entry = je_cwp_territorial_reversion }
+	NOT = { has_variable = cwp_rvn_opened }
+}
+
+# Country scope (root = the claimant): we hold the territory again, by any road (reversion, a treaty, a war).
+cwp_rvn_territory_returned = {
+	cwp_tmpl_holds_region = { REGION = cwp_rvn_region }
+}
+
+# Country scope (root = the claimant): the conditions for a request, shown on both buttons.
+cwp_rvn_request_conditions = {
+	custom_tooltip = {
+		text = cwp_rvn_years_tt
+		je:je_cwp_territorial_reversion ?= { journal_entry_age >= 1825 }
+	}
+	custom_tooltip = {
+		text = cwp_rvn_relations_tt
+		var:cwp_rvn_holder ?= { relations:root >= relations_threshold:cordial }
+	}
+	custom_tooltip = {
+		text = cwp_rvn_peace_tt
+		var:cwp_rvn_holder ?= { NOT = { has_war_with = root } }
+	}
+	custom_tooltip = {
+		text = cwp_rvn_not_refused_tt
+		NOT = { has_variable = cwp_rvn_refused }
+	}
+}
+
+# Mirrors visible + possible of the two request buttons, for the AI wait and the cost of not asking.
+cwp_rvn_request_ready = {
+	NOT = { has_variable = cwp_rvn_pending }
+	cwp_rvn_request_conditions = yes
+}
+
+# Country scope (root = the claimant): the holder already has bases with us, or stands in our camp.
+cwp_rvn_holder_is_partner = {
+	var:cwp_rvn_holder ?= {
+		OR = {
+			is_in_same_power_bloc = root
+			any_scope_treaty = {
+				binds = root
+				any_scope_article = {
+					OR = {
+						has_type = defensive_pact
+						has_type = alliance
+						has_type = military_access
+					}
+				}
+			}
+		}
+	}
+}
+
+# Political movement scope; scope:cwp_msc_movement = the movement (saved by cwp_minority_secession_has_cause). Its
+# people live in a territory under separate administration and have a country of their own to return to: they
+# campaign for reversion, not for a state of their own.
+cwp_rvn_movement_seeks_reversion = {
+	has_global_variable_list = cwp_rvn_regions
+	exists = culture
+	owner ?= {
+		any_scope_state = {
+			cwp_rvn_is_administered_state = yes
+			culture_percent_state = {
+				target = scope:cwp_msc_movement.culture
+				value >= 0.5
+			}
+		}
+	}
+	any_country = {
+		country_has_primary_culture = scope:cwp_msc_movement.culture
+	}
+}

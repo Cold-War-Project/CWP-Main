@@ -46,18 +46,7 @@ je_cwp_usa_mccarthyism = {
 	scripted_button = cwp_usa_mcc_embrace_button
 
 	on_monthly_pulse = {
-		effect = {
-			# His popularity feeds the Red Scare's fear bar.
-			if = {
-				limit = {
-					any_scope_character = {
-						has_variable = cwp_usa_mcc_var
-						popularity >= 50
-					}
-				}
-				cwp_rs_move_fear = { FEAR = 1 }
-			}
-		}
+		# His popularity feeds the Red Scare's fear bar: a factor in common/scripted_progress_bars/cwp_red_scare_bars.txt.
 		random_events = {
 			100 = 0
 			10 = cwp_usa.2
@@ -103,10 +92,14 @@ je_cwp_usa_mccarthyism = {
 		}
 		effect = {
 			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
-			custom_tooltip = {
-				text = cwp_usa_mcc_discredits_accusers_tt
-				set_variable = cwp_rs_accusers_discredited_var
+			if = {
+				limit = { NOT = { has_variable = cwp_rs_accusers_discredited_var } }
+				custom_tooltip = {
+					text = cwp_rs_discredited_tt
+					set_variable = cwp_rs_accusers_discredited_var
+				}
 			}
+			cwp_usa_mcc_popular_tt = { TT = cwp_usa_mcc_over_fear_tt }
 			ig:ig_intelligentsia ?= {
 				add_modifier = {
 					name = cwp_choice_concession
@@ -156,6 +149,7 @@ je_cwp_usa_mccarthyism = {
 		}
 		effect = {
 			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
+			cwp_usa_mcc_popular_tt = { TT = cwp_usa_mcc_over_fear_tt }
 			add_modifier = {
 				name = cwp_usa_mcc_ascendant
 				years = 5
@@ -230,6 +224,8 @@ je_cwp_usa_civil_rights = {
 
 	on_monthly_pulse = {
 		effect = {
+			# Ignored: docs/agents/areas/je-neglect.md
+			cwp_neglect = { X = civil_rights GRACE = 24 }
 			cwp_usa_cr_note_leader = yes
 		}
 		random_events = {
@@ -340,32 +336,25 @@ je_cwp_usa_civil_rights = {
 		}
 	}
 
-	# Segregation was repealed without full legal equality and the movement has faded: nothing left to track.
+	# Nothing left to track (one outcome: the engine takes one invalid outcome per entry). Segregation was repealed without
+	# full legal equality and the movement has faded, or the free vote is gone: the minority-rule content covers such countries.
 	outcome = {
 		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_usa_civil_rights_reconstruction_desc
+		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
-			NOT = { has_law_or_variant = law_type:law_racial_segregation }
-			NOT = { has_law_or_variant = law_type:law_ethnostate }
-			NOT = {
-				any_political_movement = {
-					is_political_movement_type = movement_cwp_civil_rights
-					political_movement_support >= 0.05
+			OR = {
+				AND = {
+					NOT = { has_law_or_variant = law_type:law_racial_segregation }
+					NOT = { has_law_or_variant = law_type:law_ethnostate }
+					NOT = {
+						any_political_movement = {
+							is_political_movement_type = movement_cwp_civil_rights
+							political_movement_support >= 0.05
+						}
+					}
 				}
+				country_has_voting_franchise = no
 			}
-		}
-		effect = {
-			cwp_record_ending = { JE = usa_civil_rights END = void }
-			set_variable = cwp_usa_cr_done_var
-		}
-	}
-
-	# The free vote is gone: the minority-rule content covers such countries.
-	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_cwp_usa_civil_rights_resistance_desc
-		trigger = {
-			country_has_voting_franchise = no
 		}
 		effect = {
 			cwp_record_ending = { JE = usa_civil_rights END = void }
@@ -456,6 +445,8 @@ je_cwp_usa_great_society = {
 
 	on_monthly_pulse = {
 		effect = {
+			# Ignored: docs/agents/areas/je-neglect.md
+			cwp_neglect = { X = great_society GRACE = 48 }
 			# The programme runs while reformers govern; its weekly cost is renewed here.
 			if = {
 				limit = { has_variable = cwp_stance_usa_gs_poverty }
@@ -589,15 +580,9 @@ je_cwp_usa_watergate = {
 
 	activation_description = { always = yes }
 
-	is_shown_when_inactive = {
-		always = no
-	}
-
-	# Added by cwp_usa.40 with add_journal_entry, which ignores `possible`. The hand-off with the shared emergency-rule
+	# Opened only by cwp_usa.40, so no is_shown_when_inactive or possible: with the first one the entry already exists
+	# inactive and add_journal_entry fails. The hand-off with the shared emergency-rule
 	# template (no scandal while the country rules by decree) is enforced in cwp_usa.40's trigger via cwp_usa_wg_conditions_base.
-	possible = {
-		always = yes
-	}
 
 	immediate = {
 		ruler ?= { set_variable = cwp_usa_wg_president }
@@ -643,6 +628,10 @@ je_cwp_usa_watergate = {
 				text = cwp_usa_wg_president_gone_tt
 				NOT = { ruler ?= { has_variable = cwp_usa_wg_president } }
 			}
+			custom_tooltip = {
+				text = cwp_usa_wg_investigated_tt
+				has_variable = cwp_usa_wg_prosecutor_var
+			}
 		}
 		effect = {
 			hidden_effect = { set_variable = cwp_usa_wg_done_var }
@@ -655,6 +644,31 @@ je_cwp_usa_watergate = {
 					name = cwp_choice_concession
 					years = 3
 				}
+			}
+		}
+	}
+
+	# The ruler is gone, but nobody ever investigated: the scandal ends with no one held to account.
+	outcome = {
+		header = je_cwp_usa_watergate_unexamined_header
+		effect_header = je_cwp_usa_watergate_unexamined_effect_header
+		conclusion_desc = je_cwp_usa_watergate_unexamined_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_wg_president_gone_tt
+				NOT = { ruler ?= { has_variable = cwp_usa_wg_president } }
+			}
+			custom_tooltip = {
+				text = cwp_usa_wg_not_investigated_tt
+				NOT = { has_variable = cwp_usa_wg_prosecutor_var }
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			add_modifier = {
+				name = cwp_usa_wg_credibility_gap
+				years = 3
 			}
 		}
 	}
@@ -935,6 +949,13 @@ je_cwp_usa_arms_control = {
 	}
 
 	scripted_button = cwp_usa_arms_propose_button
+
+	on_monthly_pulse = {
+		effect = {
+			# Ignored: docs/agents/areas/je-neglect.md
+			cwp_neglect = { X = arms_race GRACE = 36 }
+		}
+	}
 
 	status_desc = {
 		first_valid = {

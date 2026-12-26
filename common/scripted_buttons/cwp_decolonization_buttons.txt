@@ -126,6 +126,14 @@ cwp_woc_guard_allied_empires_button = {
 			limit = { c:USA ?= this }
 			add = 5
 			if = { limit = { cwp_has_imperialist_leaning_government = yes } add = 10 }
+			# Once nationalism spreads, open backing for the empires costs Washington the new nations.
+			if = {
+				limit = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 1
+				}
+				multiply = 0.3
+			}
 		}
 		if = {
 			limit = { c:RUS ?= this }
@@ -192,10 +200,20 @@ cwp_woc_development_funds_button = {
 		if = { limit = { cwp_has_anticolonial_leaning_government = yes } add = 10 }
 		if = { limit = { scaled_debt > 0.5 } multiply = 0.2 }
 		multiply = cwp_ai_money_factor
+		# Money goes where there is agitation to calm, and stops when there is none left. A policy without an end held
+		# every colony's liberty desire down for good.
+		if = {
+			limit = { NOT = { any_direct_subject = { cwp_colony_waits_for_handover = yes liberty_desire >= 20 } } }
+			value = 0
+		}
 		if = {
 			limit = { has_variable = cwp_stance_woc_funds }
 			value = 0
 			if = { limit = { scaled_debt > 0.75 } add = 50 }
+			if = {
+				limit = { NOT = { any_direct_subject = { cwp_colony_waits_for_handover = yes liberty_desire >= 15 } } }
+				add = 20
+			}
 		}
 	}
 }
@@ -310,10 +328,19 @@ cwp_woc_hold_the_line_button = {
 		if = { limit = { cwp_has_imperialist_leaning_government = yes } add = 10 }
 		if = { limit = { cwp_has_anticolonial_leaning_government = yes } multiply = 0.2 }
 		multiply = cwp_ai_money_factor
+		# An emergency answers unrest: none is declared over quiet colonies, and it ends once they are quiet again.
+		if = {
+			limit = { NOT = { any_direct_subject = { cwp_is_tracked_colony = yes liberty_desire >= 40 } } }
+			value = 0
+		}
 		if = {
 			limit = { has_variable = cwp_stance_woc_hold }
 			value = 0
 			if = { limit = { scaled_debt > 0.75 } add = 50 }
+			if = {
+				limit = { NOT = { any_direct_subject = { cwp_is_tracked_colony = yes liberty_desire >= 25 } } }
+				add = 20
+			}
 		}
 	}
 }
@@ -368,7 +395,14 @@ cwp_woc_managed_withdrawal_button = {
 			text = cwp_woc_managed_withdrawal_button_je_tt
 			ordered_direct_subject = {
 				limit = { cwp_withdrawal_candidate = yes }
-				order_by = liberty_desire
+				order_by = {
+					value = liberty_desire
+					# A trust territory whose independence is due goes first, however quiet it is.
+					if = {
+						limit = { cwp_trust_territory_is_due = yes }
+						add = 100
+					}
+				}
 				max = {
 					value = 1
 					if = {
@@ -415,7 +449,18 @@ cwp_woc_managed_withdrawal_button = {
 		# Rises with how badly the colony wants out
 		if = { limit = { any_direct_subject = { cwp_is_tracked_colony = yes liberty_desire >= 85 } } add = 20 }
 		if = { limit = { any_direct_subject = { cwp_is_tracked_colony = yes liberty_desire >= 95 } } add = 30 }
+		# A lost colonial war teaches the next cabinet to go in time (Morocco and Tunisia after Dien Bien Phu).
+		if = { limit = { has_variable = cwp_france_lost_indochina } add = 10 }
 		if = { limit = { cwp_has_imperialist_leaning_government = yes } multiply = 0.25 }
+		# Only the neighbors' example presses, not the colony's own unrest: a cabinet without Labour or the
+		# intelligentsia takes its time.
+		if = {
+			limit = {
+				cwp_has_anticolonial_leaning_government = no
+				NOT = { any_direct_subject = { cwp_colony_waits_for_handover = yes liberty_desire >= 40 } }
+			}
+			multiply = 0.5
+		}
 		if = { limit = { any_direct_subject = { has_variable = cwp_independence_promised } } add = 50 }
 		# The wind of change: once the tide is high, holding on looks futile even to a conservative cabinet, less
 		# so to an imperialist one, and not at all to a dictatorship (Salazar's Portugal kept its empire).
@@ -681,12 +726,25 @@ cwp_india_set_date_button = {
 					has_global_variable = cwp_tide_tier
 					global_var:cwp_tide_tier >= 1
 				}
+				# The Cabinet Mission has run its course, or empires are going everywhere: any cabinet can see it.
+				cwp_india_cabinet_mission_is_over = yes
+				AND = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 2
+				}
 			}
 		}
 	}
 
 	effect = {
-		hidden_effect = { set_variable = cwp_india_withdrawal_announced }
+		hidden_effect = {
+			set_variable = cwp_india_withdrawal_announced
+			# February to August 1947: six months from the announcement to the transfer.
+			set_variable = {
+				name = cwp_india_handover_period
+				months = 6
+			}
+		}
 		custom_tooltip = cwp_india_set_date_button_effect_tt
 		add_modifier = {
 			name = cwp_india_withdrawal_date
@@ -706,6 +764,23 @@ cwp_india_set_date_button = {
 		if = { limit = { scaled_debt > 0.5 } add = 10 }
 		if = { limit = { c:HND ?= { liberty_desire >= 75 } } add = 20 }
 		if = { limit = { cwp_has_imperialist_leaning_government = yes } multiply = 0.25 }
+		# The Cabinet Mission comes first; when it has ended without a settlement, a date is what is left.
+		if = {
+			limit = { cwp_india_cabinet_mission_is_over = yes }
+			add = 20
+		}
+		else_if = {
+			limit = {
+				c:HND ?= { liberty_desire < 75 }
+				NOT = {
+					AND = {
+						has_global_variable = cwp_tide_tier
+						global_var:cwp_tide_tier >= 2
+					}
+				}
+			}
+			value = 0
+		}
 	}
 }
 
@@ -778,7 +853,13 @@ cwp_india_unity_talks_button = {
 	}
 
 	ai_chance = {
-		value = 5
+		value = 0
+		if = { limit = { has_variable = cwp_india_congress_seeks_talks } add = 5 }
+		# A human Britain that sends the Cabinet Mission gets its talks: that is how it can keep India united.
+		else_if = {
+			limit = { c:GBR ?= { is_ai = no has_variable = cwp_india_cabinet_mission } }
+			add = 5
+		}
 	}
 }
 
@@ -953,7 +1034,14 @@ cwp_indonesia_marshall_pressure_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_indonesia_marshall_pressure_button_possible_tt
-			c:NET ?= { has_variable = cwp_indonesia_police_action_taken }
+			OR = {
+				c:NET ?= { has_variable = cwp_indonesia_police_action_taken }
+				# A war that ended in a truce with the Dutch still in the islands.
+				AND = {
+					has_global_variable = cwp_indonesia_war_months
+					c:NET ?= { NOT = { has_war_with = c:IDS } }
+				}
+			}
 		}
 		# There is no Marshall aid to suspend before the Economic Cooperation Act (3 April 1948); the US AI pressed
 		# this by September 1946 (institutions thread, 2026-11-27).

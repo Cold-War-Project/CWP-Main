@@ -48,17 +48,19 @@ So the first job of this content is not to cut the number. It is to give every r
 A country's camp is recomputed every month from the simulation and cached as a country variable (`cwp_cw_east`, `cwp_cw_west`, plus `cwp_cw_core` for the inner ring) so the map and the movement hooks stay cheap.
 
 - **Communist camp** (`cwp_cw_is_communist_state`): council republic, or a single-party state with a command or cooperative economy, or communist leadership with no franchise (`cwp_country_has_communist_leadership`). Core ring: the camp leader, its power bloc and its subjects. Outer ring: communist states outside that bloc (Yugoslavia after a split, an independent China).
-- **Western camp**: not communist, and the camp leader or in its power bloc (core ring), or on cordial terms with the camp leader but not with its rival while leading a bloc or outside any bloc (outer ring: Britain, France, most of Western Europe), or a subject of a Western-camp country. NATO membership (`cwp_io_member_nato`) will join the core ring once the NATO branch lands; reading it before then logs "used but never set".
+- **Western camp**: not communist, and the camp leader or in its power bloc (core ring), or on cordial terms with the camp leader but not with its rival while leading a bloc or outside any bloc (outer ring: Britain, France, most of Western Europe), or a subject of a Western-camp country. A NATO member (`cwp_io_member_nato`) is in the Western camp whatever its relations or bloc, unless it is communist or in the Eastern leader's own bloc (2026-12-24, coordinator's pick). It joins the outer ring, not the core as first planned: scripts read `cwp_cw_core` as "in a camp leader's own bloc". Warsaw Pact membership has no such rule: the communist camp means communist governments, and counting a non-communist member there would record a country as fallen to communism.
 - **Revolutionaries**: the insurgent country of a civil war keeps its camp colour on the map but counts as a revolution, not a state; the fall is recorded when the revolution wins.
+- **The reason is recorded** (Jack, 2026-12-24: "be clear as to why each country is in each camp"): every branch of `cwp_cw_update_camps` that decides a camp also sets `cwp_cw_why`, and the map tooltip and the entry's description read it through `cwp_cw_camp_reason` (`common/customizable_localization/cwp_cold_war_camps.txt`). A new rule for joining a camp needs its own number, its own text entry there and a line in the list above the effect.
 - **Non-aligned**: everyone else. Decolonization's new states start here and drift by the same rules.
 - **Camp leaders** are global scopes (`cwp_cw_west_leader`, `cwp_cw_east_leader`), USA and RUS at start, re-chosen by prestige among great-power bloc leaders of the camp if the leader stops qualifying. China can take over the communist camp.
 
 ## The bar: the correlation of forces
 
-One bar, `cwp_cw_correlation_bar`, 0 (the West dominant) to 100 (socialism dominant), recomputed monthly as a snapshot, not accumulated, so it always means "how the world looks now":
+One bar, `cwp_cw_correlation_bar`, 0 (the West dominant) to 100 (socialism dominant), drawn as a two-sided bar (red for the communist camp from the left, blue for the Western camp, an emblem at each end, no numbers), recomputed monthly as a snapshot, not accumulated, so it always means "how the world looks now":
 
 - 60% the communist camp's share of the two camps' GDP;
 - 40% its share of the two camps' countries;
+- in both sums an overseas subject counts for a quarter, and an overseas dominion or occupied country (Canada, Japan) for half (`cwp_cw_sway`; Jack, 2026-12-24). Overseas (`cwp_cw_is_overseas_subject`): on another continent than its top overlord and not bordering the overlord's own homeland (a communist overlord: any of its states), so Mongolia counts in full and Morocco, next to French Algeria, does not. The two German states under the Occupation Statute and the Control Commission count in full. Greenland and Malta count in full too, because the game places them in Europe. In a July 1946 save (build 1b5f2689d) 62 of the 79 Western states were subjects; the same save gives about 15 instead of 10 on the bar (an estimate from the save, not a run). The entry's text still shows the plain counts;
 - momentum: +1.5 for every country that falls to communism, -1.5 for every one that leaves it, decaying 3% a month (half-life about two years);
 - -5 while the West alone has the bomb (`cwp_is_nuclear_power`).
 
@@ -101,7 +103,7 @@ What follows the end (a unipolar moment, a multipolar order) is a later JE.
 | Chinese civil war | A communist China adds the largest single block of GDP to the camp and can lead it later. |
 | Korea, Germany | Who holds each half is camp membership; Berlin and the 38th parallel show on the map. |
 | Nuclear programme | Ends the -5 atomic-monopoly term. |
-| International organisations | NATO membership counts as Western core; Warsaw Pact membership via the power bloc. |
+| International organisations | NATO membership puts a non-communist country in the Western camp (outer ring); Warsaw Pact membership does not decide a camp. |
 | Decolonization | New states start non-aligned; aid and fraternal support are how they are won. |
 | Red Scare | Reads the communist camp's strength for its "communist major power" condition (follow-up: use the cached camp variables). |
 | Bloc objectives (#807) | "Leader of the free world" and "socialist world" subgoals can read the bar (follow-up). |
@@ -128,7 +130,7 @@ What follows the end (a unipolar moment, a multipolar order) is a later JE.
 
 ## Files
 
-`common/journal_entries/cwp_cold_war.txt`, `common/journal_entry_groups/cwp_cold_war_groups.txt`, `common/scripted_progress_bars/cwp_cold_war_bars.txt`, `common/scripted_triggers/cwp_cold_war_triggers.txt`, `common/scripted_effects/cwp_cold_war_effects.txt`, `common/diplomatic_actions/cwp_cold_war_actions.txt`, `common/modifier_type_definitions/cwp_cold_war_modifier_types.txt`, `common/static_modifiers/cwp_cold_war_modifiers.txt`, `common/named_colors/cwp_cold_war_colors.txt`, `common/on_actions/cwp_cold_war_on_actions.txt`, `events/cwp_cold_war/cwp_cold_war_events.txt`, `localization/english/cwp/cold_war/cwp_cold_war_l_english.yml`. Shared: the hook lines in `common/political_movements/cwp_cold_war_movements.txt` (politics area).
+`common/journal_entries/cwp_cold_war.txt`, `common/journal_entry_groups/cwp_cold_war_groups.txt`, `common/scripted_progress_bars/cwp_cold_war_bars.txt`, `common/scripted_triggers/cwp_cold_war_triggers.txt`, `common/scripted_effects/cwp_cold_war_effects.txt`, `common/diplomatic_actions/cwp_cold_war_actions.txt`, `common/modifier_type_definitions/cwp_cold_war_modifier_types.txt`, `common/static_modifiers/cwp_cold_war_modifiers.txt`, `common/named_colors/cwp_cold_war_colors.txt`, `common/customizable_localization/cwp_cold_war_camps.txt`, `common/on_actions/cwp_cold_war_on_actions.txt`, `events/cwp_cold_war/cwp_cold_war_events.txt`, `localization/english/cwp/cold_war/cwp_cold_war_l_english.yml`. Shared: the hook lines in `common/political_movements/cwp_cold_war_movements.txt` (politics area).
 
 ## Client entry after a backed rebel victory (19 Dec 2026)
 
@@ -152,4 +154,15 @@ The start gives the USA and the USSR a rivalry pact each way. In 0.3.0 the Sovie
 
 Fix: a great power may rival a superpower. An AI USSR in a running save should declare again by itself, because the AI answers a rivalry it is the target of. The AI's "antagonize" goal does not count the new permission without a pact, so Britain or France gain no new hostility toward the USA. Wider effects: a great power that the USA rivals now answers with its own rivalry, a player great power may rival a superpower, and lobbies in a great power may demand it.
 
-Among the other rules that name `great_power` and leave superpower out, not changed here because they change balance: distant AI rivalries between two superpowers, a superpower may choose armed isolationism, the bonus for obligations from great powers, aggression against pariahs, the AI's `protect` and `dominate` goals toward distant recognized countries and its interest in isolationist markets (`00_default_strategy.txt`, `02_diplomatic_strategies.txt`), the economic imperialism strategy (a superpower cannot take it), the war demands of pro-country lobbies (`pro_lobby_war_valid_check`), the bloc invite bonus for great powers, the infamy of naval threats, and the canal survey decisions. Major powers still cannot rival a superpower.
+The other rules that name `great_power` and left superpowers out were judged one by one on 25 December 2026: ai.md item 34. Major powers still cannot rival a superpower.
+
+## Ordered lists that pick one (branch `fix/ordered-loops-pick-one`, 23 December 2026, untested in game)
+
+33 `ordered_` loops in the mod meant to pick one item had no `position`, among them the choice of the West and East leader (`cwp_cw_update_leaders`), the strongest interest group in the handover, the disputed state in the territory journal entries and the interest group targeted by salami tactics. A test on 1.15.2 saw such loops run on every match, so the last and weakest would win; saves of four runs still show the USA and the USSR as leaders. All 33 now say `position = 0` and `check_range_bounds = no`, which picks the top item either way. Two loops stay as they are because they are meant to reach every country (`reform_or_revolution.3` in `08_ip5_communism.txt` and its copy in `zz_vanilla_journal_entries.txt`).
+
+Check in game (C1): in a test save, compare `cwp_cw_west_leader` and `cwp_cw_east_leader` with the prestige ranking after the current leader stops qualifying; then open a territorial dispute with several candidate states and see that only one opens.
+## In-game checks for the bar and camp text (24 December 2026, not run)
+
+- The Correlation of Forces in the panel: both emblems, "Communist camp" and "Western camp" at the ends, the hover explanation with its two percentages. In the panel, the journal list and the outliner: red and blue halves and the marker.
+- Map tooltips, one of each: USA, a bloc member, a friend outside any bloc, a colony (quarter), Canada (half), after NATO is founded a member outside the US bloc, the USSR, Mongolia (no overseas line), Yugoslavia, Hungary (Soviet subject, not communist), Czechoslovakia (in the Eastern Bloc, not communist), a neutral. The "Why" line must name the right bloc or overlord.
+- India's communal tension: the right label reads "Partition" from 45 and "United India" below it (global `cwp_india_union_likely`, up to a month late). Germany's two bars: "Basic Law" and "Democratic Republic" until each state is proclaimed, then "Sovereignty".
