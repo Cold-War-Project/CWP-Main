@@ -183,7 +183,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       Middle Eastern countries already running oil wells (NEJ, IRQ, KUW, PER, EGY at the start), the agricultural
       bonus to American/Oceanian countries with 10+ incorporated states (BRZ, MEX, ARG, CAN). The history thread
       owns per-country strategy content; these are now rules it can tune, not tags.
-    - Decrees. AI weights are vanilla 1.15.3's (greener grass 10/15/25, encourage-industry and enlistment 5/10/15,
+    - Decrees. (Since 26 Dec 2026 the Heavy Industry and Strategic Materials decrees count only the buildings they
+      help: decrees.md.) AI weights are vanilla 1.15.3's (greener grass 10/15/25, encourage-industry and enlistment 5/10/15,
       with vanilla's top-5-state ranking bonus; promote social mobility by illiteracy x population share, x2 capital,
       x0.25 unincorporated), minus terms tied to 1836 journal entries/tags. Two vanilla terms are kept without their
       tag/law part: greener grass x2 in unincorporated states (vanilla exempts `law_colonial_resettlement`, which the
