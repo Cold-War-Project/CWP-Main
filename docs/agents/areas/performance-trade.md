@@ -75,11 +75,38 @@ market move only to states at least 90% as attractive as the best one (vanilla 7
 (a state that loses its trade center also loses that building's +25% migration pull, which adds to this), that AI governments still
 react to deficits and wars in time, and that alerts and map markers don't lag noticeably.
 
-## Batches of private construction
+## Places for private investors
 
-- **Open fault, found 26 Dec 2026: the batches starve companies.** A level ordered by script always goes to a financial district or manor house, never to a company. Two years from
-  November 2002, companies' productive levels grew by 11,949 on this branch and 16,200 in the control (26% less; the USA at home 1,892 against 3,432). Total growth is the same, so
-  the counts below missed it. To be solved, or told to Jack as a price, before this branch is offered. The planned script investor has the same problem.
+Replaces the batches below (untested in game as a whole; the switch itself was tested 26 Dec 2026). After each order the game weighs every place, a state and a
+building type, for that country again. In large AI countries from 1980 on, places not worth weighing are switched off with `unset_available_for_autonomous_investment`.
+The game's investors still decide what is built and who owns it.
+
+- **On:** any standing building that pays (`cwp_invest_min_level`), any building under construction, every place in the capital state, and in a random tenth of the
+  other states (`cwp_invest_open_chance`), so that new sites open. Trade centers, telecommunications, banks, skyscrapers, media and services are never switched off.
+- **Never filtered:** players, players' subjects, countries of three states or fewer. Every country is looked at again every three months (`cwp_invest_places_monthly`);
+  a state that changes hands is opened at once. The flag is on the place, so a player's investors abroad see only the open places of large AI countries.
+- **Why no script orders.** A private level ordered by script always goes to a financial district or manor house, never to a company, even with a monopoly or with the pool open to
+  companies only. Two years from November 2002, companies' productive levels grew by 11,949 with batches and 16,200 without (26% less; the USA at home 1,892 against 3,432),
+  with the same total growth. A script in place of all investors was 11.6% faster over a year, but companies lost 782 levels while the control's gained 5,157.
+  Government orders by script do work, also for the five urban types that refuse private ones.
+- **Levels can't be moved to companies either:** `create_building` with `add_ownership` on a standing building sets the named owner's levels to the number given, up or
+  down, and takes only plain numbers. A wrong number destroys the plant.
+- **Timed 26 Dec 2026**, November 2003 to January 2004, all without batches:
+
+| Places of AI countries | Seconds | Investment, ms a tick | Government plans, stage 2 | Productive levels gained, of them companies |
+|---|---|---|---|---|
+| All on | 103.3 and 103.8 | 21.1 | 9.2 | 2,173 / 1,210 |
+| Only those with 3 levels, paying, 80% staffed | 99.3 and 98.7 | 14.2 | 6.3 | 2,159 / 1,073 |
+| All off | 84.8 | 0.1 | 1.1 | 1,958 / -7 |
+
+- The timed rule closed places that took 40% of the orders, and queues in Italy and France ran short. The rule built here keeps 97% of them, so it saves less: 1 to 4% is a guess.
+  If it proves less than 2% faster, only the removal of the batches stays.
+- A launch must check: speed, new orders and first buildings against all places on, growth over two years without batches at the divisor of 20 million, states that change hands.
+
+## Batches of private construction (removed)
+
+What was tried and timed before the places above, kept for the figures. The effects are in 39657b036.
+
 - Each private level the AI queues makes it weigh every building in every state again, about half of what
   `HandleAutonomousInvestment` costs (59 ms a tick before the higher divisor, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
   more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100

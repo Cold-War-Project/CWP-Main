@@ -1,161 +1,217 @@
-﻿# Cold War Project: private investors order several levels at once (docs/agents/areas/performance-trade.md).
-# When a level is queued in a large building that pays, more levels of it are queued with it, so the queue fills with
-# fewer decisions. The pool pays for every level as usual. Building scope. Cheapest checks first.
-# In a player's country a level that raised the number of government levels in the queue was the player's own order:
-# nothing is added for a day.
+﻿# Cold War Project: places for private investors (docs/agents/areas/performance-trade.md, "Places for private investors").
+# After each order the game weighs every place (a state and a building type) for that country again. In large AI countries late in the
+# game, places where a type is missing or loses money are switched off, so there is less to weigh. The game's investors decide
+# everything else: what, who owns it, privatization, investment abroad. Government construction ignores the switch.
+# Don't order private levels by script instead: they never belong to a company.
 
-cwp_invest_batch_effect = {
+# Country scope, monthly. A refresh every three months.
+cwp_invest_places_monthly = {
 	if = {
-		limit = {
-			owner = { is_player = yes }
-		}
-		owner = {
-			if = {
-				limit = {
-					has_variable = cwp_invest_government_levels
-					construction_queue_num_queued_government_levels > var:cwp_invest_government_levels
-				}
-				set_variable = { name = cwp_invest_own_order days = 1 }
+		limit = { cwp_invest_places_exempt = yes }
+		if = {
+			limit = { has_variable = cwp_invest_places_filtered }
+			every_scope_state = {
+				limit = { has_variable = cwp_invest_filtered }
+				cwp_invest_state_all_on = yes
 			}
-			set_variable = {
-				name = cwp_invest_government_levels
-				value = construction_queue_num_queued_government_levels
-			}
+			remove_variable = cwp_invest_places_filtered
 		}
 	}
-	if = {
-		# Levels queued below fire the same hook again: the variable stops them from adding more
-		limit = {
-			level >= 10
-			state = {
-				NOT = { has_variable = cwp_invest_batched }
+	else_if = {
+		limit = { NOT = { has_variable = cwp_invest_wait } }
+		if = {
+			# The first time, spread the countries over the following months
+			limit = { NOT = { has_variable = cwp_invest_places_filtered } }
+			random_list = {
+				1 = { set_variable = { name = cwp_invest_wait days = 20 } }
+				1 = { set_variable = { name = cwp_invest_wait days = 50 } }
+				1 = { set_variable = { name = cwp_invest_wait days = 80 } }
 			}
-			weekly_profit > 0
-			occupancy >= 0.8
-			owner = {
-				is_construction_paused = no
-				investment_pool_gross_income > 0
-				construction_queue_num_queued_private_levels >= 1
-				investment_pool >= cwp_invest_pool_wanted
-				construction_queue_private_duration < cwp_invest_queue_weeks
-				NOT = { has_variable = cwp_invest_own_order }
-			}
-			can_queue_building_levels = 10
+			set_variable = cwp_invest_places_filtered
 		}
-		random = {
-			chance = {
-				value = owner.cwp_invest_batch_chance
+		else = {
+			set_variable = { name = cwp_invest_wait days = 80 }
+		}
+		cwp_invest_places_refresh = yes
+	}
+}
+
+# Country scope
+cwp_invest_places_refresh = {
+	every_scope_state = {
+		if = {
+			limit = { is_capital = yes }
+			cwp_invest_state_reopen = yes
+		}
+		else = {
+			cwp_invest_state_filter = yes
+			random = {
+				chance = { value = cwp_invest_open_chance }
+				cwp_invest_state_all_on = yes
 			}
-			state = {
-				set_variable = { name = cwp_invest_batched days = 1 }
-			}
-			cwp_invest_batch_by_type = yes
 		}
 	}
 }
 
-# Building scope. Left out: tobacco plantations and beverage industries, which private investors may not build where the
-# goods are banned; an order of the government would otherwise set off private ones.
-# Banks, media, services, skyscrapers and telecommunications: the game refuses script orders for them without a log line (tested 26 Dec 2026).
-cwp_invest_batch_by_type = {
-	if = { limit = { is_building_type = building_aircraft_manufactories } cwp_invest_queue_levels = { TYPE = aircraft_manufactories } }
-	else_if = { limit = { is_building_type = building_aluminum_refinery } cwp_invest_queue_levels = { TYPE = aluminum_refinery } }
-	else_if = { limit = { is_building_type = building_automobile_manufactories } cwp_invest_queue_levels = { TYPE = automobile_manufactories } }
-	else_if = { limit = { is_building_type = building_banana_plantation } cwp_invest_queue_levels = { TYPE = banana_plantation } }
-	else_if = { limit = { is_building_type = building_bauxite_mine } cwp_invest_queue_levels = { TYPE = bauxite_mine } }
-	else_if = { limit = { is_building_type = building_biofuel_refineries } cwp_invest_queue_levels = { TYPE = biofuel_refineries } }
-	else_if = { limit = { is_building_type = building_cement_plants } cwp_invest_queue_levels = { TYPE = cement_plants } }
-	else_if = { limit = { is_building_type = building_chemical_plants } cwp_invest_queue_levels = { TYPE = chemical_plants } }
-	else_if = { limit = { is_building_type = building_coal_mine } cwp_invest_queue_levels = { TYPE = coal_mine } }
-	else_if = { limit = { is_building_type = building_coffee_plantation } cwp_invest_queue_levels = { TYPE = coffee_plantation } }
-	else_if = { limit = { is_building_type = building_combustion_plant } cwp_invest_queue_levels = { TYPE = combustion_plant } }
-	else_if = { limit = { is_building_type = building_computer_manufactories } cwp_invest_queue_levels = { TYPE = computer_manufactories } }
-	else_if = { limit = { is_building_type = building_consumer_electronics_manufactories } cwp_invest_queue_levels = { TYPE = consumer_electronics_manufactories } }
-	else_if = { limit = { is_building_type = building_copper_mine } cwp_invest_queue_levels = { TYPE = copper_mine } }
-	else_if = { limit = { is_building_type = building_cotton_plantation } cwp_invest_queue_levels = { TYPE = cotton_plantation } }
-	else_if = { limit = { is_building_type = building_electronic_components_manufactories } cwp_invest_queue_levels = { TYPE = electronic_components_manufactories } }
-	else_if = { limit = { is_building_type = building_explosives_industry } cwp_invest_queue_levels = { TYPE = explosives_industry } }
-	else_if = { limit = { is_building_type = building_ferroalloy_mine } cwp_invest_queue_levels = { TYPE = ferroalloy_mine } }
-	else_if = { limit = { is_building_type = building_fishing_wharf } cwp_invest_queue_levels = { TYPE = fishing_wharf } }
-	else_if = { limit = { is_building_type = building_food_industry } cwp_invest_queue_levels = { TYPE = food_industry } }
-	else_if = { limit = { is_building_type = building_furniture_manufactories } cwp_invest_queue_levels = { TYPE = furniture_manufactories } }
-	else_if = { limit = { is_building_type = building_glassworks } cwp_invest_queue_levels = { TYPE = glassworks } }
-	else_if = { limit = { is_building_type = building_gold_mine } cwp_invest_queue_levels = { TYPE = gold_mine } }
-	else_if = { limit = { is_building_type = building_hotels } cwp_invest_queue_levels = { TYPE = hotels } }
-	else_if = { limit = { is_building_type = building_hydroelectric_power_plant } cwp_invest_queue_levels = { TYPE = hydroelectric_power_plant } }
-	else_if = { limit = { is_building_type = building_iron_mine } cwp_invest_queue_levels = { TYPE = iron_mine } }
-	else_if = { limit = { is_building_type = building_lead_mine } cwp_invest_queue_levels = { TYPE = lead_mine } }
-	else_if = { limit = { is_building_type = building_lithium_mine } cwp_invest_queue_levels = { TYPE = lithium_mine } }
-	else_if = { limit = { is_building_type = building_livestock_ranch } cwp_invest_queue_levels = { TYPE = livestock_ranch } }
-	else_if = { limit = { is_building_type = building_logging_camp } cwp_invest_queue_levels = { TYPE = logging_camp } }
-	else_if = { limit = { is_building_type = building_maize_farm } cwp_invest_queue_levels = { TYPE = maize_farm } }
-	else_if = { limit = { is_building_type = building_millet_farm } cwp_invest_queue_levels = { TYPE = millet_farm } }
-	else_if = { limit = { is_building_type = building_motor_industry } cwp_invest_queue_levels = { TYPE = motor_industry } }
-	else_if = { limit = { is_building_type = building_munitions_plants } cwp_invest_queue_levels = { TYPE = munitions_plants } }
-	else_if = { limit = { is_building_type = building_natural_gas_well } cwp_invest_queue_levels = { TYPE = natural_gas_well } }
-	else_if = { limit = { is_building_type = building_nuclear_power_plant } cwp_invest_queue_levels = { TYPE = nuclear_power_plant } }
-	else_if = { limit = { is_building_type = building_oil_platform } cwp_invest_queue_levels = { TYPE = oil_platform } }
-	else_if = { limit = { is_building_type = building_oil_refineries } cwp_invest_queue_levels = { TYPE = oil_refineries } }
-	else_if = { limit = { is_building_type = building_oil_rig } cwp_invest_queue_levels = { TYPE = oil_rig } }
-	else_if = { limit = { is_building_type = building_paper_manufactories } cwp_invest_queue_levels = { TYPE = paper_manufactories } }
-	else_if = { limit = { is_building_type = building_pharmaceutical_industry } cwp_invest_queue_levels = { TYPE = pharmaceutical_industry } }
-	else_if = { limit = { is_building_type = building_plastic_refineries } cwp_invest_queue_levels = { TYPE = plastic_refineries } }
-	else_if = { limit = { is_building_type = building_port } cwp_invest_queue_levels = { TYPE = port } }
-	else_if = { limit = { is_building_type = building_railway } cwp_invest_queue_levels = { TYPE = railway } }
-	else_if = { limit = { is_building_type = building_rare_earth_elements_mine } cwp_invest_queue_levels = { TYPE = rare_earth_elements_mine } }
-	else_if = { limit = { is_building_type = building_rice_farm } cwp_invest_queue_levels = { TYPE = rice_farm } }
-	else_if = { limit = { is_building_type = building_rye_farm } cwp_invest_queue_levels = { TYPE = rye_farm } }
-	else_if = { limit = { is_building_type = building_semiconductor_fabs } cwp_invest_queue_levels = { TYPE = semiconductor_fabs } }
-	else_if = { limit = { is_building_type = building_shipyard } cwp_invest_queue_levels = { TYPE = shipyard } }
-	else_if = { limit = { is_building_type = building_small_arms_manufactories } cwp_invest_queue_levels = { TYPE = small_arms_manufactories } }
-	else_if = { limit = { is_building_type = building_solar_farm } cwp_invest_queue_levels = { TYPE = solar_farm } }
-	else_if = { limit = { is_building_type = building_steelworks } cwp_invest_queue_levels = { TYPE = steelworks } }
-	else_if = { limit = { is_building_type = building_sugar_plantation } cwp_invest_queue_levels = { TYPE = sugar_plantation } }
-	else_if = { limit = { is_building_type = building_sulfur_mine } cwp_invest_queue_levels = { TYPE = sulfur_mine } }
-	else_if = { limit = { is_building_type = building_synthetics_plant } cwp_invest_queue_levels = { TYPE = synthetics_plant } }
-	else_if = { limit = { is_building_type = building_tank_factory } cwp_invest_queue_levels = { TYPE = tank_factory } }
-	else_if = { limit = { is_building_type = building_tea_plantation } cwp_invest_queue_levels = { TYPE = tea_plantation } }
-	else_if = { limit = { is_building_type = building_textile_manufactories } cwp_invest_queue_levels = { TYPE = textile_manufactories } }
-	else_if = { limit = { is_building_type = building_tool_manufactories } cwp_invest_queue_levels = { TYPE = tool_manufactories } }
-	else_if = { limit = { is_building_type = building_uranium_mine } cwp_invest_queue_levels = { TYPE = uranium_mine } }
-	else_if = { limit = { is_building_type = building_vineyard } cwp_invest_queue_levels = { TYPE = vineyard } }
-	else_if = { limit = { is_building_type = building_wheat_farm } cwp_invest_queue_levels = { TYPE = wheat_farm } }
-	else_if = { limit = { is_building_type = building_wind_farm } cwp_invest_queue_levels = { TYPE = wind_farm } }
+# State scope
+cwp_invest_state_reopen = {
+	if = {
+		limit = { has_variable = cwp_invest_filtered }
+		cwp_invest_state_all_on = yes
+	}
 }
 
-# Building scope: with the level the game queued, 5 levels at a time in buildings of 10 to 19 levels, 10 in those of 20
-# to 99 and 20 in larger ones. $TYPE$: the building key without building_
-cwp_invest_queue_levels = {
-	state = {
-		while = {
-			count = 4
-			start_privately_funded_building_construction = building_$TYPE$
-		}
-	}
+# State scope. Trade centers, telecommunications, banks, skyscrapers, media and services are never switched off.
+# A building type missing from this list stays open everywhere, which is harmless.
+cwp_invest_state_filter = {
+	set_variable = cwp_invest_filtered
+	cwp_invest_place = { TYPE = aircraft_manufactories }
+	cwp_invest_place = { TYPE = aluminum_refinery }
+	cwp_invest_place = { TYPE = automobile_manufactories }
+	cwp_invest_place = { TYPE = banana_plantation }
+	cwp_invest_place = { TYPE = bauxite_mine }
+	cwp_invest_place = { TYPE = beverage_industries }
+	cwp_invest_place = { TYPE = biofuel_refineries }
+	cwp_invest_place = { TYPE = cement_plants }
+	cwp_invest_place = { TYPE = chemical_plants }
+	cwp_invest_place = { TYPE = coal_mine }
+	cwp_invest_place = { TYPE = coffee_plantation }
+	cwp_invest_place = { TYPE = combustion_plant }
+	cwp_invest_place = { TYPE = computer_manufactories }
+	cwp_invest_place = { TYPE = consumer_electronics_manufactories }
+	cwp_invest_place = { TYPE = copper_mine }
+	cwp_invest_place = { TYPE = cotton_plantation }
+	cwp_invest_place = { TYPE = electronic_components_manufactories }
+	cwp_invest_place = { TYPE = explosives_industry }
+	cwp_invest_place = { TYPE = ferroalloy_mine }
+	cwp_invest_place = { TYPE = fishing_wharf }
+	cwp_invest_place = { TYPE = food_industry }
+	cwp_invest_place = { TYPE = furniture_manufactories }
+	cwp_invest_place = { TYPE = glassworks }
+	cwp_invest_place = { TYPE = gold_mine }
+	cwp_invest_place = { TYPE = hotels }
+	cwp_invest_place = { TYPE = hydroelectric_power_plant }
+	cwp_invest_place = { TYPE = iron_mine }
+	cwp_invest_place = { TYPE = lead_mine }
+	cwp_invest_place = { TYPE = lithium_mine }
+	cwp_invest_place = { TYPE = livestock_ranch }
+	cwp_invest_place = { TYPE = logging_camp }
+	cwp_invest_place = { TYPE = maize_farm }
+	cwp_invest_place = { TYPE = millet_farm }
+	cwp_invest_place = { TYPE = motor_industry }
+	cwp_invest_place = { TYPE = munitions_plants }
+	cwp_invest_place = { TYPE = natural_gas_well }
+	cwp_invest_place = { TYPE = nuclear_power_plant }
+	cwp_invest_place = { TYPE = oil_platform }
+	cwp_invest_place = { TYPE = oil_refineries }
+	cwp_invest_place = { TYPE = oil_rig }
+	cwp_invest_place = { TYPE = paper_manufactories }
+	cwp_invest_place = { TYPE = pharmaceutical_industry }
+	cwp_invest_place = { TYPE = plastic_refineries }
+	cwp_invest_place = { TYPE = port }
+	cwp_invest_place = { TYPE = railway }
+	cwp_invest_place = { TYPE = rare_earth_elements_mine }
+	cwp_invest_place = { TYPE = rice_farm }
+	cwp_invest_place = { TYPE = rye_farm }
+	cwp_invest_place = { TYPE = semiconductor_fabs }
+	cwp_invest_place = { TYPE = shipyard }
+	cwp_invest_place = { TYPE = small_arms_manufactories }
+	cwp_invest_place = { TYPE = solar_farm }
+	cwp_invest_place = { TYPE = steelworks }
+	cwp_invest_place = { TYPE = sugar_plantation }
+	cwp_invest_place = { TYPE = sulfur_mine }
+	cwp_invest_place = { TYPE = synthetics_plant }
+	cwp_invest_place = { TYPE = tank_factory }
+	cwp_invest_place = { TYPE = tea_plantation }
+	cwp_invest_place = { TYPE = textile_manufactories }
+	cwp_invest_place = { TYPE = tobacco_plantation }
+	cwp_invest_place = { TYPE = tool_manufactories }
+	cwp_invest_place = { TYPE = uranium_mine }
+	cwp_invest_place = { TYPE = vineyard }
+	cwp_invest_place = { TYPE = wheat_farm }
+	cwp_invest_place = { TYPE = wind_farm }
+}
+
+# State scope. $TYPE$: the building key without building_
+cwp_invest_place = {
 	if = {
 		limit = {
-			level >= 20
-			can_queue_building_levels = 5
-			owner = { construction_queue_private_duration < cwp_invest_queue_weeks }
+			has_building = building_$TYPE$
+			b:building_$TYPE$ ?= { cwp_invest_place_worth_weighing = yes }
 		}
-		state = {
-			while = {
-				count = 5
-				start_privately_funded_building_construction = building_$TYPE$
-			}
-		}
+		set_available_for_autonomous_investment = bt:building_$TYPE$
 	}
-	if = {
-		limit = {
-			level >= 100
-			can_queue_building_levels = 10
-			owner = { construction_queue_private_duration < cwp_invest_queue_weeks }
-		}
-		state = {
-			while = {
-				count = 10
-				start_privately_funded_building_construction = building_$TYPE$
-			}
-		}
+	else = {
+		unset_available_for_autonomous_investment = bt:building_$TYPE$
 	}
+}
+
+# State scope: the same types as cwp_invest_state_filter
+cwp_invest_state_all_on = {
+	set_available_for_autonomous_investment = bt:building_aircraft_manufactories
+	set_available_for_autonomous_investment = bt:building_aluminum_refinery
+	set_available_for_autonomous_investment = bt:building_automobile_manufactories
+	set_available_for_autonomous_investment = bt:building_banana_plantation
+	set_available_for_autonomous_investment = bt:building_bauxite_mine
+	set_available_for_autonomous_investment = bt:building_beverage_industries
+	set_available_for_autonomous_investment = bt:building_biofuel_refineries
+	set_available_for_autonomous_investment = bt:building_cement_plants
+	set_available_for_autonomous_investment = bt:building_chemical_plants
+	set_available_for_autonomous_investment = bt:building_coal_mine
+	set_available_for_autonomous_investment = bt:building_coffee_plantation
+	set_available_for_autonomous_investment = bt:building_combustion_plant
+	set_available_for_autonomous_investment = bt:building_computer_manufactories
+	set_available_for_autonomous_investment = bt:building_consumer_electronics_manufactories
+	set_available_for_autonomous_investment = bt:building_copper_mine
+	set_available_for_autonomous_investment = bt:building_cotton_plantation
+	set_available_for_autonomous_investment = bt:building_electronic_components_manufactories
+	set_available_for_autonomous_investment = bt:building_explosives_industry
+	set_available_for_autonomous_investment = bt:building_ferroalloy_mine
+	set_available_for_autonomous_investment = bt:building_fishing_wharf
+	set_available_for_autonomous_investment = bt:building_food_industry
+	set_available_for_autonomous_investment = bt:building_furniture_manufactories
+	set_available_for_autonomous_investment = bt:building_glassworks
+	set_available_for_autonomous_investment = bt:building_gold_mine
+	set_available_for_autonomous_investment = bt:building_hotels
+	set_available_for_autonomous_investment = bt:building_hydroelectric_power_plant
+	set_available_for_autonomous_investment = bt:building_iron_mine
+	set_available_for_autonomous_investment = bt:building_lead_mine
+	set_available_for_autonomous_investment = bt:building_lithium_mine
+	set_available_for_autonomous_investment = bt:building_livestock_ranch
+	set_available_for_autonomous_investment = bt:building_logging_camp
+	set_available_for_autonomous_investment = bt:building_maize_farm
+	set_available_for_autonomous_investment = bt:building_millet_farm
+	set_available_for_autonomous_investment = bt:building_motor_industry
+	set_available_for_autonomous_investment = bt:building_munitions_plants
+	set_available_for_autonomous_investment = bt:building_natural_gas_well
+	set_available_for_autonomous_investment = bt:building_nuclear_power_plant
+	set_available_for_autonomous_investment = bt:building_oil_platform
+	set_available_for_autonomous_investment = bt:building_oil_refineries
+	set_available_for_autonomous_investment = bt:building_oil_rig
+	set_available_for_autonomous_investment = bt:building_paper_manufactories
+	set_available_for_autonomous_investment = bt:building_pharmaceutical_industry
+	set_available_for_autonomous_investment = bt:building_plastic_refineries
+	set_available_for_autonomous_investment = bt:building_port
+	set_available_for_autonomous_investment = bt:building_railway
+	set_available_for_autonomous_investment = bt:building_rare_earth_elements_mine
+	set_available_for_autonomous_investment = bt:building_rice_farm
+	set_available_for_autonomous_investment = bt:building_rye_farm
+	set_available_for_autonomous_investment = bt:building_semiconductor_fabs
+	set_available_for_autonomous_investment = bt:building_shipyard
+	set_available_for_autonomous_investment = bt:building_small_arms_manufactories
+	set_available_for_autonomous_investment = bt:building_solar_farm
+	set_available_for_autonomous_investment = bt:building_steelworks
+	set_available_for_autonomous_investment = bt:building_sugar_plantation
+	set_available_for_autonomous_investment = bt:building_sulfur_mine
+	set_available_for_autonomous_investment = bt:building_synthetics_plant
+	set_available_for_autonomous_investment = bt:building_tank_factory
+	set_available_for_autonomous_investment = bt:building_tea_plantation
+	set_available_for_autonomous_investment = bt:building_textile_manufactories
+	set_available_for_autonomous_investment = bt:building_tobacco_plantation
+	set_available_for_autonomous_investment = bt:building_tool_manufactories
+	set_available_for_autonomous_investment = bt:building_uranium_mine
+	set_available_for_autonomous_investment = bt:building_vineyard
+	set_available_for_autonomous_investment = bt:building_wheat_farm
+	set_available_for_autonomous_investment = bt:building_wind_farm
+	remove_variable = cwp_invest_filtered
 }
