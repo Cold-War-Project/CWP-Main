@@ -149,6 +149,10 @@ Second entry: Hallstein Doctrine 1955, Berlin ultimatum November 1958, Wall 13 A
 - 24 December, after an independent review: Moscow's review counted from the opening (it never came in a game that changed chapters), the Wende bar made to move in every combination, eastern treaties freed from US-Soviet relations, `.11` added, the Wall removed at every ending.
 - 24 December: `je_cwp_ostpolitik` and `je_cwp_die_wende` folded into `je_cwp_two_germanies`; the "lasting division" ending dropped (a stable division is the resting state); Berlin crisis added.
 
+## East Germany's map color (Jack, 2026-12-26)
+
+Puppets and occupied countries take their overlord's color. From its proclamation on (Soviet Control Commission, then sovereignty) the GDR shows its own, which was yellow, so while it is a communist state it is now a brick red of its own (`cwp_communist_east_germany` in `common/dynamic_country_map_colors/`, color in `cwp_cold_war_colors.txt`): reddish, but not the USSR's red.
+
 ## Chapter 2: the two Germanies (`je_cwp_two_germanies`)
 
 Contextless, same group as chapter 1. Activates once chapter 1 has left both states sovereign (`cwp_gq_frg_sovereign`, `cwp_gq_gdr_sovereign`) and GER and DDR exist. Involved: GER, DDR, USA, RUS.
