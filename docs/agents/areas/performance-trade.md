@@ -185,7 +185,8 @@ invisible widget (`gui/cwp_simulation_speed.gui`, created by `gui/scripted_widge
 new 1946 campaign, without log lines. Played as Germany without debug mode, the quarter took 112.4 and 111.9 seconds with the widget and 121.1 and 121.4 without: 7.5% faster. Round 8
 (945d88468, one session, setting on) explains why playing took longer: Germany in the 3D view 113.4 and 113.2, on the paper map 101.3 and 100.6; in debug mode on the paper map, Germany 101.0
 and an observer 97.1 (one run each). So the 3D view costs 12 seconds and playing about 4. What the 3D view costs in vanilla has not been timed. It overrides a value the player typed. Decided by Jack, 26 Dec 2026: on for
-everyone, no button for the faster, jerky mode. A multiplayer test comes before it ships. Timed on one
+everyone, no button for the faster, jerky mode. A multiplayer test comes before it ships. On one PC, saves
+after a month with and without it were identical byte for byte apart from the header, so it doesn't change the simulation. Timed on one
 fast PC only: slow PCs and multiplayer are untested.
 
 ## Older measurements
