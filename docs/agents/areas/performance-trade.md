@@ -1,8 +1,7 @@
 # Late-game speed: trade centers and refresh intervals
 
 Second part of the speed work ([pop-count.md](pop-count.md) is the first). Target: the late game, about 40 years before the end, runs
-at least as fast as vanilla in 1929. **State on 26 Dec 2026, after round 6:** with `MinLockTime 100` (set by the mod itself, that part
-untested) the benchmark takes 96.3 and 96.4 seconds, without it 101.3 and 101.6 in the same session; the control took 115.7 in an earlier one. Vanilla's pace is 98.1
+at least as fast as vanilla in 1929. **State on 26 Dec 2026, after round 6:** with `MinLockTime 100` (set by the mod itself) the benchmark takes 96.3 and 96.4 seconds, without it 101.3 and 101.6 in the same session; the control took 115.7 in an earlier one. Vanilla's pace is 98.1
 as first timed (130.1 seconds for 122 days). Vanilla ran 4 to 5% faster in rounds 4 and 6 (30.4 seconds for the month that first took 31.8), which makes its pace about 93.8, scaling that one month to the quarter.
 So the mark as first set is beaten by 2%, and **like for like we are about 2.5 seconds, 3%, behind**; 4% if vanilla used the setting too. What is left and why settings alone won't close it: the sections near the end.
 
@@ -182,7 +181,9 @@ Europa Universalis V, on the same engine, switch it with a button. Round 4 timed
 
 **`MinLockTime 100`** (round 6, a774528ef, one session): the quarter took 96.28 and 96.41 seconds, against 101.33 and 101.64 at 1. That is 5% faster at 39 to 61 frames a second
 and without any lag that could be measured. 200, 400 and 1000 save no more. Vanilla gains next to nothing (30.03 seconds a month against 30.26 and 30.55). The mod sets it through an
-invisible widget (`gui/cwp_simulation_speed.gui`, created by `gui/scripted_widgets/`) and is meant to do so each time a campaign opens; that is untested. It overrides a value the player typed. Timed on one
+invisible widget (`gui/cwp_simulation_speed.gui`, created by `gui/scripted_widgets/`) each time a campaign opens. Round 7 (a4b4596f5) checked this on a first load, a reload and a
+new 1946 campaign, without log lines. Played as Germany without debug mode, the quarter took 112.4 and 111.9 seconds with the widget and 121.1 and 121.4 without: 7.5% faster. Why
+playing took 20 seconds longer than observing is not explained; the map view may differ. It overrides a value the player typed. Timed on one
 fast PC only: slow PCs and multiplayer are untested.
 
 ## Older measurements
