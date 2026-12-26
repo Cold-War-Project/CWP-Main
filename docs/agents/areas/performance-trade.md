@@ -48,10 +48,10 @@ or interest group is cheap. `python3 .claude/tools/check_fading.py` lists the on
   and Indochina (short and early), new nations (`cwp_new_nation`, ten years, checked by other script), Victorian leftovers, and the ten years after a bankruptcy, which the game itself applies.
 - Two journal entries come from vanilla's own files and are replaced in `zz_vanilla_unfading_journal_entries.txt`: a met petition (20 countries in the 2002 save; half the legitimacy for the
   same ten years, because its time also holds off the next petition) and an imposed law. The checking tool reads only the mod's files, so look through vanilla's journal entries after a game update.
-- **Not proven yet:** the table is a correlation. Round 11 times one save with and without its fading country modifiers. Watch too that the communist appeal after the Cold War
-  now ends at once after ten years instead of fading out.
-- Expected gain: about 6 ms a tick listed when half the world has one, so 3 ms real or 1%, and nothing when nobody has. More if the daily change also sets off
-  `RunCounterBasedUpdates`; not known. Old saves keep the ones they have until those run out.
+- **Proven, 26 Dec 2026 (round 11):** one save of 1 November 2004, with and without the fading on its 132 country modifiers, three months each, twice:
+  105.2 and 105.7 s against 102.2 and 103.1, so 2.6% faster. `RecalculateModifierNodes` fell from 15.1 to 10.0 ms a tick (December dumps), other listed tasks
+  moved by less than 1 ms. Hardly anything is gained in years when few countries have such a modifier, such as the 2002 test quarter.
+- To watch: the communist appeal after the Cold War now ends at once after ten years instead of fading out.
 
 ## Weekly trades in large trade centers
 
