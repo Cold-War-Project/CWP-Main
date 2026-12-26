@@ -22,19 +22,11 @@ at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier vers
 - **What `create_building` does to a building that stands**: if the scripted level is above the building's own level, the share held by the
   state's owner is SET to the scripted level and other owners keep theirs; if it is lower, nothing happens (ownership records in four saves).
 
-## Weekly trades
+## Weekly trades: tried and taken out
 
-- `UpdateStateTrades` takes 16 ms a tick, vanilla 7. In the 2002 save 626 states share 777,000 trade capacity, 99.5% of it in use. Each
-  staffed level gives a trade center one adjustment a week, so the save allows about 77,000. For each one the game works out prices again
-  for the goods it could trade. A center stops after five failures.
-- **Built, untimed:** 8 adjustments a week for every center plus 0.15 a level, instead of 1 a level. Centers under about 10 levels get
-  more than before, the median center of the save (about 59 levels) 17 instead of 59, the largest (about 4,000) 608 instead of 4,000. A new level brings
-  capacity of 10, so at best, if every adjustment succeeds, a large center fills its new levels while it grows by less than 1.5% a week.
-  **Player countries get this too**: a player's trade center of 59 levels reacts more slowly than now. On top of that,
-  `AUTONOMOUS_TRADE_STICKYNESS` 3 (vanilla 2): fewer swaps for a small gain.
-- The saving is a guess, up to about 6 ms a tick: nobody has counted how many adjustments succeed in a week. If the task does not get cheaper, take it out.
-- A launch must check: used against available trade capacity, shortages after a war or an embargo starts, and trade in 1946 (centers
-  have about 10 levels then, so little should change).
+`UpdateStateTrades` takes 16 to 17 ms a tick, vanilla 7. Giving large trade centers far fewer adjustments a week (8 for each center plus 0.15 a level,
+vanilla 1 a level) and a higher bar for swapping goods (`AUTONOMOUS_TRADE_STICKYNESS` 3) changed nothing: 17.3 against 17.5 (16f84d415,
+timed 26 Dec 2026). So the task's cost does not come from the number of adjustments allowed.
 
 ## Refresh intervals
 
@@ -53,10 +45,17 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   The game does not say who ordered a level, so the chance is the private share of the queue, and government orders set it off at times.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
-- **The divisor sets how soon in the week the decisions are made, not how many.** With 5 million the task falls from about 130 ms a tick after
-  a Monday to 5 to 20 ms once investors have what they want; with 20 million it stayed at 30 to 45 ms all week and investors gained 10,700
-  levels a year against 12,000 (trade centers left out). So the branch uses 5 million, which also leaves a player's investors as they were.
-  Time falls only with fewer decisions, which is what the batches are for. The 5, 10 and 20 with the stop are untimed.
+- **The number of decisions allowed sets the cost, not the levels ordered.** Timed 26 Dec 2026 (05d55c57d): with 5 million and these batches the
+  task still took 59.4 ms a tick, against 59.8 without them, although the queues held a third fewer separate orders for as many levels.
+  With 20 million and smaller batches it took 34. A country goes on deciding while the game sees room, and each try weighs its
+  states again. An earlier version of this page said the opposite; that was wrong.
+- Two more limits of the batches: nearly half of the separate orders are abroad, where script would charge the host country's
+  pool, so they stay single; and the largest queues (USA, Italy) already hold about 20 weeks of work, where batches stop.
+- So the batches' use is to keep growth up when the divisor is high. With 5 million, investors gained 12,400 levels a year (trade centers
+  left out) against 12,000 in the control; with 20 million and small batches 10,700. 20 million with the 5, 10 and 20 is being timed. If it goes in, a
+  player's investors need batches too, because they would decide four times less often than now.
+- **The whole branch at 05d55c57d:** 106.8 and 107.8 seconds against 115.7, 7% faster, with the same growth as the control. Tasks took 188 ms a tick
+  against 199: spending plans 5 less, migration 4, `UpdateAI` 2.
 - A launch must check: queue sizes against a run without it, especially in small countries, and growth.
 - What the benchmark save (November 2002) shows: private investment takes 60 ms a tick, 19% of all time, more than any other task. It
   runs at about 150 ms a tick for the first ten ticks after each Monday and settles near 25. The private queues hold 6,292 levels but only
@@ -77,15 +76,17 @@ task times and saves, not timings. 10 ms a tick is about 3.7 seconds of the benc
 
 | Change | At most | Why |
 |---|---|---|
-| Larger batches of private construction | 10 to 15 ms | about 220 private levels a week, each decision weighs every state again |
-| Fewer weekly trades | 6 ms | the gap to vanilla is 9 |
+| Private investors deciding less often (divisor 20 million) | 25 ms | 34 against 59, timed with smaller batches; growth must hold |
 | Trade centers limited from 1946 | 12 ms | world market 8 and migration 4, as with the merged centers. Only in campaigns started with the rule |
 | Industrial sites steered from 1946 | 8 ms | 9 to 16% fewer pops. Only in campaigns started with the rule |
 | Stricter steering (100 levels first) | under 1 ms | 1% fewer pops |
 | Fewer states, 10% or 18% | 6 or 11 ms | investment, spending plans, migration and shortages (62 ms) taken as proportional to states |
-| Larger building levels, twice the size | not on top | halves the same decisions the batches already cut; the whole economy would need new numbers |
+| Larger building levels, twice the size | not on top | fewer orders did not make the task cheaper (above); the whole economy would need new numbers |
 
+- **Sites in January 1962**, one run each and different builds, so only a hint: 1,925 industrial sites in closed states with the site rule against
+  2,118 without it, and 6% fewer pops in industry although it has 17% more levels. The rule works, but slowly. India with Pakistan had 800
+  productive levels against 1,300, China 670 against 810, so poor giants need watching.
 - An old campaign can't show the two rules that work from 1946, so the benchmark save understates a new campaign on the same build.
 - **The test that removed small sites** (`arm-cutsites`, about 30% of all buildings) took listed tasks from 235 to 206 ms a tick. 12 of those 29 ms
-  were private investment, which the batches also go after, and 8 were employment, which had been unusually dear in the comparison run.
+  were private investment, which a higher divisor also goes after, and 8 were employment, which had been unusually dear in the comparison run.
   About 10 to 15 ms are the sites' own.

@@ -67,7 +67,7 @@ Sizing: each switching rung beats the one before it at every base rung where the
 
 ## Trade centers (P2-7, Dec 2026): merge only
 
-`pm_trade_center` had two `state_modifiers` blocks. They are merged and the values were unchanged then: trade capacity +10 and weekly trades +1 per staffed level (weekly trades since changed for speed, [performance-trade.md](performance-trade.md)), and migration pull +25% (`unscaled`). Whether trade capacity follows trade demand still needs a run that compares 1946 capacity with traded volume. No capacity number was rebalanced.
+`pm_trade_center` had two `state_modifiers` blocks. They are merged and the values are unchanged: trade capacity +10 and weekly trades +1 per staffed level, and migration pull +25% (`unscaled`). Whether trade capacity follows trade demand still needs a run that compares 1946 capacity with traded volume. No capacity number was rebalanced.
 
 The engine may have read only one of the two blocks, so the merge may switch the +25% migration pull on for the first time. Migration pull is not part of the trade function; whether trade centers keep it is Jack's call.
 
