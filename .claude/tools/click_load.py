@@ -33,12 +33,12 @@ MOD_ERAS = {2: ("1940s", 4), 3: ("1950s", 10), 4: ("1960s", 10), 5: ("1970s", 10
             12: ("2040s", 6)}
 VANILLA_ERAS = {2: ("1836-61", 25), 3: ("1861-86", 25), 4: ("1886-1911", 25), 5: ("1911-36", 25)}
 COLUMNS = ("techs", "switches", "units", "refits")
-# What each era may ask for: the counts of 0.3.3. They only go down. Vanilla's busiest era (1836-61) has 1.6 technologies
-# and 3.2 switches a year, so the switches of the 1940s to 1980s are still two to five times too many. An era under
+# What each era may ask for: the counts after long lines were compressed (Dec 2026). They only go down. Vanilla's busiest era (1836-61) has 1.6 technologies
+# and 3.2 switches a year, so the switches of the 1940s to 1980s are still one and a half to five times too many. An era under
 # vanilla's rate has room up to that rate.
-CEILING = {"1940s": (33, 63, 16, 2), "1950s": (33, 77, 8, 6), "1960s": (30, 87, 10, 7),
-           "1970s": (24, 90, 6, 6), "1980s": (22, 106, 6, 6), "1990s": (21, 57, 6, 4),
-           "2000s": (19, 32, 6, 4), "2010s": (20, 38, 6, 4), "2020s": (18, 32, 6, 4),
+CEILING = {"1940s": (33, 63, 16, 2), "1950s": (33, 55, 8, 6), "1960s": (30, 76, 10, 7),
+           "1970s": (24, 66, 6, 6), "1980s": (22, 61, 6, 6), "1990s": (21, 49, 6, 4),
+           "2000s": (19, 32, 6, 4), "2010s": (20, 37, 6, 4), "2020s": (18, 32, 6, 4),
            "2030s": (16, 32, 6, 5), "2040s": (10, 19, 3, 3)}
 
 
