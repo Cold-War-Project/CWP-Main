@@ -1,0 +1,419 @@
+﻿# Cold War Project: automatic building (docs/agents/areas/automatic-building.md).
+# One monthly pass that orders government construction. Local variables: cwp_auto_left (levels it may still order this month),
+# cwp_auto_ordered, cwp_auto_types (industries that have ordered). Country variables: cwp_auto_on and one for each switch
+# (exists = on), cwp_auto_reserves, cwp_auto_focus (1 heavy, 2 consumer, 3 raw), cwp_auto_turn, cwp_auto_last (levels ordered)
+# and cwp_auto_reason (why nothing was ordered: 1 debt, 2 paused, 3 money, 4 queue full, 5 nothing needed).
+
+# Country scope
+cwp_auto_build = {
+	set_local_variable = { name = cwp_auto_ordered value = 0 }
+	set_local_variable = { name = cwp_auto_types value = 0 }
+	cwp_auto_set_monthly_limit = yes
+	if = {
+		limit = { OR = { in_default = yes scaled_debt >= 0.25 } }
+		set_variable = { name = cwp_auto_reason value = 1 }
+	}
+	else_if = {
+		limit = { is_construction_paused = yes }
+		set_variable = { name = cwp_auto_reason value = 2 }
+	}
+	else_if = {
+		limit = { cwp_auto_money_allows = no }
+		set_variable = { name = cwp_auto_reason value = 3 }
+	}
+	else = {
+		# Builders before the queue test: a long queue is the reason to add them.
+		if = {
+			limit = { has_variable = cwp_auto_sectors }
+			cwp_auto_build_sectors = yes
+		}
+		# The duration test reads false on an empty queue, so a long queue is what stops the orders.
+		if = {
+			limit = {
+				construction_queue_num_queued_government_levels >= 1
+				construction_queue_government_duration >= 13
+				# Construction going to waste means that the queue has too few projects to use it, however long it is. Only
+				# up to a year, in case the engine counts an unused private share as waste for good (cwp_ai_planned_economy).
+				OR = {
+					has_wasted_construction = no
+					construction_queue_government_duration >= 52
+				}
+			}
+			set_variable = { name = cwp_auto_reason value = 4 }
+		}
+		else = {
+			set_variable = { name = cwp_auto_reason value = 5 }
+			if = {
+				limit = { has_variable = cwp_auto_power }
+				cwp_auto_build_power = yes
+			}
+			if = {
+				limit = { has_variable = cwp_auto_transport }
+				cwp_auto_build_transport = yes
+			}
+			if = {
+				limit = { has_variable = cwp_auto_offices }
+				cwp_auto_build_offices = yes
+			}
+			if = {
+				limit = { has_variable = cwp_auto_industry }
+				cwp_auto_build_industry = yes
+			}
+			if = {
+				limit = { has_variable = cwp_auto_universities }
+				cwp_auto_build_universities = yes
+			}
+		}
+	}
+	set_variable = { name = cwp_auto_last value = local_var:cwp_auto_ordered }
+}
+
+# About one level a month for 20 construction sectors.
+cwp_auto_set_monthly_limit = {
+	set_local_variable = { name = cwp_auto_left value = 2 }
+	if = {
+		limit = { country_has_building_type_levels = { target = bt:building_construction_sector value >= 100 } }
+		set_local_variable = { name = cwp_auto_left value = 5 }
+	}
+	if = {
+		limit = { country_has_building_type_levels = { target = bt:building_construction_sector value >= 200 } }
+		set_local_variable = { name = cwp_auto_left value = 10 }
+	}
+	if = {
+		limit = { country_has_building_type_levels = { target = bt:building_construction_sector value >= 400 } }
+		set_local_variable = { name = cwp_auto_left value = 20 }
+	}
+	if = {
+		limit = { country_has_building_type_levels = { target = bt:building_construction_sector value >= 800 } }
+		set_local_variable = { name = cwp_auto_left value = 40 }
+	}
+}
+
+# State scope: orders 1 level, 5 where 20 or more stand, 10 where 100 or more stand, within the month's limit.
+cwp_auto_order = {
+	if = {
+		limit = { local_var:cwp_auto_left > 0 }
+		if = {
+			limit = {
+				local_var:cwp_auto_left >= 10
+				has_building = $BUILDING$
+				b:$BUILDING$ = { level >= 100 can_queue_building_levels = 10 }
+			}
+			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 10 }
+		}
+		else_if = {
+			limit = {
+				local_var:cwp_auto_left >= 5
+				has_building = $BUILDING$
+				b:$BUILDING$ = { level >= 20 can_queue_building_levels = 5 }
+			}
+			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 5 }
+		}
+		else = {
+			cwp_auto_order_levels = { BUILDING = $BUILDING$ LEVELS = 1 }
+		}
+	}
+}
+
+# State scope: as cwp_auto_order, for a need that several building types can meet. $WAIT$ keeps the state from getting the
+# next type in the family while the first is still being built.
+cwp_auto_order_for_need = {
+	if = {
+		limit = {
+			local_var:cwp_auto_left > 0
+			cwp_auto_plant_not_idle = { BUILDING = $BUILDING$ }
+		}
+		cwp_auto_order = { BUILDING = $BUILDING$ }
+		set_variable = { name = $WAIT$ days = 180 }
+	}
+}
+
+# State scope
+cwp_auto_order_levels = {
+	while = {
+		count = $LEVELS$
+		start_building_construction = $BUILDING$
+	}
+	set_variable = { name = cwp_auto_$BUILDING$ days = 180 }
+	change_local_variable = { name = cwp_auto_left subtract = $LEVELS$ }
+	change_local_variable = { name = cwp_auto_ordered add = $LEVELS$ }
+}
+
+# Country scope: one construction sector while the queue is full (the test that stops the other orders).
+cwp_auto_build_sectors = {
+	if = {
+		limit = {
+			construction_queue_num_queued_government_levels >= 1
+			construction_queue_government_duration >= 13
+			net_total_income > 0
+			has_wasted_construction = no
+			NOT = {
+				any_scope_building = {
+					count >= 3
+					is_building_type = building_construction_sector
+					is_under_construction = yes
+				}
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				cwp_auto_plant_not_idle = { BUILDING = building_construction_sector }
+				cwp_auto_state_open = { BUILDING = building_construction_sector }
+			}
+			order_by = state_population
+			max = 1
+			check_range_bounds = no
+			cwp_auto_order_levels = { BUILDING = building_construction_sector LEVELS = 1 }
+		}
+	}
+}
+
+# Country scope: power where electricity is over 25% dearer than its base price (each state has its own price), telephones by
+# the same test.
+cwp_auto_build_power = {
+	ordered_scope_state = {
+		limit = {
+			is_incorporated = yes
+			sg:electricity ?= { state_goods_pricier > 0.25 }
+			NOT = { has_variable = cwp_auto_power_wait }
+			NOT = {
+				any_scope_building = {
+					is_under_construction = yes
+					OR = {
+						is_building_type = building_hydroelectric_power_plant
+						is_building_type = building_wind_farm
+						is_building_type = building_solar_farm
+						is_building_type = building_combustion_plant
+						is_building_type = building_nuclear_power_plant
+					}
+				}
+			}
+		}
+		order_by = state_population
+		max = 5
+		check_range_bounds = no
+		if = {
+			limit = { can_construct_building = building_hydroelectric_power_plant }
+			cwp_auto_order_for_need = { BUILDING = building_hydroelectric_power_plant WAIT = cwp_auto_power_wait }
+		}
+		else_if = {
+			limit = { can_construct_building = building_wind_farm }
+			cwp_auto_order_for_need = { BUILDING = building_wind_farm WAIT = cwp_auto_power_wait }
+		}
+		else_if = {
+			limit = { can_construct_building = building_solar_farm }
+			cwp_auto_order_for_need = { BUILDING = building_solar_farm WAIT = cwp_auto_power_wait }
+		}
+		else_if = {
+			limit = { can_construct_building = building_combustion_plant }
+			cwp_auto_order_for_need = { BUILDING = building_combustion_plant WAIT = cwp_auto_power_wait }
+		}
+	}
+	cwp_auto_local_row = { GOODS = telecommunications BUILDING = building_telecommunications }
+}
+
+# Country scope: a good priced state by state.
+cwp_auto_local_row = {
+	ordered_scope_state = {
+		limit = {
+			sg:$GOODS$ ?= { state_goods_pricier > 0.25 }
+			cwp_auto_plant_not_idle = { BUILDING = $BUILDING$ }
+			cwp_auto_state_open = { BUILDING = $BUILDING$ }
+		}
+		order_by = state_population
+		max = 3
+		check_range_bounds = no
+		cwp_auto_order = { BUILDING = $BUILDING$ }
+	}
+}
+
+# Country scope: a railway where infrastructure is short, an airport where no railway can be added; a port where market access is low.
+cwp_auto_build_transport = {
+	ordered_scope_state = {
+		limit = {
+			is_incorporated = yes
+			infrastructure_delta < 0
+			NOT = { has_variable = cwp_auto_infrastructure_wait }
+			NOT = {
+				any_scope_building = {
+					is_under_construction = yes
+					OR = {
+						is_building_type = building_railway
+						is_building_type = building_airport
+					}
+				}
+			}
+		}
+		order_by = cwp_auto_infrastructure_shortage
+		max = 5
+		check_range_bounds = no
+		if = {
+			limit = { can_construct_building = building_railway }
+			cwp_auto_order_for_need = { BUILDING = building_railway WAIT = cwp_auto_infrastructure_wait }
+		}
+		else_if = {
+			limit = { can_construct_building = building_airport }
+			cwp_auto_order_for_need = { BUILDING = building_airport WAIT = cwp_auto_infrastructure_wait }
+		}
+	}
+	ordered_scope_state = {
+		limit = {
+			market_access < 0.9
+			cwp_auto_plant_not_idle = { BUILDING = building_port }
+			cwp_auto_state_open = { BUILDING = building_port }
+		}
+		order_by = state_population
+		max = 2
+		check_range_bounds = no
+		cwp_auto_order = { BUILDING = building_port }
+	}
+}
+
+# Country scope: offices where taxes go uncollected; in the most populous state while bureaucracy is overspent.
+cwp_auto_build_offices = {
+	ordered_scope_state = {
+		limit = {
+			tax_capacity < tax_capacity_usage
+			cwp_auto_plant_not_idle = { BUILDING = building_government_administration }
+			cwp_auto_state_open = { BUILDING = building_government_administration }
+		}
+		order_by = cwp_auto_tax_shortage
+		max = 3
+		check_range_bounds = no
+		cwp_auto_order = { BUILDING = building_government_administration }
+	}
+	if = {
+		limit = { bureaucracy < 0 }
+		ordered_scope_state = {
+			limit = {
+				cwp_auto_plant_not_idle = { BUILDING = building_government_administration }
+				cwp_auto_state_open = { BUILDING = building_government_administration }
+			}
+			order_by = state_population
+			max = 1
+			check_range_bounds = no
+			cwp_auto_order = { BUILDING = building_government_administration }
+		}
+	}
+}
+
+# Country scope: one state a month while the reserves are full.
+cwp_auto_build_universities = {
+	if = {
+		limit = { scaled_gold_reserves >= 1 net_total_income > 0 }
+		ordered_scope_state = {
+			limit = {
+				cwp_auto_plant_not_idle = { BUILDING = building_university }
+				cwp_auto_state_open = { BUILDING = building_university }
+			}
+			order_by = state_population
+			max = 1
+			check_range_bounds = no
+			cwp_auto_order = { BUILDING = building_university }
+		}
+	}
+}
+
+# Country scope: the chosen group first, else each group first in turn.
+cwp_auto_build_industry = {
+	if = {
+		limit = { NOT = { has_variable = cwp_auto_turn } }
+		set_variable = { name = cwp_auto_turn value = 1 }
+	}
+	set_local_variable = { name = cwp_auto_first value = var:cwp_auto_turn }
+	change_variable = { name = cwp_auto_turn add = 1 }
+	if = {
+		limit = { var:cwp_auto_turn > 3 }
+		set_variable = { name = cwp_auto_turn value = 1 }
+	}
+	if = {
+		limit = { has_variable = cwp_auto_focus }
+		set_local_variable = { name = cwp_auto_first value = var:cwp_auto_focus }
+	}
+	if = {
+		limit = { local_var:cwp_auto_first = 1 }
+		cwp_auto_rows_heavy = yes
+		cwp_auto_rows_consumer = yes
+		cwp_auto_rows_raw = yes
+	}
+	else_if = {
+		limit = { local_var:cwp_auto_first = 2 }
+		cwp_auto_rows_consumer = yes
+		cwp_auto_rows_raw = yes
+		cwp_auto_rows_heavy = yes
+	}
+	else = {
+		cwp_auto_rows_raw = yes
+		cwp_auto_rows_heavy = yes
+		cwp_auto_rows_consumer = yes
+	}
+	# Services have a price in each state, so they have a rule of their own
+	ordered_scope_state = {
+		limit = {
+			sg:services ?= { state_goods_pricier > 0.25 }
+			OR = {
+				cwp_auto_plant_ready = { BUILDING = building_service_sectors }
+				cwp_auto_site_ready = { BUILDING = building_service_sectors }
+			}
+		}
+		order_by = state_population
+		max = 3
+		check_range_bounds = no
+		cwp_auto_order = { BUILDING = building_service_sectors }
+	}
+}
+
+# Country scope. $GOODS$ sells at least 15% over its base price and $INPUT$ is no more than 50% dearer than its own: enlarge a
+# plant that earns money and is staffed. Where none can grow and the good is 25% dearer, open a first plant. One order a
+# month for each good, at most 8 goods. The price test comes first, so a row whose good is cheap costs next to nothing.
+cwp_auto_row = {
+	if = {
+		limit = {
+			local_var:cwp_auto_left > 0
+			local_var:cwp_auto_types < 8
+			NOT = { has_local_variable = cwp_auto_done_$GOODS$ }
+			market ?= {
+				mg:$GOODS$ ?= { market_goods_pricier >= 0.15 }
+				NOT = { mg:$INPUT$ ?= { market_goods_pricier > 0.5 } }
+			}
+		}
+		if = {
+			limit = { any_scope_state = { cwp_auto_plant_ready = { BUILDING = $BUILDING$ } } }
+			ordered_scope_state = {
+				limit = { cwp_auto_plant_ready = { BUILDING = $BUILDING$ } }
+				order_by = state_population
+				max = 1
+				check_range_bounds = no
+				cwp_auto_order = { BUILDING = $BUILDING$ }
+			}
+			set_local_variable = { name = cwp_auto_done_$GOODS$ value = 1 }
+			change_local_variable = { name = cwp_auto_types add = 1 }
+		}
+		else_if = {
+			limit = {
+				market ?= { mg:$GOODS$ ?= { market_goods_pricier >= 0.25 } }
+				any_scope_state = { cwp_auto_site_ready = { BUILDING = $BUILDING$ } }
+			}
+			ordered_scope_state = {
+				limit = { cwp_auto_site_ready = { BUILDING = $BUILDING$ } }
+				order_by = state_population
+				max = 1
+				check_range_bounds = no
+				cwp_auto_order = { BUILDING = $BUILDING$ }
+			}
+			set_local_variable = { name = cwp_auto_done_$GOODS$ value = 1 }
+			change_local_variable = { name = cwp_auto_types add = 1 }
+		}
+	}
+}
+
+# Country scope: a switch in the panel.
+cwp_auto_toggle = {
+	if = {
+		limit = { has_variable = $NAME$ }
+		remove_variable = $NAME$
+	}
+	else = {
+		set_variable = $NAME$
+	}
+}

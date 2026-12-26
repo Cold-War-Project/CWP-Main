@@ -1,0 +1,71 @@
+﻿# Cold War Project: automatic building (docs/agents/areas/automatic-building.md).
+
+# State scope: a level of $BUILDING$ may be ordered here. Six months between orders of a type in a state, so an order the
+# player cancels doesn't come back next month. Cheapest tests first.
+cwp_auto_state_open = {
+	is_incorporated = yes
+	NOT = { has_variable = cwp_auto_$BUILDING$ }
+	can_construct_building = $BUILDING$
+}
+
+# State scope: no plant of the type stands here, or it is staffed and not already growing.
+cwp_auto_plant_not_idle = {
+	OR = {
+		NOT = { has_building = $BUILDING$ }
+		b:$BUILDING$ = {
+			is_under_construction = no
+			occupancy >= 0.9
+		}
+	}
+}
+
+# State scope: a plant that earns money, has its workers and can find more.
+cwp_auto_plant_ready = {
+	has_building = $BUILDING$
+	infrastructure_delta > 0
+	b:$BUILDING$ = {
+		is_under_construction = no
+		occupancy >= 0.9
+		weekly_profit > 0
+	}
+	OR = {
+		state_unemployment_rate > 0.02
+		b:$BUILDING$ = { occupancy >= 0.95 }
+	}
+	cwp_auto_state_open = { BUILDING = $BUILDING$ }
+}
+
+# State scope: room and people for a first plant. People on subsistence farms count as free to come.
+cwp_auto_site_ready = {
+	NOT = { has_building = $BUILDING$ }
+	infrastructure_delta > 0
+	OR = {
+		state_unemployment_rate > 0.02
+		any_scope_building = {
+			is_subsistence_building = yes
+			level >= 5
+			occupancy >= 0.2
+		}
+	}
+	cwp_auto_state_open = { BUILDING = $BUILDING$ }
+}
+
+# Country scope: the money rule the player chose.
+cwp_auto_money_allows = {
+	OR = {
+		net_total_income > 0
+		AND = {
+			has_variable = cwp_auto_reserves
+			scaled_gold_reserves >= 0.5
+		}
+	}
+}
+
+# Building scope: the panel builds these for this country, so the game's own auto-expand holds still.
+cwp_auto_takes_over = {
+	owner ?= {
+		is_player = yes # a country whose player has left keeps the variables
+		has_variable = cwp_auto_on
+		has_variable = $SWITCH$
+	}
+}
