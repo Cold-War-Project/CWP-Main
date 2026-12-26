@@ -22,6 +22,19 @@ at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier vers
 - **What `create_building` does to a building that stands**: if the scripted level is above the building's own level, the share held by the
   state's owner is SET to the scripted level and other owners keep theirs; if it is lower, nothing happens (ownership records in four saves).
 
+## Weekly trades
+
+- `UpdateStateTrades` takes 16 ms a tick, vanilla 7. In the 2002 save 626 states share 777,000 trade capacity, 99.5% of it in use. Each
+  staffed level gives a trade center one adjustment a week, so the save allows about 77,000. For each one the game works out prices again
+  for the goods it could trade. A center stops after five failures.
+- **Built, untimed:** 8 adjustments a week for every center plus 0.15 a level, instead of 1 a level. Centers under about 10 levels get
+  more than before, the median center of the save (about 59 levels) 17 instead of 59, the largest (about 4,000) 620 instead of 4,000. A new level brings
+  capacity of 10, so a center of any size can still fill its new levels if it grows by less than about 1.5% a week. On top of that,
+  `AUTONOMOUS_TRADE_STICKYNESS` 3 (vanilla 2): fewer swaps for a small gain.
+- The saving is a guess, up to about 6 ms a tick: nobody has counted how many adjustments succeed in a week. If the task does not get cheaper, take it out.
+- A launch must check: used against available trade capacity, shortages after a war or an embargo starts, and trade in 1946 (centers
+  have about 10 levels then, so little should change).
+
 ## Refresh intervals
 
 `common/defines/cwp_performance.txt` makes the game repeat some work less often: government spending plans, investors with nothing to
