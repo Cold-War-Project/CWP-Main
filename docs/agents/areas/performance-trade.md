@@ -1,8 +1,8 @@
 # Late-game speed: trade centers and refresh intervals
 
 Second part of the speed work ([pop-count.md](pop-count.md) is the first). Target: the late game, about 40 years before the end, runs
-at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier versions were timed (below); the version on the branch (05d55c57d with 20 million, batches for players and
-no weekly trades change) has not been run.**
+at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier versions were timed (below).** The version on the branch has not been run: it is the fastest one timed,
+plus batches for players and without the weekly trades change.
 
 ## Trade centers
 
@@ -41,13 +41,13 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 ## Batches of private construction
 
 - Each private level the AI queues makes it weigh every building in every state again, about half of what
-  `HandleAutonomousInvestment` costs (37 ms a tick, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
+  `HandleAutonomousInvestment` costs (59 ms a tick before the higher divisor, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
   more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100
   (timed so far with 3, 5 and 10). The pool pays as usual.
   The game does not say who ordered a level, so the chance is the private share of the queue, and government orders set it off at times.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
-- **Timed 26 Dec 2026** (05d55c57d, one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):
+- **Timed 26 Dec 2026** (05d55c57d, so with the weekly trades change that has since been taken out; one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):
 
 | | Seconds | Tasks, ms a tick | Investment, ms | Growth in a year, levels without companies and trade centers |
 |---|---|---|---|---|
@@ -66,8 +66,9 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 - Two more limits of the batches: nearly half of the separate orders are abroad, where script would charge the host country's
   pool, so they stay single; and the largest queues (USA, Italy) already hold about 20 weeks of work, where batches stop.
 - **Player countries have batches too** (not run yet), because the divisor also applies to them. The game does not say who ordered a level,
-  so for a player the effect remembers the number of government levels in the queue; an order that raised it was the player's own and sets
-  off nothing. The first order after the start, or after government levels were finished, can slip through; then the usual chance applies.
+  so for a player the effect remembers the number of government levels in the queue; an order that raised it was the player's own, and
+  no batch follows for a day. The first order after the start, or after government levels were finished, can slip through; then the usual
+  chance applies. The same goes for orders that other countries place in a player's country.
 - **The whole branch at 05d55c57d:** 7% faster than the control with 5 million, 11% with 20 million, with the same growth. Besides investment,
   spending plans took 5 ms a tick less, migration 4 and `UpdateAI` 2.
 - A launch must check: queue sizes against a run without it, especially in small countries, and growth.
@@ -90,7 +91,7 @@ task times and saves, not timings. 10 ms a tick is about 3.7 seconds of the benc
 
 | Change | At most | Why |
 |---|---|---|
-| Private investors deciding less often (divisor 20 million) | on the branch | 35 against 59, timed; growth held |
+| Private investors deciding less often (divisor 20 million) | already in | 35 against 59, timed; growth held |
 | Trade centers limited from 1946 | 12 ms | world market 8 and migration 4, as with the merged centers. Only in campaigns started with the rule |
 | Industrial sites steered from 1946 | 8 ms | 9 to 16% fewer pops. Only in campaigns started with the rule |
 | Stricter steering (100 levels first) | under 1 ms | 1% fewer pops |

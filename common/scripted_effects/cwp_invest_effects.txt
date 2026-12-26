@@ -1,10 +1,28 @@
 ﻿# Cold War Project: private investors order several levels at once (docs/agents/areas/performance-trade.md).
 # When a level is queued in a large building that pays, more levels of it are queued with it, so the queue fills with
 # fewer decisions. The pool pays for every level as usual. Building scope. Cheapest checks first.
-# In a player's country a level that raised the number of government levels in the queue was the player's own order, and
-# sets off nothing.
+# In a player's country a level that raised the number of government levels in the queue was the player's own order:
+# nothing is added for a day.
 
 cwp_invest_batch_effect = {
+	if = {
+		limit = {
+			owner = { is_player = yes }
+		}
+		owner = {
+			if = {
+				limit = {
+					has_variable = cwp_invest_government_levels
+					construction_queue_num_queued_government_levels > var:cwp_invest_government_levels
+				}
+				set_variable = { name = cwp_invest_own_order days = 1 }
+			}
+			set_variable = {
+				name = cwp_invest_government_levels
+				value = construction_queue_num_queued_government_levels
+			}
+		}
+	}
 	if = {
 		# Levels queued below fire the same hook again: the variable stops them from adding more
 		limit = {
@@ -20,11 +38,7 @@ cwp_invest_batch_effect = {
 				construction_queue_num_queued_private_levels >= 1
 				investment_pool >= cwp_invest_pool_wanted
 				construction_queue_private_duration < cwp_invest_queue_weeks
-				OR = {
-					is_player = no
-					NOT = { has_variable = cwp_invest_government_levels }
-					construction_queue_num_queued_government_levels <= var:cwp_invest_government_levels
-				}
+				NOT = { has_variable = cwp_invest_own_order }
 			}
 			can_queue_building_levels = 10
 		}
@@ -36,17 +50,6 @@ cwp_invest_batch_effect = {
 				set_variable = { name = cwp_invest_batched days = 1 }
 			}
 			cwp_invest_batch_by_type = yes
-		}
-	}
-	if = {
-		limit = {
-			owner = { is_player = yes }
-		}
-		owner = {
-			set_variable = {
-				name = cwp_invest_government_levels
-				value = construction_queue_num_queued_government_levels
-			}
 		}
 	}
 }
