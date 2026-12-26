@@ -111,6 +111,13 @@ than 4 states are exempt. The numbers are in `common/script_values/cwp_site_valu
 a year and at the start, so new countries and old saves are exempt until their next yearly update. In 2002, 15 of 58 American, 28 of 96
 Soviet and 18 of 34 Chinese states would be open.
 
+- **Stricter since 26 Dec 2026, untested in game, own commit:** until the country has 100 levels of a kind (`cwp_site_spread_levels`), only its three largest incorporated
+  states and states of 50 million people or more may open it; then the other states above the bar may too. It adds little: of the
+  2002 save's 45,000 pops in these kinds, at most 1,300 (1% of all pops) sit in sites it would have stopped, against 18,000 (16%) in
+  states the first rule closes. The first rule is what matters, and no old save shows it.
+- **Work for poor countries:** India's and China's largest states stay open through the 50 million line. In the 2002 save, before either rule could act, people without
+  work were 12% in closed states, 20% in the states that now wait for the 100 levels, 14% in the three largest and 24% in countries of under 4 states (exempt).
+  Farms, mines, services, power and government buildings open anywhere as before.
 - Local goods (power, telecommunications, services), farms, mines, transport and government buildings are left alone.
 - On paper, about 1,900 sites opened between 1947 and 2002 would have been stopped, with 7% of the pops. That is an upper bound:
   their levels and workers go elsewhere. Nothing happens to sites already standing.
