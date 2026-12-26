@@ -115,9 +115,10 @@ Soviet and 18 of 34 Chinese states would be open.
   2002 save's 45,000 pops in these kinds, at most 1,300 (1% of all pops) sit in sites it would have stopped, against 18,000 (16%) in
   states the first rule closes. The first rule is what matters, and no old save shows it.
 - **Tiny sites in closed states close** (new, untested in game, own commit): from 1965, once a year, an AI country gives up about a quarter of its industrial sites with 3 levels or fewer in
-  states that may not open new industry, if it owns them wholly and has 30 levels of the kind elsewhere (`cwp_site_close_tiny`). In the November 2003 save about 1,000
+  states with less than 0.8 times the first bar's population, if they are owned wholly at home and it has 30 levels of the kind in all (`cwp_site_close_tiny`). Homes of
+  regional specialities that need so few levels, such as Scotch whisky, are exempt; add new ones to `cwp_site_has_speciality`. In the November 2003 save up to 1,000
   sites qualify: 12% of all sites of these kinds with 3% of all pops, but only 0.75% of their levels. It is how an old campaign can gain what the first rule gives a new one.
-  Removing 2,000 larger sites once saved 2.4 of 107 seconds (THIN in performance-trade.md). To check: growth, and work in poor states.
+  Removing 2,000 larger sites once saved 2.4 of 107 seconds (THIN in performance-trade.md). Profit and jobs are not looked at. To check: growth, and work in poor states.
 - **Work for poor countries:** India's and China's largest states stay open through the 50 million line. In the 2002 save, before either rule could act, people without
   work were 12% in closed states, 20% in the states that now wait for the 100 levels, 14% in the three largest and 24% in countries of under 4 states (exempt).
   Farms, mines, services, power and government buildings open anywhere as before.
