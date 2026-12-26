@@ -24,6 +24,31 @@ So the mark as first set is beaten by 2%, and **like for like we are about 2.5 s
 - **What `create_building` does to a building that stands**: if the scripted level is above the building's own level, the share held by the
   state's owner is SET to the scripted level and other owners keep theirs; if it is lower, nothing happens (ownership records in four saves).
 
+- **Small surplus centers close** (new, untested in game): a country above its limit closes up to 5 a year, smallest first, but only those with less than
+  half its average levels (`cwp_trade_centers_close_small`). Nothing moves elsewhere, which is what went wrong with the mergers. In the November 2002
+  save this would close about 200 of 629 centers holding 6.5% of the levels and of the staffed capacity, so the pairs fall to about half. (Counted
+  from the save without the exceptions for capitals and treaty ports.) In July 1946 one pass would close about 105 of 452, with 5% of the capacity.
+
+## Fading country modifiers
+
+**Never let a modifier fade (`is_decaying = yes`) on a country.** It changes a little every day, and each day the game works out the country's modifiers again,
+with those of its states and buildings. Give it full strength for half the time instead: the sum is the same. Fading on a state, character, movement
+or interest group is cheap. `python3 .claude/tools/check_fading.py` lists the ones on countries.
+
+| Month timed | Buildings in countries with a fading modifier | `RecalculateModifierNodes`, first tick of a normal day |
+|---|---|---|
+| December 2002 | 22% (save of 1 November) | 12 to 14 ms (10 dumps; 21 in the 2 with merged trade centers) |
+| December 2003 | 53 to 55% (two saves of November 2003 and 2004) | 33 to 37 ms (7 dumps) |
+| All buildings, for scale: each Monday | | 72 to 103 ms |
+
+- The step in between came from two reaction events (a peace campaign, international control) that gave most large countries a modifier fading over 2.5 or 5 years.
+  In August 2002 the figure was 35 to 43 ms, and it dropped on the last day of the month, which would fit an older one running out; not checked.
+- The end of the Cold War gave **every** country one that faded over 20 years. By this table that costs about 60 ms a day, 15 ms a tick, a tenth of all listed tasks, for 20 years.
+- Changed: nearly all of ours that can come after about 1960 (not the Carnation Revolution's, Portugal only, which other script checks), and vanilla's coups, assassinations, rejected petitions, repudiated debts and flagship battles. Left: the Chinese civil war
+  and Indochina (short and early), new nations (`cwp_new_nation`, ten years, checked by other script), Victorian leftovers, and the ten years after a bankruptcy, which the game itself applies.
+- Expected gain: about 6 ms a tick listed when half the world has one, so 3 ms real or 1%, and nothing when nobody has. More if the daily change also sets off
+  `RunCounterBasedUpdates`; not known. Old saves keep the ones they have until those run out.
+
 ## Weekly trades in large trade centers
 
 `UpdateStateTrades` takes 15 to 19 ms a tick in the December dumps, vanilla 7. Large trade centers get far fewer adjustments a week (8 for each

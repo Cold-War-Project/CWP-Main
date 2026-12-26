@@ -5,7 +5,7 @@ Fifteen rare events built on the strangest true episodes of the Cold War. Writte
 ## Rules
 
 - **They tell what could happen to any country that meets the conditions.** No tags, no dates, no fixed outcome. The gates are game state: a declared rivalry, a shared border, a bloc partner, laws, technologies, the bomb. The text never says that the episode already happened to someone else.
-- **Every option does something small.** One decaying modifier of 2.5 years (`short_modifier_time`) and at most a relations change of 5 to 20. Money (`cwp_cost_s`, a year) appears twice, scaled apart from the rest.
+- **Every option does something small.** One modifier of 15 months (`cwp_half_short_modifier_time`; not fading, see [performance-trade.md](performance-trade.md)) and at most a relations change of 5 to 20. Money (`cwp_cost_s`, a year) appears twice, scaled apart from the rest.
 - **Tone.** The facts are odd enough. Report them straight, as in [loc-style.md](../loc-style.md); no winks at the player.
 - **Rare and cheap.** `cwp_oddities_on_actions.txt` chains one draw into `on_yearly_pulse_country` for **player countries only** (`is_player`), because nobody sees an AI country's story and performance comes first. 25% a year, then nothing for five years (`cwp_odd_recent`), and each story once per country (`cwp_odd_told_<n>`). An observer run therefore never fires them: test with `event cwp_odd.<n> <TAG>`.
 - Because only players draw them, the options have no `ai_chance`.
