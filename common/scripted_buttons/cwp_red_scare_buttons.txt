@@ -32,10 +32,16 @@ cwp_rs_loyalty_review_button = {
 		if = {
 			limit = { has_variable = cwp_stance_rs_loyalty }
 			custom_tooltip = cwp_stance_end_tt
+			# An event's own timed measure keeps the fear falling.
+			if = {
+				limit = { NOT = { ig:ig_bureaucrats ?= { has_modifier = cwp_rs_loyalty_review } } }
+				custom_tooltip = cwp_rs_loyalty_ends_tt
+			}
 			hidden_effect = { cwp_rs_loyalty_stance_end = yes }
 		}
 		else = {
 			add_modifier = { name = cwp_rs_loyalty_programme }
+			cwp_rs_measure_starts_tt = { ACTIVE = cwp_rs_loyalty_review_active TT = cwp_rs_loyalty_standing_tt }
 			ig:ig_bureaucrats ?= {
 				add_modifier = { name = cwp_rs_loyalty_review_standing }
 			}
@@ -94,10 +100,16 @@ cwp_rs_investigate_unions_button = {
 		if = {
 			limit = { has_variable = cwp_stance_rs_unions }
 			custom_tooltip = cwp_stance_end_tt
+			# An event's own timed measure keeps the fear falling.
+			if = {
+				limit = { NOT = { ig:ig_trade_unions ?= { has_modifier = cwp_rs_unions_investigated } } }
+				custom_tooltip = cwp_rs_unions_ends_tt
+			}
 			hidden_effect = { cwp_rs_unions_stance_end = yes }
 		}
 		else = {
 			add_modifier = { name = cwp_rs_investigations }
+			cwp_rs_measure_starts_tt = { ACTIVE = cwp_rs_unions_investigated_active TT = cwp_rs_unions_standing_tt }
 			ig:ig_trade_unions ?= {
 				add_modifier = { name = cwp_rs_unions_investigated_standing }
 			}
@@ -168,10 +180,16 @@ cwp_rs_blacklist_button = {
 		if = {
 			limit = { has_variable = cwp_stance_rs_blacklist }
 			custom_tooltip = cwp_stance_end_tt
+			# An event's own timed measure keeps the fear falling.
+			if = {
+				limit = { NOT = { ig:ig_intelligentsia ?= { has_modifier = cwp_rs_blacklisted } } }
+				custom_tooltip = cwp_rs_blacklist_ends_tt
+			}
 			hidden_effect = { cwp_rs_blacklist_stance_end = yes }
 		}
 		else = {
 			add_modifier = { name = cwp_rs_blacklist_drive }
+			cwp_rs_measure_starts_tt = { ACTIVE = cwp_rs_blacklist_active TT = cwp_rs_blacklist_standing_tt }
 			ig:ig_intelligentsia ?= {
 				add_modifier = { name = cwp_rs_blacklisted_standing }
 			}
@@ -224,15 +242,17 @@ cwp_rs_defend_liberties_button = {
 	}
 
 	effect = {
+		cwp_rs_loyalty_unions_end_tt = yes
+		cwp_rs_blacklist_end_tt = yes
 		ig:ig_intelligentsia ?= {
-			remove_modifier = cwp_rs_blacklisted
+			cwp_rs_lift_modifier = { MOD = cwp_rs_blacklisted }
 			add_modifier = {
 				name = cwp_rs_liberties_defended
 				years = 2
 			}
 		}
-		ig:ig_bureaucrats ?= { remove_modifier = cwp_rs_loyalty_review }
-		ig:ig_trade_unions ?= { remove_modifier = cwp_rs_unions_investigated }
+		ig:ig_bureaucrats ?= { cwp_rs_lift_modifier = { MOD = cwp_rs_loyalty_review } }
+		ig:ig_trade_unions ?= { cwp_rs_lift_modifier = { MOD = cwp_rs_unions_investigated } }
 		cwp_rs_end_stances = yes
 		ig:ig_armed_forces ?= {
 			add_modifier = {
@@ -241,7 +261,30 @@ cwp_rs_defend_liberties_button = {
 			}
 		}
 		# The accusers' fury feeds the fear next month: the journal entry's pulse moves the bar, not this button.
+		custom_tooltip = cwp_rs_defended_fear_tt
 		hidden_effect = { set_variable = { name = cwp_rs_defended_fear_var days = 35 } }
+		# Going back on what was conceded to the accusers (cwp_rs.9) loses the calm it bought.
+		if = {
+			limit = {
+				has_variable = cwp_rs_conceded_var
+				NOT = { has_variable = cwp_rs_accusers_discredited_var }
+			}
+			if = {
+				limit = { var:cwp_rs_conceded_var >= 3 }
+				custom_tooltip = cwp_rs_reneged_30_tt
+			}
+			else_if = {
+				limit = { var:cwp_rs_conceded_var >= 2 }
+				custom_tooltip = cwp_rs_reneged_20_tt
+			}
+			else = {
+				custom_tooltip = cwp_rs_reneged_10_tt
+			}
+			hidden_effect = {
+				set_variable = { name = cwp_rs_reneged_var value = var:cwp_rs_conceded_var days = 35 }
+				remove_variable = cwp_rs_conceded_var
+			}
+		}
 	}
 
 	ai_chance = {
@@ -249,6 +292,13 @@ cwp_rs_defend_liberties_button = {
 		if = {
 			limit = { cwp_rs_measures_in_force >= 2 }
 			add = 10
+		}
+		if = {
+			limit = {
+				has_variable = cwp_rs_conceded_var
+				NOT = { has_variable = cwp_rs_accusers_discredited_var }
+			}
+			multiply = 0.25
 		}
 	}
 }
@@ -263,6 +313,14 @@ cwp_rs_ban_party_button = {
 	}
 
 	possible = {
+		custom_tooltip = {
+			text = cwp_rs_party_exists_tt
+			cwp_rs_communist_party_exists = yes
+		}
+		custom_tooltip = {
+			text = cwp_rs_party_not_in_government_tt
+			cwp_rs_communist_party_in_government = no
+		}
 		scope:journal_entry = {
 			custom_tooltip = {
 				text = cwp_rs_fear_60_tt
@@ -272,26 +330,8 @@ cwp_rs_ban_party_button = {
 	}
 
 	effect = {
-		set_variable = cwp_rs_party_banned_var
-		add_modifier = {
-			name = cwp_rs_party_banned
-			years = 5
-		}
-		every_interest_group = {
-			limit = {
-				leader ?= {
-					OR = {
-						has_ideology = ideology:ideology_communist
-						has_ideology = ideology:ideology_vanguardist
-						has_ideology = ideology:ideology_cwp_marxist_leninist
-					}
-				}
-			}
-			add_modifier = {
-				name = cwp_rs_party_banned_ig
-				years = 5
-			}
-		}
+		cwp_rs_ban_party = yes
+		custom_tooltip = cwp_rs_fear_bar_down_25_tt
 		scope:journal_entry = {
 			add_progress = { value = -25 name = cwp_rs_fear_bar }
 		}
@@ -299,5 +339,66 @@ cwp_rs_ban_party_button = {
 
 	ai_chance = {
 		value = 2
+	}
+}
+
+# Face the accusers down in public. Appears once fear has reached 75; works for a
+# legitimate government whose leader the public prefers to the accuser. Once per scare.
+cwp_rs_confront_button = {
+	name = "cwp_rs_confront_button"
+	desc = "cwp_rs_confront_button_desc"
+
+	visible = {
+		has_variable = cwp_rs_government_accused_var
+		NOT = { has_variable = cwp_rs_accusers_discredited_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_rs_confront_legitimacy_tt
+			government_legitimacy >= 50
+		}
+		custom_tooltip = {
+			text = cwp_rs_confront_popularity_tt
+			cwp_rs_ruler_outweighs_accuser = yes
+		}
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = cwp_rs_discredited_tt
+			set_variable = cwp_rs_accusers_discredited_var
+		}
+		# A ruler who led the charge himself just calls it off.
+		if = {
+			limit = {
+				cwp_rs_accuser_present = yes
+				var:cwp_rs_accuser ?= { is_ruler_of_own_country = no }
+			}
+			var:cwp_rs_accuser ?= {
+				add_modifier = {
+					name = cwp_rs_accuser_rebuked
+					years = 5
+				}
+				interest_group ?= {
+					add_modifier = {
+						name = cwp_choice_grievance
+						months = 24
+					}
+				}
+			}
+		}
+		if = {
+			limit = { var:cwp_rs_accuser ?= { has_variable = cwp_usa_mcc_var } }
+			cwp_usa_mcc_popular_tt = { TT = cwp_usa_mcc_less_popular_fear_tt }
+		}
+		custom_tooltip = cwp_rs_fear_bar_down_20_tt
+		scope:journal_entry = {
+			add_progress = { value = -20 name = cwp_rs_fear_bar }
+		}
+	}
+
+	ai_chance = {
+		value = 20
 	}
 }

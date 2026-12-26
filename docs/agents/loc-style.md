@@ -28,7 +28,7 @@ Match vanilla. Rough ceilings:
 
 ### Journal entry interface text (Jack, 2026-11-18)
 
-**Each element has one purpose, the one it has in vanilla** (Jack, 2026-11-23): a bar's `second_desc` names the other side, a status line says where things stand, a factor completes "+1 from ___". The full map, the auditor rules and the deliberate deviations are in [je-gui-purposes.md](je-gui-purposes.md); the limits below are the length side of it.
+**Each element has one purpose, the one it has in vanilla** (Jack, 2026-11-23): a bar's `second_desc` names the other side or what a full bar brings, a status line says where things stand, a factor completes "+1 from ___". The full map, the auditor rules and the deliberate deviations are in [je-gui-purposes.md](je-gui-purposes.md); the limits below are the length side of it.
 
 These strings sit in fixed-width widgets, so they are limits, not ceilings. Check every change in an in-game screenshot ([forge-testing.md](forge-testing.md), "GUI screenshot checks").
 
@@ -36,7 +36,7 @@ These strings sit in fixed-width widgets, so they are limits, not ceilings. Chec
 |---|---|
 | Bars per journal entry | At most 3 visible at once, native bar included, and 2 unless the JE is a three-way contest (vanilla ceiling; see je-gui-purposes.md 7h). Bars stack and make the entry taller in the panel, list and outliner |
 | Scripted bar `desc` | Drawn **on the bar** (504 px, one line): `Name: value`, about 40 characters, e.g. `#tooltippable;tooltip:[GetPlayer.GetTooltipTag],<bar>_explain_tt Western integration#!: #v [JournalEntry.GetCurrentBarValue(ScriptedProgressBar.Self)\|0]#!`. The explanation goes in `<bar>_explain_tt`, shown on hover |
-| Scripted bar `second_desc` | Right-aligned on the same line; only drawn on `default_green` and script-defined (texture) bars. **The other pole of a two-sided bar only** ("Against", "Nationalists - · Communists +"); never thresholds or hints, which go in the outcome conditions and `_explain_tt` |
+| Scripted bar `second_desc` | Right-aligned on the same line; only drawn on `default_green` and script-defined (texture) bars. The other side of a two-sided bar ("Western camp") or what a full bar brings ("Open revolt"), in three words or fewer; never a number, a threshold or a legend in brackets, which go in the outcome conditions and `_explain_tt` (je-gui-purposes.md 7c) |
 | `status_desc` | One line, about 50 characters (60 at most), stating where things stand now: a stage or a live value. It is the only authored line in the outliner. No rules, goals or background; a JE with no meaningful stage may have none |
 | Bar factor `desc` | A noun phrase that completes "+1 from ___" ("American support for self-determination"), no full stop |
 | Outcome `header` / `effect_header` | Standard keys for one success and one failure. Several distinct endings get custom headers naming each: `The #b monarchy survives#! if:\n` / `If the #b monarchy survives#!:\n$EFFECT$` (or vanilla's `To achieve a #b X#! victory:\n` / `On a #b X#! victory:\n$EFFECT$`). A custom `effect_header` must contain `$EFFECT$`, or the effects are not shown |

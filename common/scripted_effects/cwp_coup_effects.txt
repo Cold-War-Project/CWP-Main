@@ -91,6 +91,10 @@ cwp_coup_begin_plot = {
 			remove_variable = cwp_coup_rotate_done
 		}
 	}
+	if = { # A raise given in an earlier plot does not slow this one
+		limit = { has_variable = cwp_coup_pay_slow }
+		remove_variable = cwp_coup_pay_slow
+	}
 	# Stale markers from a plot whose events were cancelled must not pick the next plotter.
 	every_scope_character = {
 		limit = { has_variable = golpista_var }
@@ -181,6 +185,100 @@ cwp_coup_defuse = {
 	}
 }
 
+# Pay off the officers (cwp_coup.10 b for 24 months, cwp_coup_btn_pay for 12). A raise works once in full; a second one
+# within five years of the last is worth half and leaves the officers expecting more (cwp_coup_pressure); a third is not
+# offered (the callers test cwp_coup_raise_2). Both markers run five years from the last raise and are cleared by a
+# successful coup. The caller handles the plot and cwp_coup_pay_slow, the plot bar's weekly term.
+cwp_coup_pay_officers = {
+	custom_tooltip = cwp_cost_m_$MONTHS$m_tt
+	if = {
+		limit = { NOT = { has_variable = cwp_coup_raise_1 } }
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_coup_military_pay_cost
+				months = $MONTHS$
+				multiplier = cwp_cost_m
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = $MONTHS$
+			}
+		}
+		custom_tooltip = cwp_coup_raise_first_tt
+	}
+	else = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_coup_second_raise_cost
+				months = $MONTHS$
+				multiplier = cwp_cost_m
+			}
+			set_variable = { name = cwp_coup_raise_2 years = 5 }
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_coup_second_raise
+				months = $MONTHS$
+			}
+		}
+		custom_tooltip = cwp_coup_raise_second_tt
+		custom_tooltip = cwp_coup_raise_second_after_tt
+	}
+	hidden_effect = {
+		set_variable = { name = cwp_coup_raise_1 years = 5 }
+	}
+}
+
+# Tooltip only: which of the conditions that let a plot form on its own hold now (cwp_coup_army_disaffected and
+# cwp_coup_ambitious_army; keep in step with those triggers).
+cwp_coup_show_causes = {
+	if = {
+		limit = {
+			OR = {
+				cwp_coup_army_disaffected = yes
+				cwp_coup_ambitious_army = yes
+			}
+		}
+		custom_tooltip = cwp_coup_causes_tt
+		if = {
+			limit = { ig:ig_armed_forces ?= { ig_approval <= -5 } }
+			custom_tooltip = cwp_coup_cause_approval_tt
+		}
+		if = {
+			limit = { ig:ig_armed_forces ?= { is_insurrectionary = yes } }
+			custom_tooltip = cwp_coup_cause_insurrection_tt
+		}
+		if = {
+			limit = { cwp_coup_ambitious_army = yes }
+			if = {
+				limit = { government_legitimacy < 40 }
+				custom_tooltip = cwp_coup_cause_legitimacy_tt
+			}
+			if = {
+				limit = { in_default = yes }
+				custom_tooltip = cwp_coup_cause_default_tt
+			}
+			else_if = {
+				limit = { scaled_debt >= 0.75 }
+				custom_tooltip = cwp_coup_cause_debt_tt
+			}
+			if = {
+				limit = { radical_fraction = { value >= 0.15 } }
+				custom_tooltip = cwp_coup_cause_radicals_tt
+			}
+			if = {
+				limit = { has_variable = recently_lost_war }
+				custom_tooltip = cwp_coup_cause_war_tt
+			}
+		}
+	}
+	else = {
+		custom_tooltip = cwp_coup_causes_none_tt
+	}
+}
+
 # A realm of the shared British crown (Ceylon, Burma, Pakistan, the dominions) has no local monarch for the plotters to
 # keep or depose, and a junta or strongman under its crown law falls to gov_cwp_dominion_governor_general (the governor-
 # general rules, dictatorial): the coup would install the crown's own type. The plotters take the realm out of the
@@ -232,6 +330,19 @@ cwp_coup_succeed = {
 		set_variable = { name = cwp_coup_last_year value = year }
 		set_variable = { name = cwp_coup_recent years = 2 }
 		set_variable = { name = cwp_coup_cooldown years = 3 } # Countercoups come quickly; the trap raises the pressure after
+		# The officers now rule: what the old government paid or offered them no longer counts
+		if = {
+			limit = { has_variable = cwp_coup_raise_1 }
+			remove_variable = cwp_coup_raise_1
+		}
+		if = {
+			limit = { has_variable = cwp_coup_raise_2 }
+			remove_variable = cwp_coup_raise_2
+		}
+		if = {
+			limit = { has_variable = cwp_coup_cabinet_offer }
+			remove_variable = cwp_coup_cabinet_offer
+		}
 		set_variable = { name = cwp_coup_trap years = 10 } # Londregan and Poole 1990: one coup makes the next more likely
 		set_variable = { name = cwp_coup_past_coup years = 20 } # Bars the consolidated-democracy damping for 20 years
 		set_variable = { name = cwp_coup_resolved days = 30 } # Closes a JE that outlived the plot (cwp_coup.txt)
@@ -490,6 +601,10 @@ cwp_coup_open_plot = {
 			remove_variable = cwp_coup_rotate_done
 		}
 	}
+	if = { # A raise given in an earlier plot does not slow this one
+		limit = { has_variable = cwp_coup_pay_slow }
+		remove_variable = cwp_coup_pay_slow
+	}
 	# Stale markers from a plot whose events were cancelled must not pick the next plotter.
 	every_scope_character = {
 		limit = { has_variable = golpista_var }
@@ -533,6 +648,10 @@ cwp_coup_open_sponsored_plot = {
 			limit = { has_variable = cwp_coup_rotate_done }
 			remove_variable = cwp_coup_rotate_done
 		}
+	}
+	if = { # A raise given in an earlier plot does not slow this one
+		limit = { has_variable = cwp_coup_pay_slow }
+		remove_variable = cwp_coup_pay_slow
 	}
 	$CHARACTER$ = {
 		set_variable = golpista_var
@@ -635,6 +754,10 @@ cwp_coup_close_plot = {
 
 # The journal entry's own state (buttons, exposure, tip-off). cwp_coup_evidence_high is left to expire: the roll reads it.
 cwp_coup_clear_plot_vars = {
+	if = {
+		limit = { has_variable = cwp_coup_pay_slow }
+		remove_variable = cwp_coup_pay_slow
+	}
 	if = {
 		limit = { has_variable = cwp_coup_backing_withdrawn }
 		remove_variable = cwp_coup_backing_withdrawn

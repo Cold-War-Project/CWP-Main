@@ -20,7 +20,8 @@ SCRIPT = {
     'common/customizable_localization/a.txt':
         'names = { type = country text = { localization_key = nm trigger = { always = yes } } }\n'
         'names_long = { parent = names suffix = "_long" }\n',
-    'map_data/state_regions/a.txt': 'STATE_X = { id = 1 city = x000001 }\n',
+    'map_data/state_regions/a.txt': 'STATE_X = { id = 1 city = x000001\n'
+        '\tresource = { type = "building_iron_mine" undiscovered_amount = 4 } }\n',
     'events/a.txt': 'namespace = t\nt.1 = {\n\ttype = country_event\n\ttitle = t.1.t\n\tdesc = t.1.d\n'
                     '\timmediate = { say = { WHAT = hello } }\n\toption = { name = t.1.a }\n}\n'
                     't.2 = { hidden = yes }\n',
@@ -34,6 +35,7 @@ TEXT = '''l_english:
  say_hello_tt: "Hello, [ROOT.GetCustom('names_long')]"
  nm_long: "N"
  STATE_X: "X"
+ building_iron_mine_discovered_resource: "Iron"
  HUB_NAME_STATE_X_city: "X City"
  t.1.t: "T"
  t.1.d: "D"
@@ -71,6 +73,7 @@ class CheckLoc(unittest.TestCase):
                     'say_hello_tt',                         # parameter of a scripted effect
                     'nm_long',                              # custom localization, parent + suffix
                     'HUB_NAME_STATE_X_city', 'STATE_X',     # map
+                    'building_iron_mine_discovered_resource',
                     't.1.t', 't.1.a'):                      # event
             with self.subTest(key):
                 self.missing(f"'{key}'", text=self.without(key))

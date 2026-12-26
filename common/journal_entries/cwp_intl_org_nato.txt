@@ -20,7 +20,13 @@ je_cwp_nato_founding = {
 	activation_description = { always = yes }
 
 	is_shown_when_inactive = { has_global_variable = cwp_io_nato_conf_open }
-	possible = { has_global_variable = cwp_io_nato_conf_open }
+	# Founding closes the vote in the same pulse; the entry stays possible long enough to complete.
+	possible = {
+		OR = {
+			has_global_variable = cwp_io_nato_conf_open
+			has_global_variable = cwp_nato_founding_closing
+		}
+	}
 	can_deactivate = yes
 
 	should_be_involved = {
@@ -37,42 +43,46 @@ je_cwp_nato_founding = {
 
 	on_monthly_pulse = {
 		effect = {
-			cwp_io_sync_involved = { ORG = nato_conf JE = je_cwp_nato_founding }
-			change_global_variable = { name = cwp_io_nato_conf_months add = 1 }
-			cwp_io_tally_votes = { ORG = nato_conf PROP = nato_conf VETO = cwp_io_no_veto_check }
 			if = {
-				limit = { global_var:cwp_io_nato_conf_months >= 6 }
+				limit = { NOT = { has_global_variable = cwp_nato_founding_closing } }
+				cwp_io_sync_involved = { ORG = nato_conf JE = je_cwp_nato_founding }
+				change_global_variable = { name = cwp_io_nato_conf_months add = 1 }
+				cwp_io_tally_votes = { ORG = nato_conf PROP = nato_conf VETO = cwp_io_no_veto_check }
 				if = {
-					limit = { cwp_nato_conf_succeeds = yes }
-					set_global_variable = { name = cwp_io_nato_conf_result value = flag:passed }
-					every_country = {
-						limit = { var:cwp_io_vote_nato_conf ?= flag:yes }
-						cwp_io_add_member = { ORG = nato }
-					}
-					set_global_variable = cwp_nato_founded
-				}
-				else = {
-					set_global_variable = { name = cwp_io_nato_conf_result value = flag:failed }
-					set_global_variable = { name = cwp_io_nato_conf_cooldown years = 2 }
-					# Without the North Americans, the Europeans who signed may still bind
-					# themselves to each other: a Western Union, as in the 1948 Brussels Treaty.
+					limit = { global_var:cwp_io_nato_conf_months >= 6 }
 					if = {
-						limit = { cwp_nato_conf_western_union = yes }
+						limit = { cwp_nato_conf_succeeds = yes }
+						set_global_variable = { name = cwp_io_nato_conf_result value = flag:passed }
 						every_country = {
-							limit = {
-								var:cwp_io_vote_nato_conf ?= flag:yes
-								capital ?= { is_in_geographic_region = geographic_region_europe }
+							limit = { var:cwp_io_vote_nato_conf ?= flag:yes }
+							cwp_io_add_member = { ORG = nato }
+						}
+						set_global_variable = cwp_nato_founded
+						set_global_variable = { name = cwp_nato_founding_closing months = 2 }
+					}
+					else = {
+						set_global_variable = { name = cwp_io_nato_conf_result value = flag:failed }
+						set_global_variable = { name = cwp_io_nato_conf_cooldown years = 2 }
+						# Without the North Americans, the Europeans who signed may still bind
+						# themselves to each other: a Western Union, as in the 1948 Brussels Treaty.
+						if = {
+							limit = { cwp_nato_conf_western_union = yes }
+							every_country = {
+								limit = {
+									var:cwp_io_vote_nato_conf ?= flag:yes
+									capital ?= { is_in_geographic_region = geographic_region_europe }
+								}
+								add_modifier = { name = cwp_weu_member_modifier }
+								trigger_event = { id = cwp_intl_org_nato.5 popup = yes }
 							}
-							add_modifier = { name = cwp_weu_member_modifier }
-							trigger_event = { id = cwp_intl_org_nato.5 popup = yes }
 						}
 					}
+					every_country = {
+						limit = { has_variable = cwp_io_member_nato_conf }
+						remove_variable = cwp_io_member_nato_conf
+					}
+					cwp_io_close_proposal = { PROP = nato_conf }
 				}
-				every_country = {
-					limit = { has_variable = cwp_io_member_nato_conf }
-					remove_variable = cwp_io_member_nato_conf
-				}
-				cwp_io_close_proposal = { PROP = nato_conf }
 			}
 		}
 	}
@@ -85,7 +95,10 @@ je_cwp_nato_founding = {
 		conclusion_desc = je_cwp_nato_founding_done_desc
 		color = "gold_positive"
 		trigger = {
-			cwp_nato_conf_succeeds = yes
+			trigger_if = { # founding closes the vote these conditions read
+				limit = { NOT = { has_global_variable = cwp_nato_founded } }
+				cwp_nato_conf_succeeds = yes
+			}
 			custom_tooltip = {
 				text = cwp_nato_founding_passes_tt
 				has_global_variable = cwp_nato_founded
@@ -138,6 +151,17 @@ je_cwp_nato = {
 
 	on_monthly_pulse = {
 		effect = {
+			# Before Article 5 below: a member that attacks another must be outside the treaty when it is invoked.
+			cwp_io_note_prior_wars = { ORG = nato }
+			cwp_io_expel_breachers = {
+				ORG = nato JE = je_cwp_nato
+				EXEMPT = cwp_io_breach_never_exempt ON_BREACH = cwp_nato_on_breach
+			}
+			# The chair has left or been expelled.
+			if = {
+				limit = { global_var:cwp_io_nato_president ?= { NOT = { has_variable = cwp_io_member_nato } } }
+				cwp_io_rotate_presidency = { ORG = nato }
+			}
 			cwp_io_count_members = { ORG = nato }
 			cwp_io_sync_involved = { ORG = nato JE = je_cwp_nato }
 			cwp_io_queue_admission = { ORG = nato PROP = nato_admission TARGET = cwp_nato_admission_target }
@@ -159,10 +183,39 @@ je_cwp_nato = {
 					NOT = { exists = global_var:cwp_nato_article5_victim }
 					any_country = { cwp_nato_under_attack = yes }
 				}
-				random_country = {
-					limit = { cwp_nato_under_attack = yes }
-					cwp_nato_invoke_article5 = yes
+				# One member at a time; those that have not been heard yet come first.
+				if = {
+					limit = {
+						any_country = {
+							cwp_nato_under_attack = yes
+							NOT = { has_variable = cwp_nato_article5_heard }
+						}
+					}
+					random_country = {
+						limit = {
+							cwp_nato_under_attack = yes
+							NOT = { has_variable = cwp_nato_article5_heard }
+						}
+						cwp_nato_invoke_article5 = yes
+						set_variable = { name = cwp_nato_article5_heard days = 360 }
+					}
 				}
+				else = {
+					random_country = {
+						limit = { cwp_nato_under_attack = yes }
+						cwp_nato_invoke_article5 = yes
+					}
+				}
+			}
+			# Former members too, so that an old count is cleared.
+			every_country = {
+				limit = {
+					OR = {
+						has_variable = cwp_io_member_nato
+						has_variable = cwp_nato_bystander_months
+					}
+				}
+				cwp_nato_bystander_check = yes
 			}
 		}
 	}
@@ -256,7 +309,13 @@ je_cwp_wp_founding = {
 	activation_description = { always = yes }
 
 	is_shown_when_inactive = { has_global_variable = cwp_io_wp_conf_open }
-	possible = { has_global_variable = cwp_io_wp_conf_open }
+	# Proclaiming the treaty closes the vote at once; the entry stays possible long enough to complete.
+	possible = {
+		OR = {
+			has_global_variable = cwp_io_wp_conf_open
+			has_global_variable = cwp_wp_founding_closing
+		}
+	}
 	can_deactivate = yes
 
 	should_be_involved = {
@@ -274,15 +333,18 @@ je_cwp_wp_founding = {
 
 	on_monthly_pulse = {
 		effect = {
-			cwp_io_sync_involved = { ORG = wp_conf JE = je_cwp_wp_founding }
-			change_global_variable = { name = cwp_io_wp_conf_months add = 1 }
-			cwp_io_tally_votes = { ORG = wp_conf PROP = wp_conf VETO = cwp_io_no_veto_check }
-			# The caller must proclaim the treaty within a year, or the conference lapses.
 			if = {
-				limit = { global_var:cwp_io_wp_conf_months >= 12 }
-				set_global_variable = { name = cwp_io_wp_conf_result value = flag:failed }
-				set_global_variable = { name = cwp_io_wp_conf_cooldown years = 2 }
-				cwp_wp_end_conference = yes
+				limit = { NOT = { has_global_variable = cwp_wp_founding_closing } }
+				cwp_io_sync_involved = { ORG = wp_conf JE = je_cwp_wp_founding }
+				change_global_variable = { name = cwp_io_wp_conf_months add = 1 }
+				cwp_io_tally_votes = { ORG = wp_conf PROP = wp_conf VETO = cwp_io_no_veto_check }
+				# The caller must proclaim the treaty within a year, or the conference lapses.
+				if = {
+					limit = { global_var:cwp_io_wp_conf_months >= 12 }
+					set_global_variable = { name = cwp_io_wp_conf_result value = flag:failed }
+					set_global_variable = { name = cwp_io_wp_conf_cooldown years = 2 }
+					cwp_wp_end_conference = yes
+				}
 			}
 		}
 	}
@@ -344,6 +406,11 @@ je_cwp_wp = {
 
 	on_monthly_pulse = {
 		effect = {
+			cwp_io_note_prior_wars = { ORG = wp }
+			cwp_io_expel_breachers = {
+				ORG = wp JE = je_cwp_wp
+				EXEMPT = cwp_wp_breach_is_discipline ON_BREACH = cwp_wp_on_breach
+			}
 			cwp_io_count_members = { ORG = wp }
 			cwp_io_sync_involved = { ORG = wp JE = je_cwp_wp }
 			cwp_io_queue_admission = { ORG = wp PROP = wp_admission TARGET = cwp_wp_admission_target }
