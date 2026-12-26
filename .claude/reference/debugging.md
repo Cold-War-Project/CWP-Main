@@ -73,7 +73,7 @@ Engine-side or accepted; do not propose fixes, only mention if their pattern cha
 - `Promote 'FindChild' returned nullptr ... FindChild('interest_group_top').TriggerAnimation('show')`: the base game's own fault (`politics_panel_types.gui` names a widget that only the outliner has), logged for each movement shown when the politics panel opens. Nothing visible is missing.
 - `Assertion failed: Additional Interest Group Types database objects added` (the mod's ninth interest group).
 
-Acceptance: no new lines over the `cwp_rebuild` baseline recorded in `docs/agents/forge-testing.md` (the branch is not at zero). Known open items: the RUS-USA historical rivalry pact line, the skyscraper locator.
+Acceptance: no new lines over the `cwp_rebuild` baseline recorded in `docs/agents/forge-testing.md` (the branch is not at zero). Known open items: the RUS-USA historical rivalry pact line, the skyscraper locator, and one `Scoped object of type 'country' is not valid (Country (4294967295))` at `cwp_nw_board_sguis.txt:9` when the console switches between `tag` and `observe` (the game opens `is_shown` for an observer without a country; a check inside the block comes too late, tried 25 Dec 2026).
 
 ## Fixing strategy for vanilla-origin errors
 
