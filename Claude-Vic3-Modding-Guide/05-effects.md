@@ -201,7 +201,7 @@ change_resource_potential = { type = building_iron_mine amount = 5 }
 
 If the building already exists, `create_building` with a `level` **higher** than the building's own **sets the levels owned by the state's
 country** to that number and leaves other owners' levels alone (183 private levels and a scripted 249 gave 432); with a lower level
-nothing happens [GAME, ownership records in four 1.15.3 saves, Dec 2026; an equal level is untested]. The game's own documentation says
+nothing happens [GAME, ownership records in four 1.15.3 saves, Dec 2026, `level` without `add_ownership`; an equal level is untested]. The game's own documentation says
 it takes the higher of the two, which only fits a building the country owns entirely. Ownership (who owns the levels) is given with `add_ownership`, which has
 three sub-block forms in vanilla history [GAME]:
 

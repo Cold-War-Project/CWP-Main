@@ -1,7 +1,7 @@
 # Late-game speed: trade centers and refresh intervals
 
 Second part of the speed work ([pop-count.md](pop-count.md) is the first). Target: the late game, about 40 years before the end, runs
-at least as fast as vanilla in 1929. **Built on 25 Dec 2026. Run once with a fault (below); the corrected version has not been run.**
+at least as fast as vanilla in 1929. **Built on 25 and 26 Dec 2026. Earlier versions were timed (below); the version on the branch has not been run.**
 
 ## Trade centers
 
@@ -11,7 +11,8 @@ at least as fast as vanilla in 1929. **Built on 25 Dec 2026. Run once with a fau
   vanilla's, so nearly every state passes.
 - The rule: an AI country with trade centers in a third of its states, rounded up, and in at least three opens no new ones
   (`cwp_ai_can_open_trade_center`; the variable `cwp_trade_centers_full` is refreshed once a year). The capital, the market capital and treaty
-  ports may always open one. Standing centers stay, so an old save is hardly affected. Player countries are exempt.
+  ports may always open one. Standing centers stay, so an old save is hardly affected. Player countries are exempt. Because the count
+  is yearly and leaves out centers under construction, a country can pass the limit within a year, and a new country is free until its first yearly update.
 - **Merging surplus centers was tried and taken out** (a0286d082 has the working script). In the 2002 save 629 centers became 363 with all
   levels kept. `UpdateWorldMarket` fell from 15 to 8 ms a tick and migration from 11 to 6.5, but `UpdateStateTrades` rose from 15 to 29 and
   `RecalculateModifierNodes` from 9 to 16. Three quarters of a year's industrial growth remained: 9,500 productive levels against
@@ -36,15 +37,18 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100
   (timed so far with 3, 5 and 10). The pool pays as usual.
   The game does not say who ordered a level, so the chance is the private share of the queue, and government orders set it off at times.
-- An earlier version (5, 10 and 20 levels) gained nothing, because the queues doubled and every new entry checks the whole queue. This
-  one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
+- An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
+  gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
+- **The divisor sets how soon in the week the decisions are made, not how many.** With 5 million the task falls from about 130 ms a tick after
+  a Monday to 5 to 20 ms once investors have what they want; with 20 million it stayed at 30 to 45 ms all week and investors gained 10,700
+  levels a year against 12,000 (trade centers left out). So the branch uses 5 million, which also leaves a player's investors as they were.
+  Time falls only with fewer decisions, which is what the batches are for. The 5, 10 and 20 with the stop are untimed.
 - A launch must check: queue sizes against a run without it, especially in small countries, and growth.
 - What the benchmark save (November 2002) shows: private investment takes 60 ms a tick, 19% of all time, more than any other task. It
   runs at about 150 ms a tick for the first ten ticks after each Monday and settles near 25. The private queues hold 6,292 levels but only
   1,886 different sites (USA: 1,259 levels, 213 sites), so most decisions repeat an earlier one: work for a batch. At 5 million the USA decides 7 to 8
-  times a tick and needs roughly 60 levels a week, so the divisor goes to 20 million together with the batches. Test growth: a divisor of 10
-  million alone built a fifth fewer levels.
-- **Timed twice** without any trade center closed: 105.9 and 113.1 seconds for November 2002 to January 2003, against 113.6, 116.4 and 118.0
+  times a tick and needs roughly 60 levels a week. A divisor of 10 million alone built a fifth fewer levels.
+- **Timed twice** with a divisor of 20 million, batches of 3, 5 and 10, and no trade center closed: 105.9 and 113.1 seconds for November 2002 to January 2003, against 113.6, 116.4 and 118.0
   before. On average 5 to 6% faster, but one timing can be off by about 4 seconds either way. The task dump is steadier: 165.0 and 168.5
   ms a tick against 199.1. Vanilla's pace is 98.1 seconds. Repeat each arm at least three times before believing a difference of 5 seconds.
 - Growth, November 2002 to November 2003, per 365 days: 11,900 productive levels against 12,500 without the change, 5% less, one run each and
