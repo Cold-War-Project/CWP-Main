@@ -49,3 +49,7 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   1,886 different sites (USA: 1,259 levels, 213 sites), so most decisions repeat an earlier one: work for a batch. At 5 million the USA decides 7 to 8
   times a tick and needs roughly 60 levels a week, so the divisor goes to 20 million together with the batches. Test growth: a divisor of 10
   million alone built a fifth fewer levels.
+- **Timed (6fc918604 without the trade center rule): 105.9 seconds for November 2002 to January 2003 against 113.6 to 116.4, 7 to 9% faster.**
+  Vanilla's pace is 98.1. Investment fell from 60 to 34 ms a tick. From August to November the world gained 3,263 productive levels
+  against 3,291, and private queues held 6,436 levels against 6,292, so nothing is lost so far. The queues hold months of work,
+  so only a full year (November 2002 to November 2003) shows whether growth holds.
