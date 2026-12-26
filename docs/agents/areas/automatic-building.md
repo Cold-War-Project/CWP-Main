@@ -28,6 +28,8 @@ Every number a player needs is in the tooltips (`cwp_auto_build_l_english.yml`);
 ## The limit of 1,000 private projects
 A setting: `NAI.CONSTRUCTION_MAX_NUM_PRODUCTION_BUILDING_CONSTRUCTIONS_SCALED_MAX`. Unchanged. Four late technologies add 10 each to what a project takes in a week (`country_max_weekly_construction_progress_add` in `tools/tech_tree/tree.csv`), which doubles 40 to 80, so half as many projects use the same construction.
 
+Decided 26 Dec 2026: faster projects stay in, the limit stays at 1,000. One observer year from November 2003 on the speed branch, one run each: faster projects cost no time, the world gained 14% more productive levels, and the USA's private queue fell from 1,000 to 844 levels. A limit of 2,000 changed nothing measurable. The limit holds only the game's own investors; levels ordered by script pass it.
+
 ## Tested in game (26 Dec 2026)
 The section opens and closes, texts and tooltips fit, every switch works and survives a reload; orders of 10, 50, 100, 250 and 500 levels work. Italy 1957: nothing ordered while the budget was negative, 2 levels the month after. USA December 2002, all switches and reserves on: 40 levels ordered in a 3.37 s tick (others 0.9 to 5.1 s). The national queue grew by 37: most likely three projects finished between the readings (about 3 a week do), since the count adds what was ordered.
 
