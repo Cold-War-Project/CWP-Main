@@ -1,9 +1,9 @@
 # Late-game speed: trade centers and refresh intervals
 
 Second part of the speed work ([pop-count.md](pop-count.md) is the first). Target: the late game, about 40 years before the end, runs
-at least as fast as vanilla in 1929. **State on 26 Dec 2026, after round 3:** the benchmark takes about 103 seconds, the control 115.7 and
-vanilla's pace is 98.1. The branch holds the fastest version timed (T20 below) plus batches in player countries. That exact combination has not been
-timed. What is left and why settings alone won't close it: the last two sections.
+at least as fast as vanilla in 1929. **State on 26 Dec 2026, after round 4:** the benchmark takes 98.6 to 101.2 seconds, the control took 115.7 in an earlier session and
+vanilla's pace is 98.1. The branch holds the fastest version timed (T20 below) plus batches in player countries. Vanilla itself ran 4% faster in
+round 4's session (30.5 seconds a month against 31.8), so like for like the gap is probably still about 5 seconds. What is left and why settings alone won't close it: the last two sections.
 
 ## Trade centers
 
@@ -150,9 +150,19 @@ So **ordinary settings can find perhaps half a second to 1 second of the 4.8 in 
 3.5 to 4.4 seconds on paper, just short of the mark. Only a run to 2002 can show it.
 
 **Fewer frames.** The game stops the simulation between steps to draw. The console variable `GameStateTick.RenderFrameIfNeeded` turns that off, the same as the launch option, and mods for
-Europa Universalis V, on the same engine, switch it with a button. At the 18% above, or the full 65 ms a tick, the benchmark would take about 79 to 84 seconds, with 6 to 13 frames a second instead of 47
-to 59. Vanilla would gain from it too, so it beats the mark but isn't a like-for-like win. Not known for our game: whether the variable can be switched during play and back, whether a button works
-without debug mode, and whether something between on and off exists. Round 4 tests that.
+Europa Universalis V, on the same engine, switch it with a button. Round 4 timed it (9510821e6, one session, 26 Dec 2026):
+
+| Setting | Quarter, seconds | Frames a second |
+|---|---|---|
+| Normal | 98.6 and 100.9 | 41 to 62 |
+| `GameStateTick.MinLockTime 100` (default 1) | 94.9 (one run) | 43 to 63 |
+| `GameStateTick.RenderFrameIfNeeded 0` | 83.4 and 82.2 | 6 to 14 |
+
+- The switch works during play, in both directions, and from a button without debug mode (`ExecuteConsoleCommand`). A load keeps the last value; the settings file doesn't store it.
+- Building levels at the end differ by 8 in a million, with the ends half a day apart, so the simulation seems unaffected.
+- With the switch off the map pans in jerks, usually half a second to a second behind the key, and menus open late.
+- Vanilla gains as much: a month of 1929 went from 30.5 to 24.6 seconds. So the switch makes the game faster but doesn't close the gap to vanilla.
+- `Graphics.CapFramerate` 20 and 30 and `MinLockTime 0` gave nothing. Higher values of `MinLockTime` are still to be timed.
 
 - **Sites in January 1962**, one run each and different builds, so only a hint: 1,925 industrial sites in closed states with the site rule against
   2,118 without it, and 6% fewer pops in industry although it has 17% more levels. The rule works, but slowly. India with Pakistan had 800
