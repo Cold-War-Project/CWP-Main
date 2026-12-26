@@ -68,10 +68,23 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 
   Investment pools ended the year no fuller than in the control (21.0 billion against 21.4). The private queues of a few rich countries
   were short in November 2003 (Japan 4 levels against 134, Germany 177 against 321), so watch those.
-- **Risk: short queues in rich countries.** A level under construction is built at a fixed top speed, so where nothing waits, a country builds no faster than its queue is long, and
+- **Short queues in rich countries, checked over a second year.** A level under construction is built at a fixed top speed, so where nothing waits, a country builds no faster than its queue is long, and
   the rest of its construction capacity stands idle while the pool fills. In November 2003, 20 million against the control: Japan 4 private levels against 134, Germany 177 against
   321, France 93 against 178, with pools of 1.4 to 2.3 billion. The world had 11% fewer private levels queued (3,907 against 4,396), after a year of equal growth. Japan's private queue
-  was nearly empty in all three runs at 20 million or more. A second year has not been run; `perf/round5-plan.md` in the project files has the test and a patch.
+  was nearly empty in all three runs at 20 million or more.
+- **Year two is fine** (round 5, November 2003 to November 2004, a774528ef, one run each):
+
+| | All building levels | Productive levels | Levels gained by private investors |
+|---|---|---|---|
+| Control | 26,711 | 11,274 | 9,910 |
+| This branch | 25,876 (97%) | 11,083 (98%) | 9,425 (95%) |
+| This branch, larger batches where money lies idle | 24,271 (91%) | 10,566 (94%) | 8,797 (89%) |
+
+  Japan's queue refilled by itself (86 levels in February 2004), and Germany's ended level with the control's. Larger batches doubled the private queues of Germany and France
+  without more growth, so they were dropped. Rich countries' investors still gained less than in the control (Germany 63 levels against 634, France 435 against 916) and
+  their pools ended fuller, so watch those two in longer runs; single countries vary a lot between runs.
+- When reading a save, a country can stand in it twice: in all three runs Japan had a civil war from early 2004, and the rebels carry the tag JAP with a pool near zero.
+- Known log line, about once a year: "Scoped object of type 'building' is not valid" at cwp_invest_on_actions.txt:9, after the game itself failed to create a building. Harmless.
 - **Player's investors:** Germany's gained 392 levels a year when played (passively), against 642 (20 million), 641 (arm B) and 523 (control) under the AI, and its pool grew by 575M
   against 312M to 422M. The AI's Japan and France fell behind T20 by as much in the same run, so this is mostly the short queues, not the rules for players. One run each.
 - **What the investment task spends its time on** (call stacks of the 20 million run; shares of the simulation thread, so rough): 6.7% is
