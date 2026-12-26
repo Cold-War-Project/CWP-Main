@@ -91,8 +91,10 @@ The game's investors still decide what is built and who owns it.
   companies only. Two years from November 2002, companies' productive levels grew by 11,949 with batches at a divisor of 20 million and 16,200 without at 5 million, so the batches are not the only difference (26% less; the USA at home 1,892 against 3,432),
   with the same total growth. A script in place of all investors was 11.6% faster over a year, but companies lost 782 levels while the control's gained 5,157.
   Government orders by script do work, also for the five urban types that refuse private ones.
-- **Levels can't be moved to companies either:** `create_building` with `add_ownership` on a standing building sets the named owner's levels to the number given, up or
-  down, and takes only plain numbers. A wrong number destroys the plant.
+- **Moving levels to companies takes plain numbers.** `create_building` with `add_ownership` on a standing building sets the named owner's levels to the number given, up or
+  down. A variable is rejected and wiped a plant out in the test; plain numbers worked without losing cash or staff. Levels made this way use no construction time or materials.
+- **Untested way to let companies own what a script orders:** order as the government, then keep only the places with finished state levels open, so the game's investors buy them. In a
+  quarter with every place open they bought 300 state levels, 235 of the 288 with a clear buyer going to companies; with every AI place closed, 4.
 - **Timed 26 Dec 2026**, November 2003 to January 2004, all without batches:
 
 | Places of AI countries | Seconds | Investment, ms a tick | Government plans, stage 2 | Productive levels gained, of them companies |
