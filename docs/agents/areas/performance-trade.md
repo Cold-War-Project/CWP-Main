@@ -183,7 +183,8 @@ Europa Universalis V, on the same engine, switch it with a button. Round 4 timed
 and without any lag that could be measured. 200, 400 and 1000 save no more. Vanilla gains next to nothing (30.03 seconds a month against 30.26 and 30.55). The mod sets it through an
 invisible widget (`gui/cwp_simulation_speed.gui`, created by `gui/scripted_widgets/`) each time a campaign opens. Round 7 (a4b4596f5) checked this on a first load, a reload and a
 new 1946 campaign, without log lines. Played as Germany without debug mode, the quarter took 112.4 and 111.9 seconds with the widget and 121.1 and 121.4 without: 7.5% faster. Why
-playing took 20 seconds longer than observing is not explained; the map view may differ. It overrides a value the player typed. Timed on one
+playing took 20 seconds longer than observing is not explained; the map view may differ. It overrides a value the player typed. Decided by Jack, 26 Dec 2026: on for
+everyone, no button for the faster, jerky mode. A multiplayer test comes before it ships. Timed on one
 fast PC only: slow PCs and multiplayer are untested.
 
 ## Older measurements
