@@ -2,7 +2,8 @@
 # Shared grammar (Jack, 3 Dec 2026): authority is the real cost; a minus only where it is the theme (state tax waiver
 # 5/10/25%, output -5%, lives); +20% for broad groups, +40% for narrow ones. One Industrial Policy decree per state
 # (three Encourage decrees, Special Economic Zone, Defense Production) and one Order decree (State of Emergency =
-# decree_violent_suppression, Hearts and Minds). Threshold decrees keep running down to a lower "stay" value.
+# decree_violent_suppression, Hearts and Minds). Decrees with the same helpful modifier exclude each other in a state: see
+# "No benefit twice" in the doc before giving a decree a modifier another one has. Threshold decrees keep running down to a lower "stay" value.
 # The devastation trigger reads 0-1 (as in the JE cost stages and emergency relief), not the 0-100 of add_devastation.
 
 # Recovery: rebuilding after war devastation. Stacks with Emergency Relief (lives first, rebuilding next).
@@ -14,6 +15,7 @@ decree_cwp_reconstruction = {
 	}
 
 	state_trigger = {
+		NOT = { has_decree = decree_road_maintenance }	# both raise construction
 		OR = {
 			devastation > 0.1
 			has_modifier = cwp_rem_no_authority	# a region out of reach (remnant.md)
@@ -92,7 +94,10 @@ decree_cwp_hearts_and_minds = {
 	}
 
 	state_trigger = {
-		NOT = { has_decree = decree_violent_suppression }
+		NOR = {
+			has_decree = decree_violent_suppression
+			has_decree = decree_cwp_public_housing	# both raise the lower strata's standard of living
+		}
 		OR = {
 			turmoil >= 0.1
 			AND = {
@@ -105,7 +110,6 @@ decree_cwp_hearts_and_minds = {
 	modifier = {
 		state_radicals_from_political_movements_mult = -0.25
 		state_lower_strata_standard_of_living_add = 1
-		state_infrastructure_mult = 0.1
 		state_tax_collection_mult = -0.05
 	}
 
@@ -334,7 +338,10 @@ decree_cwp_public_housing = {
 	}
 
 	state_trigger = {
-		NOT = { has_decree = decree_greener_grass_campaign }	# one settlement decree a state
+		NOR = {
+			has_decree = decree_greener_grass_campaign	# one settlement decree a state
+			has_decree = decree_cwp_hearts_and_minds	# both raise the lower strata's standard of living
+		}
 		state_has_building_type_levels = {
 			target = bt:building_urban_center
 			value >= 5
@@ -343,7 +350,6 @@ decree_cwp_public_housing = {
 
 	modifier = {
 		state_lower_strata_standard_of_living_add = 1
-		state_mortality_mult = -0.05
 		state_migration_pull_mult = 0.2
 		state_tax_collection_mult = -0.05
 	}
@@ -399,6 +405,7 @@ decree_cwp_science_city = {
 	}
 
 	state_trigger = {
+		NOT = { has_decree = decree_promote_social_mobility }	# both raise qualifications
 		is_incorporated = yes
 		literacy_rate >= 0.5
 		state_has_building_type_levels = {
