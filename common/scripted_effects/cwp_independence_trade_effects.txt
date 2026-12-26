@@ -98,6 +98,68 @@ cwp_trade_center_create = {
 	}
 }
 
+# State scope: local_var:cwp_trade_add more trade center levels. scope:cwp_trade_new_country = the state's country.
+cwp_trade_center_grow = {
+	# Read before the center goes: its levels, and the method it had reached (0 regular trading, 1 mass, 2 globalized).
+	set_local_variable = { name = cwp_trade_method value = 0 }
+	if = {
+		limit = { has_building = building_trade_center }
+		if = {
+			limit = { b:building_trade_center = { has_active_production_method = pm_mass_trade } }
+			set_local_variable = { name = cwp_trade_method value = 1 }
+		}
+		else_if = {
+			limit = { b:building_trade_center = { has_active_production_method = pm_globalized_trade } }
+			set_local_variable = { name = cwp_trade_method value = 2 }
+		}
+		# On a building that stands, create_building sets the levels a government holds to the level given and leaves
+		# private ones alone, but only if that number is higher than the whole building's level (seen in saves,
+		# Dec 2026). So the level to ask for is the government's levels plus the new ones.
+		set_local_variable = {
+			name = cwp_trade_state_held
+			value = {
+				value = b:building_trade_center.level
+				multiply = b:building_trade_center.country_ownership_fraction
+				round = yes
+			}
+		}
+		change_local_variable = { name = cwp_trade_state_held add = local_var:cwp_trade_add }
+		if = {
+			limit = {
+				local_var:cwp_trade_state_held > b:building_trade_center.level
+				# country_ownership_fraction counts every government. With owners from abroad the number could include
+				# the former ruler's levels, which the game would then give a second time.
+				b:building_trade_center = {
+					OR = {
+						country_ownership_fraction = 0
+						fraction_of_levels_owned_by_country = {
+							target = scope:cwp_trade_new_country
+							value >= 0.999
+						}
+					}
+				}
+			}
+			set_local_variable = { name = cwp_trade_add value = local_var:cwp_trade_state_held }
+		}
+		# Few new levels against many private ones (the game would ignore that number), or owners from abroad beside a
+		# government: the center is built anew at its full size. It becomes the government's, loses its workers and hires again, and starts with half its cash reserves.
+		else = {
+			change_local_variable = { name = cwp_trade_add add = b:building_trade_center.level }
+			remove_building = building_trade_center
+		}
+	}
+	save_temporary_scope_value_as = { name = cwp_trade_level value = local_var:cwp_trade_add }
+	if = {
+		limit = { local_var:cwp_trade_method = 1 }
+		cwp_trade_center_create = { METHOD = pm_mass_trade }
+	}
+	else_if = {
+		limit = { local_var:cwp_trade_method = 2 }
+		cwp_trade_center_create = { METHOD = pm_globalized_trade }
+	}
+	else = { cwp_trade_center_create = { METHOD = pm_regular_trading } }
+}
+
 # Country scope: a country that has just come out of another country's market.
 cwp_independence_trade_centers = {
 	save_temporary_scope_as = cwp_trade_new_country
@@ -145,64 +207,7 @@ cwp_independence_trade_centers = {
 			}
 			change_local_variable = { name = cwp_trade_need subtract = local_var:cwp_trade_add }
 			change_local_variable = { name = cwp_trade_people subtract = state_population }
-			# Read before the center goes: its levels, and the method it had reached (0 regular trading, 1 mass, 2 globalized).
-			set_local_variable = { name = cwp_trade_method value = 0 }
-			if = {
-				limit = { has_building = building_trade_center }
-				if = {
-					limit = { b:building_trade_center = { has_active_production_method = pm_mass_trade } }
-					set_local_variable = { name = cwp_trade_method value = 1 }
-				}
-				else_if = {
-					limit = { b:building_trade_center = { has_active_production_method = pm_globalized_trade } }
-					set_local_variable = { name = cwp_trade_method value = 2 }
-				}
-				# On a building that stands, create_building sets the levels a government holds to the level given and leaves
-				# private ones alone, but only if that number is higher than the whole building's level (seen in saves,
-				# Dec 2026). So the level to ask for is the government's levels plus the new ones.
-				set_local_variable = {
-					name = cwp_trade_state_held
-					value = {
-						value = b:building_trade_center.level
-						multiply = b:building_trade_center.country_ownership_fraction
-						round = yes
-					}
-				}
-				change_local_variable = { name = cwp_trade_state_held add = local_var:cwp_trade_add }
-				if = {
-					limit = {
-						local_var:cwp_trade_state_held > b:building_trade_center.level
-						# country_ownership_fraction counts every government. With owners from abroad the number could include
-						# the former ruler's levels, which the game would then give a second time.
-						b:building_trade_center = {
-							OR = {
-								country_ownership_fraction = 0
-								fraction_of_levels_owned_by_country = {
-									target = scope:cwp_trade_new_country
-									value >= 0.999
-								}
-							}
-						}
-					}
-					set_local_variable = { name = cwp_trade_add value = local_var:cwp_trade_state_held }
-				}
-				# Few new levels against many private ones (the game would ignore that number), or owners from abroad beside a
-				# government: the center is built anew at its full size. It becomes the government's, loses its workers and hires again, and starts with half its cash reserves.
-				else = {
-					change_local_variable = { name = cwp_trade_add add = b:building_trade_center.level }
-					remove_building = building_trade_center
-				}
-			}
-			save_temporary_scope_value_as = { name = cwp_trade_level value = local_var:cwp_trade_add }
-			if = {
-				limit = { local_var:cwp_trade_method = 1 }
-				cwp_trade_center_create = { METHOD = pm_mass_trade }
-			}
-			else_if = {
-				limit = { local_var:cwp_trade_method = 2 }
-				cwp_trade_center_create = { METHOD = pm_globalized_trade }
-			}
-			else = { cwp_trade_center_create = { METHOD = pm_regular_trading } }
+			cwp_trade_center_grow = yes
 		}
 	}
 }

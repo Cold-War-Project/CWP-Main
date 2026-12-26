@@ -1,0 +1,93 @@
+﻿# Cold War Project: test only, never lands. For events/cwp_trial_test_events.txt.
+
+# Any scope. Every trade center in the world with private owners, all of its owners from its own country, gets 3 more
+# levels (1 more in about a third of them), by the same effect a new country uses.
+cwp_trial_mixed_centers_grow = {
+	every_country = {
+		save_temporary_scope_as = cwp_trade_new_country
+		every_scope_state = {
+			limit = {
+				has_building = building_trade_center
+				b:building_trade_center = {
+					country_ownership_fraction < 1
+					fraction_of_levels_owned_by_country = {
+						target = scope:cwp_trade_new_country
+						value >= 0.999
+					}
+				}
+			}
+			set_local_variable = { name = cwp_trade_add value = 3 }
+			random = {
+				chance = 35
+				set_local_variable = { name = cwp_trade_add value = 1 }
+			}
+			set_variable = { name = cwp_trial_mix_private value = cwp_trial_tc_private }
+			set_variable = {
+				name = cwp_trial_mix_expected
+				value = {
+					value = cwp_trial_tc_level
+					add = local_var:cwp_trade_add
+				}
+			}
+			# No more new levels than private ones: the center is built anew, all of it state-owned
+			if = {
+				limit = { local_var:cwp_trade_add <= var:cwp_trial_mix_private }
+				set_variable = cwp_trial_mix_rebuilt
+			}
+			cwp_trade_center_grow = yes
+		}
+	}
+}
+
+# Any scope, a day later: one line in debug.log for each of them.
+cwp_trial_mixed_centers_read = {
+	every_state = {
+		limit = { has_variable = cwp_trial_mix_expected }
+		if = {
+			limit = {
+				NOT = { has_building = building_trade_center }
+			}
+			debug_log = "cwp_trial mixed center: GONE"
+			debug_log_scopes = yes
+		}
+		else_if = {
+			limit = { cwp_trial_tc_level < var:cwp_trial_mix_expected }
+			debug_log = "cwp_trial mixed center: TOO FEW"
+			debug_log_scopes = yes
+		}
+		else_if = {
+			limit = { cwp_trial_tc_level > var:cwp_trial_mix_expected }
+			debug_log = "cwp_trial mixed center: TOO MANY"
+			debug_log_scopes = yes
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_trial_mix_rebuilt
+				cwp_trial_tc_private > 0
+			}
+			debug_log = "cwp_trial mixed center: right, but private levels where it was to be built anew"
+			debug_log_scopes = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_trial_mix_rebuilt }
+			debug_log = "cwp_trial mixed center: right, built anew"
+		}
+		else_if = {
+			limit = { cwp_trial_tc_private < var:cwp_trial_mix_private }
+			debug_log = "cwp_trial mixed center: PRIVATE LEVELS LOST"
+			debug_log_scopes = yes
+		}
+		else_if = {
+			limit = { cwp_trial_tc_private > var:cwp_trial_mix_private }
+			debug_log = "cwp_trial mixed center: right, but more private levels than before"
+			debug_log_scopes = yes
+		}
+		else = { debug_log = "cwp_trial mixed center: right, private levels kept" }
+		remove_variable = cwp_trial_mix_expected
+		remove_variable = cwp_trial_mix_private
+		if = {
+			limit = { has_variable = cwp_trial_mix_rebuilt }
+			remove_variable = cwp_trial_mix_rebuilt
+		}
+	}
+}
