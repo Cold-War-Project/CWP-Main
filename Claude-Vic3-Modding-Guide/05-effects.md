@@ -199,10 +199,10 @@ add_resource_potential = building_iron_mine         # also state region scope
 change_resource_potential = { type = building_iron_mine amount = 5 }
 ```
 
-If the building already exists, `create_building` with a `level` **higher** than the building's own **adds** that level to it (3,051 and a
-scripted 3,472 gave 6,523); with a lower level nothing happens (an equal one is untested) [GAME, seen in two 1.15.3 saves, Dec 2026]. The game's own
-documentation says it takes the higher of the two, which is wrong. To raise a building by a small number, remove it first and create it
-at the full level (its staff is lost), or queue construction. Ownership (who owns the levels) is given with `add_ownership`, which has
+If the building already exists, `create_building` with a `level` **higher** than the building's own **sets the levels owned by the state's
+country** to that number and leaves other owners' levels alone (183 private levels and a scripted 249 gave 432); with a lower level
+nothing happens [GAME, ownership records in four 1.15.3 saves, Dec 2026; an equal level is untested]. The game's own documentation says
+it takes the higher of the two, which only fits a building the country owns entirely. Ownership (who owns the levels) is given with `add_ownership`, which has
 three sub-block forms in vanilla history [GAME]:
 
 ```
