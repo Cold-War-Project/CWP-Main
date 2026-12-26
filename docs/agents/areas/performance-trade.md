@@ -77,6 +77,9 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 
 ## Batches of private construction
 
+- **Open fault, found 26 Dec 2026: the batches starve companies.** A level ordered by script always goes to a financial district or manor house, never to a company. Two years from
+  November 2002, companies' productive levels grew by 11,949 on this branch and 16,200 in the control (26% less; the USA at home 1,892 against 3,432). Total growth is the same, so
+  the counts below missed it. To be solved, or told to Jack as a price, before this branch is offered. The planned script investor has the same problem.
 - Each private level the AI queues makes it weigh every building in every state again, about half of what
   `HandleAutonomousInvestment` costs (59 ms a tick before the higher divisor, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
   more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100
