@@ -114,6 +114,10 @@ Soviet and 18 of 34 Chinese states would be open.
   states and states of 50 million people or more may open it; then the other states above the bar may too. It adds little: of the
   2002 save's 45,000 pops in these kinds, at most 1,300 (1% of all pops) sit in sites it would have stopped, against 18,000 (16%) in
   states the first rule closes. The first rule is what matters, and no old save shows it.
+- **Tiny sites in closed states close** (new, untested in game, own commit): from 1965, once a year, an AI country gives up about a quarter of its industrial sites with 3 levels or fewer in
+  states that may not open new industry, if it owns them wholly and has 30 levels of the kind elsewhere (`cwp_site_close_tiny`). In the November 2003 save about 1,000
+  sites qualify: 12% of all sites of these kinds with 3% of all pops, but only 0.75% of their levels. It is how an old campaign can gain what the first rule gives a new one.
+  Removing 2,000 larger sites once saved 2.4 of 107 seconds (THIN in performance-trade.md). To check: growth, and work in poor states.
 - **Work for poor countries:** India's and China's largest states stay open through the 50 million line. In the 2002 save, before either rule could act, people without
   work were 12% in closed states, 20% in the states that now wait for the 100 levels, 14% in the three largest and 24% in countries of under 4 states (exempt).
   Farms, mines, services, power and government buildings open anywhere as before.
@@ -123,7 +127,7 @@ Soviet and 18 of 34 Chinese states would be open.
   investment tasks get dearer, store the answer once a year instead.
 - Local goods (power, telecommunications, services), farms, mines, transport and government buildings are left alone.
 - On paper, about 1,900 sites opened between 1947 and 2002 would have been stopped, with 7% of the pops. That is an upper bound:
-  their levels and workers go elsewhere. Nothing happens to sites already standing.
+  their levels and workers go elsewhere. Of the sites already standing, only the tiny ones close (above).
 - Side effects to watch: smaller states of large countries industrialize less and may have more unemployed or emigrants, big states run
   out of workers and infrastructure sooner, a company tied to a small state is formed less often by the AI, and a player investing
   abroad meets the same limit (the build tooltip says why).
