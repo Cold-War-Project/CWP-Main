@@ -1,7 +1,8 @@
 ﻿# Cold War Project: places for private investors (docs/agents/areas/performance-trade.md, "Places for private investors").
-# After each order the game weighs every place (a state and a building type) for that country again. In large AI countries late in the
+# After each order the game weighs every place (a state and a building type) for that country again. In AI countries of 4 or more states late in the
 # game, places where a type is missing or loses money are switched off, so there is less to weigh. The game's investors decide
-# everything else: what, who owns it, privatization, investment abroad. Government construction ignores the switch.
+# everything else: what to build, and who owns it. In places switched off they don't privatize either; government orders still go there.
+# The switches are kept in saves: a version without this file must first open every place once (cwp_invest_state_all_on).
 # Don't order private levels by script instead: they never belong to a company.
 
 # Country scope, monthly. A refresh every three months.
@@ -43,11 +44,14 @@ cwp_invest_places_refresh = {
 			limit = { is_capital = yes }
 			cwp_invest_state_reopen = yes
 		}
-		else = {
+		else_if = {
+			# Open for two refreshes: investors who found nothing look again only after about 110 days
+			limit = { NOT = { has_variable = cwp_invest_open } }
 			cwp_invest_state_filter = yes
 			random = {
 				chance = { value = cwp_invest_open_chance }
 				cwp_invest_state_all_on = yes
+				set_variable = { name = cwp_invest_open days = 170 }
 			}
 		}
 	}
@@ -132,12 +136,14 @@ cwp_invest_state_filter = {
 	cwp_invest_place = { TYPE = wind_farm }
 }
 
-# State scope. $TYPE$: the building key without building_
+# State scope. A type the country has nowhere stays open everywhere. $TYPE$: the building key without building_
 cwp_invest_place = {
 	if = {
 		limit = {
-			has_building = building_$TYPE$
-			b:building_$TYPE$ ?= { cwp_invest_place_worth_weighing = yes }
+			OR = {
+				b:building_$TYPE$ ?= { cwp_invest_place_worth_weighing = yes }
+				owner = { NOT = { has_building = building_$TYPE$ } }
+			}
 		}
 		set_available_for_autonomous_investment = bt:building_$TYPE$
 	}
@@ -213,5 +219,8 @@ cwp_invest_state_all_on = {
 	set_available_for_autonomous_investment = bt:building_vineyard
 	set_available_for_autonomous_investment = bt:building_wheat_farm
 	set_available_for_autonomous_investment = bt:building_wind_farm
-	remove_variable = cwp_invest_filtered
+	if = {
+		limit = { has_variable = cwp_invest_filtered }
+		remove_variable = cwp_invest_filtered
+	}
 }
