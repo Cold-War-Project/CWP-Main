@@ -114,11 +114,18 @@ Soviet and 18 of 34 Chinese states would be open.
   states and states of 50 million people or more may open it; then the other states above the bar may too. It adds little: of the
   2002 save's 45,000 pops in these kinds, at most 1,300 (1% of all pops) sit in sites it would have stopped, against 18,000 (16%) in
   states the first rule closes. The first rule is what matters, and no old save shows it.
-- **Tiny sites in closed states close** (new, untested in game, own commit): from 1965, once a year, an AI country gives up about a quarter of its industrial sites with 3 levels or fewer in
-  states with less than 0.8 times the first bar's population, if they are owned wholly at home and it has 30 levels of the kind in all (`cwp_site_close_tiny`). Homes of
-  regional specialities that need so few levels, such as Scotch whisky, are exempt; add new ones to `cwp_site_has_speciality`. In the November 2003 save up to 1,000
-  sites qualify: 12% of all sites of these kinds with 3% of all pops, but only 0.75% of their levels. It is how an old campaign can gain what the first rule gives a new one.
-  Removing 2,000 larger sites once saved 2.4 of 107 seconds (THIN in performance-trade.md). Profit and jobs are not looked at. To check: growth, and work in poor states.
+- **Tiny sites close** (`cwp_site_close_tiny`, new form of 27 Dec 2026, untested in game): from 1965, once a year, an AI country of 4 states or more gives up about a quarter of its industrial
+  sites of 4 levels or fewer that haven't grown for a year, if it has 40 levels of the kind, a larger site stands elsewhere and the site is owned wholly at home. The AI may not open that
+  industry there again for ten years, except the country's first. Farms and mines stay: land and deposits keep them small, and nothing stops them from reopening. Homes of regional specialities that need so few
+  levels, such as Scotch whisky, are exempt; add new ones to `cwp_site_has_speciality`. The size a year ago is kept on the state (`cwp_site_tiny_<type>`), so a new site gets time to grow.
+  - **Tested form** (round 13, Nov 2002 to Nov 2003, everything closed at once, no wait for growth): the year took 373.2 s against 398.4, **6.3% faster**. The same save and files give the same
+    world, and repeated years differed by 0.6% at most. 1,300 more sites closed than in the base run, pops 4% fewer. Workforce in jobs 83.0% against 83.2%, small peoples (under 2% of their
+    state) 75.8% against 75.7%. A year's growth 12,300 levels against 16,800, of which 2,400 are the closed levels. World GDP 0.2% lower, 529 companies against 532.
+    It also closed farms, mines and rigs, about a fifth of the sites, so expect a little less than 6.3% from today's rule, and only after about five years.
+  - To check: growth over several years, companies near the 5 levels they need, and whether the planned economies respect the ten years.
+- **Two other cuts from round 13, not on the branch:** all surplus trade centers closed at once, 5.3% faster, but world GDP 6% and a year's growth 17% lower (the slow closing already on the
+  branch gets there with less harm, and a new campaign never opens them); a stricter hiring limit (`POPS_PER_PROFESSION_LOG_BASE` 10,000), 2.6% faster, but small peoples' workforce in jobs
+  falls from 75.7 to 71.2%, about 2.3 million people. All cuts together: 13.9% faster over the year, 68.9% of small peoples' workforce in jobs.
 - **Work for poor countries:** India's and China's largest states stay open through the 50 million line. In the 2002 save, before either rule could act, people without
   work were 12% in closed states, 20% in the states that now wait for the 100 levels, 14% in the three largest and 24% in countries of under 4 states (exempt).
   Farms, mines, services, power and government buildings open anywhere as before.

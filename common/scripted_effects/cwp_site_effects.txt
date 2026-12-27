@@ -56,21 +56,21 @@ cwp_site_update = {
 	}
 }
 
-# Country scope, once a year: an AI country gives up some of its tiny industrial sites (cwp_site_tiny_levels or fewer) in states that
-# may not open new industry, if it has plenty of the same industry. Every site costs the game time whatever its size.
+# Country scope, once a year: an AI country gives up tiny industrial sites that stopped growing, if it has plenty of the
+# same industry and a larger site elsewhere. Every site costs the game time whatever its size.
 # Not before 1965: earlier the world is small enough, and young industries still grow.
+# Left out: farms, mines and rigs, which land and deposits keep small, and power, telecommunications, services, transport and the military,
+# which work for their own state. The industries here are those that cwp_ai_can_open_site gates, so a closed site stays closed.
 # Only sites owned wholly at home (government, companies, investors, workers), so no foreigner loses an investment.
 cwp_site_close_tiny = {
 	if = {
 		limit = {
 			is_player = no
 			game_date >= 1965.1.1
-			has_variable = cwp_site_min_population
-			var:cwp_site_min_population > 0
+			cwp_site_state_count >= cwp_site_min_states
 		}
 		every_scope_state = {
 			limit = {
-				state_population < owner.cwp_site_tiny_population
 				is_capital = no
 				is_treaty_port = no
 				cwp_site_has_speciality = no
@@ -111,7 +111,8 @@ cwp_site_close_tiny = {
 	}
 }
 
-# State scope. $TYPE$: the building key without building_
+# State scope. $TYPE$: the building key without building_. The state's variable cwp_site_tiny_$TYPE$ holds the levels the site had a year
+# ago, so a site is given up only after a year without growth. cwp_closed_building_$TYPE$ keeps the AI from opening it again for ten years.
 cwp_site_close_tiny_type = {
 	if = {
 		limit = {
@@ -119,22 +120,56 @@ cwp_site_close_tiny_type = {
 			b:building_$TYPE$ = {
 				level >= 1
 				level <= cwp_site_tiny_levels
-				is_under_construction = no
-				fraction_of_levels_owned_by_country = {
-					target = owner
-					value >= 1
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_site_tiny_$TYPE$ } }
+			set_variable = {
+				name = cwp_site_tiny_$TYPE$
+				value = b:building_$TYPE$.level
+			}
+		}
+		else_if = {
+			limit = { NOT = { b:building_$TYPE$.level = var:cwp_site_tiny_$TYPE$ } }
+			set_variable = {
+				name = cwp_site_tiny_$TYPE$
+				value = b:building_$TYPE$.level
+			}
+		}
+		else_if = {
+			limit = {
+				b:building_$TYPE$ = {
+					is_under_construction = no
+					fraction_of_levels_owned_by_country = {
+						target = owner
+						value >= 1
+					}
+				}
+				owner = {
+					country_has_building_type_levels = {
+						target = bt:building_$TYPE$
+						value >= cwp_site_tiny_elsewhere
+					}
+					any_scope_state = {
+						has_building = building_$TYPE$
+						b:building_$TYPE$.level > cwp_site_tiny_levels
+					}
 				}
 			}
-			owner = {
-				country_has_building_type_levels = {
-					target = bt:building_$TYPE$
-					value >= cwp_site_tiny_elsewhere
+			random = {
+				chance = cwp_site_tiny_yearly_chance
+				remove_building = building_$TYPE$
+				remove_variable = cwp_site_tiny_$TYPE$
+				set_variable = {
+					name = cwp_closed_building_$TYPE$
+					value = 1
+					years = 10
 				}
 			}
 		}
-		random = {
-			chance = cwp_site_tiny_yearly_chance
-			remove_building = building_$TYPE$
-		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_site_tiny_$TYPE$ }
+		remove_variable = cwp_site_tiny_$TYPE$
 	}
 }
