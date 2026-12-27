@@ -82,6 +82,14 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   the counts below missed it. To be solved, or told to Jack as a price, before this branch is offered. The planned script investor has the same problem.
   Caution: the control ran at an investment divisor of 5 million and the branch at 20 million, so the 26% isn't proven to come from the batches
   alone; growth at 20 million without batches is unmeasured.
+- **What the batches cost companies, measured 27 Dec 2026** (a quarter from November 2003, both at the divisor of 20 million): 97.4 s with batches, 98.2 without, inside the usual scatter; levels gained 2,098 against
+  2,054; companies' share of that 1,019 against 1,185. Without batches investors ordered about 28% less (rough count), which the old queue hid in that quarter. So the batches stay at 20 million; no batches at 8 million is
+  the untested way out.
+- **Tried by the AI investment script thread and dropped. Don't try again** (`claude/project-thread-270pps`, retired, never merge it; its version of this page has the details):
+  - Closing building places that don't pay to AI investors (`unset_available_for_autonomous_investment`): 0.4% slower with only paying places open, 0.8% faster with only large ones. Only closing everything saves
+    time (18%), and then companies stop growing.
+  - A script ordering all private levels: 11.6% faster over a year, but companies shrink, because a script can't name them as owners.
+  - Script orders as the state, sold to investors when finished: 2.3% faster, under half of the levels sold, companies gained 476 levels against 1,019.
 - Each private level the AI queues makes it weigh every building in every state again, about half of what
   `HandleAutonomousInvestment` costs (59 ms a tick before the higher divisor, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
   more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100
