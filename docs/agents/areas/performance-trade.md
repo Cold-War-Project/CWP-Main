@@ -93,8 +93,9 @@ The game's investors still decide what is built and who owns it.
   Government orders by script do work, also for the five urban types that refuse private ones.
 - **Moving levels to companies takes plain numbers.** `create_building` with `add_ownership` on a standing building sets the named owner's levels to the number given, up or
   down. A variable is rejected and wiped a plant out in the test; plain numbers worked without losing cash or staff. Levels made this way use no construction time or materials.
-- **Untested way to let companies own what a script orders:** order as the government, then keep only the places with finished state levels open, so the game's investors buy them. In a
-  quarter with every place open they bought 300 state levels, 235 of the 288 with a clear buyer going to companies; with every AI place closed, 4.
+- **State orders sold to investors: tried 27 Dec 2026 and dropped.** Script ordered as the state and opened only places with finished state levels, so the game's investors could buy them. Best version, a quarter
+  from November 2003: 94.6 s against 96.8 (2.3% faster, the mark was 5). Under half of the finished levels sold (341 of 746), companies gained 476 levels against 1,019, and the investors' task still cost 10.9 ms a tick
+  against 19.3. A first version with twice the orders was 4% slower. Investors buy only the types they want, so paying plants also stay unsold.
 - **Timed 26 Dec 2026**, November 2003 to January 2004, all without batches:
 
 | Places of AI countries | Seconds | Investment, ms a tick | Government plans, stage 2 | Productive levels gained, of them companies |
