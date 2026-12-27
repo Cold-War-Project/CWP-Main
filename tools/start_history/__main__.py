@@ -36,6 +36,9 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history s13-set [--set s13.tsv] [--base REF] [--write]   # S13 fixed rows (gold by value)
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
   python3 -m tools.start_history gaps [--table TSV] [--write]   # missing ports and railways, misplaced offices (gaps.py)
+  python3 -m tools.start_history workforce --measure SAVE [--save-rev REV] [--table TSV]
+  python3 -m tools.start_history workforce [--table TSV] [--slack 0.03] [--undo] [--write] [--report OUT.md]
+                                                            # no state asks for more workers than it has (workforce.py)
   python3 -m tools.start_history start-admin --save SAVE [--later SAVE] [--save-has-provision] [--report TSV] [--write]
                                                             # start bureaucracy: offices cover use (start_admin.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
@@ -629,6 +632,14 @@ def main(argv=None):
     gp = sub.add_parser("gaps")
     gp.add_argument("--table")
     gp.add_argument("--write", action="store_true")
+    wk = sub.add_parser("workforce")
+    wk.add_argument("--measure", metavar="SAVE", help="write the table from a save of 1 January 1946")
+    wk.add_argument("--save-rev", default="HEAD", help="the commit the save was made with (its bonuses)")
+    wk.add_argument("--table")
+    wk.add_argument("--slack", type=float, default=0.03)
+    wk.add_argument("--undo", action="store_true", help="give every level back")
+    wk.add_argument("--write", action="store_true")
+    wk.add_argument("--report")
     sa = sub.add_parser("start-admin")
     sa.add_argument("--save", required=True, help="1946 start save (first autosave, debug text)")
     sa.add_argument("--later", help="a first-year save of the same build: its admin input shortages count too")
@@ -728,6 +739,9 @@ def main(argv=None):
     if args.cmd == "gaps":
         from . import gaps
         return gaps.cmd_gaps(args)
+    if args.cmd == "workforce":
+        from . import workforce
+        return workforce.cmd_workforce(args)
     if args.cmd == "start-admin":
         from . import start_admin
         return start_admin.cmd_start_admin(args)

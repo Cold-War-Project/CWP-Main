@@ -1113,6 +1113,11 @@ has. Judged design: `state-refill/judgment.md` in the project's deposits reports
 - Tests: `python3 .claude/tools/tests/test_start_history_refill.py` (synthetic saves and history; a `--write` run,
   its rerun and a refill then funding chain on a small synthetic repository).
 
+## Jobs that fit the workforce (`workforce.py`, Dec 2026)
+
+`python3 -m tools.start_history workforce --write` takes levels off where a state asks for more workers than it has. Run it last; take it off with
+`--undo --write` before balance, refill, funding or start-admin runs again. Numbers and reasons: [workforce.md](workforce.md).
+
 ## Labour density: levels / f (`tools/labour_density`, branch `econ/labour-density`)
 
 The factor-intensity rule (`labour-density.md`) resizes a level of each free-standing building on the recipe side
