@@ -24,7 +24,7 @@ excess levels off.
    not apply. Jobs that the history does not place shrink by the ordinary share, because the game sizes them to the
    rest; soldiers do not.
 4. Where a country would lose more than KEEP_LOSS of its levels of a building type, levels go to its other states that
-   have the same building, workers to spare, infrastructure and map capacity (at most GROW of the block).
+   have the same building, workers to spare, infrastructure and map capacity (at most GROW of the block). Otherwise the loss stays.
 5. A changed block carries the note `workforce -n from b` or `workforce +n from b`. A rerun starts again
    from b, so the pass is idempotent and gives levels back when the bonuses rise. It refuses a block whose levels do not match.
 
@@ -158,7 +158,7 @@ def new_workforce(r, laws, health):
 def least(row):
     """Levels a block keeps: a start company's own levels (its founding floor), and one for every other owner."""
     company = sum(o["levels"] for o in row.ownership if o["kind"] == "company")
-    return max(1, company + sum(o["kind"] != "company" for o in row.ownership)) if company else 1
+    return max(1, company + sum(o["kind"] != "company" for o in row.ownership))
 
 
 def company_levels(root):
@@ -242,7 +242,7 @@ def move(states, rec, caps, files, use):
             best = None
             for st, k in blocks:
                 key = caps.key(k.row.state, k.row.owner, building)
-                if (k.n < k.b or k.n + 1 > k.b * (1 + GROW) or st["spare"] < k.jobs or st["infra_room"] < infra
+                if (k.n < k.b or k.n + 1 > k.b * (1 + GROW) or st["spare"] < k.jobs or infra > max(0.0, st["infra_room"])
                         or (key is not None and used[key] >= caps.cap(key))):
                     continue
                 if best is None or st["spare"] > best[0]["spare"]:

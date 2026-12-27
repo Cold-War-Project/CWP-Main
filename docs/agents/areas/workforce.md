@@ -39,11 +39,13 @@ voted; the start-law rule stands.
 The start placed 81 million jobs in the USA, for 83 million workers, of whom 15 million were on farms of their own: 13 million places
 stood empty. With fewer workers that gap would grow, so `python3 -m tools.start_history workforce` refits the levels. The rule and its
 options are in the head of `tools/start_history/workforce.py`; its data is `tools/start_history/workforce_1946.tsv`; `--report FILE`
-writes every figure below by country and good.
+writes jobs and value added by country, and output by good for the world.
 
 - A state that asks for more than 97% of its workforce loses levels. Mines, oil, gas, military goods, explosives, medicines, services
   and telecommunications lose a third as much as the rest, and never more than half. Power plants lose nothing.
-- Where a country would lose over a tenth of a building type, levels move to its other states with spare workers.
+- Where a country would lose over a tenth of a building type, levels move to its other states, as far as
+  those have spare workers, infrastructure and land. Where they don't, big losses stay: levels of American logging camps 528 to 244
+  (many stood empty; real output -29%), Argentina's food industry 87 to 45, New Zealand's food industry 26 to 5.
 - 1,213 blocks shrink, 159 grow. Start companies keep their levels, and the largest block of a type keeps the level that a company type
   asks for. Offices, armies, ports, railways, trade centers and construction are not touched.
 - Calculated, not measured: filled jobs -3.5% in the world, -9% in the USA (67.5 to 61.5 million), -4% in Britain, -15% in Argentina,
