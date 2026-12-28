@@ -63,6 +63,7 @@ Other keys vanilla uses: `category` (e.g. `enactment`), `gui_window`, `left_icon
 - `trigger_event = { id = ns.1 days = 5 popup = yes }`. A delayed event re-checks its `trigger` when the delay ends. To fire an on_action instead: `trigger_event = { on_action = name }`.
 - Timed values such as `normal_modifier_time`, `short_modifier_time`, `long_modifier_time` and multipliers like `money_amount_multiplier_medium` are script values; confirm the mod still defines the one you use.
 - Characters used in an event should be protected with the vanilla scripted effects `set_temporary_event_immortality = { DURATION = 3 }` / `revoke_temporary_event_immortality = { CHARACTER = scope:x }` if they can die mid-chain.
+- **Pictures by region and era** (Jack, 2026-12-28). Give an event several `event_image` blocks, each with a `trigger`: newest era first, `trigger = { always = yes }` on the last. Eras are early (to 1969), late (1970 to 1999) and modern (2000 on); use the shared triggers in `common/scripted_triggers/cwp_event_picture_triggers.txt`. Flavor text that dates itself follows with `triggered_desc` in `first_valid`. Names, catalogue and check: `docs/agents/areas/event-art.md`.
 - Localization: `<id>.t`, `<id>.d`, `<id>.f`, `<id>.a`, `.b`... A missing key shows the raw key in game and is logged.
 - New mod events go in new files with a `cwp_` namespace. Do not append new events to an overwritten vanilla file.
 
