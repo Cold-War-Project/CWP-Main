@@ -5,7 +5,7 @@ Pictures shown in event windows and on loading screens, and what still needs pai
 ## Rules (Jack, 2026-12-23)
 
 - No photographs in event pictures. Use vanilla's videos where they fit, the team's painted pictures where they fit better, and flag the rest here.
-- The paintings are in `gfx/event_pictures/cwp/`: 15 painted by 25 December 2026 and 36 made in Google Flow on 28 December, picked by Jack. The eleven April pictures were made by passing real photographs through an AI tool. Jack put them on the back burner (2026-12-28: "probably not suitable to be used"): do not use them. They are marked `set_aside` in the catalogue, four of them with `_april` behind the name because a new painting has the name now; the originals stay in the project files (`event-art/discord/final/`).
+- The paintings are in `gfx/event_pictures/cwp/`: 15 painted by 25 December 2026, 36 made in Google Flow on 28 December and picked by Jack, and 11 posted on Discord by the team on 28 December. A Discord painting goes before a Flow one where both fit. The eleven April pictures were made by passing real photographs through an AI tool. Jack put them on the back burner (2026-12-28: "probably not suitable to be used"): do not use them. They are marked `set_aside` in the catalogue, four of them with `_april` behind the name because a new painting has the name now; the originals stay in the project files (`event-art/discord/final/`).
 - Match the picture to what the text says happens, and to who sees it. The catalogue names the trigger or the countries for each painting. `unspecific_early_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `europenorthamerica_early_cabinet_table` has a readable map of Europe and the Mediterranean, because it shows the Suez Crisis, but Jack wants it used broadly (2026-12-25): any cabinet or general staff decision, in any region. Where a communist government can commonly receive the event, gate it with `cwp_country_has_communist_leadership` and keep vanilla's video for them.
 - Vanilla's `asia_politician_parliament_motion` shows a turbaned assembly seated on the floor: not for a Western legislature. Events any country can get ask `cwp_western_assembly_picture_fits` and give Europe, the Americas and Australasia a painting.
 
@@ -67,6 +67,7 @@ Pictures that go together, so give an event all of them:
 | Soldiers face a crowd | `europenorthamerica_early_soldiers_and_crowd`, `asia_early_soldiers_and_crowd` | the same subject for `africa`, `middleeast` and `southamerica` | the ones before |
 
 - `europenorthamerica_early_protest_march` shows an American street and only white marchers. Do not use it for the civil rights events (`cwp_usa.10`, `cwp_usa.12`).
+- `europenorthamerica_early_command_room` has a board that reads DEFCON 2: the USA only. `africa_early_state_visit` shows an airliner marked BOAC: only for Britain and Africa.
 - `europenorthamerica_late_situation_room` has American-looking uniforms and a map that looks like Afghanistan: only for a distant danger, and only in North America and Australasia.
 
 - "Since" means that a gap falls back to the era before it: until a modern picture exists, 2010 shows the late one. A painting of the wrong decade is still closer than a Victorian video.
@@ -89,27 +90,28 @@ Pictures that go together, so give an event all of them:
 
 | Scene | Events | What to paint |
 |---|---|---|
-| `parade` | 17 | Military parade or officers after 1945: tanks, missiles, uniforms of the period |
+| `parade` | 18 | Military parade or officers after 1945: tanks, missiles, uniforms of the period |
 | `troops` | 14 | Modern troops on the move: trucks, tanks, field radios |
 | `front` | 13 | A post-1945 front line: dug-in infantry, artillery, armour |
-| `nuclear` | 7 | Atomic test, reactor hall or control room |
 | `students` | 11 | Student occupation, sit-in or antiwar march |
+| `single` | 10 | One event only: see its title |
 | `boardroom` | 9 | Businessmen, bankers or officials in a postwar office |
 | `factory` | 9 | Postwar factory floor or assembly line |
 | `street_fight` | 7 | Street fighting or a blockade with cars, buses and tanks |
 | `rail` | 7 | Diesel or electric train, station of the period |
-| `independence` | 6 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
-| `single` | 10 | One event only: see its title |
+| `nuclear` | 7 | Atomic test, reactor hall or control room |
 | `road` | 6 | Motorway, petrol station, cars of the 1950s-80s |
-| `ship_people` | 3 | Passenger or refugee ship of the 1940s-60s |
-| `market` | 3 | Trading floor or central bank in a panic |
+| `independence` | 6 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
 | `berlin_wall` | 5 | Crowds at the Berlin Wall, or the wall being built |
-| `navy` | 2 | Carrier, destroyers or a naval patrol after 1945 |
 | `farm` | 4 | Mechanized farm or farm workers after 1945 |
 | `society` | 4 | Reception, party or charity event after 1945 |
+| `ship_people` | 3 | Passenger or refugee ship of the 1940s-60s |
 | `city` | 3 | City street or newsstand after 1945 |
-| `conference` | 1 | International organization in session: delegates, name plates, microphones |
+| `market` | 3 | Trading floor or central bank in a panic |
 | `riot_police` | 2 | Police against demonstrators, one picture for each era |
+| `navy` | 2 | Carrier, destroyers or a naval patrol after 1945 |
+| `hearing` | 2 | Televised committee hearing: microphones, cameras, witness table |
+| `conference` | 1 | International organization in session: delegates, name plates, microphones |
 | `kidnapping` | 1 | Political kidnapping or terrorism of the 1970s |
 
 ## Loading screens and backgrounds
