@@ -154,17 +154,22 @@ cwp_grievance_acceptance_points = {
 	}
 }
 
-# State scope. The share of each pop of that culture that moves this year: above 0 to radicalism, below 0 to loyalism.
-# Reads the culture's own radicals and loyalists, so that no group is pushed past the level its grievances call for.
-cwp_grievance_push_value = {
-	value = local_var:cwp_grievance_minority_points
+# State scope. The share of radicals the state's grievances call for, in points: everybody's, plus the minorities' own by their
+# share of the people.
+cwp_grievance_state_level_value = {
+	value = local_var:cwp_grievance_minorities_now
 	multiply = local_var:cwp_grievance_open
 	add = local_var:cwp_grievance_state_base
-	divide = 100
-	subtract = "radical_fraction(scope:cwp_grievance_culture)"
+}
+
+# State scope. The share of the people that moves this year: above 0 to radicalism, below 0 to loyalism.
+# Loyalties fade only while radicals are below their level. Before, 30% loyalists cancelled the pull on 15 points of radicals too many.
+cwp_grievance_push_value = {
+	value = local_var:cwp_grievance_gap
 	multiply = cwp_grievance_adapt
-	add = { value = "loyalist_fraction(scope:cwp_grievance_culture)" multiply = cwp_grievance_loyalty_fade }
+	if = {
+		limit = { local_var:cwp_grievance_gap > 0 }
+		add = { value = loyalist_fraction multiply = cwp_grievance_loyalty_fade }
+	}
 	add = { value = local_var:cwp_grievance_release divide = 100 }
-	min = -0.1
-	max = 0.15
 }

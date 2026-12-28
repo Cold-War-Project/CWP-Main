@@ -193,7 +193,7 @@ A pop holds one number, `loyalists_and_radicals`: it is on balance either loyal 
 
 ### The rule
 
-Once a year, in every state and for each culture with 1% of its people, grievances call for a share of radicals. The culture moves 15% of the way there, up or down, and 8% of its loyalists drift back to neutral. One point is 1% of the people.
+Once a year, in every state, grievances call for a share of radicals. One point is 1% of the people; a minority's own points count by its share of the people. The state moves 15% of the way there, up or down, and while radicals are below that level 8% of the loyalists drift back to neutral. Each culture with 1% of the people takes part of the step by its own points, and none goes past its own level. (Until 28 December 2026 each culture was moved by a share that turned out to be the whole state's; see the last section.)
 
 | Modifier | Where | Points |
 |---|---|---|
@@ -263,11 +263,12 @@ From the saves n98b-1958 to n98b-1991 and, for 0.3.3, wf0long-1991. One run each
 - The union crisis (`cwp_frag_`) opened between 1970 and 1975. The save of 1975 counts about 10 million new radicals in a year under one engine cause that the save names only by number; low legitimacy is a guess.
 - The yearly grievance rule pulls the wrong way in mixed states. In 1970 Tatars are 25-29% radical where they are half the people (Kazan, Ufa) and 55-89% where they are 2-9% (Samara, Ryazan), with the same grievances. That fits `"radical_fraction(scope:cwp_grievance_culture)"` returning the whole state's share: a small minority is pushed until the entire state reaches its level.
 - The rule hardly lowers radicals either. By its own points 16 million would be called for in 1980 and 22 million in 1991, against 62 and 67. The pull down should then move about 4 million people a year; the statistics show at most 1.7 million loyalists from all events together.
-- Fix to build: compare the state's radicals with the state's total points, and share the push among cultures by their points. It needs no reading per culture. Test first in the console what the trigger returns, and whether `add_loyalists_in_state` lowers radicals.
+- **Fixed on this branch, not run in game.** The state's radicals are compared with the state's level; the step is shared by points; a culture's own share is only tested, in the form vanilla uses. Loyalties no longer fade while radicals are above their level: at 30% loyalists that fade cancelled the pull on 15 points of radicals too many. In a small model of 25 years, a minority of 5% with 18 points ends at 17 to 35%, depending on the start (before: 50 to 100%), one of half the people at 17% (before: 33%). Radicals that a crisis keeps making (4% of a minority a year) are held down, not removed.
+- **Console check,** in Samara (Tatars about 3%): hover the culture's pops, note radicals, run `effect s:STATE_SAMARA.region_state:RUS = { add_loyalists_in_state = { value = 0.1 culture = cu:tatar } }`, and see whether they fall by about 10 points. In the save a pop holds one number for both (`loyalists_and_radicals`), so they should.
 
 **Soviet paid jobs: 21%, the same in 0.3.3.** Not a fault of the new features. Industry is staffed (11,502 of 12,138 levels in 1980; railways are the exception, 24 of 275); there is simply little of it. The workforce is also counted about 10 points too high (workforce.md on its own branch). Construction took 32% of income in 1958, 5% in 1970, 18% in 1980 and 30% in 1991, against 62% in 0.3.3 in 1991, while 367 million lay in the treasury in 1991. Military and office goods took 37% of income in 1970, programs about 11 to 16%.
 
-**Communist northern China: it stops building whenever it owes anything.** 108 million people in 1958, 145 in 1991.
+**Communist northern China: its queue is plugged.** 108 million people in 1958, 145 in 1991.
 
 | | 1952 | 1958 | 1965 | 1970 | 1975 | 1980 | 1991 |
 |---|---|---|---|---|---|---|---|
@@ -276,9 +277,14 @@ From the saves n98b-1958 to n98b-1991 and, for 0.3.3, wf0long-1991. One run each
 | Construction | 19 | 0 | 0 | 0 | 0 | 330 | 460 |
 | Debt, millions | 7.9 | 3.0 | 2.4 | 2.6 | 5.6 | 1.1 | 0 |
 
-- From 1958 to 1975 a third to half of the income is left over and nothing is built, with 19 idle construction sectors and an entry in the queue. The debt (10 to 15% of the limit) would be paid off in under a year at that rate, yet every save shows one. So it most likely builds until it owes money, stops until that is paid, and starts again. That an AI in debt can stop government building altogether is noted in economy-overhaul-builders.md, D; the threshold isn't known.
-- At work, the 19 sectors cost two thirds of the income (1980), so each spell of building ends in debt again. The Nationalists have private investors besides (1.1 million a week in 1980), a planned economy has none.
+- From 1958 to 1975 a third to half of the income is left over and nothing is built, with 19 idle construction sectors.
+- **Cause.** The government queue holds the same three orders in every save from 1958 to 1980: a food factory and a textile factory in Shanxi, a textile factory in Xi'an, all with their 400 points untouched. In the save they lack `valid_construction=yes`, so the engine skips them, but they stay queued. `construction_queue_government_duration < 52` is then false when nothing else is queued, so our planner took the queue for full. The states show no planner order from the last 25 days in 1958 to 1975 (the USSR's do). In 1980 the game's AI had ordered a university, and that same month the planner ordered too.
+- Debt isn't the cause, as first thought: with a surplus `taking_loans` is no, and the planner may order up to a quarter of the credit limit.
+- **Fixed on this branch, not run in game:** the queue also counts as short with fewer projects than two rounds of the country's builders (`cwp_builders_queue_nearly_empty`: points times 2 over the weekly limit of a project). The take-off commission's test had the same gap.
+- **Stuck orders are everywhere,** also in 0.3.3 (four Soviet computer plants from before 1950 to 1980, skyscrapers, statues of a bloc the country has left; 46 government and 16 private orders worldwide in 1970). They cost nothing but a place in the queue. Why the engine calls them invalid is unknown. All the stuck Soviet and Chinese ones would be the first of their type in the state, but others like that get built.
+- Not explained: why the debt stays at 2 to 6 million with that surplus.
+- At work, the 19 sectors cost two thirds of the income (1980), so steady building at full pace isn't affordable; the planner skips months with a deficit over 2% of income. The Nationalists have private investors besides (1.1 million a week in 1980), a planned economy has none.
 - Taxes are at "low" in every save from 1958 on, even in debt.
 - Bureaucracy is used up from 1958 to 1980, so schools and land reform stay at level 1. Literacy is 19% in 1958 and 20% in 1980 (Nationalists: 26% and 60%). Paper for the offices takes 32-39% of income.
 - Land reform at level 1 makes only a fifth of the farms collective. Landlords' manor houses keep 1,356 of 1,739 farm levels and pay out 181,000 a week in 1980, more than a third of the state's income.
-- Fixes to build, in this order: (1) an AI planned economy with a surplus and a debt under a quarter of its limit keeps building, and only as many sectors work as the surplus pays for; (2) it raises low taxes while it owes money or its sectors stand idle; (3) Collectivized Agriculture hands over the landlords' farms by itself, not by the level of an institution a poor country can't pay for; (4) the first levels of schools cost a poor country less bureaucracy.
+- If a run shows it still stalls, in this order: (1) raise low taxes while the country owes money or its sectors stand idle; (2) Collectivized Agriculture hands over the landlords' farms by itself, not by the level of an institution a poor country can't pay for; (3) the first levels of schools cost a poor country less bureaucracy.
