@@ -113,6 +113,7 @@ Pictures that go together, so give an event all of them:
 | `hearing` | 2 | Televised committee hearing: microphones, cameras, witness table |
 | `conference` | 1 | International organization in session: delegates, name plates, microphones |
 | `kidnapping` | 1 | Political kidnapping or terrorism of the 1970s |
+| `high_speed_train` | 1 | Western high-speed train; until then every winner of `cwp_first.2` sees the Japanese one |
 
 ## Loading screens and backgrounds
 

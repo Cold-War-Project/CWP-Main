@@ -36,4 +36,4 @@ Read from the script only:
 
 Not seen yet: the toast itself, the nuclear submarine fired by a real ship, an AI winner. An observer run to 1975 should list who won which first and when.
 
-In a save from before this feature, a first already reached goes to the next country that changes such a building.
+In a save from before this feature, a first already reached goes to the next country that changes such a building or completes such a ship.
