@@ -1,6 +1,6 @@
 """popmon: population against history, per decade, for the 20 countries Jack tracks plus successor and memo rows (Cold War Project).
 
-  python3 -m tools.econ_bench popmon <run dir> [--out DIR] [--curve g|fixed|vanilla|collapse] [--section]
+  python3 -m tools.econ_bench popmon <run dir> [--out DIR] [--curve h|g|fixed|vanilla|collapse] [--section]
 
 A run dir is a finished observer run (`<run>/saves/*.v3[.zst]`, or a folder of saves), or an AAR `facts.json` (a file, a folder
 holding one, or a run name under ~/forge/runs/aar/). Saves are read in memory only (`.zst` through Python 3.14
@@ -82,10 +82,11 @@ ENTITIES = [
 ]
 
 # NPops curve (monthly rates, per head). The engine runs vanilla's own segment lines, so the presets differ in the
-# floors, the stable point and the fixed terms on births and deaths (bmod, mmod): `g` = the current mod ("Curve G",
-# 24 Dec 2026), `fixed` = the build of 11 Dec 2026 before the transition term, `vanilla` = the base game,
+# floors, the stable point and the fixed terms on births and deaths (bmod, mmod): `h` = the current mod ("Curve H",
+# 28 Dec 2026; its cut in deaths is the country variable cwp_demog_med), `g` = "Curve G" (24 Dec 2026), `fixed` = the build of 11 Dec 2026 before the transition term, `vanilla` = the base game,
 # `collapse` = the build that extended vanilla's lines to STABLE_SOL 50 (births below zero above SoL 27).
 CURVES = {
+    "h": dict(min_b=0.00242, min_m=0.000919, stable=18, floor_line=True, lit=0.1, bmod=-0.20),
     "g": dict(min_b=0.00242, min_m=0.000919, stable=18, floor_line=True, lit=0.1, bmod=-0.18, mmod=-0.20),
     "fixed": dict(min_b=0.0010, min_m=0.00075, stable=25, floor_line=True, lit=0.2),
     "vanilla": dict(min_b=0.0006, min_m=0.00045, stable=25, floor_line=True, lit=0.1),
@@ -370,6 +371,7 @@ def _lever(c: dict) -> dict:
     urban = v.get("cwp_demog_urban", m.get("cwp_demog_urban_density"))
     birth = v.get("cwp_demog_birth", m.get("cwp_demog_birth_lever"))
     return {"room": room, "urban": urban, "birth": birth, "trans": v.get("cwp_demog_trans"), "mortmod": v.get("cwp_stat_hc_mortmod"),
+            "med": v.get("cwp_demog_med"),
             "birth_lever_modifier": m.get("cwp_demog_birth_lever")}
 
 
@@ -389,7 +391,7 @@ def entity_year(sample: dict, tags: list, curve: dict) -> dict | None:
         lv = _lever(c)
         bm0 = 1 + ((lv["room"] or 0) - (lv["urban"] or 0) + (lv["birth"] or 0) + (lv["trans"] or 0)) / 100.0
         bm0 += curve.get("bmod", 0.0)
-        mm = max(0.0, 1 + (lv["mortmod"] or 0) + curve.get("mmod", 0.0))
+        mm = max(0.0, 1 + (lv["mortmod"] or 0) - (lv["med"] or 0) / 100.0 + curve.get("mmod", 0.0))
         for band, (n, lit, wf) in c["hist"].items():
             s = float(band)
             b, d = birth_per_k(s, curve), death_per_k(s, curve)
@@ -414,7 +416,7 @@ def entity_year(sample: dict, tags: list, curve: dict) -> dict | None:
     }
     if has_pops:
         # lever values: pop-weighted over the member countries (a sum entity mixes rows; the largest member reads true)
-        for k in ("room", "urban", "birth", "mortmod", "birth_lever_modifier"):
+        for k in ("room", "urban", "birth", "med", "mortmod", "birth_lever_modifier"):
             vals = [(_lever(c)[k], c["pop"]) for c in recs if _lever(c)[k] is not None]
             out["lv_" + k] = sum(v * n for v, n in vals) / sum(n for _, n in vals) if vals else None
         prim = {p for c in recs for p in c["primary"]}
@@ -438,7 +440,7 @@ def _urban_hist(key: str, uh: dict, hist: dict, have_ban: bool) -> dict:
     return out
 
 
-def analyse(samples: dict, hist: dict, curve_name: str = "g", uhist: dict | None = None, scans: list | None = None,
+def analyse(samples: dict, hist: dict, curve_name: str = "h", uhist: dict | None = None, scans: list | None = None,
             gamedata: dict | None = None) -> dict:
     """`scans`: migration.scan_run() of every save of the run (None for a facts.json source: no migration measures);
     `gamedata`: migration.load_game_data() (heritage and homelands of the run's build)."""
@@ -631,10 +633,11 @@ def render(res: dict, name: str, level: int = 2) -> str:
                 if not e:
                     cells.append("-")
                     continue
-                if all(e.get("lv_" + k) is None for k in ("room", "urban", "birth", "mortmod")):
+                if all(e.get("lv_" + k) is None for k in ("room", "urban", "birth", "med", "mortmod")):
                     cells.append("-")
                     continue
                 parts = [f"{k} {e['lv_' + k]:g}" if e.get("lv_" + k) is not None else f"{k} -" for k in ("room", "urban", "birth")]
+                parts.append(f"med {e['lv_med']:.0f}" if e.get("lv_med") is not None else "med -")
                 parts.append(f"mort {e['lv_mortmod']:+.2f}" if e.get("lv_mortmod") is not None else "mort -")
                 cells.append(" / ".join(parts))
             out.append(f"| {r['label']} | " + " | ".join(cells) + " |")
@@ -655,7 +658,7 @@ def default_jobs() -> int:
     return max(1, min(4, os.cpu_count() or 1))
 
 
-def build(run_arg: str, out: Path | None = None, curve: str = "g", jobs: int | None = None, log=print,
+def build(run_arg: str, out: Path | None = None, curve: str = "h", jobs: int | None = None, log=print,
           build_sha: str | None = None, repo: str | None = None, culture_dir: str | None = None, mig_cache: str | None = None) -> dict:
     """Extract (cached), analyse, write POPMON.md and popmon.json into `out`. Returns {"out", "md", "result", "name"}."""
     kind, _, name = resolve_source(run_arg)

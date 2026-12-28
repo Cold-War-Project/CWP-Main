@@ -39,7 +39,7 @@ real saves to the new rules offline, not from a run.
    Calculated on the pops of four saves, radicals from living standards stay under 7% of people in 1946 and 1956 almost
    everywhere (Argentina 6%, Mexico 7%, Iran 8% are the highest), and only countries that stayed very poor for 45 years go
    above 10% by 1991 (Egypt 32%, China 16-20%; 24% and 12% without this rule).
-6. **Births and deaths** are refitted to the scale: [population.md](population.md), "Curve G".
+6. **Births and deaths** are refitted to the scale: [population.md](population.md), "Curve H".
 7. **Migration**: 1 point of pull per SoL level instead of 2, because gaps inside one market (India and Britain) doubled.
 8. The "loyalties grace period" game rules work again (their dates were still in the 1830s and 40s). The default is none.
 
