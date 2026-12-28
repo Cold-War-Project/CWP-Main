@@ -82,6 +82,11 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   the counts below missed it. To be solved, or told to Jack as a price, before this branch is offered. The planned script investor has the same problem.
   Caution: the control ran at an investment divisor of 5 million and the branch at 20 million, so the 26% isn't proven to come from the batches
   alone; growth at 20 million without batches is unmeasured.
+- **Who calls the functions that stand out against vanilla** (28 Dec 2026, call chains of the simulation thread, November and December 2003, shares with everything below them). None leads to a change worth making:
+  - Every single order recomputes the construction efficiency of the states (1.26%) and the free farmland (0.45% of 0.83%), so the cost follows the number of levels ordered. An order can't hold several levels in
+    script, and fewer orders mean less building.
+  - Embargo checks, 1.96%, in the world market and the states' trade advantage: they fall with the number of trade centers, which the yearly closing already lowers.
+  - A logarithm, 1.87%, in the limit on groups of workers for each job (`CalculateMaxPopsPerProfession`). It runs for every job whatever the limit is.
 - **What the batches cost companies, measured 27 Dec 2026** (a quarter from November 2003, both at the divisor of 20 million): 97.4 s with batches, 98.2 without, inside the usual scatter; levels gained 2,098 against
   2,054; companies' share of that 1,019 against 1,185. Without batches investors ordered about 28% less (rough count), which the old queue hid in that quarter. So the batches stay at 20 million.
 - **No batches at a divisor of 8 million: tried 28 Dec 2026 and dropped** (round 14, November 2002 to February 2005): 3.3 to 3.6% slower, 33,380 levels gained against 36,326 (92%), companies 16,241 against 14,364.
