@@ -126,6 +126,8 @@ Soviet and 18 of 34 Chinese states would be open.
     industrial sites fewer. After that year: levels 0.3% lower, GDP 2% higher, 542 companies in both, workforce in jobs 82.5% in both, small peoples (under 2% of their state) 72.8 against 73.5%. Of 194 sites
     closed in the first fifteen months, one had reopened by February 2005. No country above 800 levels ended more than 4% behind. No new error lines.
   - To check in a long run: that poor countries still industrialize.
+  Capitals, treaty ports, homes of a regional speciality and, in the combined test build, states marked by the countryside and coalfield
+  journal entries (`cwp_cs_mark`, `cwp_coal_mark`) are left out. The figures come from the speed branch, before those marks.
 - **Two other cuts from round 13, not on the branch:** all surplus trade centers closed at once, 5.3% faster, but world GDP 6% and a year's growth 17% lower (the slow closing already on the
   branch gets there with less harm, and a new campaign never opens them); a stricter hiring limit (`POPS_PER_PROFESSION_LOG_BASE` 10,000), 2.6% faster, but small peoples' workforce in jobs
   falls from 75.7 to 71.2%, about 2.3 million people. All cuts together: 13.9% faster over the year, 68.9% of small peoples' workforce in jobs.
