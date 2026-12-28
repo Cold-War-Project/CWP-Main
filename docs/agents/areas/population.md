@@ -424,5 +424,5 @@ territory of the USSR 494M. India's 1,125M was about right.
 base falls; a poor group whose own level stands still dies a little more as its country's average rises.
 
 **A run must show:** clean log; `cwp_demog_med` about 53 in India and China in February 1946 and 0 in the USA; the USSR
-small or 0; a country born during the run has the modifier within a month; world 2.55, 2.99, 3.74 and 5.3 billion in 1950, 1958, 1970 and 1991 (5% either way);
-the modifier's tooltip on a state's death rate. **Knobs:** world too high or low: `cwp_demog_medicine_depth` (5 points move 1991 by about 5%); China, India: `premium_fade`.
+about 29 in February and 9 by July 1946 (its living standard starts at 14.7, held down by the war, and is 17 by July; seen in the first launch); a country born during the run has the modifier within a month; world 2.55, 2.99, 3.74 and 5.3 billion in 1950, 1958, 1970 and 1991 (5% either way);
+the modifier in the tooltip of a state's death rate (the game groups it under "Timed Modifiers", as it does every country modifier added by script). **Knobs:** world too high or low: `cwp_demog_medicine_depth` (5 points move 1991 by about 5%); China, India: `premium_fade`.
