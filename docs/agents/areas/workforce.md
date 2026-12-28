@@ -106,10 +106,15 @@ The log was clean and the workforce shares matched. What else came out:
 - **USSR against the USA:** the USA is 3.0 times the USSR in 1991, 6.0 in 0.3.3 and 2.9 in reality. The USSR still has peasants to hire, so
   it loses less. How much it gains is partly chance: by GDP and people per head, the control's USSR held 312 million people in 1962, another 0.3.3 run's 238 and
   this run's 251, and its GDP in that other run (0.646B) beat this one's (0.577B).
-- **France's radicals:** 13% in 1950 in both runs. From 1962 this France has 82 million people, against 64 and 62 in two 0.3.3 runs, so it
-  probably kept lands overseas that they lost. The change lowers living standards on top of that. Not proved without the saves.
-- **Japan:** the same GDP per head in both, but its standard of living stays at 22-25 for 45 years here. The control isn't a yardstick
-  for 1991 (31% idle with a standard of living of 52.6). Not explained.
+- **France's radicals:** mostly the war in Vietnam. This France conquered Tonkin around 1961 and still held it in 1991 (14.6, then 17.9 million
+  people, not incorporated); neither 0.3.3 save has it. In 1962 42% of Tonkin was radical, and the French themselves were 10%
+  radical. Lower living standards add to it. By 1991 41% of the French were radical in every class; that rise isn't explained.
+- **Japan: a wage trap that 0.3.3 has too.** Every Japanese had a job in 1991, but the base wage was 377 a year against 4,255 in the control
+  (GDP per head is the same); the difference stays with the owners. Japan kept Poor Laws and Regulatory Bodies here, and had Old Age
+  Pensions and Worker Protections there. In both 1991 saves the 26 richest countries split the same way: 200 to 520 with Poor Laws and
+  Regulatory Bodies or no workers' rights (Mexico, Colombia, Cuba, Portugal, Turkey), 680 to 7,100 with pensions. Both good laws raise the minimum
+  wage per institution level, so the gap probably feeds on itself. A country on Poor Laws stays poor however much it produces.
+  Not caused by the smaller workforce; it needs its own fix.
 
 ## What a launch must check
 
