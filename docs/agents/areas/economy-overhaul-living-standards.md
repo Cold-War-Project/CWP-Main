@@ -245,7 +245,7 @@ That branch raises the expected SoL, which is about the level people live at; th
 - **AI collapse.** The pull back to the called-for level now cools the worst cases, which only grew before.
 - **Content that asks for radicals** (coups 15%, the East German and Eastern Bloc entries 8 to 20%, fragmentation 15 to 25%) fires more often than in the calm runs.
 
-Levers, in this order: `cwp_grievance_adapt`, `cwp_grievance_points_max`, `cwp_grievance_loyalty_fade` in `cwp_grievance_values.txt`.
+Levers, in this order: `cwp_grievance_adapt` (upward steps and stored discontent only; the downward steps of 6, 3 and 1% are numbers in `cwp_grievance_push_value`), `cwp_grievance_points_max`, `cwp_grievance_loyalty_fade` in `cwp_grievance_values.txt`.
 
 ## What the run to 1991 showed (425eb55fb, read 28 December 2026)
 
