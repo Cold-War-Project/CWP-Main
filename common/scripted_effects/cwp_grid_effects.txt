@@ -1,0 +1,177 @@
+﻿# Cold War Project: the national grid (docs/agents/areas/power-grid.md).
+# Electricity stays a local good. Twice a year each country evens it out between those of its states that land or straits
+# connect; an island far away keeps to itself. What is sent equals what is received.
+
+# Root = country
+cwp_grid_update = {
+	every_scope_state = {
+		set_variable = { name = cwp_grid_supply value = cwp_grid_own_supply }
+		set_variable = { name = cwp_grid_demand value = cwp_grid_own_demand }
+		set_variable = cwp_grid_todo
+	}
+	# One landmass after the other
+	while = {
+		limit = {
+			any_scope_state = { has_variable = cwp_grid_todo }
+		}
+		random_scope_state = {
+			limit = { has_variable = cwp_grid_todo }
+			save_scope_as = cwp_grid_first
+		}
+		set_variable = { name = cwp_grid_sum_supply value = 0 }
+		set_variable = { name = cwp_grid_sum_demand value = 0 }
+		every_scope_state = {
+			limit = {
+				has_variable = cwp_grid_todo
+				OR = {
+					this = scope:cwp_grid_first
+					is_in_same_market_area = scope:cwp_grid_first
+				}
+			}
+			remove_variable = cwp_grid_todo
+			set_variable = cwp_grid_here
+			root = {
+				change_variable = { name = cwp_grid_sum_supply add = prev.var:cwp_grid_supply }
+				change_variable = { name = cwp_grid_sum_demand add = prev.var:cwp_grid_demand }
+			}
+		}
+		cwp_grid_plan_landmass = yes
+		every_scope_state = {
+			limit = { has_variable = cwp_grid_here }
+			remove_variable = cwp_grid_here
+			remove_variable = cwp_grid_plan_in
+			remove_variable = cwp_grid_plan_out
+		}
+	}
+	every_scope_state = {
+		remove_variable = cwp_grid_supply
+		remove_variable = cwp_grid_demand
+	}
+	remove_variable = cwp_grid_sum_supply
+	remove_variable = cwp_grid_sum_demand
+	remove_variable = cwp_grid_sum_wanted
+	remove_variable = cwp_grid_sum_spare
+	remove_variable = cwp_grid_sum_moved
+}
+
+# Root = country; its states with cwp_grid_here are the landmass
+cwp_grid_plan_landmass = {
+	set_variable = { name = cwp_grid_sum_wanted value = 0 }
+	set_variable = { name = cwp_grid_sum_spare value = 0 }
+	every_scope_state = {
+		limit = { has_variable = cwp_grid_here }
+		set_variable = { name = cwp_grid_plan_in value = cwp_grid_wanted }
+		set_variable = { name = cwp_grid_plan_out value = cwp_grid_spare }
+		root = {
+			change_variable = { name = cwp_grid_sum_wanted add = prev.var:cwp_grid_plan_in }
+			change_variable = { name = cwp_grid_sum_spare add = prev.var:cwp_grid_plan_out }
+		}
+	}
+	# What moves is the smaller of the two sums; both sides are scaled to it
+	set_variable = { name = cwp_grid_sum_moved value = var:cwp_grid_sum_wanted }
+	if = {
+		limit = { var:cwp_grid_sum_spare < var:cwp_grid_sum_wanted }
+		set_variable = { name = cwp_grid_sum_moved value = var:cwp_grid_sum_spare }
+	}
+	every_scope_state = {
+		limit = { has_variable = cwp_grid_here }
+		if = {
+			limit = { var:cwp_grid_plan_in > 0 }
+			change_variable = { name = cwp_grid_plan_in multiply = root.var:cwp_grid_sum_moved }
+			change_variable = { name = cwp_grid_plan_in divide = root.var:cwp_grid_sum_wanted }
+		}
+		if = {
+			limit = { var:cwp_grid_plan_out > 0 }
+			change_variable = { name = cwp_grid_plan_out multiply = root.var:cwp_grid_sum_moved }
+			change_variable = { name = cwp_grid_plan_out divide = root.var:cwp_grid_sum_spare }
+		}
+	}
+	# All or nothing, so that what is sent and what is received stay equal
+	if = {
+		limit = {
+			any_scope_state = {
+				has_variable = cwp_grid_here
+				cwp_grid_change > cwp_grid_change_that_counts
+			}
+		}
+		every_scope_state = {
+			limit = { has_variable = cwp_grid_here }
+			cwp_grid_set_state = yes
+		}
+	}
+}
+
+# Scope = state with a new plan, root = its owner
+cwp_grid_set_state = {
+	cwp_grid_idle_state = yes
+	if = {
+		limit = { var:cwp_grid_plan_out >= 1 }
+		cwp_grid_open_line = { BUILDING = building_cwp_grid_export }
+		set_variable = { name = cwp_grid_sent value = var:cwp_grid_plan_out }
+		if = { limit = { has_modifier = cwp_grid_sending } remove_modifier = cwp_grid_sending }
+		add_modifier = {
+			name = cwp_grid_sending
+			multiplier = cwp_grid_sending_multiplier
+		}
+	}
+	else_if = {
+		limit = { var:cwp_grid_plan_in >= 1 }
+		cwp_grid_open_line = { BUILDING = building_cwp_grid_import }
+		set_variable = { name = cwp_grid_received value = var:cwp_grid_plan_in }
+		if = { limit = { has_modifier = cwp_grid_receiving } remove_modifier = cwp_grid_receiving }
+		add_modifier = {
+			name = cwp_grid_receiving
+			multiplier = cwp_grid_receiving_multiplier
+		}
+	}
+}
+
+# Scope = state. The treasury covers a line that runs at a loss; the line at the other end earns about as much.
+cwp_grid_open_line = {
+	if = {
+		limit = {
+			NOT = { has_building = $BUILDING$ }
+		}
+		create_building = {
+			building = $BUILDING$
+			subsidized = yes
+			reserves = 1
+			add_ownership = {
+				country = {
+					country = root
+					levels = 1
+				}
+			}
+		}
+	}
+	b:$BUILDING$ ?= { set_subsidized = yes }
+}
+
+# Scope = state. Both lines at a throughput of 0; the buildings stay, because saves keep a record of every removed one.
+cwp_grid_idle_state = {
+	remove_variable = cwp_grid_sent
+	remove_variable = cwp_grid_received
+	if = { limit = { has_modifier = cwp_grid_sending } remove_modifier = cwp_grid_sending }
+	if = { limit = { has_modifier = cwp_grid_receiving } remove_modifier = cwp_grid_receiving }
+	if = {
+		limit = { has_building = building_cwp_grid_export }
+		add_modifier = { name = cwp_grid_sending multiplier = -1 }
+	}
+	if = {
+		limit = { has_building = building_cwp_grid_import }
+		add_modifier = { name = cwp_grid_receiving multiplier = -1 }
+	}
+}
+
+# Root = country without a grid
+cwp_grid_switch_off = {
+	every_scope_state = {
+		limit = {
+			OR = {
+				has_variable = cwp_grid_sent
+				has_variable = cwp_grid_received
+			}
+		}
+		cwp_grid_idle_state = yes
+	}
+}
