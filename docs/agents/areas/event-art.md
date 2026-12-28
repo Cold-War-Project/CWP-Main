@@ -45,7 +45,7 @@ event_image = {
 ```
 
 - "Since" means that a gap falls back to the era before it: until a modern picture exists, 2010 shows the late one. A painting of the wrong decade is still closer than a Victorian video.
-- The default carries `trigger = { always = yes }`. No event in vanilla or in the Workshop mods we have on file combines blocks with triggers and a last block without one. The Workshop mod Tech & Res ends 70 events with `always = yes`. That the first true block wins is inferred from this and **not yet seen in our own game**.
+- The game shows the first block whose trigger is true, and `trigger = { always = yes }` on the last block works as the default. Both seen in our own game (2026-12-28), with eras, regions and era flavor text. A last block without any trigger is untested; no vanilla event does that.
 - Flavor text follows the same eras with `triggered_desc` inside `first_valid`, the plain `desc` last (example: `decree_events.108`). Use it when the text names something that dates it.
 - An era trigger picks a picture or a line of text. It never decides what happens (`AGENTS.md`, core design rule).
 - An event that only one era can see needs no era trigger: use a picture of that era.

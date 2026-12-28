@@ -98,7 +98,7 @@ Counts are the number of vanilla events (of 2,391) that use the field.
 | `duration` | 2,349 | Almost always `3`. Presumably how long the event waits before the default option is taken; the unit is not documented. Use `3`. [VERIFY meaning] |
 | `icon` | 2,323 | Small icon, a path under `gfx/interface/icons/event_icons/`. |
 | `on_created_soundeffect` | 2,282 | Almost always `"event:/SFX/UI/Alerts/event_appear"`. |
-| `event_image` | 2,264 | `event_image = { video = "<name>" }`. Vanilla only ever uses `video`; names are listed in `reference/vanilla/assets.md`. |
+| `event_image` | 2,264 | `event_image = { video = "<name>" }`. Vanilla only ever uses `video`; names are listed in `reference/vanilla/assets.md`. Several blocks may each carry a `trigger`: the first true one is shown, so end with `trigger = { always = yes }` as the default (seen in game, 1.15.3). |
 | `placement` | 2,176 | Where the event is anchored on the map: `root`, `scope:<saved state or country>`, `scope:x.capital`. |
 | `trigger` | 2,168 | Conditions to fire. Optional. |
 | `immediate` | 2,303 | Effects on firing. Optional. |
