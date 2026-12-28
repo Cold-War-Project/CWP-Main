@@ -154,16 +154,66 @@ cwp_grievance_acceptance_points = {
 	}
 }
 
-# State scope. The share of each pop of that culture that moves this year: above 0 to radicalism, below 0 to loyalism.
-# Reads the culture's own radicals and loyalists, so that no group is pushed past the level its grievances call for.
-cwp_grievance_push_value = {
+# State scope. The share of radicals the grievances of one culture (scope:cwp_grievance_culture) call for, 0 to 1. At least 2%, so
+# that a content people's loyalties still fade.
+cwp_grievance_level_value = {
 	value = local_var:cwp_grievance_minority_points
 	multiply = local_var:cwp_grievance_open
 	add = local_var:cwp_grievance_state_base
 	divide = 100
-	subtract = "radical_fraction(scope:cwp_grievance_culture)"
-	multiply = cwp_grievance_adapt
-	add = { value = "loyalist_fraction(scope:cwp_grievance_culture)" multiply = cwp_grievance_loyalty_fade }
+	min = 0.02
+}
+
+# State scope. The share of each pop of that culture that moves this year: above 0 to radicalism, below 0 to loyalism.
+# The culture's radicals are only tested against its level, in the form vanilla uses. As a number, "radical_fraction(culture)" gave
+# what looks like the whole state's share, and small minorities were pushed far past their level.
+# Upward 15% of the way from the middle of each band, downward steps of 6, 3 and 1 point. Loyalties fade only below the level:
+# 30% loyalists used to cancel the pull on 15 points of radicals too many.
+cwp_grievance_push_value = {
+	value = 0
+	if = {
+		limit = { radical_fraction = { culture = scope:cwp_grievance_culture value < local_var:cwp_grievance_level } }
+		add = { value = loyalist_fraction multiply = cwp_grievance_loyalty_fade }
+		if = {
+			limit = {
+				radical_fraction = {
+					culture = scope:cwp_grievance_culture
+					value < { value = local_var:cwp_grievance_level multiply = 0.5 }
+				}
+			}
+			add = { value = local_var:cwp_grievance_level multiply = 0.75 multiply = cwp_grievance_adapt }
+		}
+		else = {
+			add = { value = local_var:cwp_grievance_level multiply = 0.25 multiply = cwp_grievance_adapt }
+		}
+	}
+	else_if = {
+		limit = {
+			radical_fraction = {
+				culture = scope:cwp_grievance_culture
+				value > { value = local_var:cwp_grievance_level add = 0.3 }
+			}
+		}
+		add = -0.06
+	}
+	else_if = {
+		limit = {
+			radical_fraction = {
+				culture = scope:cwp_grievance_culture
+				value > { value = local_var:cwp_grievance_level add = 0.1 }
+			}
+		}
+		add = -0.03
+	}
+	else_if = {
+		limit = {
+			radical_fraction = {
+				culture = scope:cwp_grievance_culture
+				value > { value = local_var:cwp_grievance_level add = 0.03 }
+			}
+		}
+		add = -0.01
+	}
 	add = { value = local_var:cwp_grievance_release divide = 100 }
 	min = -0.1
 	max = 0.15
