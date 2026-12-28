@@ -244,3 +244,32 @@ That branch raises the expected SoL, which is about the level people live at; th
 - **Content that asks for radicals** (coups 15%, the East German and Eastern Bloc entries 8 to 20%, fragmentation 15 to 25%) fires more often than in the calm runs.
 
 Levers, in this order: `cwp_grievance_adapt`, `cwp_grievance_points_max`, `cwp_grievance_loyalty_fade` in `cwp_grievance_values.txt`.
+
+## What the run to 1991 showed (425eb55fb, read 28 December 2026)
+
+From the saves n98b-1958 to n98b-1991 and, for 0.3.3, wf0long-1991. One run each.
+
+**Farms torn down every week (also in 0.3.3).** In states the USSR conquered back or annexed (Poland, Riga, Courland, Lithuania), the farm building is never older than a week: establishment date 1979.12.26 in the save of 1 January 1980, 10% staffed, with dead copies of the weeks before still in the save.
+
+- The 30 farms rebuilt that way in three saves are all `building_subsistence_farm`, never pasture, orchard, fishing village or rice farm; at least 29 belong to manor houses alone. That building was the only one of the five without vanilla's `can_switch_owner = no` (removed in b653d8d51, February 2025, for state-owned farms; the other four got the line back). Restored now. In 0.3.3's run the rice farms and pastures in the same position stood untouched beside three such farms.
+- What the engine does each week is inferred, not seen: the USSR's land reform at level 5 asks for 100% worker-owned farms (`..._allowed_collectivization_add`).
+- Effect in 1980: 18 Soviet states with farms under 13% staffed hold 35 million people, 9.8 of the country's 12.3 million unemployed and 20.5 of its 61.9 million radicals. Standard of living there is 2 to 5.
+- Not explained: four of the 18 (Uralsk, Syrdarya, Aktobe, Yakutsk) have old pastures that stay at 6 to 10% staff for years.
+- Launch check: a save with annexed Poland, a month later: farm establishment dates stay put, staffing rises above 10%. Then whether the farms still turn worker-owned under Collectivized Agriculture (rice farms, which have the line, do).
+
+**Soviet radicals: 6% in 1970, 18% in 1975, 20% in 1980 and 1991.** Besides the farms:
+
+- The union crisis (`cwp_frag_`) opened between 1970 and 1975. The save of 1975 counts about 10 million new radicals in a year under one engine cause, by its place in the list most likely low legitimacy.
+- The yearly grievance rule pulls the wrong way in mixed states. In 1970 Tatars are 25-29% radical where they are half the people (Kazan, Ufa) and 55-89% where they are 2-9% (Samara, Ryazan), with the same grievances. That fits `"radical_fraction(scope:cwp_grievance_culture)"` returning the whole state's share: a small minority is pushed until the entire state reaches its level.
+- The rule hardly lowers radicals either. By its own points 16 million would be called for in 1980 and 22 million in 1991, against 62 and 67. The pull down should then move about 4 million people a year; the statistics show at most 1.7 million loyalists from all events together.
+- Fix to build: compare the state's radicals with the state's total points, and share the push among cultures by their points. It needs no reading per culture. Test first in the console what the trigger returns, and whether `add_loyalists_in_state` lowers radicals.
+
+**Soviet paid jobs: 21%, the same in 0.3.3.** Not a fault of the new features. Industry is staffed (11,502 of 12,138 levels in 1980; railways are the exception, 24 of 275); there is simply little of it. The workforce is also counted about 10 points too high (workforce.md on its own branch). Construction took 32% of income in 1958, 5% in 1970, 18% in 1980 and 30% in 1991, against 62% in 0.3.3 in 1991, while 367 million lay in the treasury in 1991. Military and office goods took 37% of income in 1970, programs about 11 to 16%.
+
+**Communist northern China: a poverty trap, not a budget fault.** 108 million people in 1958, 145 in 1991.
+
+- Income per head is a seventh to a tenth of the Soviet one, and 32-39% of it buys paper for government offices.
+- 19 construction sectors at work cost two thirds of its income, so it can't afford more. The Nationalists have private investors besides (1.1 million a week in 1980), a planned economy has none.
+- Bureaucracy is used up to the last point from 1958 to 1980, so schools and land reform stay at level 1 for over 30 years. Literacy is 19% in 1958 and 20% in 1980 (Nationalists: 26% and 60%).
+- Land reform at level 1 makes only a fifth of the farms collective. Landlords' manor houses keep 1,356 of 1,739 farm levels and pay out 181,000 a week in 1980, more than a third of the state's income.
+- Fixes to build: Collectivized Agriculture hands over the landlords' farms by itself, not by the level of an institution a poor country can't pay for; state deliveries carry a larger share of the harvest while a country is poor; and the first levels of schools cost a poor planned economy less bureaucracy.
