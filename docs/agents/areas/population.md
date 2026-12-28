@@ -355,48 +355,59 @@ economy branch's fade was off (0) in that build, and family planning already cou
 | **epidemiological transition** (`cwp_demog_medicine`, `state_mortality_mult`) | none | (50 + 20 x literacy)% off deaths up to average SoL 10, falling to 0 at SoL 18 |
 | rural premium / depth of the transition | 12 / 40 | 9 / 30 |
 | SoL at which the transition starts / is complete | 11 / 16 | 15 / 20 |
-| share of the rural premium lost without farmland (`premium_fade`) | 0 | 0.5 |
+| share of the rural premium lost without farmland (`premium_fade`) | 0 | 0.55 |
 
-All lasting cuts in deaths add up, so the new one never takes the sum past 70% (`cwp_demog_medicine_ceiling` less
-`cwp_demog_known_death_cuts`: health law x level, technologies). A new lasting `state_mortality_mult` in a law or technology must be added there.
-Side effect: in a very poor country (medicine at 53 to 60) a health law lowers deaths by another 10 to 17 points, then the
+All lasting cuts in deaths add up, so the new one never takes the sum past 65% (`cwp_demog_medicine_ceiling` less
+`cwp_demog_known_death_cuts`: health law x level, technologies). A new lasting `state_mortality_mult` in a law or technology must be added there. Outside it: women's suffrage (2 points), state decrees (5 points each) and passing relief: Emergency Relief's -40% in a poor
+country brings deaths in that state close to zero while it runs.
+Side effect: in a very poor country (medicine at 53 to 60) a health law lowers deaths by another 5 to 12 points, then the
 ceiling is reached and further levels only move the cut from one line to the other. Above SoL 10 the room grows again.
 
 The variable is `var:cwp_demog_med`, refreshed with the other terms. Countries born since the last yearly pulse now get
 all terms at their next monthly pulse.
 
 **Check by calculation** (births and deaths of every pop in the run's nine saves, 1947 to 1991, replayed with the new
-terms on the same living standards; the same method with G's terms gives world growth within 0.17 points a year of the run in every interval).
+terms on the same living standards; the same method with G's terms gives world growth within 0.2 points a year of the run in every interval).
 Real figures: UN and national statistics as printed on Wikipedia's demographics pages, and `population_history.tsv` (from memory).
 By the territory of 1947, millions:
 
 | | 1970 G run | 1970 H | real | 1991 G run | 1991 H | real |
 |---|---|---|---|---|---|---|
-| World | 3,213 | 3,763 | 3,695 | 4,126 | 5,379 | 5,406 |
-| China | 676 | 871 | 835 | 900 | 1,400 | 1,175 |
-| India, Pakistan, Bangladesh | 591 | 744 | 681 | 786 | 1,092 | 1,102 |
+| World | 3,213 | 3,741 | 3,695 | 4,126 | 5,305 | 5,406 |
+| China | 676 | 870 | 835 | 900 | 1,385 | 1,175 |
+| India, Pakistan, Bangladesh | 591 | 739 | 681 | 786 | 1,077 | 1,102 |
 | USSR | 246 | 243 | 242 | 324 | 315 | 290 |
 | USA | 210 | 205 | 205 | 279 | 269 | 253 |
-| Indonesia with the Dutch territory | 110 | 124 | 129 | 129 | 165 | 199 |
-| Nigeria | 52 | 61 | 56 | 72 | 103 | 100 |
+| Indonesia with the Dutch territory | 110 | 123 | 129 | 129 | 160 | 199 |
+| Nigeria | 52 | 61 | 56 | 72 | 101 | 100 |
 | Brazil | 72 | 79 | 96 | 84 | 98 | 152 |
-| Mexico | 30 | 34 | 52 | 35 | 39 | 85 |
+| Mexico | 30 | 34 | 52 | 35 | 38 | 85 |
+| Philippines | 23 | 25 | 36 | 27 | 32 | 62 |
+| Turkey | 35 | 39 | 35 | 43 | 47 | 55 |
+| Germany | 77 | 77 | 78 | 92 | 90 | 80 |
+| Italy | 56 | 56 | 54 | 68 | 66 | 57 |
 | France | 67 | 67 | 51 | 84 | 83 | 57 |
-| Spain | 51 | 60 | 34 | 79 | 106 | 39 |
+| Spain | 51 | 58 | 34 | 79 | 100 | 39 |
 
-World births / deaths under H: 36 / 16 in 1950, 32 / 14 in 1970, 29 / 12 in 1991. No pop above 20,000 people nets more than 3.6% a year.
+World births / deaths under H: 36 / 16 in 1950, 32 / 15 in 1970, 29 / 12 in 1991. In this run no pop above 20,000 people nets more than 3.5% a year;
+the rules allow up to about 4% (a pop at SoL 10 under laws without women's rights and with strong health care).
 
-**What is left, and why it is not a curve fault.** China runs high because no quota policy came in that run (the AI
+**What is left.** The world total is right partly because misses cancel: too many in China, Spain, Germany and Italy, too few in Latin
+America and the Philippines. They come from this run's living standards together with the curve. China runs high because no quota policy came in that run (the AI
 can choose one, `population-policy.md` in the combined trial build). Brazil, Mexico and the Philippines
-stay low because the run made them richer than they were (Mexico SoL 19 in 1965). Spain stayed at SoL 12 to 1991, so it keeps the growth of a poor country.
+stay low because the run took them past SoL 17 early (Mexico 19 in 1965), where the base curve alone already halves
+births: Brazil has 21 births in 1970, really 34. Spain stayed at SoL 12 to 1991, so it keeps the growth of a poor country.
 France starts too large (54M in 1947, real 41M).
 
-**Not in the calculation:** more people make a poor country poorer. Replayed with up to 1 SoL less, 1991 stays at 5.4 billion.
+**Not in the calculation:** more people make a poor country poorer. Replayed with up to 1 SoL less, 1991 stays at 5.3 billion.
 Food supply for 30% more people, and the changed workforce, need a run.
 
 **Release 0.3.3 (Curve F) is too high, not a target:** 3.47 billion in 1962 (real 3.13) and 6.2 in 1991, of it China 1,637M and the
 territory of the USSR 494M. India's 1,125M was about right.
 
+**What players may notice:** between SoL 10 and 14 rising living standards barely lower deaths, because medicine's cut shrinks as the
+base falls; a poor group whose own level stands still dies a little more as its country's average rises.
+
 **A run must show:** clean log; `cwp_demog_med` about 53 in India and China in February 1946 and 0 in the USA; the USSR
-small or 0; a country born during the run has the modifier within a month; world 2.55, 2.99, 3.76 and 5.4 billion in 1950, 1958, 1970 and 1991 (5% either way);
+small or 0; a country born during the run has the modifier within a month; world 2.55, 2.99, 3.74 and 5.3 billion in 1950, 1958, 1970 and 1991 (5% either way);
 the modifier's tooltip on a state's death rate. **Knobs:** world too high or low: `cwp_demog_medicine_depth` (5 points move 1991 by about 5%); China, India: `premium_fade`.
