@@ -237,6 +237,24 @@ everyone, no button for the faster, jerky mode. A multiplayer test comes before 
 after a month with and without it were identical byte for byte apart from the header, so it doesn't change the simulation. Timed on one
 fast PC only: slow PCs and multiplayer are untested.
 
+## The whole test build, timed (28 Dec 2026)
+
+The trial build with this branch and the sprint features (425eb55fb), in its own campaign from 1946, one session, a country picked and then observed, paper map, autosave off.
+
+| | Time | Seconds a day | Against vanilla of the same session |
+|---|---|---|---|
+| Test build, 1 November 2002 to 1 February 2003 (92 days) | 89.17 s | 0.969 | 8.7% faster a day |
+| Test build, year to 1 November 2003 | 349.87 s | 0.959 | |
+| Vanilla, September to December 1929 (91 days) | 96.57 s | 1.061 | |
+| This branch alone (cd7bfac57), December 2002 to March 2003 | 79.25 s | 0.881 | 15.5% faster a day (vanilla 94.83 s that day) |
+
+- One quarter of each build in this table, so allow a few percent either way. The older pair observed straight from the load, which costs a little more; compare only the last column between sessions.
+- Relative to vanilla the test build takes 8% more time a day than this branch alone did, but its world has 12% more pops (116,600 against 104,500): about 3% less time for each pop.
+  So nothing shows that the sprint features cost time of their own; a task dump would settle it. The two Chinas together have 4,777 pops (`ROC` 3,974, `PRC` 803) against 2,385, a fifth of the difference.
+- Where the other pops come from: airports (411 sites against 208, 1,700 more pops), subsistence farms (1,600), services, telecommunications, barracks, builders. Pops of under 100 people rose from 16,500 to 22,700.
+- The tiny sites rule from 1946: 2,615 industrial sites of 1 to 4 levels against 3,077, productive levels equal (396,000), 96% of the workforce in jobs, 95% among peoples under 2% of their state.
+  Companies hold 35% of the levels against 44% in the campaign that ran without batches.
+
 ## Older measurements
 
 - **Sites in January 1962**, one run each and different builds, so only a hint: 1,925 industrial sites in closed states with the site rule against

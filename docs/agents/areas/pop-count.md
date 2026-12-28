@@ -182,5 +182,5 @@ saved 1.8%, inside the reading error, and small peoples would have paid for it, 
   that. We use base 100 with `MIN_POPS_PER_PROFESSION` 2, so nearly all jobs in a building go to at most three different pops. After
   thirteen months in the 2002 save, joblessness was 17.1% against 17.0% without the limit, and staffing was unchanged. Among groups
   under 2% of their state it was 24.8% against 21.7%, and a few small peoples were hit harder (Sephardic Jews 29% against 20%). One
-  run each, so single peoples' numbers are uncertain. From 1946 it is untested: compare small groups' joblessness and numbers in
-  1962. If they suffer, try a minimum of 3 first.
+  run each, so single peoples' numbers are uncertain. Played from 1946 to 2002 (425eb55fb, one run) they
+  don't suffer: 95% of the workforce of peoples under 2% of their state has a job, 96% of everyone's.
