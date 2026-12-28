@@ -114,15 +114,18 @@ Soviet and 18 of 34 Chinese states would be open.
   states and states of 50 million people or more may open it; then the other states above the bar may too. It adds little: of the
   2002 save's 45,000 pops in these kinds, at most 1,300 (1% of all pops) sit in sites it would have stopped, against 18,000 (16%) in
   states the first rule closes. The first rule is what matters, and no old save shows it.
-- **Tiny sites close** (`cwp_site_close_tiny`, new form of 27 Dec 2026, untested in game): from 1965, once a year, an AI country of 4 states or more gives up about a quarter of its industrial
+- **Tiny sites close** (`cwp_site_close_tiny`, new form of 27 Dec 2026, tested 28 Dec): from 1965, once a year, an AI country of 4 states or more gives up about a quarter of its industrial
   sites of 4 levels or fewer that haven't grown for a year, if it has 40 levels of the kind, a larger site stands elsewhere and the site is owned wholly at home. The AI may not open that
   industry there again for ten years, except the country's first. Farms and mines stay: land and deposits keep them small, and nothing stops them from reopening. Homes of regional specialities that need so few
   levels, such as Scotch whisky, are exempt; add new ones to `cwp_site_has_speciality`. The size a year ago is kept on the state (`cwp_site_tiny_<type>`), so a new site gets time to grow.
   - **Tested form** (round 13, Nov 2002 to Nov 2003, everything closed at once, no wait for growth): the year took 373.2 s against 398.4, **6.3% faster**. The same save and files give the same
     world, and repeated years differed by 0.6% at most. 1,300 more sites closed than in the base run, pops 4% fewer. Workforce in jobs 83.0% against 83.2%, small peoples (under 2% of their
     state) 75.8% against 75.7%. A year's growth 12,300 levels against 16,800, of which 2,400 are the closed levels. World GDP 0.2% lower, 529 companies against 532.
-    It also closed farms, mines and rigs, about a fifth of the sites, so expect a little less than 6.3% from today's rule, and only after about five years.
-  - To check: growth over several years, companies near the 5 levels they need, and whether the planned economies respect the ten years.
+    It also closed farms, mines and rigs, about a fifth of the sites, so today's rule saves a little less, and only after about five years.
+  - **Today's rule** (round 14, all due sites closed in January 2004 instead of a quarter a year): the year from February 2004 took 365.7 s against 382.9 with the rule off, **4.5% faster**. About 1,000
+    industrial sites fewer. After that year: levels 0.3% lower, GDP 2% higher, 542 companies in both, workforce in jobs 82.5% in both, small peoples (under 2% of their state) 72.8 against 73.5%. Of 194 sites
+    closed in the first fifteen months, one had reopened by February 2005. No country above 800 levels ended more than 4% behind. No new error lines.
+  - To check in a long run: that poor countries still industrialize.
 - **Two other cuts from round 13, not on the branch:** all surplus trade centers closed at once, 5.3% faster, but world GDP 6% and a year's growth 17% lower (the slow closing already on the
   branch gets there with less harm, and a new campaign never opens them); a stricter hiring limit (`POPS_PER_PROFESSION_LOG_BASE` 10,000), 2.6% faster, but small peoples' workforce in jobs
   falls from 75.7 to 71.2%, about 2.3 million people. All cuts together: 13.9% faster over the year, 68.9% of small peoples' workforce in jobs.

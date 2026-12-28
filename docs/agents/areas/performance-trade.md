@@ -83,8 +83,9 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   Caution: the control ran at an investment divisor of 5 million and the branch at 20 million, so the 26% isn't proven to come from the batches
   alone; growth at 20 million without batches is unmeasured.
 - **What the batches cost companies, measured 27 Dec 2026** (a quarter from November 2003, both at the divisor of 20 million): 97.4 s with batches, 98.2 without, inside the usual scatter; levels gained 2,098 against
-  2,054; companies' share of that 1,019 against 1,185. Without batches investors ordered about 28% less (rough count), which the old queue hid in that quarter. So the batches stay at 20 million; no batches at 8 million is
-  the untested way out.
+  2,054; companies' share of that 1,019 against 1,185. Without batches investors ordered about 28% less (rough count), which the old queue hid in that quarter. So the batches stay at 20 million.
+- **No batches at a divisor of 8 million: tried 28 Dec 2026 and dropped** (round 14, November 2002 to February 2005): 3.3 to 3.6% slower, 33,380 levels gained against 36,326 (92%), companies 16,241 against 14,364.
+  So the price of the batches is known: companies grow 12% less over these 27 months and hold 0.8% fewer levels at the end, for 3% speed and 9% more building.
 - **Tried by the AI investment script thread and dropped. Don't try again** (`claude/project-thread-270pps`, retired, never merge it; its version of this page has the details):
   - Closing building places that don't pay to AI investors (`unset_available_for_autonomous_investment`): 0.4% slower with only paying places open, 0.8% faster with only large ones. Only closing everything saves
     time (18%), and then companies stop growing.
