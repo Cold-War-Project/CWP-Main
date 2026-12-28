@@ -2,7 +2,7 @@
 
 Jack, 27 December 2026, after a player's report that 45-60% of the population can be hired from the start: bring the women's rights
 bonuses near vanilla's. Built on 0.3.3 (`dev`). Launched twice to 2 July 1946 with a clean log
-("The first launch" and "The second launch" below). No run to 1991 yet.
+("The first launch" and "The second launch" below). Run once to 1991 ("The run to 1991").
 
 ## What was wrong
 
@@ -91,6 +91,26 @@ The log was clean and the workforce shares matched. What else came out:
 - US GDP: 7% under 0.3.3 in February, 11% in July. Deficits without construction spending: 1 country in each build.
 - Standard of living in Japan 21.2 against 24.8, France 19.8 against 21.2.
 
+## The run to 1991 (ae8fe5be5 against 0.3.3, one campaign each)
+
+| GDP against the real figure (Maddison, game GDP x1000) | 1950, new | 0.3.3 | 1990, new | 0.3.3 |
+|---|---|---|---|---|
+| USA | 0.80 | 0.90 | 1.15 | 1.62 |
+| USSR | 0.63 | 0.71 | 1.10 | 0.78 |
+| Britain | 1.07 | 1.19 | 2.57 | 3.71 |
+| France | 0.87 | 0.85 | 2.39 | 3.27 |
+| Japan | 1.16 | 1.14 | 1.44 | 1.18 |
+
+- **From the change:** the USA and Britain are 24-27% under 0.3.3 in 1962 and 29-41% from 1970, not "up to a fifth". They run out of workers, so
+  GDP follows the workforce (46-49% against 59-65%) and compounds. The USA is too poor until the 1970s, then closer to history than 0.3.3.
+- **USSR against the USA:** the USA is 3.0 times the USSR in 1991, 6.0 in 0.3.3 and 2.9 in reality. The USSR still has peasants to hire, so
+  it loses less. How much it gains is partly chance: by GDP and people per head, the control's USSR held 312 million people in 1962, another 0.3.3 run's 238 and
+  this run's 251, and its GDP in that other run (0.646B) beat this one's (0.577B).
+- **France's radicals:** 13% in 1950 in both runs. From 1962 this France has 82 million people, against 64 and 62 in two 0.3.3 runs, so it
+  probably kept lands overseas that they lost. The change lowers living standards on top of that. Not proved without the saves.
+- **Japan:** the same GDP per head in both, but its standard of living stays at 22-25 for 45 years here. The control isn't a yardstick
+  for 1991 (31% idle with a standard of living of 52.6). Not explained.
+
 ## What a launch must check
 
 1. error.log clean. A women's rights law and the health institution show the new Workforce Ratio.
@@ -99,4 +119,4 @@ The log was clean and the workforce shares matched. What else came out:
    standard of living in the USSR, Japan, France, Italy, India, China, Egypt and Indonesia; unemployment in Britain.
 3. Migration: labor is scarcer in the rich countries, so watch pull into the USA.
 4. A run to 1991: in the older long run every worker of France and Germany had a job by then, at 60% of the people. The ceiling is now about 50%, so late GDP in rich
-   countries should be up to a fifth lower and automation worth more. Compare the USA with the USSR, whose workforce falls by a similar share.
+   countries is a quarter to two fifths lower and automation worth more. Compare the USA with the USSR, whose workforce falls by a similar share.
