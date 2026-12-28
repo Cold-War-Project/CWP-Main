@@ -57,7 +57,7 @@ Basis: an evidence pack built from the vanilla 1.15.2 files on Forge (`~/forge/j
 - **Auditor rule:** 60 visible characters or fewer, no `\n`; does not repeat the title or reason; a story JE's status describes rather than instructs. A single static status is allowed (vanilla has some) but is a smell: prefer a staged `first_valid` or a live value, or no status at all.
 
 ## 5. `<je>_goal`
-- **Purpose:** the caption of the native progress bar: what the bar counts toward. The bare `is_goal_complete` trigger prints it as the first line under "Will complete if:".
+- **Purpose:** the caption of the native progress bar: what the bar counts toward. The trigger `scope:journal_entry = { is_goal_complete = yes }` without a custom_tooltip ("bare" below; it always needs that scope, or it logs an error and is never true) prints it as the first line under "Will complete if:".
 - **Where:** outcome conditions box (all 80 vanilla `_goal` JEs use `is_goal_complete`, 75 bare).
 - **Vanilla form:** one line, median 54 characters, imperative or a duration frame ending in `:` ("Improve GDP by 50%", "Maintain the union of principalities for 10 years", "The following must be true for 5 total years:" followed by the condition list).
 - **Forbidden:** JEs without a native bar; wrapping `is_goal_complete` in a custom_tooltip that says the same thing again.
