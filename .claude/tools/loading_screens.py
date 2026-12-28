@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Write the loading screens, menu backgrounds and politics panel picture from the team's paintings.
 
-usage, from the mod root: loading_screens.py <folder with the original paintings>
+usage, from the mod root: loading_screens.py <folder with the original paintings> [more folders]
 needs: Pillow, ImageMagick (convert)
 
 Each painting is cropped to 16:9 (never stretched). SCREENS gives, per screen, the file and how far down
-the crop starts, as a fraction of the picture's height. Slots without a painting of their own repeat an
-earlier one and have weight 0 in loadingscreen_settings.txt; when a new painting arrives, add it here and
-remove that slot's weight entries.
+the crop starts, as a fraction of the picture's height. The order is the
+slot number (victoria3_load_0 to _9).
 """
 import glob, os, struct, subprocess, sys
 from PIL import Image, ImageEnhance
@@ -20,13 +19,17 @@ SCREENS = [
     ("Roundup", 0.12),
     ("Coup_Announcement", 0.03),
     ("Lone_Gunman", 0),
+    ("victoria3_load_7", 0),  # atomic test
+    ("victoria3_load_8", 0),  # clearing rubble
+    ("victoria3_load_9", 0),  # empty chairs after the conference
 ]
 LOAD = "gfx/loadingscreens/"
 FRONT = "gfx/frontend/interface/"
 
 
 def crop(src, name, y, size):
-    im = Image.open(os.path.join(src, name + ".png")).convert("RGB")
+    path = next(p for d in src for p in (os.path.join(d, name + x) for x in (".png", ".jpg")) if os.path.exists(p))
+    im = Image.open(path).convert("RGB")
     h = round(im.width * size[1] / size[0])
     if h > im.height:  # wider than the picture: trim the sides
         w = round(im.height * size[0] / size[1])
@@ -65,11 +68,11 @@ def save(im, out, mips=False):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         sys.exit(__doc__)
-    src, big = sys.argv[1], (2560, 1440)
-    for i in range(10):
-        save(crop(src, *SCREENS[i % len(SCREENS)], big), f"{LOAD}victoria3_load_{i}.dds")
+    src, big = sys.argv[1:], (2560, 1440)
+    for i, screen in enumerate(SCREENS):
+        save(crop(src, *screen, big), f"{LOAD}victoria3_load_{i}.dds")
     for i, out in enumerate(sorted(glob.glob(LOAD + "*_victoria3_load_*.dds"))):
         save(crop(src, *SCREENS[i % len(SCREENS)], (1920, 1080)), out)
     start = crop(src, *SCREENS[2], big)

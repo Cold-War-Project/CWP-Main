@@ -1,0 +1,176 @@
+﻿# Which picture an event window shows: region and era of the country looking at it. All root: country.
+# Rules and the picture catalogue: docs/agents/areas/event-art.md, "Region and era". These triggers only choose
+# pictures and flavor text. Never use the era ones to decide what happens (AGENTS.md, core design rule).
+#
+# An event shows its first event_image whose trigger is true. Order the blocks from newest to oldest and end with the
+# default, so that a missing modern picture falls back to the late one and a missing late picture to the early one:
+#	event_image = { trigger = { cwp_picture_since_modern = yes } texture = "...modern..." }
+#	event_image = { trigger = { cwp_picture_since_late = yes } texture = "...late..." }
+#	event_image = { trigger = { always = yes } texture = "...early..." }
+
+# ---- Eras: early 1946-1969, late 1970-1999, modern 2000-2046
+
+cwp_picture_since_modern = {
+	game_date >= 2000.1.1
+}
+
+cwp_picture_since_late = {
+	game_date >= 1970.1.1
+}
+
+# ---- Regions, named like the prefixes of vanilla's event videos. A capital is in one region at most.
+
+# Europe with Russia, the United States, Canada, Australia and New Zealand
+cwp_picture_region_europenorthamerica = {
+	capital ?= {
+		OR = {
+			is_in_geographic_region = geographic_region_europe
+			is_in_geographic_region = geographic_region_north_america
+			is_in_geographic_region = geographic_region_australasia
+		}
+	}
+}
+
+# Latin America, with Mexico, Central America and the Caribbean
+cwp_picture_region_southamerica = {
+	capital ?= { is_in_geographic_region = geographic_region_latin_america }
+}
+
+# The Near East, Arabia and Persia, with Egypt and the Maghreb
+cwp_picture_region_middleeast = {
+	capital ?= {
+		OR = {
+			is_in_geographic_region = geographic_region_middle_east
+			is_in_geographic_region = geographic_region_north_africa_egypt
+		}
+	}
+}
+
+# Africa south of Egypt and the Maghreb
+cwp_picture_region_africa = {
+	capital ?= {
+		is_in_geographic_region = geographic_region_africa
+		NOT = { is_in_geographic_region = geographic_region_north_africa_egypt }
+	}
+}
+
+# South, Central, East and Southeast Asia, and the Pacific islands
+cwp_picture_region_asia = {
+	capital ?= {
+		is_in_geographic_region = geographic_region_asia
+		NOR = {
+			is_in_geographic_region = geographic_region_middle_east
+			is_in_geographic_region = geographic_region_australasia
+		}
+	}
+}
+
+# ---- Region and politics together, for pictures that show one side's uniforms, kit or business life
+
+# Non-communist countries of Europe, North America and Australasia
+cwp_picture_western = {
+	cwp_country_has_communist_leadership = no
+	cwp_picture_region_europenorthamerica = yes
+}
+
+# The same from 1970 on: the late Western pictures
+cwp_picture_late_western = {
+	cwp_picture_since_late = yes
+	cwp_picture_western = yes
+}
+
+# Communist countries of Europe: the parades with red banners
+cwp_picture_eastern_bloc = {
+	cwp_country_has_communist_leadership = yes
+	capital ?= { is_in_geographic_region = geographic_region_europe }
+}
+
+# The same from 1970 on
+cwp_picture_late_eastern_bloc = {
+	cwp_picture_since_late = yes
+	cwp_picture_eastern_bloc = yes
+}
+
+# ---- Fit of single pictures
+
+# southamerica_early_coup_announcement.dds shows Latin American or Southern European officers.
+cwp_coup_announcement_picture_fits = {
+	cwp_country_has_communist_leadership = no
+	capital ?= {
+		OR = {
+			is_in_geographic_region = geographic_region_latin_america
+			is_in_geographic_region = geographic_region_europe
+		}
+	}
+}
+
+# europenorthamerica_early_troops_moving_up.dds and ..._soldiers_and_crowd.dds show American-style kit.
+cwp_western_army_picture_fits = {
+	cwp_picture_western = yes
+}
+
+# africa_late_soldiers_and_crowd.dds: soldiers in plain olive with berets, a street of red earth.
+cwp_africa_army_picture_fits = {
+	cwp_picture_since_late = yes
+	cwp_picture_region_africa = yes
+}
+
+# middleeast_late_soldiers_and_crowd.dds: soldiers in khaki with an armored car, a mosque at the end of the avenue.
+cwp_middleeast_army_picture_fits = {
+	cwp_picture_since_late = yes
+	cwp_picture_region_middleeast = yes
+}
+
+# southamerica_late_soldiers_and_crowd.dds and southamerica_late_coup_palace.dds: American helmets and rifles, so not Cuba.
+cwp_latam_army_picture_fits = {
+	cwp_picture_since_late = yes
+	cwp_country_has_communist_leadership = no
+	cwp_picture_region_southamerica = yes
+}
+
+# asia_early_soldiers_and_crowd.dds: American helmets and rifles, shop houses with Chinese lanterns.
+cwp_asia_army_picture_fits = {
+	cwp_country_has_communist_leadership = no
+	capital ?= {
+		OR = {
+			is_in_geographic_region = geographic_region_east_asia
+			is_in_geographic_region = geographic_region_south_east_asia
+		}
+	}
+}
+
+# asia_early_high_speed_rail.dds: a Japanese bullet train, so non-communist East Asia from its first line on.
+cwp_high_speed_rail_picture_fits = {
+	game_date >= 1964.10.1
+	cwp_country_has_communist_leadership = no
+	capital ?= { is_in_geographic_region = geographic_region_east_asia }
+}
+
+# unspecific_early_officers_meeting.dds: officers of European descent in khaki without badges.
+cwp_officers_meeting_picture_fits = {
+	OR = {
+		cwp_picture_region_europenorthamerica = yes
+		cwp_picture_region_southamerica = yes
+	}
+}
+
+# europenorthamerica_late_situation_room.dds: officers in American-looking uniforms, and a map that looks like
+# Afghanistan. Only for events about a distant danger.
+cwp_late_situation_room_picture_fits = {
+	cwp_picture_late_western = yes
+	capital ?= {
+		OR = {
+			is_in_geographic_region = geographic_region_north_america
+			is_in_geographic_region = geographic_region_australasia
+		}
+	}
+}
+
+# Vanilla's asia_politician_parliament_motion shows a turbaned assembly seated on the floor, so these countries get one
+# of our paintings of men in suits instead. Also asked for other paintings whose people are all of European descent.
+cwp_western_assembly_picture_fits = {
+	OR = {
+		cwp_picture_region_europenorthamerica = yes
+		cwp_picture_region_southamerica = yes
+	}
+}
