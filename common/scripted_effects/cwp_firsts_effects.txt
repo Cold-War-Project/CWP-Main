@@ -1,13 +1,12 @@
 ﻿# Cold War Project: world firsts (docs/agents/areas/world-firsts.md)
 
-# Country scope. The country takes the first $KIND$: the flag closes the race for everyone, the winner gets event
-# cwp_first.$EVENT$ with its choice, and every other player a notification. The loop runs once per first and campaign.
-# Notification text reads the global variable: saved scopes do not survive to the toast.
+# Country scope. The country takes the first $KIND$: the flag closes the race for everyone and holds the winner, who
+# gets the event with its choice, and every other player a notification. The loop runs once per first and campaign.
+# Notification text reads the flag: saved scopes do not survive to the toast.
 cwp_firsts_claim = {
-	set_global_variable = $FLAG$
-	set_global_variable = { name = cwp_first_$KIND$_country value = this }
+	set_global_variable = { name = $FLAG$ value = this }
 	save_scope_as = cwp_first_country
-	trigger_event = { id = cwp_first.$EVENT$ popup = yes }
+	trigger_event = { id = $EVENT$ popup = yes }
 	every_country = {
 		limit = {
 			is_player = yes
@@ -19,7 +18,6 @@ cwp_firsts_claim = {
 
 # Building scope: a railway, an aircraft factory or a munitions plant whose method or level has changed.
 cwp_firsts_check_building = {
-	state = { save_scope_as = cwp_first_state }
 	if = {
 		limit = {
 			is_building_type = building_railway
@@ -29,8 +27,9 @@ cwp_firsts_check_building = {
 				has_active_production_method = pm_maglev_trains
 			}
 		}
+		state = { save_scope_as = cwp_first_state }
 		owner ?= {
-			cwp_firsts_claim = { FLAG = cwp_first_high_speed_rail KIND = high_speed_rail EVENT = 2 }
+			cwp_firsts_claim = { FLAG = cwp_first_high_speed_rail KIND = high_speed_rail EVENT = cwp_first.2 }
 		}
 	}
 	else_if = {
@@ -43,8 +42,9 @@ cwp_firsts_check_building = {
 					has_active_production_method = pm_wide_body_passenger_jets
 				}
 			}
+			state = { save_scope_as = cwp_first_state }
 			owner ?= {
-				cwp_firsts_claim = { FLAG = cwp_first_jet_airliner KIND = jet_airliner EVENT = 3 }
+				cwp_firsts_claim = { FLAG = cwp_first_jet_airliner KIND = jet_airliner EVENT = cwp_first.3 }
 			}
 		}
 		else_if = {
@@ -53,9 +53,13 @@ cwp_firsts_check_building = {
 				has_active_production_method = pm_supersonic_jets
 			}
 			# Whoever builds the supersonic airliner first has also closed the race for the plain one.
-			set_global_variable = cwp_first_jet_airliner
+			state = { save_scope_as = cwp_first_state }
 			owner ?= {
-				cwp_firsts_claim = { FLAG = cwp_first_supersonic_airliner KIND = supersonic_airliner EVENT = 4 }
+				if = {
+					limit = { NOT = { has_global_variable = cwp_first_jet_airliner } }
+					set_global_variable = { name = cwp_first_jet_airliner value = this }
+				}
+				cwp_firsts_claim = { FLAG = cwp_first_supersonic_airliner KIND = supersonic_airliner EVENT = cwp_first.4 }
 			}
 		}
 	}
@@ -67,7 +71,7 @@ cwp_firsts_check_building = {
 			owner ?= { cwp_firsts_can_compute_orbits = yes }
 		}
 		owner ?= {
-			cwp_firsts_claim = { FLAG = cwp_space_first_orbit KIND = satellite EVENT = 1 }
+			cwp_firsts_claim = { FLAG = cwp_space_first_orbit KIND = satellite EVENT = cwp_first.1 }
 		}
 	}
 }
