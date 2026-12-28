@@ -222,10 +222,12 @@ Twelve older campaigns, in early 1950: four still in the people's war at +17 to 
 - Taxes fell to 142k a week, not the 450-550k meant. `state_tax_collection_mult` adds up with the engine's `insufficient_tax_capacity` (-1 times the shortfall). Nationalist China has about 40-50% of the tax capacity its people need (Sichuan: 30 million people, 17 office levels), so 35 points off leave about a third by a static estimate, and nothing in the most populous states. The test measured about a fifth of the 650-720k with the office fix alone, so something else took a part too (not found).
 - The reserves were infantry as meant, but the weights left for artillery gave the Nationalists 132 self-propelled guns against 44 towed batteries for the Communists. The balance stood at -16.75 and the Communists had 7 states, though the Nationalists were short of money: money alone does not decide this war.
 
-**Version 3 (untested in game).** The aim is only to undo what the office fix changed, so that the odds stay those of 0.3.3.
+**Version 3 (passed its test on 28 December 2026).** The aim is only to undo what the office fix changed, so that the odds stay those of 0.3.3.
 
 - Hyperinflation wastes 35% of the taxes (`state_tax_waste_add`, a share of what is collected), the currency reform 20%, because the office fault went on after a reform too.
 - The reserves and the reform's debt limits are as they were in 0.3.3.
 - Waste adds up with other waste: turmoil in a state (up to 75%) and missing bureaucracy (up to 100%). Read weekly taxes in the save; about 420-470k is meant in January 1947.
+- Test: dev 0.3.3 with the patch, three new observer campaigns to 1 July 1951. Taxes 454k a week in January 1947, 454-652k while the government held the mainland, no default there. The mainland was Communist by January 1950, January 1951 and July 1951 (one to two years late in two of three); two runs ended `standoff`, the third was still open with an armistice offer. No stall, no loop of reforms.
+- Not shown: whether the Nationalists keep their 7-11% chance and a divided China its 8-12%. With a 10% chance, three runs without a Nationalist win happen 73% of the time. Count endings in every later campaign.
 
 **For the branch of the AI forces.** Its new weights give both sides infantry reserves. Check there that Nationalist self-propelled guns stay few (14 of 625 battalions in 1950 in its run to 1960; 132 in 1947 with the old artillery weights), and count the endings again: the irregulars were part of the luck these odds were tuned on.
