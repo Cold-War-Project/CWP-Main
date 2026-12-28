@@ -95,7 +95,7 @@ def reader(root, rev=None):
 def cmd_measure(args):
     from ..econ_bench.save import db_entries, field, fnum, read_text, top_section
     laws, health = bonuses(reader(args.root, args.save_rev))
-    rec = RF.Recipes(args.root)
+    rec = Recipes(args.root)
     placed = {(r.state, r.owner, r.building) for bf in P.parse_all(args.root) for r in bf.rows}
     text = read_text(args.measure)
     tag = {i: field(b, "definition") for i, b in db_entries(top_section(text, "country_manager"))}
@@ -159,6 +159,17 @@ def least(row):
     """Levels a block keeps: a start company's own levels (its founding floor), and one for every other owner."""
     company = sum(o["levels"] for o in row.ownership if o["kind"] == "company")
     return max(1, company + sum(o["kind"] != "company" for o in row.ownership))
+
+
+class Recipes(RF.Recipes):
+    def eff(self, building, pms):
+        """The active methods, with the game's default where the history names none. refill's own version takes the
+        group's first method, the labour-intensive one, which counts 5,000 workers too many in a logging camp."""
+        out = []
+        for g in self.blds.get(building, []):
+            gp = self.groups.get(g, [])
+            out += [p for p in pms if p in gp][:1] or ([GD.default_pm(gp)] if gp else [])
+        return out
 
 
 def company_levels(root):
@@ -262,7 +273,7 @@ def cmd_workforce(args):
         return cmd_measure(args)
     laws, health = bonuses(reader(args.root))
     files = P.parse_all(args.root)
-    rec, locks, blame = RF.Recipes(args.root), L.load_locks(), L.Blame(args.root)
+    rec, locks, blame = Recipes(args.root), L.load_locks(), L.Blame(args.root)
     at, base, largest = collections.defaultdict(list), {}, {}
     for bf in files:
         for r in bf.rows:

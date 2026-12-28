@@ -1,7 +1,8 @@
 # Workforce: how many people can work
 
 Jack, 27 December 2026, after a player's report that 45-60% of the population can be hired from the start: bring the women's rights
-bonuses near vanilla's. Built on 0.3.3 (`dev`). **Not launched yet.**
+bonuses near vanilla's. Built on 0.3.3 (`dev`). The first version was launched to 2 July 1946; the
+1946 jobs were refitted after that and **need one more launch** ("The first launch" below).
 
 ## What was wrong
 
@@ -36,7 +37,7 @@ voted; the start-law rule stands.
 
 ## The 1946 jobs
 
-The start placed 81 million jobs in the USA, for 83 million workers, of whom 15 million were on farms of their own: 13 million places
+The start placed 76 million jobs in the USA, for 83 million workers, of whom 15 million were on farms of their own: 8 million places
 stood empty. With fewer workers that gap would grow, so `python3 -m tools.start_history workforce` refits the levels. The rule and its
 options are in the head of `tools/start_history/workforce.py`; its data is `tools/start_history/workforce_1946.tsv`; `--report FILE`
 writes jobs and value added by country, and output by good for the world.
@@ -44,31 +45,47 @@ writes jobs and value added by country, and output by good for the world.
 - A state that asks for more than 97% of its workforce loses levels. Mines, oil, gas, military goods, explosives, medicines, services
   and telecommunications lose a third as much as the rest, and never more than half. Power plants lose nothing.
 - Where a country would lose over a tenth of a building type, levels move to its other states, as far as
-  those have spare workers, infrastructure and land. Where they don't, big losses stay: levels of American logging camps 528 to 244
-  (many stood empty; real output -29%), Argentina's food industry 87 to 45, New Zealand's food industry 26 to 5.
-- 1,213 blocks shrink, 159 grow. Start companies keep their levels, and the largest block of a type keeps the level that a company type
+  those have spare workers, infrastructure and land. Where they don't, big losses stay: levels of American logging camps 528 to 292
+  (many stood empty; real output -26%), Argentina's food industry 87 to 50, New Zealand's food industry 26 to 8.
+- 1,055 blocks shrink, 147 grow. Start companies keep their levels, and the largest block of a type keeps the level that a company type
   asks for. Offices, armies, ports, railways, trade centers and construction are not touched.
-- Calculated, not measured: filled jobs -3.5% in the world, -9% in the USA (67.5 to 61.5 million), -4% in Britain, -15% in Argentina,
+- Calculated, not measured: filled jobs -4% in the world, -8.5% in the USA (67.5 to 61.8 million), -6% in Britain, -15% in Argentina,
   -19% in Switzerland, -25% in New Zealand, about 0 in the USSR and France.
-- **The 1946 balance moves.** Value added of these buildings falls about 9.5% in the USA, 5% in Britain, 17% in Argentina and 0.5% in
+- **The 1946 balance moves.** Value added of these buildings falls about 9% in the USA, 7% in Britain, 17% in Argentina and 0.5% in
   the USSR. "The USA anchor holds (predicted 1.01)" in start-situation.md was predicted before this pass.
-- Output in the world falls by up to 12% a good (consumer electronics and engines most; wood 10%, steel 5%, grain from farms 4%).
-  Demand from pops falls by about 6%, because a dependent needs half of what a worker needs. The USA makes 29% less wood.
+- Output in the world falls by up to 12% a good (consumer electronics and engines most; wood 9%, steel 6%, grain from farms 5%).
+  Demand from pops falls by about 6%, because a dependent needs half of what a worker needs. The USA makes 26% less wood.
 - **Peasants are the buffer.** Workers outside these jobs fall by 23% in the world: USSR -29%, Japan -29%, Italy -31%, France -35%,
-  Britain -72%, USA -77% (16 to 3.6 million), Nationalist China -13%, Egypt -17%. Subsistence farms grow most of the world's grain, so
+  Britain -67%, USA -79% (16 to 3.3 million), Nationalist China -13%, Egypt -17%. Subsistence farms grow most of the world's grain, so
   grain gets scarcer, and the same farms make some services, fabric and wood.
-- Rough budget estimate for March 1946 (from income and peasants in a 0.3.3 save, no script kept): 19 of 122 countries of over 300,000
-  people in deficit instead of 13; the new ones (SPA NZL SDN TUN SYR ADE) small.
-- About 45 state shares still have more jobs than workers, nearly all small and overfull before too. The largest: Maine 151k, Dutch
-  West Indies 125k, South Australia 74k, British Indian Ocean Territory 65k, Syria 42k. The report lists them.
+- About 45 state shares still have more jobs than workers, nearly all small and overfull before too. The largest: Maine 124k, Dutch
+  West Indies 120k, South Australia 66k, British Indian Ocean Territory 60k. The report lists them.
 
 **Merges.** On a branch that changes the 1946 buildings (the major update preview does), don't merge the levels by hand: take that branch's
 buildings files, then run `workforce --measure SAVE --save-rev REV` on a 1 January save of that branch and `workforce --write`. The preview already has 0.01 for health.
 
+## The first launch (67ba103f0 against 0.3.3, to 2 July 1946)
+
+The log was clean and the workforce shares matched. What else came out:
+
+- **Fault, fixed since:** jobs were cut too hard. `refill.Recipes.eff` takes the first production method of a group that the history
+  doesn't name, and in the staffing and automation groups that is the labour-intensive one, not the default. A logging camp counted as
+  15,000 workers instead of 10,000. The USA got 57 million jobs instead of the 61.5 million planned, and its GDP was 15% under 0.3.3's.
+  `workforce.py` now takes the default; its jobs match that save within 0.3% (283.7 against 283.0 million). **`refill.py` still has the
+  fault**, left alone because its levels are already in the history: fix it before refill runs again.
+- **Deficits** are construction: 62 countries against 46 (weekly income over 3,000), and without construction spending 1 in each run.
+  Nearly all pay from cash. Nationalist China's taxes on its peasants fell 14% in February, like its peasants. By July it had half of 0.3.3's, because
+  its civil war went another way (its eastern states paid a quarter).
+- **French radicals** (3.8% against 0.2%): people live worse than at the start they were given, because each worker keeps more
+  dependents (standard of living 18.8 against 21.2). It comes with the smaller workforce.
+- **Migration to the USA** (none against 200,000 in five months): probably because 0.3.3 left millions of American jobs open, and the
+  refit leaves none.
+- Standard of living is 1 to 2.5 points lower in most countries, and higher in Argentina.
+
 ## What a launch must check
 
 1. error.log clean. A women's rights law and the health institution show the new Workforce Ratio.
-2. 1 February to 1 July 1946, against the 0.3.3 saves: workforce shares above; fewer states short of workers; GDP of the USA, Britain
+2. 1 February to 1 July 1946, against the 0.3.3 saves: filled jobs in the USA near 62 million and US GDP about 9% under 0.3.3; workforce shares above; fewer states short of workers; GDP of the USA, Britain
    and Argentina against their 1946 targets; prices of grain, wood, engines, steel and fabric; countries in deficit; radicals and
    standard of living in the USSR, Japan, France, Italy, India, China, Egypt and Indonesia; unemployment in Britain.
 3. Migration: labor is scarcer in the rich countries, so watch pull into the USA.
