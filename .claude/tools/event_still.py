@@ -11,7 +11,7 @@ continued by a blurred mirror image, which sits under the text. Crop like vanill
 figures large and running off the edges. lift (1.0 = none) brightens the shadows of a dark painting,
 whose edges otherwise vanish into the dark window.
 
-usage: event_still.py source.png gfx/event_pictures/cwp/cwp_name.dds [fx fy [zoom [lift]]]
+usage: event_still.py source.png gfx/event_pictures/cwp/<region>_<era>_<subject>.dds [fx fy [zoom [lift]]]
 needs: Pillow, ImageMagick (convert)
 """
 import argparse, os, subprocess
