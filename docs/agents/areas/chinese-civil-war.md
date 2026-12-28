@@ -231,3 +231,5 @@ Twelve older campaigns, in early 1950: four still in the people's war at +17 to 
 - Not shown: whether the Nationalists keep their 7-11% chance and a divided China its 8-12%. With a 10% chance, three runs without a Nationalist win happen 73% of the time. Count endings in every later campaign.
 
 **For the branch of the AI forces.** Its new weights give both sides infantry reserves. Check there that Nationalist self-propelled guns stay few (14 of 625 battalions in 1950 in its run to 1960; 132 in 1947 with the old artillery weights), and count the endings again: the irregulars were part of the luck these odds were tuned on.
+
+**Endings counted with version 3:** the three test campaigns above (two `standoff`, one still open with the mainland Communist), and the combined test build 425eb55fb to 1991: `divided`, between January 1950 and January 1952, the Nationalists with four fifths of the people. Two runs of the workforce branch without the fix both ended in a Nationalist win before 1950.
