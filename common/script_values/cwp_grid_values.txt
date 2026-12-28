@@ -72,32 +72,46 @@ cwp_grid_spare = {
 cwp_grid_sending_multiplier = {
 	value = var:cwp_grid_sent
 	divide = 10
+	divide = { value = b:building_cwp_grid_export.level min = 1 }
 	subtract = 1
 }
 
 cwp_grid_receiving_multiplier = {
 	value = var:cwp_grid_received
 	divide = 10
+	divide = { value = b:building_cwp_grid_import.level min = 1 }
 	subtract = 1
+}
+
+# What the last pass ordered, received less sent. Over a landmass this must be 0.
+cwp_grid_net_flow = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_grid_received
+			has_building = building_cwp_grid_import
+		}
+		add = var:cwp_grid_received
+	}
+	if = {
+		limit = {
+			has_variable = cwp_grid_sent
+			has_building = building_cwp_grid_export
+		}
+		subtract = var:cwp_grid_sent
+	}
 }
 
 # How far the new plan is from the old one, and how much that has to be before the landmass is planned anew
 cwp_grid_change = {
 	value = var:cwp_grid_plan_in
 	subtract = var:cwp_grid_plan_out
-	if = {
-		limit = { has_variable = cwp_grid_received }
-		subtract = var:cwp_grid_received
-	}
-	if = {
-		limit = { has_variable = cwp_grid_sent }
-		add = var:cwp_grid_sent
-	}
+	subtract = cwp_grid_net_flow
 	abs = yes
 }
 
 cwp_grid_change_that_counts = {
 	value = var:cwp_grid_demand
 	multiply = 0.05
-	min = 10
+	min = 3
 }

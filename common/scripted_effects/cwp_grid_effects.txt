@@ -5,6 +5,7 @@
 # Root = country
 cwp_grid_update = {
 	every_scope_state = {
+		cwp_grid_check_lines = yes
 		set_variable = { name = cwp_grid_supply value = cwp_grid_own_supply }
 		set_variable = { name = cwp_grid_demand value = cwp_grid_own_demand }
 		set_variable = cwp_grid_todo
@@ -20,6 +21,7 @@ cwp_grid_update = {
 		}
 		set_variable = { name = cwp_grid_sum_supply value = 0 }
 		set_variable = { name = cwp_grid_sum_demand value = 0 }
+		set_variable = { name = cwp_grid_sum_gap value = 0 }
 		every_scope_state = {
 			limit = {
 				has_variable = cwp_grid_todo
@@ -33,6 +35,7 @@ cwp_grid_update = {
 			root = {
 				change_variable = { name = cwp_grid_sum_supply add = prev.var:cwp_grid_supply }
 				change_variable = { name = cwp_grid_sum_demand add = prev.var:cwp_grid_demand }
+				change_variable = { name = cwp_grid_sum_gap add = prev.cwp_grid_net_flow }
 			}
 		}
 		cwp_grid_plan_landmass = yes
@@ -49,6 +52,7 @@ cwp_grid_update = {
 	}
 	remove_variable = cwp_grid_sum_supply
 	remove_variable = cwp_grid_sum_demand
+	remove_variable = cwp_grid_sum_gap
 	remove_variable = cwp_grid_sum_wanted
 	remove_variable = cwp_grid_sum_spare
 	remove_variable = cwp_grid_sum_moved
@@ -62,6 +66,15 @@ cwp_grid_plan_landmass = {
 		limit = { has_variable = cwp_grid_here }
 		set_variable = { name = cwp_grid_plan_in value = cwp_grid_wanted }
 		set_variable = { name = cwp_grid_plan_out value = cwp_grid_spare }
+		# Too little for a line. Dropped before the sums, so both sides still match.
+		if = {
+			limit = { var:cwp_grid_plan_in < 1 }
+			set_variable = { name = cwp_grid_plan_in value = 0 }
+		}
+		if = {
+			limit = { var:cwp_grid_plan_out < 1 }
+			set_variable = { name = cwp_grid_plan_out value = 0 }
+		}
 		root = {
 			change_variable = { name = cwp_grid_sum_wanted add = prev.var:cwp_grid_plan_in }
 			change_variable = { name = cwp_grid_sum_spare add = prev.var:cwp_grid_plan_out }
@@ -86,12 +99,21 @@ cwp_grid_plan_landmass = {
 			change_variable = { name = cwp_grid_plan_out divide = root.var:cwp_grid_sum_spare }
 		}
 	}
-	# All or nothing, so that what is sent and what is received stay equal
+	# All or nothing, so that what is sent and what is received stay equal. Also when a state has left the landmass and
+	# the two no longer match, or a reunited state has a line of two levels.
 	if = {
 		limit = {
-			any_scope_state = {
-				has_variable = cwp_grid_here
-				cwp_grid_change > cwp_grid_change_that_counts
+			OR = {
+				var:cwp_grid_sum_gap > 1
+				var:cwp_grid_sum_gap < -1
+				any_scope_state = {
+					has_variable = cwp_grid_here
+					OR = {
+						cwp_grid_change > cwp_grid_change_that_counts
+						b:building_cwp_grid_export ?= { level > 1 }
+						b:building_cwp_grid_import ?= { level > 1 }
+					}
+				}
 			}
 		}
 		every_scope_state = {
@@ -105,7 +127,7 @@ cwp_grid_plan_landmass = {
 cwp_grid_set_state = {
 	cwp_grid_idle_state = yes
 	if = {
-		limit = { var:cwp_grid_plan_out >= 1 }
+		limit = { var:cwp_grid_plan_out > 0 }
 		cwp_grid_open_line = { BUILDING = building_cwp_grid_export }
 		set_variable = { name = cwp_grid_sent value = var:cwp_grid_plan_out }
 		if = { limit = { has_modifier = cwp_grid_sending } remove_modifier = cwp_grid_sending }
@@ -115,7 +137,7 @@ cwp_grid_set_state = {
 		}
 	}
 	else_if = {
-		limit = { var:cwp_grid_plan_in >= 1 }
+		limit = { var:cwp_grid_plan_in > 0 }
 		cwp_grid_open_line = { BUILDING = building_cwp_grid_import }
 		set_variable = { name = cwp_grid_received value = var:cwp_grid_plan_in }
 		if = { limit = { has_modifier = cwp_grid_receiving } remove_modifier = cwp_grid_receiving }
@@ -126,7 +148,7 @@ cwp_grid_set_state = {
 	}
 }
 
-# Scope = state. The treasury covers a line that runs at a loss; the line at the other end earns about as much.
+# Scope = state. The treasury covers a line that runs at a loss, or its crew would leave.
 cwp_grid_open_line = {
 	if = {
 		limit = {
@@ -145,6 +167,16 @@ cwp_grid_open_line = {
 		}
 	}
 	b:$BUILDING$ ?= { set_subsidized = yes }
+}
+
+# Scope = state. The AI and players may have ended a subsidy; a line without its modifier would run at a throughput of 1.
+cwp_grid_check_lines = {
+	b:building_cwp_grid_export ?= { set_subsidized = yes }
+	b:building_cwp_grid_import ?= { set_subsidized = yes }
+	if = {
+		limit = { cwp_grid_line_adrift = yes }
+		cwp_grid_idle_state = yes
+	}
 }
 
 # Scope = state. Both lines at a throughput of 0; the buildings stay, because saves keep a record of every removed one.
@@ -170,6 +202,7 @@ cwp_grid_switch_off = {
 			OR = {
 				has_variable = cwp_grid_sent
 				has_variable = cwp_grid_received
+				cwp_grid_line_adrift = yes
 			}
 		}
 		cwp_grid_idle_state = yes
