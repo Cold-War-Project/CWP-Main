@@ -8,7 +8,8 @@
 The catalogue is docs/agents/areas/event-pictures.tsv, the rules are in docs/agents/areas/event-art.md.
 
 Checks
-  1. every file in gfx/event_pictures/cwp is named <region>_<era>_<subject>.dds and listed, and the other way round
+  1. every file in gfx/event_pictures/cwp is named <region>_<era>_<subject>.dds and listed, and the other way round;
+     a picture marked set_aside is not in the mod
   2. every picture an event shows exists (our paintings) or is listed (vanilla's and our videos)
   3. in an event with several event_image blocks, every block has a trigger, nothing follows 'always = yes', and the
      last block is 'always = yes' or, in older events, the opposite of another block
@@ -76,15 +77,17 @@ def main():
     rows = [dict(zip(lines[0].split("\t"), l.split("\t"))) for l in lines[1:]]
     paintings = {r["picture"] for r in rows if r["kind"] == "painting"}
     videos = {r["picture"] for r in rows if r["kind"] == "video"}
+    aside = {r["picture"] for r in rows if r["kind"] == "set_aside"}
     bad = []
 
     for r in rows:
         if r["region"] not in REGIONS or r["era"] not in ERAS + ("any", "victorian"):
             bad.append(f"{CATALOGUE}: {r['picture']}: unknown region or era")
-        if r["kind"] == "painting" and not r["picture"].startswith(f"{r['region']}_{r['era']}_"):
+        if r["kind"] in ("painting", "set_aside") and not r["picture"].startswith(f"{r['region']}_{r['era']}_"):
             bad.append(f"{CATALOGUE}: {r['picture']}: the name does not match its region and era")
     on_disk = {os.path.basename(p)[:-4] for p in glob.glob(FOLDER + "*.dds")}
-    bad += [f"{FOLDER}{p}.dds: not in {CATALOGUE}" for p in sorted(on_disk - paintings)]
+    bad += [f"{FOLDER}{p}.dds: " + ("set aside, do not ship" if p in aside else f"not in {CATALOGUE}")
+            for p in sorted(on_disk - paintings)]
     bad += [f"{CATALOGUE}: {p}: no such file in {FOLDER}" for p in sorted(paintings - on_disk)]
 
     for path in sorted(glob.glob("events/**/*.txt", recursive=True) + glob.glob("common/**/*.txt", recursive=True)):

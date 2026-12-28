@@ -5,9 +5,8 @@ Pictures shown in event windows and on loading screens, and what still needs pai
 ## Rules (Jack, 2026-12-23)
 
 - No photographs in event pictures. Use vanilla's videos where they fit, the team's painted pictures where they fit better, and flag the rest here.
-- The paintings are in `gfx/event_pictures/cwp/`: seven from 23 December, eight from 25 December and nine of the eleven earlier (April) repaints, added on 28 December because seven of them show the late era. The other two stay out: `eastbloc_politburo` and `unspecified_confrence` show recognizable real politicians.
+- The paintings are in `gfx/event_pictures/cwp/`: seven from 23 December and eight from 25 December 2026. The eleven April pictures were made by passing real photographs through an AI tool. Jack put them on the back burner (2026-12-28: "probably not suitable to be used"): do not use them. They are marked `set_aside` in the catalogue; the originals stay in the project files (`event-art/discord/final/`).
 - Match the picture to what the text says happens, and to who sees it. The catalogue names the trigger or the countries for each painting. `unspecific_early_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `europenorthamerica_early_cabinet_table` has a readable map of Europe and the Mediterranean, because it shows the Suez Crisis, but Jack wants it used broadly (2026-12-25): any cabinet or general staff decision, in any region. Where a communist government can commonly receive the event, gate it with `cwp_country_has_communist_leadership` and keep vanilla's video for them.
-- `europenorthamerica_late_troops_and_fire` shows a burning harbor: only for events with real fighting, not for maneuvers or border incidents. `europenorthamerica_late_riot_troops` shows soldiers: not where the text says police.
 - Vanilla's `asia_politician_parliament_motion` shows a turbaned assembly seated on the floor: not for a Western legislature (`distribution_of_power_laws.1` to `.3` still have it). Events any country can get ask `cwp_western_assembly_picture_fits` and give Europe, the Americas and Australasia a painting.
 
 ## Region and era (Jack, 2026-12-28)
@@ -22,18 +21,18 @@ Every event picture has a region and an era, because the look of things changed 
 
 Regions are vanilla's own name prefixes: `europenorthamerica` (with Russia, Australia and New Zealand), `southamerica` (all of Latin America), `middleeast` (with Egypt and the Maghreb), `africa` (south of those), `asia`, and `unspecific` for a scene that could be anywhere. A picture is filed under the region it shows; it may be shown to others when it fits.
 
-- **Name:** `gfx/event_pictures/cwp/<region>_<era>_<subject>.dds`, for example `europenorthamerica_late_trading_floor.dds`.
+- **Name:** `gfx/event_pictures/cwp/<region>_<era>_<subject>.dds`, for example `europenorthamerica_early_newspaper_office.dds`.
 - **Catalogue:** [`event-pictures.tsv`](event-pictures.tsv) lists every painting, and every video our visible events use, with region, era, what it shows and who should see it. A new picture gets a row. Vanilla's videos were judged by name and use, not by watching them: `victorian` clashes with every era of the mod, `any` shows nothing that dates it.
 - **Check:** `python3 .claude/tools/event_pictures.py` finds missing files, wrong names and faulty blocks. `--table` counts the paintings by region and era. Branches made before 28 December 2026 still use names like `cwp_cabinet_table`: run it with `--fix` after merging one.
 
 ### Choosing the picture in an event
 
-Give each picture its own `event_image` block with a `trigger`, newest era first, and put the default last. The shared triggers are in `common/scripted_triggers/cwp_event_picture_triggers.txt`: `cwp_picture_since_modern`, `cwp_picture_since_late`, `cwp_picture_region_<region>`, `cwp_picture_western` (that region's non-communist countries: Europe, North America, Australia, New Zealand), `cwp_picture_late_western`, `cwp_picture_late_eastern_bloc`. Use these instead of a new trigger for each picture.
+Give each picture its own `event_image` block with a `trigger`, newest era first, and put the default last. The shared triggers are in `common/scripted_triggers/cwp_event_picture_triggers.txt`: `cwp_picture_since_modern`, `cwp_picture_since_late`, `cwp_picture_region_<region>`, `cwp_picture_western` (that region's non-communist countries: Europe, North America, Australia, New Zealand), `cwp_picture_late_western`. Use these instead of a new trigger for each picture. All 15 paintings are early for now, so no event picks a picture by era yet; the example shows how to add a late one (its file does not exist yet).
 
 ```
 event_image = {
 	trigger = { cwp_picture_late_western = yes }
-	texture = "gfx/event_pictures/cwp/europenorthamerica_late_riot_troops.dds"
+	texture = "gfx/event_pictures/cwp/europenorthamerica_late_soldiers_and_crowd.dds"
 }
 event_image = {
 	trigger = { cwp_western_army_picture_fits = yes }
@@ -61,7 +60,7 @@ event_image = {
 
 ## Events without a fitting picture
 
-[`event-art-needed.tsv`](event-art-needed.tsv) lists each event, the region and era it needs (`any` means a picture for each), who already sees a painting, its current vanilla video and the scene. The rows were picked by the subject of the vanilla video (steam ships, top hats, line infantry) and by event text, not by watching each video. Delete an event's row when every region and era it can appear in has a fitting picture; until then fill in `painted_for`. `painting_to_try` names one of ours that may suit; check the country, the era and the text first.
+[`event-art-needed.tsv`](event-art-needed.tsv) lists each event, the region and era it needs (`any` means a picture for each), who already sees a painting, its current vanilla video and the scene. The rows were picked by the subject of the vanilla video (steam ships, top hats, line infantry) and by event text, not by watching each video. Delete an event's row when every region and era it can appear in has a fitting picture; until then fill in `painted_for`.
 
 | Scene | Events | What to paint |
 |---|---|---|
@@ -72,7 +71,7 @@ event_image = {
 | `students` | 11 | Student occupation, sit-in or antiwar march |
 | `boardroom` | 9 | Businessmen, bankers or officials in a postwar office |
 | `factory` | 9 | Postwar factory floor or assembly line |
-| `street_fight` | 7 | Street fighting or a blockade with cars, buses and tanks |
+| `street_fight` | 8 | Street fighting or a blockade with cars, buses and tanks |
 | `rail` | 9 | Diesel or electric train, station of the period |
 | `independence` | 9 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
 | `single` | 10 | One event only: see its title |
