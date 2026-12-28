@@ -5,9 +5,9 @@ Pictures shown in event windows and on loading screens, and what still needs pai
 ## Rules (Jack, 2026-12-23)
 
 - No photographs in event pictures. Use vanilla's videos where they fit, the team's painted pictures where they fit better, and flag the rest here.
-- The paintings are in `gfx/event_pictures/cwp/`: seven from 23 December and eight from 25 December 2026. The eleven April pictures were made by passing real photographs through an AI tool. Jack put them on the back burner (2026-12-28: "probably not suitable to be used"): do not use them. They are marked `set_aside` in the catalogue; the originals stay in the project files (`event-art/discord/final/`).
+- The paintings are in `gfx/event_pictures/cwp/`: 15 painted by 25 December 2026 and 36 made in Google Flow on 28 December, picked by Jack. The eleven April pictures were made by passing real photographs through an AI tool. Jack put them on the back burner (2026-12-28: "probably not suitable to be used"): do not use them. They are marked `set_aside` in the catalogue, four of them with `_april` behind the name because a new painting has the name now; the originals stay in the project files (`event-art/discord/final/`).
 - Match the picture to what the text says happens, and to who sees it. The catalogue names the trigger or the countries for each painting. `unspecific_early_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `europenorthamerica_early_cabinet_table` has a readable map of Europe and the Mediterranean, because it shows the Suez Crisis, but Jack wants it used broadly (2026-12-25): any cabinet or general staff decision, in any region. Where a communist government can commonly receive the event, gate it with `cwp_country_has_communist_leadership` and keep vanilla's video for them.
-- Vanilla's `asia_politician_parliament_motion` shows a turbaned assembly seated on the floor: not for a Western legislature (`distribution_of_power_laws.1` to `.3` still have it). Events any country can get ask `cwp_western_assembly_picture_fits` and give Europe, the Americas and Australasia a painting.
+- Vanilla's `asia_politician_parliament_motion` shows a turbaned assembly seated on the floor: not for a Western legislature. Events any country can get ask `cwp_western_assembly_picture_fits` and give Europe, the Americas and Australasia a painting.
 
 ## Region and era (Jack, 2026-12-28)
 
@@ -27,22 +27,47 @@ Regions are vanilla's own name prefixes: `europenorthamerica` (with Russia, Aust
 
 ### Choosing the picture in an event
 
-Give each picture its own `event_image` block with a `trigger`, newest era first, and put the default last. The shared triggers are in `common/scripted_triggers/cwp_event_picture_triggers.txt`: `cwp_picture_since_modern`, `cwp_picture_since_late`, `cwp_picture_region_<region>`, `cwp_picture_western` (that region's non-communist countries: Europe, North America, Australia, New Zealand), `cwp_picture_late_western`. Use these instead of a new trigger for each picture. All 15 paintings are early for now, so no event picks a picture by era yet; the example shows how to add a late one (its file does not exist yet).
+Give each picture its own `event_image` block with a `trigger`, newest era first, and put the default last. The shared triggers are in `common/scripted_triggers/cwp_event_picture_triggers.txt`: `cwp_picture_since_modern`, `cwp_picture_since_late`, `cwp_picture_region_<region>`, `cwp_picture_western` (that region's non-communist countries: Europe, North America, Australia, New Zealand), `cwp_picture_late_western`. Use these instead of a new trigger for each picture. A picture with recognizable uniforms, vehicles or maps has its own `..._picture_fits` trigger there. The army column (`diplomatic_friction.2`):
 
 ```
 event_image = {
+	trigger = {
+		cwp_picture_since_modern = yes
+		cwp_picture_region_europenorthamerica = yes
+	}
+	texture = "gfx/event_pictures/cwp/europenorthamerica_modern_troops_moving_up.dds"
+}
+event_image = {
 	trigger = { cwp_picture_late_western = yes }
-	texture = "gfx/event_pictures/cwp/europenorthamerica_late_soldiers_and_crowd.dds"
+	texture = "gfx/event_pictures/cwp/europenorthamerica_late_troops_moving_up.dds"
 }
 event_image = {
 	trigger = { cwp_western_army_picture_fits = yes }
-	texture = "gfx/event_pictures/cwp/europenorthamerica_early_soldiers_and_crowd.dds"
+	texture = "gfx/event_pictures/cwp/europenorthamerica_early_troops_moving_up.dds"
 }
 event_image = {
 	trigger = { always = yes }
 	video = "europenorthamerica_before_the_battle"
 }
 ```
+
+Pictures that go together, so give an event all of them:
+
+| Subject | early | late | modern |
+|---|---|---|---|
+| Council vote, any region | `unspecific_early_council_vote` | `unspecific_late_council_vote` | `unspecific_modern_council_vote` |
+| Newspaper, any region | `europenorthamerica_early_newspaper_office` | `europenorthamerica_late_newspaper_office` | `unspecific_modern_newsroom` |
+| Strike meeting, any region | `europenorthamerica_early_strike_meeting` | the early one | `europenorthamerica_modern_strike_meeting` |
+| Army column | `europenorthamerica_early_troops_moving_up` | `europenorthamerica_late_troops_moving_up` | `europenorthamerica_modern_troops_moving_up` |
+| Police against demonstrators | none | `europenorthamerica_late_riot_police` | `europenorthamerica_modern_riot_police` |
+| Market crash | none | `europenorthamerica_late_trading_floor` | `europenorthamerica_modern_trading_floor` |
+| Factory | `europenorthamerica_early_assembly_line` | `europenorthamerica_late_assembly_line` | the late one |
+| Socialist parade | `europenorthamerica_early_red_parade` | `europenorthamerica_late_military_parade` | the late one |
+| Crisis meeting | `europenorthamerica_early_cabinet_table` | `europenorthamerica_late_situation_room` | `europenorthamerica_modern_situation_room` |
+| Soldiers face a crowd | `europenorthamerica_early_soldiers_and_crowd`, `asia_early_soldiers_and_crowd` | the same subject for `africa`, `middleeast` and `southamerica` | the ones before |
+
+- `europenorthamerica_early_protest_march` shows an American street and only white marchers. Do not use it for the civil rights events (`cwp_usa.10`, `cwp_usa.12`).
+- `europenorthamerica_late_situation_room` has American-looking uniforms and a map that looks like Afghanistan: only for a distant danger, and only in North America and Australasia.
 
 - "Since" means that a gap falls back to the era before it: until a modern picture exists, 2010 shows the late one. A painting of the wrong decade is still closer than a Victorian video.
 - The game shows the first block whose trigger is true, and `trigger = { always = yes }` on the last block works as the default. Both seen in our own game (2026-12-28), with eras, regions and era flavor text. A last block without any trigger is untested; no vanilla event does that.
@@ -64,30 +89,27 @@ event_image = {
 
 | Scene | Events | What to paint |
 |---|---|---|
-| `parade` | 21 | Military parade or officers after 1945: tanks, missiles, uniforms of the period |
-| `troops` | 18 | Modern troops on the move: trucks, tanks, field radios |
-| `front` | 15 | A post-1945 front line: dug-in infantry, artillery, armour |
-| `nuclear` | 11 | Atomic test, reactor hall or control room |
+| `parade` | 17 | Military parade or officers after 1945: tanks, missiles, uniforms of the period |
+| `troops` | 14 | Modern troops on the move: trucks, tanks, field radios |
+| `front` | 13 | A post-1945 front line: dug-in infantry, artillery, armour |
+| `nuclear` | 7 | Atomic test, reactor hall or control room |
 | `students` | 11 | Student occupation, sit-in or antiwar march |
 | `boardroom` | 9 | Businessmen, bankers or officials in a postwar office |
 | `factory` | 9 | Postwar factory floor or assembly line |
-| `street_fight` | 8 | Street fighting or a blockade with cars, buses and tanks |
-| `rail` | 9 | Diesel or electric train, station of the period |
-| `independence` | 9 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
+| `street_fight` | 7 | Street fighting or a blockade with cars, buses and tanks |
+| `rail` | 7 | Diesel or electric train, station of the period |
+| `independence` | 6 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
 | `single` | 10 | One event only: see its title |
 | `road` | 6 | Motorway, petrol station, cars of the 1950s-80s |
-| `ship_people` | 6 | Passenger or refugee ship of the 1940s-60s |
-| `market` | 6 | Trading floor or central bank in a panic |
+| `ship_people` | 3 | Passenger or refugee ship of the 1940s-60s |
+| `market` | 3 | Trading floor or central bank in a panic |
 | `berlin_wall` | 5 | Crowds at the Berlin Wall, or the wall being built |
-| `jungle` | 5 | Jungle or hill war: patrol, helicopters or guerrillas |
-| `navy` | 5 | Carrier, destroyers or a naval patrol after 1945 |
+| `navy` | 2 | Carrier, destroyers or a naval patrol after 1945 |
 | `farm` | 4 | Mechanized farm or farm workers after 1945 |
 | `society` | 4 | Reception, party or charity event after 1945 |
 | `city` | 3 | City street or newsstand after 1945 |
-| `conference` | 2 | International organization in session: delegates, name plates, microphones |
-| `hearing` | 2 | Televised committee hearing: microphones, cameras, witness table |
+| `conference` | 1 | International organization in session: delegates, name plates, microphones |
 | `riot_police` | 2 | Police against demonstrators, one picture for each era |
-| `airlift` | 1 | Transport aircraft landing or unloading |
 | `kidnapping` | 1 | Political kidnapping or terrorism of the 1970s |
 
 ## Loading screens and backgrounds
