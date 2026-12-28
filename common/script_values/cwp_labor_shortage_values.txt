@@ -1,0 +1,90 @@
+﻿# Cold War Project: labor shortage bonus (docs/agents/areas/wages.md). Country scope.
+# The engine raises pay toward a living-standard target and hardly looks at how scarce workers are. In a country that is
+# both rich and short of workers, the bonus lifts that target (building_minimum_wage_mult, 0.01 per point below).
+
+# Points a fully rich, fully employed country without wage laws gets. 125 = level 5 pensions plus worker protections.
+cwp_labor_shortage_strength = 125
+# GDP per head (country_gdp_per_capita) where the bonus starts, and the range over which it reaches full strength.
+cwp_labor_shortage_gdp_start = 2.5
+cwp_labor_shortage_gdp_range = 10
+# Unemployment at and above which there is no bonus, and the range below it over which the bonus reaches full strength.
+cwp_labor_shortage_idle_end = 0.06
+cwp_labor_shortage_idle_range = 0.04
+
+# Unemployment, states weighted by population.
+cwp_labor_shortage_unemployment = {
+	value = 0
+	every_scope_state = {
+		add = {
+			value = state_unemployment_rate
+			multiply = state_population
+		}
+	}
+	if = {
+		limit = { total_population > 0 }
+		divide = total_population
+	}
+}
+
+# What the welfare and labor laws already add to the wage target, in points (common/laws/00_welfare.txt, 00_labor_rights.txt).
+cwp_labor_shortage_law_points = {
+	value = 0
+	if = {
+		limit = {
+			has_institution = institution_social_security
+			has_law_or_variant = law_type:law_old_age_pension
+		}
+		add = {
+			value = "institution_investment_level(institution_social_security)"
+			multiply = 15
+		}
+	}
+	else_if = {
+		limit = {
+			has_institution = institution_social_security
+			has_law_or_variant = law_type:law_wage_subsidies
+		}
+		add = {
+			value = "institution_investment_level(institution_social_security)"
+			multiply = 10
+		}
+	}
+	if = {
+		limit = {
+			has_institution = institution_workplace_safety
+			has_law_or_variant = law_type:law_worker_protections
+		}
+		add = {
+			value = "institution_investment_level(institution_workplace_safety)"
+			multiply = 10
+		}
+	}
+}
+
+# The bonus in points: strength x how rich x how short of workers x what the laws leave open (none at 125 points).
+# Whole steps of 25, so that small moves in GDP or unemployment do not swap the modifier.
+cwp_labor_shortage_points = {
+	value = country_gdp_per_capita
+	subtract = cwp_labor_shortage_gdp_start
+	divide = cwp_labor_shortage_gdp_range
+	min = 0
+	max = 1
+	multiply = {
+		value = cwp_labor_shortage_idle_end
+		subtract = var:cwp_labor_idle
+		divide = cwp_labor_shortage_idle_range
+		min = 0
+		max = 1
+	}
+	multiply = {
+		value = 125
+		subtract = cwp_labor_shortage_law_points
+		divide = 125
+		min = 0
+		max = 1
+	}
+	multiply = cwp_labor_shortage_strength
+	divide = 25
+	round = yes
+	multiply = 25
+}
