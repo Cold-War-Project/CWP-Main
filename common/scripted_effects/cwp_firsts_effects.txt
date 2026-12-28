@@ -1,0 +1,77 @@
+﻿# Cold War Project: world firsts (docs/agents/areas/world-firsts.md)
+
+# Country scope. The country takes the first $KIND$: the flag closes the race for everyone and holds the winner, who
+# gets the event with its choice, and every other player a notification. The loop runs once per first and campaign.
+# Notification text reads the flag: saved scopes do not survive to the toast.
+cwp_firsts_claim = {
+	set_global_variable = { name = $FLAG$ value = this }
+	save_scope_as = cwp_first_country
+	trigger_event = { id = $EVENT$ popup = yes }
+	every_country = {
+		limit = {
+			is_player = yes
+			NOT = { this = scope:cwp_first_country }
+		}
+		post_notification = cwp_first_$KIND$_notice
+	}
+}
+
+# Building scope: a railway, an aircraft factory or a munitions plant whose method or level has changed.
+cwp_firsts_check_building = {
+	if = {
+		limit = {
+			is_building_type = building_railway
+			NOT = { has_global_variable = cwp_first_high_speed_rail }
+			OR = {
+				has_active_production_method = pm_high_speed_rail
+				has_active_production_method = pm_maglev_trains
+			}
+		}
+		state = { save_scope_as = cwp_first_state }
+		owner ?= {
+			cwp_firsts_claim = { FLAG = cwp_first_high_speed_rail KIND = high_speed_rail EVENT = cwp_first.2 }
+		}
+	}
+	else_if = {
+		limit = { is_building_type = building_aircraft_manufactories }
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_first_jet_airliner }
+				OR = {
+					has_active_production_method = pm_passenger_jets
+					has_active_production_method = pm_wide_body_passenger_jets
+				}
+			}
+			state = { save_scope_as = cwp_first_state }
+			owner ?= {
+				cwp_firsts_claim = { FLAG = cwp_first_jet_airliner KIND = jet_airliner EVENT = cwp_first.3 }
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = { has_global_variable = cwp_first_supersonic_airliner }
+				has_active_production_method = pm_supersonic_jets
+			}
+			# Whoever builds the supersonic airliner first has also closed the race for the plain one.
+			state = { save_scope_as = cwp_first_state }
+			owner ?= {
+				if = {
+					limit = { NOT = { has_global_variable = cwp_first_jet_airliner } }
+					set_global_variable = { name = cwp_first_jet_airliner value = this }
+				}
+				cwp_firsts_claim = { FLAG = cwp_first_supersonic_airliner KIND = supersonic_airliner EVENT = cwp_first.4 }
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			is_building_type = building_munitions_plants
+			NOT = { has_global_variable = cwp_space_first_orbit }
+			cwp_firsts_makes_missiles = yes
+			owner ?= { cwp_firsts_can_compute_orbits = yes }
+		}
+		owner ?= {
+			cwp_firsts_claim = { FLAG = cwp_space_first_orbit KIND = satellite EVENT = cwp_first.1 }
+		}
+	}
+}
