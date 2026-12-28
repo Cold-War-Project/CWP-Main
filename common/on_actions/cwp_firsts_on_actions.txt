@@ -1,0 +1,58 @@
+﻿# Cold War Project: world firsts (docs/agents/areas/world-firsts.md). No pulse and no loop: each hook runs only when a
+# building or a ship is finished, and asks the cheapest question first.
+
+on_production_method_changed = {
+	on_actions = { cwp_firsts_building_changed }
+}
+
+on_building_built = {
+	on_actions = { cwp_firsts_building_changed cwp_firsts_tower_finished }
+}
+
+on_building_expanded = {
+	on_actions = { cwp_firsts_building_changed cwp_firsts_tower_finished }
+}
+
+# Root = building
+cwp_firsts_building_changed = {
+	trigger = {
+		OR = {
+			is_building_type = building_railway
+			is_building_type = building_aircraft_manufactories
+		}
+	}
+	effect = {
+		cwp_firsts_check_building = yes
+	}
+}
+
+# Root = building. Not on a change of method: only a new level is a new tower.
+cwp_firsts_tower_finished = {
+	trigger = {
+		is_building_type = building_skyscraper
+		NOT = { has_global_variable = cwp_first_supertall_tower }
+		level >= 50 # a great business city: in 1946 only about ten states have so many offices
+		owner ?= { has_technology_researched = sky_lobbies }
+	}
+	effect = {
+		state = { save_scope_as = cwp_first_state }
+		owner = {
+			cwp_firsts_claim = { FLAG = cwp_first_supertall_tower KIND = supertall_tower EVENT = cwp_first.6 }
+		}
+	}
+}
+
+# Root = owner country, scope:ship = the new ship
+on_ship_constructed = {
+	on_actions = { cwp_firsts_ship_constructed }
+}
+
+cwp_firsts_ship_constructed = {
+	trigger = {
+		NOT = { has_global_variable = cwp_first_nuclear_submarine }
+		scope:ship = { is_ship_type = ship_type:ship_type_nuclear_attack_submarine }
+	}
+	effect = {
+		cwp_firsts_claim = { FLAG = cwp_first_nuclear_submarine KIND = nuclear_submarine EVENT = cwp_first.5 }
+	}
+}
