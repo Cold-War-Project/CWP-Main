@@ -399,6 +399,21 @@ stay low because the run took them past SoL 17 early (Mexico 19 in 1965), where 
 births: Brazil has 21 births in 1970, really 34. Spain stayed at SoL 12 to 1991, so it keeps the growth of a poor country.
 France starts too large (54M in 1947, real 41M).
 
+**Is poverty keeping births high, and births keeping people poor? (Spain, 28 Dec 2026, from the saves; nothing built.)** The first
+half is real: Spain stays at SoL 11 to 13, so both curves give it about 40 births a year per 1,000 to 1980. Natural growth
+alone multiplies it by 2.6 from 1947 to 1991 (2.8 in the run), farmland per person falls to a third and the share of
+peasants rises from 56% to 68% by 1975. In 1991 about 40 million Spaniards live off other work than subsistence farming,
+as many as the real country had people. The second half is not a general rule: over 51 countries that were poor in 1950
+(SoL below 14, over 3 million people), population growth to 1965 has no correlation with the later rise in SoL (-0.05).
+Literacy (0.49) and urban share (0.39) in 1950 do. Portugal, poorer in 1950, reached SoL 18.
+
+**Tested and left out: schooling as a second way into the fertility transition.** Replayed with literacy 0.6 to 0.9 opening the
+transition whatever the SoL, alone or only with city jobs. Spain in 1991 falls from 100M to between 80M and 97M (real 39M), South
+Korea's births from 31 to 19 (real 16). But Brazil, Mexico, the Philippines, Thailand and Indonesia, already too small,
+lose more, and the world drops 2 to 5%. It cannot single out Spain because the game's literacy runs high: in 1970 Spain has 0.77,
+Thailand 0.77, Pakistan 0.78. For the major update: bring literacy closer to history first, then refit schooling together
+with the base and depth. Spain itself needs jobs and wages.
+
 **Not in the calculation:** more people make a poor country poorer. Replayed with up to 1 SoL less, 1991 stays at 5.3 billion.
 Food supply for 30% more people, and the changed workforce, need a run.
 
