@@ -1,6 +1,6 @@
 # World firsts (`cwp_first`)
 
-Five milestones. The first country in the world to reach one gets an event with a choice of three bonuses, once per campaign. Every other player gets a notification. Built 28 Dec 2026 for the pictures a team member painted ("Well done you've implemented... Now pick a bonus"), launched 28 Dec at 578a5c8af on 0.3.3: windows, rail, airliners and tower passed. This is the version for a build with the space program, where the first satellite is won by a rocket.
+Five milestones. The first country in the world to reach one gets an event with a choice of three bonuses, once per campaign. Every other player gets a notification. Built 28 Dec 2026 for the pictures a team member painted ("Well done you've implemented... Now pick a bonus"), launched 28 Dec at 578a5c8af on 0.3.3: windows, rail, airliners and tower passed. This is the version for a build with the space program, where the first satellite is won by a rocket; in that build it has not been launched yet.
 
 ## Rules
 
@@ -24,7 +24,7 @@ The first satellite belongs to the space program: `cwp_space_first_orbit` is set
 
 ## Tested and still open
 
-Staging, 28 Dec 2026: `on_production_method_changed` already sees the new method, so each first fires on the first switch, and a second railway does nothing.
+Staging, 28 Dec 2026, on the 0.3.3 version: `on_production_method_changed` already sees the new method, so each first fires on the first switch, and a second railway does nothing.
 
 Read from the script only:
 
