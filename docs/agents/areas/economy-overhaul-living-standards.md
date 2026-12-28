@@ -110,11 +110,9 @@ the wrong guide and the value follows the scale's plain meaning (poor under 10, 
 | Soviet reforms have paid (`cwp_sh_soviet_question_triggers.txt`, combined build) | rise of 1 | 0.8 | **0.8**, as the perestroika check on the scale's branch |
 | Medal score (`cwp_games_values.txt`, combined build) | adds the level, up to 40 | | leave; rich countries score 3 to 5 points less |
 
-**Births.** `cwp_demog_transition_premium_fade` (0.75 here) was fitted to Curve F. Curve G already lowers the rural premium
-from 18 to 12 and lands China near history without the fade, and Egypt below it. Use **0** for the first run with both, and
-raise it (0.35 first) if China or India passes 120% of its 1990 population. India is the likelier: Curve G runs it at 2.5 to
-3.1% a year against 2.0 in history. In the merge take the Curve G numbers and keep this
-branch's fade term and `cwp_demog_transition_crowded_ceiling`.
+**Births.** `cwp_demog_transition_premium_fade` (0.75 here) was fitted to Curve F and stood at 0 under Curve G. Curve H
+([population.md](population.md)) sets it to 0.55 and lowers the rural premium to 9. In a merge take the Curve H numbers and
+keep this branch's `cwp_demog_transition_crowded_ceiling`.
 
 **Buy packages.** Never merge the table by hand. Take this branch's unscaled table and run the tool with it as `--source`.
 It was tried on this table and works.
