@@ -22,7 +22,7 @@ Every event picture has a region and an era, because the look of things changed 
 Regions are vanilla's own name prefixes: `europenorthamerica` (with Russia, Australia and New Zealand), `southamerica` (all of Latin America), `middleeast` (with Egypt and the Maghreb), `africa` (south of those), `asia`, and `unspecific` for a scene that could be anywhere. A picture is filed under the region it shows; it may be shown to others when it fits.
 
 - **Name:** `gfx/event_pictures/cwp/<region>_<era>_<subject>.dds`, for example `europenorthamerica_early_newspaper_office.dds`.
-- **Catalogue:** [`event-pictures.tsv`](event-pictures.tsv) lists every painting, and every video our visible events use, with region, era, what it shows and who should see it. A new picture gets a row. Vanilla's videos were judged by name and use, not by watching them: `victorian` clashes with every era of the mod, `any` shows nothing that dates it.
+- **Catalogue:** [`event-pictures.tsv`](event-pictures.tsv) lists every painting, and every video our visible events use, with region, era, what it shows and who should see it. A new picture gets a row. Vanilla's videos were judged by name and use, not by watching them (`middleeast_engineer_blueprint` turned out to be an Ottoman scholar with a candle), so look at one in game before relying on it: `victorian` clashes with every era of the mod, `any` shows nothing that dates it.
 - **Check:** `python3 .claude/tools/event_pictures.py` finds missing files, wrong names and faulty blocks. `--table` counts the paintings by region and era. Branches made before 28 December 2026 still use names like `cwp_cabinet_table`: run it with `--fix` after merging one.
 
 ### Choosing the picture in an event
