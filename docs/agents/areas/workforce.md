@@ -1,8 +1,8 @@
 # Workforce: how many people can work
 
 Jack, 27 December 2026, after a player's report that 45-60% of the population can be hired from the start: bring the women's rights
-bonuses near vanilla's. Built on 0.3.3 (`dev`). The first version was launched to 2 July 1946; the
-1946 jobs were refitted after that and **need one more launch** ("The first launch" below).
+bonuses near vanilla's. Built on 0.3.3 (`dev`). Launched twice to 2 July 1946 with a clean log
+("The first launch" and "The second launch" below). No run to 1991 yet.
 
 ## What was wrong
 
@@ -82,10 +82,19 @@ The log was clean and the workforce shares matched. What else came out:
   refit leaves none.
 - Standard of living is 1 to 2.5 points lower in most countries, and higher in Argentina.
 
+## The second launch (ae8fe5be5, refitted jobs)
+
+- US jobs filled: 60.1 million in February and 59.4 in July, against 57 in the first launch. The history asks for 60.2 million, and 2
+  million more sit in buildings that it doesn't place, so 97% and 96% are filled. The "62 million" was every place filled. 0.3.3 fills 90%.
+- What stays empty is not a workforce problem: American power plants stood at 55% in July in both builds (more capacity than demand),
+  and banks, telecommunications and explosives plants are also partly idle. Iowa, Oklahoma and the Ryukyus have more people than jobs.
+- US GDP: 7% under 0.3.3 in February, 11% in July. Deficits without construction spending: 1 country in each build.
+- Standard of living in Japan 21.2 against 24.8, France 19.8 against 21.2.
+
 ## What a launch must check
 
 1. error.log clean. A women's rights law and the health institution show the new Workforce Ratio.
-2. 1 February to 1 July 1946, against the 0.3.3 saves: filled jobs in the USA near 62 million and US GDP about 9% under 0.3.3; workforce shares above; fewer states short of workers; GDP of the USA, Britain
+2. 1 February to 1 July 1946, against the 0.3.3 saves: filled jobs in the USA near 60 million and US GDP 7 to 11% under 0.3.3; workforce shares above; fewer states short of workers; GDP of the USA, Britain
    and Argentina against their 1946 targets; prices of grain, wood, engines, steel and fabric; countries in deficit; radicals and
    standard of living in the USSR, Japan, France, Italy, India, China, Egypt and Indonesia; unemployment in Britain.
 3. Migration: labor is scarcer in the rich countries, so watch pull into the USA.
