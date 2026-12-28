@@ -1,13 +1,12 @@
 ﻿# Cold War Project: population curve, dynamic birth-rate terms (docs/agents/areas/population.md). Country scope.
 
-# Curve variant: 1 = curve G (default: transition term on, birth lever off); 0 = birth lever on, transition term off.
-# Only the script terms switch; the NPops defines and the base_values terms stay (population.md, "Curve G").
+# Curve variant: 1 = curve H (default: transition term on, birth lever off); 0 = birth lever on, transition term off.
+# Only the script terms switch; the NPops defines, the base_values term and the epidemiological transition stay
+# (population.md, "Curve H").
 cwp_demog_curve_variant = 1
 
 # Strength of the land-availability premium: the birth-rate bonus in percent at full effect. 7 so that no pop stratum
-# nets more than 3.5%/yr: the SoL 15 pop (births 38.4, deaths 13.4 per 1,000 before modifiers) with this, the rural
-# premium (cwp_demog_transition_base, 12) and the base_values terms (births -18%, deaths -20%) nets about 2.8%,
-# 3.0% with health technology and laws (deaths another -12%).
+# nets much more than 3.5%/yr (population.md, "Curve H").
 cwp_demog_room_strength = 7
 
 # A: the country's arable land, summed state by state. The country-scope trigger `arable_land_country` is NOT used as
@@ -99,17 +98,21 @@ cwp_demog_urban_value = {
 #   urban factor = min(1, U/(U+A) / urban_full + land_weight x lack of land)
 #   lack of land = clamp((land_none - R) / (land_none - land_full), 0, 1), R = arable per million
 #   SoL factor   = clamp((average SoL - sol_start) / (sol_full - sol_start), 0, 1)
-# So +12 in a rural or poor country, down to -28 in one that is urban (or short of land) and past SoL 16.
-# Generic: no tags, dates or technologies. Curve G: refitted on the living-standards scale of 24 Dec 2026
-# (docs/agents/areas/population.md).
-cwp_demog_transition_base = 12
-cwp_demog_transition_depth = 40
+# and at most the crowded ceiling, base x (1 - premium_fade x lack of land): the rural premium fades as farmland per
+# person runs out, whatever the living standard (a poor crowded country has no spare land for new families).
+# So +9 in a rural or poor country with land (+4 without), down to -21 in one that is urban (or short of land) and past
+# SoL 20. Generic: no tags, dates or technologies. Curve H, fitted to the saves of a run to 1991 (population.md).
+cwp_demog_transition_base = 9
+cwp_demog_transition_depth = 30
 cwp_demog_transition_urban_full = 0.15
 cwp_demog_transition_land_none = 35
 cwp_demog_transition_land_full = 15
 cwp_demog_transition_land_weight = 0.5
-cwp_demog_transition_sol_start = 11
-cwp_demog_transition_sol_full = 16
+cwp_demog_transition_sol_start = 15
+cwp_demog_transition_sol_full = 20
+# Share of the rural premium that is gone when lack of land is 1. The knob for China, India, Indonesia and Egypt:
+# 1 lowers China's population of 1991 by about 10%.
+cwp_demog_transition_premium_fade = 0.5
 
 cwp_demog_land_lack = {
 	value = cwp_demog_transition_land_none
@@ -144,6 +147,15 @@ cwp_demog_transition_sol_factor = {
 	max = 1
 }
 
+# The most T may be: base x (1 - premium_fade x lack of land).
+cwp_demog_transition_crowded_ceiling = {
+	value = cwp_demog_land_lack
+	multiply = cwp_demog_transition_premium_fade
+	multiply = -1
+	add = 1
+	multiply = cwp_demog_transition_base
+}
+
 # T, whole percent (may be negative).
 cwp_demog_transition_value = {
 	value = cwp_demog_transition_depth
@@ -151,7 +163,94 @@ cwp_demog_transition_value = {
 	multiply = cwp_demog_transition_sol_factor
 	multiply = -1
 	add = cwp_demog_transition_base
+	max = cwp_demog_transition_crowded_ceiling
 	multiply = cwp_demog_curve_variant
+	round = yes
+}
+
+# --- Epidemiological transition (population.md "Curve H") ---
+# M (percent off deaths) = (depth + literacy x literacy term) x poverty factor, and never more than the ceiling less
+# the cuts that health laws and medical technologies already make.
+#   poverty factor = clamp((sol_none - average SoL) / (sol_none - sol_full), 0, 1)
+# Vanilla's curve gives a poor country the deaths of 1850. After 1945 vaccines, antibiotics and DDT cut deaths in poor
+# countries long before incomes rose, and further where mothers could read. Rich countries get nothing: their old people
+# die at the rate that the curve already gives. Generic: no tags or dates.
+cwp_demog_medicine_depth = 50
+cwp_demog_medicine_literacy = 20
+cwp_demog_medicine_sol_full = 10
+cwp_demog_medicine_sol_none = 18
+# Most that all lasting cuts in deaths may add up to, in percent. They add up, so without it a poor country with every
+# health law and technology would come near -100%, no deaths at all.
+cwp_demog_medicine_ceiling = 70
+
+# The lasting cuts in deaths a country has from elsewhere, in percent: state_mortality_mult in
+# common/laws/00_health_system.txt and common/technology. A new one must be added here. Private insurance cuts deaths by
+# wealth; 2 a level is its cut at wealth 10.
+cwp_demog_known_death_cuts = {
+	value = 0
+	if = {
+		limit = { has_law_or_variant = law_type:law_public_health_insurance }
+		add = 5
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_charitable_health_system }
+		add = 3
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_private_health_insurance }
+		add = 2
+	}
+	multiply = "institution_investment_level(institution_health_system)"
+	if = {
+		limit = { has_technology_researched = mass_vaccination }
+		add = 5
+	}
+	if = {
+		limit = { has_technology_researched = chemotherapy }
+		add = 5
+	}
+	if = {
+		limit = { has_technology_researched = targeted_cancer_therapies }
+		add = 3
+	}
+	if = {
+		limit = { has_technology_researched = mrna_therapeutics }
+		add = 3
+	}
+	if = {
+		limit = { has_technology_researched = gene_therapies }
+		add = 3
+	}
+	if = {
+		limit = { has_technology_researched = precision_preventive_medicine }
+		add = 3
+	}
+}
+
+cwp_demog_medicine_room = {
+	value = cwp_demog_medicine_ceiling
+	subtract = cwp_demog_known_death_cuts
+}
+
+cwp_demog_medicine_poverty = {
+	value = cwp_demog_medicine_sol_none
+	subtract = average_sol
+	divide = {
+		value = cwp_demog_medicine_sol_none
+		subtract = cwp_demog_medicine_sol_full
+	}
+	min = 0
+	max = 1
+}
+
+# M, whole percent, 0 or more.
+cwp_demog_medicine_value = {
+	value = literacy_rate
+	multiply = cwp_demog_medicine_literacy
+	add = cwp_demog_medicine_depth
+	multiply = cwp_demog_medicine_poverty
+	max = cwp_demog_medicine_room
+	min = 0
 	round = yes
 }
 

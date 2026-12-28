@@ -5,7 +5,7 @@ Jack (2026-12-11): population is tracked against history continually. The tool i
 ## The command
 
 ```
-python3 -m tools.econ_bench popmon <run dir | facts.json | AAR run name> [--out DIR] [--curve g|fixed|vanilla|collapse] [--jobs N] [--section]
+python3 -m tools.econ_bench popmon <run dir | facts.json | AAR run name> [--out DIR] [--curve h|g|fixed|vanilla|collapse] [--jobs N] [--section]
 ```
 
 - **Input**: a finished observer run (`~/forge/observer/<run>`, its `saves/` or a folder of saves; `.v3` and `.v3.zst`, the latter read in memory through Python 3.14 `compression.zstd`, never decompressed to disk), or an AAR `facts.json` (a path, a folder holding one, or a run name under `~/forge/runs/aar/`) when the saves are gone. Facts give population and average SoL only.
@@ -29,7 +29,7 @@ USA, RUS (the USSR), PRC, IND (game tag HND), PAK, BAN (only when the game has a
 | Average SoL | Game `avgsoltrend` of the country, population-weighted over a sum entity (the pop-weighted `previous_quality_of_life` is also stored as `sol_pops`) | the NPops SoL curve: SoL picks the base birth and death rate |
 | Urbanization, `urban_proxy_pct` | 100 - share of people in the agrarian pop types (peasants, farmers, slaves). The save has no urban/rural split and no country urbanization value (state urbanization is derived by the engine from urban-centre levels and is not written), so this is NOT the game's number. It OVERSTATES: farm-free service pops and the unemployed count as urban | `cwp_demog_urban` (more urban centre per arable acre, fewer births) is the only urbanization lever; the proxy shows whether the structure moves with it |
 | Urbanization, `urban_work_pct` | By workplace: the share of people (workforce + dependents) whose pop works in a non-rural building. Rural = subsistence, `_farm`, plantation, livestock ranch, logging camp, fishing, vineyard, manor house, rubber (the regex of `~/forge/scratch/poppoor/extract_urban.py`, POP-POOR.md). Pops with no workplace count as NOT urban, so it UNDERSTATES where unemployment is high; `no_workplace_pct` (`nowp` in POPMON.md) is the size of that floor. Reads 5-30 points below the proxy (EGY 1990: 55 proxy, 23 by workplace) | the building and employment structure (what the economy builds), not a lever |
-| Birth and death rates ("derived") | Each pop's SoL goes through the NPops curve (below); births are scaled by `1 + (room - urban + birth) / 100 - 0.2 x pop literacy`, deaths by `1 + cwp_stat_hc_mortmod`; summed over pops, per 1,000 a year. Net % a year = (births - deaths) / 10 | `NPops` defines (`POP_GROWTH_*` in `cwp_defines.txt`), `cwp_demog_land_room`, `cwp_demog_urban_density`, `cwp_demog_birth_lever`, the literacy penalty (`zz_vanilla_static_modifiers.txt`), health-capacity mortality |
+| Birth and death rates ("derived") | Each pop's SoL goes through the NPops curve (below); births are scaled by `1 + (room - urban + birth) / 100 - 0.2 x pop literacy`, deaths by `1 - cwp_demog_med / 100 + cwp_stat_hc_mortmod`; summed over pops, per 1,000 a year. Net % a year = (births - deaths) / 10 | `NPops` defines (`POP_GROWTH_*` in `cwp_defines.txt`), `cwp_demog_land_room`, `cwp_demog_urban_density`, `cwp_demog_birth_lever`, the literacy penalty (`zz_vanilla_static_modifiers.txt`), health-capacity mortality |
 | Migration | Own-culture pops abroad (M), foreign-culture pops at home (share), and STOCK-BASED arrivals minus attributed departures since the previous sample (M, per 1,000 a year; assimilation and returns are not netted, so it is not net migration): see "Migration method" below. A second table holds the cross-check (weekly rate x gap) and the single last week x52 | migration-rules and migration-ties branches; `mig_*` states |
 | Levers | `cwp_demog_room`, `cwp_demog_urban`, `cwp_demog_birth` (country variables, whole percent) and `cwp_stat_hc_mortmod`; the static modifier multipliers (`cwp_demog_land_room`, `cwp_demog_urban_density`, `cwp_demog_birth_lever`) are the fallback when a variable is absent | `common/script_values/cwp_population_values.txt`, `cwp_demog_update` |
 
@@ -41,7 +41,8 @@ Monthly rates per head, from vanilla's own segment lines (POP-COLLAPSE.md establ
 
 | Preset | MIN_BIRTH | MIN_MORT | STABLE_SOL | Meaning |
 |---|---|---|---|---|
-| `g` (default) | 0.00242 | 0.000919 | 18 | the current mod ("Curve G", population.md): births also -18% plus the transition term `cwp_demog_trans`, deaths -20%, literacy penalty 0.1 |
+| `h` (default) | 0.00242 | 0.000919 | 18 | the current mod ("Curve H", population.md): births -20% plus the transition term `cwp_demog_trans`, deaths less the variable `cwp_demog_med` (percent), literacy penalty 0.1 |
+| `g` | 0.00242 | 0.000919 | 18 | builds of 24 to 28 Dec 2026 ("Curve G"): births also -18% plus the transition term `cwp_demog_trans`, deaths -20%, literacy penalty 0.1 |
 | `fixed` | 0.0010 | 0.00075 | 25 | the build of 11 Dec 2026 before the transition term (12 births and 9 deaths per 1,000 a year above SoL 25) |
 | `vanilla` | 0.0006 | 0.00045 | 25 | the base game (literacy penalty -0.1; the other presets use the branch's -0.2). Use it for runs of the control build |
 | `collapse` | 0.0010 | 0.00075 | 50 | the stack-2 build that extended vanilla's lines to SoL 50 (births negative above 27); use it to read runs from before the 11 Dec fix |
