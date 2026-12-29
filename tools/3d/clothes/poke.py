@@ -1,0 +1,133 @@
+"""Looks for skin coming through: draws a dressed body from several sides and counts pixels of skin that cloth
+should cover, over all poses of the game and many body shapes.
+    python3 poke.py ENTITY [look ...]        looks: names from LOOKS, or "all"; default: plain
+"""
+import math
+import sys
+
+import numpy as np
+
+import gamerender as gr
+from body import ROOT
+from gamefiles import every, first, read_mesh
+from gameview import BODY, HEAD, camera, cylindrical, find_asset, inverse_bind, look, nodes, pose_matrices
+from stand import BODY_W, BONES, HEAD_AT, JOINT
+
+SHRUNK = ("shrink_arms", "shrink_chest", "shrink_belly")
+LOOKS = {"plain": {}, "fat": {"fat": 1}, "gaunt": {"gaunt": 1}, "thin": {"thin": 1}, "thick": {"thick": 1}, "old": {"old": 1}, "infant": {"infant": 1},
+         "fat old": {"fat": 0.7, "old": 0.7}, "thick fat": {"thick": 0.8, "fat": 0.5}, "old gaunt": {"old": 1, "gaunt": 0.6}, "thin old": {"thin": 0.8, "old": 0.6},
+         "half fat": {"fat": 0.5}, "infant thick": {"infant": 0.6, "thick": 0.6}}
+VIEWS = (0, 40, -40, 90, -90, 180)
+SIZE = (380, 430)
+
+
+def covered():
+    """Body triangles that a buttoned jacket with shirt covers (bind pose), then those of the neck."""
+    p = BODY.p
+    arm = np.array([any(k in b for k in ("deltoid", "shoulder", "elbow", "forearm", "wrist", "_fi_")) for b in BONES])
+    E, W = JOINT["elbow"], JOINT["wrist"]
+    u = (W - E) / np.linalg.norm(W - E)
+    q = np.abs(p[:, 0:1]) * [1, 0, 0] + p * [0, 1, 1]
+    along = (q - E) @ u / np.linalg.norm(W - E)
+    limb = BODY_W[:, arm].sum(1) > 0.5
+    ok = np.where(limb, along < 0.90, (p[:, 1] > 91) & (p[:, 1] < 146))
+    h = HEAD.p + HEAD_AT
+    return ok[BODY.tri].all(1), (h[:, 1] < 145)[HEAD.tri].all(1)
+
+
+class Dressed:
+    """Body, head and one garment as bare geometry: fast to pose and to draw."""
+
+    def __init__(self, entity):
+        folder, tree, e = find_asset(entity)
+        px = next(p for p in every(tree, "pdxmesh") if first(p, "name") == first(e, "pdxmesh"))
+        files = {first(b, "id"): folder / first(b, "type") for b in every(px, "blend_shape")}
+        self.meshes = [(BODY, lambda s: ROOT + "male_body/blendshapes/male_body_bs_%s.mesh" % s, SHRUNK),
+                       (HEAD, lambda s: ROOT + "male_head/blendshapes/male_head_bs_%s_body.mesh" % s if s in ("fat", "gaunt", "infant") else None, ())]
+        names = {first(a, "name")[8:]: str(files[first(a, "blend_shape")]) for a in every(e, "attribute") if first(a, "blend_shape") in files}
+        for m in read_mesh(str(folder / first(px, "file"))):
+            self.meshes.append((m, names.get, ()))
+        self.inv = [inverse_bind(m.skeleton) for m, _, _ in self.meshes]
+        o = np.cumsum([0] + [len(m.p) for m, _, _ in self.meshes])
+        self.tri = np.concatenate([m.tri + k for (m, _, _), k in zip(self.meshes, o)])
+        b, n = covered()
+        self.skin = np.concatenate([b, n, np.zeros(len(self.tri) - len(b) - len(n), bool)])
+
+    def shape(self, shapes):
+        out = []
+        for m, path, tags in self.meshes:
+            p = m.p.copy()
+            for s, w in [*shapes.items(), *((t, 1.0) for t in tags)]:
+                if path(s):
+                    p += w * (read_mesh(path(s))[0].p - m.p)
+            out.append(p)
+        return out
+
+    def pose(self, shaped, mats):
+        out = []
+        for (m, _, _), inv, p in zip(self.meshes, self.inv, shaped):
+            M = np.array([mats.get(b, np.eye(4)) @ i for b, i in zip(m.bones, inv)])
+            w = np.where(m.ix < 0, 0, m.w)
+            w = np.c_[w[:, :3], 1 - w[:, :3].sum(1)]
+            B = np.einsum("vk,vkij->vij", w, M[np.clip(m.ix, 0, None)])
+            out.append(np.einsum("vij,vj->vi", B[:, :3, :3], p) + B[:, :3, 3])
+        return np.concatenate(out)
+
+    def seen(self, P, turn, cam, size=SIZE, at=(0, 118, -6), zoom=1.05):
+        """Triangle numbers seen in every pixel."""
+        k, n = camera(cam) if isinstance(cam, str) else cam, self.nodes
+        tgt = np.asarray(at, float)
+        eye = cylindrical(k["pos"][0], k["pos"][1], k["pos"][2] + turn) + n.get(k["node"], 0) - (np.array(k["look"], float) + n.get(k["lnode"], 0)) + tgt
+        view = look(eye, tgt)
+        f = 1 / math.tan(math.radians(k["fov"]) / 2) * zoom
+        w, h = size
+        q = P @ view[:3, :3].T + view[:3, 3]
+        iw = 1 / q[:, 2]
+        z = np.zeros((1, 2))
+        return gr.raster((0.5 + 0.5 * f * q[:, 0] * iw * h / w) * w, (0.5 - 0.5 * f * q[:, 1] * iw) * h, iw, self.tri, np.zeros(len(self.tri), np.int64), np.array([-1]),
+                         np.zeros((len(P), 2)), np.zeros(4, np.float32), np.zeros((1, 14), np.int64), np.ones((1, 3), np.int64), w, h, 16, 0.0)[0]
+
+    def test(self, clip, shaped, frame=40, views=VIEWS, cam=camera("camera_body")):
+        """Skin pixels in each view, and where they are on the body: counts by body triangle."""
+        mats = pose_matrices(clip, frame)
+
+        class C:
+            m, dx = mats, 0.0
+        self.nodes = nodes(C)
+        P = self.pose(shaped, mats)
+        counts, where = [], np.zeros(len(self.skin), int)
+        for t in views:
+            i = self.seen(P, t, cam)
+            i = i[i >= 0]
+            i = i[self.skin[i]]
+            counts.append(len(i))
+            np.add.at(where, i, 1)
+        return counts, where
+
+
+def clips():
+    from pathlib import Path
+    names = sorted(p.stem[len("male_body_"):] for p in Path(ROOT + "male_body").glob("male_body_*.anim"))
+    return [n for n in names if n not in ("bind_pose", "height", "infant_proportions") and "head_" not in n]
+
+
+if __name__ == "__main__":
+    d = Dressed(sys.argv[1])
+    wanted = sys.argv[2:] or ["plain"]
+    total = np.zeros(len(d.skin), int)
+    for name in LOOKS if wanted == ["all"] else wanted:
+        shaped = d.shape(LOOKS[name])
+        bad, worst = 0, []
+        for clip in clips():
+            c, where = d.test(clip, shaped)
+            total += where
+            bad += sum(c)
+            worst.append((max(c), clip, c))
+        worst.sort(reverse=True)
+        print("%-12s %3d poses, skin pixels in all views %6d; worst: %s" % (name, len(worst), bad, "; ".join("%s %s" % (k, "/".join(map(str, c))) for _, k, c in worst[:5])), flush=True)
+    nb = len(BODY.tri)
+    p, h = BODY.p[BODY.tri].mean(1), (HEAD.p + HEAD_AT)[HEAD.tri].mean(1)
+    mid = np.r_[p, h, np.zeros((len(total) - nb - len(h), 3))]
+    for i in np.argsort(-total)[:12]:
+        if total[i]:
+            print("   %5d px  %s triangle %5d at (%.0f, %.0f, %.0f)" % (total[i], "body" if i < nb else "neck", i if i < nb else i - nb, *mid[i]))

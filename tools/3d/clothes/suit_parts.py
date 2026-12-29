@@ -1,156 +1,387 @@
-"""Cuts the jacket shell and adds lapels, collar, pockets, buttons, shirt and tie. Run first."""
-import os
-import sys
-from pathlib import Path
+"""What is sewn on the jacket and worn under it: lapels, collar, pockets, buttons, shirt, tie. Step 2.
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
-WORK = os.environ.get("CWP_CLOTHES_WORK", "/tmp/cwp_clothes")
-os.makedirs(WORK, exist_ok=True)
+Every part is a grid of points (rows, columns, xyz) in centimetres round the standing figure, laid on the
+folded jacket. Outlines are given as seen from the front, the wearer's left side; the right side is its mirror.
+"""
+import pickle
 
-from jacket_shell import *
-rng=np.random.default_rng(1)
-VX=lambda y: np.interp(y,[106.5,107.2,115,125,134,141,150],[0,.25,2.5,5.1,7.2,8.2,8.6])   # half width of the opening
-def grid(P,flip=False):
-    n,m=P.shape[:2]; i=np.arange(n*m).reshape(n,m); a,b,c,d=i[:-1,:-1].ravel(),i[1:,:-1].ravel(),i[1:,1:].ravel(),i[:-1,1:].ravel()
-    t=np.r_[np.c_[a,b,c],np.c_[a,c,d]]; return P.reshape(-1,3),(t[:,::-1] if flip else t)
-def slab(P,th):
-    """closed sheet: outer face P (n,m,3) pushed out by th along its normal, edge walls included"""
-    dn=np.gradient(P,axis=0); dm=np.gradient(P,axis=1); n=np.cross(dn,dm); n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9
-    c=np.array([0,P[...,1].mean(),-2.]); 
-    if ((P-c)*n).sum()<0: n=-n
-    nn,mm=P.shape[:2]; e=np.ones((nn,mm)); e[0]=e[-1]=.55; e[:,0]=e[:,-1]=.55
-    O=P+n*(th*e)[...,None]
-    v1,t1=grid(O); 
-    fn=np.cross(v1[t1[:,1]]-v1[t1[:,0]],v1[t1[:,2]]-v1[t1[:,0]]).sum(0)
-    q=(np.cross(v1[t1[:,1]]-v1[t1[:,0]],v1[t1[:,2]]-v1[t1[:,0]])*n.reshape(-1,3)[t1[:,0]]).sum()
-    if q<0: t1=t1[:,::-1]
-    k=nn*mm; id=np.arange(k).reshape(nn,mm); r=np.r_[id[0],id[1:,-1],id[-1,-2::-1],id[-2:0:-1,0]]; r2=np.roll(r,-1)
-    s=np.r_[np.c_[r,r2,r2+k],np.c_[r,r2+k,r+k]]
-    v=np.r_[v1,P.reshape(-1,3)]
-    w=np.cross(v[s[:,1]]-v[s[:,0]],v[s[:,2]]-v[s[:,0]]); cen=v[s].mean(1)-v1.mean(0)
-    if (w*cen).sum()<0: s=s[:,::-1]
-    return v,np.r_[t1,s]
-def cr(pts,n):
-    from scipy.interpolate import PchipInterpolator
-    p=np.array(pts,float); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; return PchipInterpolator(s,p)(np.linspace(0,s[-1],n))
-def mirror(v,t): return v*[-1,1,1],t[:,::-1]
-def join(L):
-    V=[];T=[];k=0
-    for v,t in L: V.append(v);T.append(t+k);k+=len(v)
-    return np.concatenate(V),np.concatenate(T)
-def refine(v,t,region,L):
-    for _ in range(4):
-        e=np.max([np.linalg.norm(v[t[:,i]]-v[t[:,(i+1)%3]],axis=1) for i in range(3)],0); f=np.where((e>L)&region(v[t]))[0]
-        if not len(f): break
-        v,t=trimesh.remesh.subdivide(v,t,face_index=f)
-    m=trimesh.Trimesh(v,t); return np.array(m.vertices),np.array(m.faces)
-out={}
-# ---- jacket shell
-v,t=decimate(J,7000)
-v,t=clip(v,t,v[:,1]-(73+.0*v[:,0]))                                   # hem
-for s in(1,-1):
-    k=np.array([s,1,1]); d=(wri-elb)/np.linalg.norm(wri-elb)
-    g=1.0-((v-wri*k)@(d*k)); g[(v[:,0]*s<35)]=5; v,t=clip(v,t,g)      # cuffs
-v,t=refine(v,t,lambda q:(q[:,:,1].max(1)>138)&(((q[:,:,0]/8.4)**2+((q[:,:,2]+2.6)/8.6)**2).min(1)<1.5),1.3)
-g=((v[:,0]/8.4)**2+((v[:,2]+2.6)/8.6)**2)-1; g=np.where(v[:,1]<138,3,g); v,t=clip(v,t,g)   # neck
-v,t=refine(v,t,lambda q:(q[:,:,2].min(1)<-4)&(q[:,:,1].max(1)>105)&((abs(q[:,:,0])-VX(q[:,:,1])).min(1)<1),1.6)
-g=abs(v[:,0])-VX(v[:,1]); g=np.where(v[:,2]>-4,3,g); v,t=clip(v,t,g)  # opening
-out['jacket']=(v,t)
-# ---- lapels: outline in the front view, laid on the jacket
-off=lambda x,y,d: np.stack([x,y,jz(x,y)-d],-1)
-n=26
-inner=lambda y: VX(y)
-yy=np.linspace(107,137.6,n)
-ow=np.interp(yy,[107,109,114,122,129,132.2,137.6],[.35,1.5,4.0,7.6,10.4,11.6,9.2+.0])
-lap=[]
-m_=8
-s=np.linspace(0,1,m_)
-yin=np.linspace(107,140.0,n); ytop=np.linspace(107,134.6,n)
-for sd_ in(1,-1):
-  P=np.zeros((n,m_,3))
-  for i in range(n):
-    # rows rise towards the outside edge: the peak-free notch lapel's gorge line slopes down outward
-    y0=yin[i]; y1=np.interp(i/(n-1),[0,.8,1],[107.2,128.2,133.6]); x0=VX(y0)-.15; x1=np.interp(i/(n-1),[0,.06,.25,.5,.8,1],[.5,1.8,4.7,7.8,10.9,11.9])
-    x=x0+(x1-x0)*s; y=y0+(y1-y0)*s; roll=np.sin(np.pi*np.clip(s*1.05,0,1))*.35*np.clip(i/6,0,1)
-    P[i]=off(x*sd_,y,.3+roll)
-  lap.append(slab(P,.42))
-# collar: from the gorge round the back of the neck
-na=40; ph=np.linspace(0,np.pi,na)   # 0 = right front, pi = left front, through the back
-C=np.zeros((na,7,3))
-for i,a in enumerate(ph):
-    c,sn=np.cos(a),np.sin(a); b=np.clip(sn,0,1)**.7
-    inx,inz=8.35*c,-2.6+ (8.0*sn-3.8*(1-sn)); iny=140.4+4.4*b
-    if abs(c)>.0: pass
-    wd=np.interp(b,[0,.35,1],[4.6,4.8,4.9])
-    ou=np.array([ (12.6)*c*(1-.05*b), 136.2+3.6*b, -2.6+(11.2*sn-6.8*(1-sn))])
-    inn=np.array([inx,iny,inz]); mid=(inn+ou)/2+np.array([c*.5,1.05,sn*.8])
-    fr=np.clip(1-b/.45,0,1)**1.5; sg=np.sign(c)
-    F0=np.array([7.9*sg,140.2,0]); F1=np.array([12.1*sg,135.6,0]); F0[2]=jz(F0[0],F0[1])-.5; F1[2]=jz(F1[0],F1[1])-.7
-    inn=inn*(1-fr)+F0*fr; ou=ou*(1-fr)+F1*fr; mid=mid*(1-fr)+((F0+F1)/2+[0,.2,-.7])*fr
-    q=np.linspace(0,1,7)[:,None]; C[i]=(1-q)**2*inn+2*q*(1-q)*mid+q*q*ou
-# rest on the jacket: push out of the shell
-tree=trimesh.proximity.ProximityQuery(trimesh.Trimesh(*(np.asarray(J.vertices),np.asarray(J.faces))))
-def lift(P,d):
-    q=P.reshape(-1,3).copy(); cp,_,fi=tree.on_surface(q); nr=J.face_normals[fi]; sg=((q-cp)*nr).sum(1); need=np.maximum(0,d-sg); return (q+nr*need[:,None]).reshape(P.shape)
-C=lift(C,.75); C=ni.gaussian_filter1d(C,.8,axis=0,mode='nearest'); 
-lap.append(slab(C,.42))
-out['lapel']=join(lap)
-# ---- pockets: flap + welt; buttons; centre edge
-pk=[]
-for s_ in(1,-1):
-    X,Y=np.meshgrid(np.linspace(6.6,14.2,8),np.linspace(89,84.6,4),indexing='ij'); Y=Y-(X-6.6)*-.05
-    pk.append(slab(off(X*s_,Y,.05),.35))
-X,Y=np.meshgrid(np.linspace(7.4,13.6,8),np.linspace(126.6,124.9,3),indexing='ij'); Y=Y+(X-7.4)*.12
-pk.append(slab(off(X,Y,.1),.3))
-X,Y=np.meshgrid(np.linspace(-.9,.8,3),np.linspace(107.0,73.3,20),indexing='ij'); pk.append(slab(off(X,Y,.02),.3))
-out['pocket']=join(pk)
-bt=[]
-def button(c,nv,r=1.0,hh=.35):
-    nv=nv/np.linalg.norm(nv); a=np.cross(nv,[0,1,0]); a/=np.linalg.norm(a); b=np.cross(nv,a); th=np.linspace(0,2*np.pi,13)[:-1]
-    ring=lambda R,H:c+nv*H+R*(np.cos(th)[:,None]*a+np.sin(th)[:,None]*b)
-    v=np.r_[ring(r,0),ring(r,hh*.8),ring(r*.8,hh),[c+nv*hh*.6]]; t=[]
-    for k in range(2):
-        for i in range(12): j=(i+1)%12; t+=[[k*12+i,k*12+j,k*12+12+j],[k*12+i,k*12+12+j,k*12+12+i]]
-    t+=[[24+i,24+(i+1)%12,36] for i in range(12)]; t=np.array(t); w=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
-    if (w[-12:]@nv).sum()<0: t=t[:,::-1]
-    return v,t
-for y in(105.6,96.4): bt.append(button(np.array([-.1,y,jz(-.1,y)-.3]),np.array([0,0,-1.])))
-D=(wri-elb)/np.linalg.norm(wri-elb)
-for s_ in(1,-1):
-    k=np.array([s_,1,1])
-    for q in(3.0,5.0,7.0):
-        c=(wri-D*q)*k; o=np.array([.45*s_,.35,.85]); o-=(o@(D*k))*(D*k); o/=np.linalg.norm(o); cp=c+o*5.4; pt,_,fi=tree.on_surface(cp[None]); bt.append(button(pt[0],J.face_normals[fi[0]],.6,.25))
-out['button']=join(bt)
-# ---- shirt front, collar, cuffs
-fs_=ni.gaussian_filter(sd,2.0)-.75; SH=surf(fs_); v,t=decimate(SH,5000)
-v,t=refine(v,t,lambda q:(q[:,:,1].max(1)>136)&(abs(q[:,:,0]).min(1)<13),1.3)
-v,t=clip(v,t,VX(v[:,1])+4-abs(v[:,0])); v,t=clip(v,t,v[:,1]-103); v,t=clip(v,t,3-v[:,2])
-g=((v[:,0]/7.2)**2+((v[:,2]+2.9)/7.2)**2)-1; g=np.where(v[:,1]<138,3,g); v,t=clip(v,t,g)
-v,t=clip(v,t,np.where(v[:,2]<-7,142.2,143.6)-v[:,1]); sz=frontz(SH); sh=[(v,t)]
-na=36; ph=np.linspace(-np.pi/2+.03,1.5*np.pi-.03,na); q=np.linspace(0,1,8)
-C=np.zeros((na,8,3)); 
-for i,a in enumerate(ph):
-    c,sn=np.cos(a),np.sin(a); bk=(sn+1)/2; ex,ezf=7.5,7.6
-    base=np.array([ex*c,140.6+3.9*bk,-2.9+ezf*sn]); top=np.array([(ex-.5)*c,144.0+4.6*bk,-2.9+(ezf-.4)*sn])
-    front=np.clip(1-abs(((a+np.pi/2+np.pi)%(2*np.pi))-np.pi)/1.05,0,1)
-    ou=np.array([(ex+1.7)*c+np.sign(c)*1.2*front,142.0+4.0*bk-3.6*front,-2.9+(ezf+1.7)*sn-1.0*front])
-    for j,u in enumerate(q):
-        C[i,j]= base+(top-base)*u/.4 if u<.4 else top+(ou-top)*(u-.4)/.6+np.array([c,.0,sn])*.55*np.sin(np.pi*(u-.4)/.6)
-sh.append(slab(C,.25))
-for s_ in(1,-1):
-    k=np.array([s_,1,1]); a=np.cross(D,[0,0,1]); a/=np.linalg.norm(a); b=np.cross(D,a); th=np.linspace(0,2*np.pi,19); R=np.zeros((19,4,3))
-    for j,(q_,r) in enumerate(((-3,4.1),(1.3,4.25),(2.2,4.2),(2.2,3.7))): R[:,j]=(wri+D*q_+r*(np.cos(th)[:,None]*a+np.sin(th)[:,None]*b))
-    v,t=grid(R); w=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]); 
-    if (w*(v[t].mean(1)-wri))[t[:,0]%4<1].sum()<0: t=t[:,::-1]
-    v=v*k; t=t if s_>0 else t[:,::-1]; sh.append((v,t))
-out['shirt']=join(sh)
-# ---- tie
-yb=np.linspace(138.8,103.5,22); wd=np.interp(yb,[103.5,120,138.8],[4.0,3.1,1.5]); X=np.linspace(-1,1,7); yb=np.linspace(138.8,107.6,22); wd=np.minimum(np.interp(yb,[107,120,138.8],[3.7,3.2,1.5]),VX(yb)+.25)
-P=np.stack([wd[:,None]*X,np.repeat(yb[:,None],7,1),np.zeros((22,7))],-1); P[...,2]=sz(P[...,0]*0,P[...,1])-.55-.55*(1-X**2)-np.interp(yb,[130,138.8],[0,.8])[:,None]
-kn=np.zeros((7,9,3)); th=np.linspace(0,np.pi,9)
-for i,u in enumerate(np.linspace(0,1,7)):
-    w=np.interp(u,[0,.15,.8,1],[1.25,1.55,2.5,2.3]); d=np.interp(u,[0,.2,.8,1],[1.0,1.5,1.6,.7]); y=138.3+u*5.0; zc=float(sz(0,min(y,140.5)))-.3+max(0,y-140.5)*.25
-    kn[i]=np.c_[-w*np.cos(th),np.full(9,y),zc-d*np.sin(th)-.3]
-out['tie']=join([slab(P,.3),slab(kn,.15)])
-for k,(v,t) in out.items(): print(k,len(v),len(t))
-import pickle; pickle.dump(out,open(WORK+'/suit.pkl','wb'))
+import numpy as np
+
+from body import WORK
+from form import BREAK_Y, BUTTON_Y, EDGE_X, NECK, roll_x, swing
+from surface import Fair, Skin, grid_normals, refine, spline
+
+LOW_BUTTON_Y = BUTTON_Y - 10.8
+
+# ---------------------------------------------------------------- outlines (front view, left side)
+GORGE = np.array([5.15, 140.6])            # gorge seam meets the roll line
+NOTCH = np.array([9.2, 137.4])             # inner corner of the notch
+POINT = np.array([13.0, 136.1])            # tip of the lapel
+TIP2 = np.array([11.8, 140.1])             # tip of the collar
+LAPEL_EDGE = np.array([(EDGE_X, BREAK_Y - 0.4), (-0.9, 111.6), (1.9, 115.6), (6.1, 122.3), (9.8, 129.2), tuple(POINT)])
+
+
+def jacket_skin(d, side):
+    """The folded jacket's body, refined, as something to lay cloth on (without the sleeves)."""
+    J, X = d["jacket"], d["laid"]
+    p, n = [], []
+    for k in ("low", "front", "back"):
+        for s in ((side,) if side else (1, -1)):
+            g = refine(X[J.g[s][k]], 2)
+            p.append(g.reshape(-1, 3))
+            n.append(grid_normals(g, s).reshape(-1, 3))
+    return Skin(np.concatenate(p), np.concatenate(n))
+
+
+def lay_leaf(skin, crest, outer, nw, gap, roll, reach=1.3, pin_outer=1.0, rounds=12, lift=None, t_crest=None):
+    """A leaf of cloth folded over at the crest and lying on the skin down to its outer edge.
+    crest, outer: (n, 3); gap: distance from the skin; roll: extra height at the fold, gone after `reach` cm."""
+    n = len(crest)
+    w = np.linspace(0, 1, nw)[None, :, None]
+    P = crest[:, None] * (1 - w) + outer[:, None] * w
+    width = np.linalg.norm(outer - crest, axis=1)[:, None] * w[..., 0]
+    g = gap + roll * np.exp(-(width / reach) ** 2)
+    if lift is not None:
+        g = g + lift
+    weight = np.full(P.shape[:2], 0.6)
+    weight[:, 0] = 40
+    weight[:, -1] = 40 * pin_outer
+    for r in range(rounds):
+        q = P.reshape(-1, 3)
+        h, m = skin.height(q)
+        move = g.ravel() - h
+        free = np.repeat(w[..., 0], n, 0).ravel()
+        move = np.where(free < 0.35, np.maximum(move, 0), move)          # near the fold it may stand off
+        Q = (q + m * move[:, None]).reshape(P.shape)
+        Q[:, 0] = crest
+        P = Fair(P, weight)(Q)
+    return P
+
+
+def crest_line(skin):
+    """The fold: up the roll line, round the neck, to the centre back."""
+    y = np.linspace(BREAK_Y - 0.4, 143.0, 24)
+    x = roll_x(y)
+    x[0] = EDGE_X
+    p = skin.drop(x, y)
+    h, n = skin.height(p)
+    rise = 0.35 + 0.55 * np.clip((y - BREAK_Y) / 9, 0, 1)
+    p = p + n * rise[:, None]
+    neck = np.array([(7.0, 145.9, -5.9), (7.75, 147.9, -2.6), (7.65, 148.8, 0.5), (6.3, 149.25, 3.2), (3.6, 149.4, 4.9), (0, 149.4, 5.5)])
+    return np.r_[p[::3], neck]
+
+
+def lapel_and_collar(d, s):
+    """Grids of one lapel and one half of the collar; s = +1 left (on top), -1 right."""
+    skin = jacket_skin(d, s)
+    m = np.array([s, 1.0, 1.0])
+    base = Skin(skin.p * m, skin.n * m)                                   # work on the left side in every case
+    line = crest_line(base)
+    fine = spline(line, 1200)
+    a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
+    ig = np.argmin(np.linalg.norm(fine[:800, :2] - GORGE, axis=1))        # where collar and lapel part
+    G = fine[ig]
+    on = lambda xy, gap: base.press(base.drop(*np.asarray(xy, float).reshape(-1, 2).T), gap)
+    gap = 0.42
+    # lapel: rows from the break to the gorge
+    nr, nw = 61, 21
+    t = np.linspace(0, 1, nr)
+    edge = spline(LAPEL_EDGE, t=t)
+    crest = spline(fine[:ig + 1:8], t=t)
+    outer = on(edge, gap)
+    top2 = spline([G[:2], NOTCH], 9)[:, :2]
+    k = np.linalg.norm(NOTCH - G[:2]) / (np.linalg.norm(NOTCH - G[:2]) + np.linalg.norm(POINT - NOTCH))
+    lap = lay_leaf(base, crest, outer, nw, gap, 0.42)
+    if s < 0:                                                             # the right one dives under the left near the button
+        f = np.clip(1 - t / 0.30, 0, 1)[:, None, None]
+        lap += -0.55 * f * base.height(lap.reshape(-1, 3))[1].reshape(lap.shape)
+    # the top row follows gorge seam and notch
+    w = np.linspace(0, 1, nw)
+    seam2 = np.stack([np.interp(w, [0, k, 1], [G[i], NOTCH[i], POINT[i]]) for i in (0, 1)], -1)
+    row = on(seam2, gap)
+    row[0] = G
+    h = np.exp(-(np.linalg.norm(row - G, axis=1) / 1.3) ** 2)
+    row += base.height(row)[1] * (0.45 * h)[:, None]
+    row[0] = G
+    lap = blend_row(lap, -1, row, 14)
+    # collar: rows from the gorge to the centre back
+    nc = 57
+    tc = np.linspace(0, 1, nc)
+    crest = spline(fine[ig::8] if (len(fine) - ig) % 8 == 1 else np.r_[fine[ig::8], fine[-1:]], t=tc)
+    front = on([TIP2, (12.0, 142.3)], gap)
+    side = np.array([(11.7, 145.9, -3.4), (11.0, 146.5, 0.6), (9.3, 146.3, 3.6), (6.2, 145.6, 5.8), (3.0, 145.1, 6.7), (0, 145.0, 7.0)])
+    side = base.press(side, gap)
+    side[-1, 0] = 0
+    outer = spline(np.r_[front, side], t=tc)
+    outer[:] = np.where(np.arange(nc)[:, None] > 0, base.press(outer, gap), outer)
+    outer[-1, 0] = 0
+    col = lay_leaf(base, crest, outer, nw, gap, 0.5, reach=1.6)
+    row2 = np.stack([np.interp(w, [0, k, 1], [G[i], NOTCH[i], TIP2[i]]) for i in (0, 1)], -1)
+    r2 = on(row2, gap)
+    r2 += base.height(r2)[1] * (0.45 * np.exp(-(np.linalg.norm(r2 - G, axis=1) / 1.3) ** 2))[:, None]
+    r2[w <= k + 1e-9] = np.stack([np.interp(w[w <= k + 1e-9], w, row[:, i]) for i in range(3)], -1)
+    r2[0] = G
+    col = blend_row(col, 0, r2, 12)
+    col[-1, :, 0] = 0
+    return lap * m, col * m
+
+
+def blend_row(P, i, row, reach):
+    """Bend a grid so that its first or last row becomes `row`, fading out over `reach` rows."""
+    P = P.copy()
+    d = row - P[i]
+    r = np.arange(len(P))
+    r = r if i == 0 else r[::-1]
+    f = np.clip(1 - r / reach, 0, 1)
+    f = f * f * (3 - 2 * f)
+    return P + f[:, None, None] * d[None]
+
+
+# ---------------------------------------------------------------- pockets and buttons
+def at_arc(d, s, y, a):
+    """Points on the jacket at height y, a centimetres round from the centre front, and the way round."""
+    low = d["laid"][d["jacket"].g[s]["low"]]
+    g = refine(low, 2)
+    y, a = np.broadcast_arrays(np.asarray(y, float), np.asarray(a, float))
+    out = np.empty(y.shape + (3,))
+    for i in np.ndindex(y.shape):
+        row = np.array([[np.interp(y[i], g[:, j, 1], g[:, j, k]) for k in (0, 2)] for j in range(0, g.shape[1], 2)])
+        x = row[:, 0] * s
+        j0 = np.argmax(x > 0.0)
+        t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(row, axis=0), axis=1))]
+        c = np.interp(0.0, x[j0 - 1:j0 + 1], t[j0 - 1:j0 + 1]) if j0 else t[0] - np.abs(x[0])
+        q = np.array([np.interp(c + a[i], t, row[:, k]) for k in (0, 1)])
+        out[i] = q[0], y[i], q[1]
+    return out
+
+
+def flap(d, s, skin):
+    """Side pocket flap: rows downwards from the pocket mouth, columns towards the back."""
+    nr, nc = 15, 41
+    u, v = np.linspace(0, 1, nc), np.linspace(0, 1, nr)
+    a0, wide, y0, drop, high = 8.4, 15.0, 91.6, 0.9, 5.3
+    U, V = np.meshgrid(u, v)
+    # rounded lower corners: the sides draw in towards the lower edge
+    r1, r2 = 2.2, 1.5
+    low = V * high
+    ins = lambda r: np.where(low > high - r, r - np.sqrt(np.clip(r * r - (low - high + r) ** 2, 0, None)), 0)
+    A = a0 + ins(r1) + U * (wide + 0.4 * V - ins(r1) - ins(r2))
+    Y = y0 - drop * (A - a0) / wide - low
+    P = at_arc(d, s, Y, A)
+    lift = 0.42 + 0.03 * V + 0.10 * V ** 2 * (np.abs(2 * U - 1) ** 3)
+    h, n = skin.height(P.reshape(-1, 3))
+    return P + n.reshape(P.shape) * lift[..., None]
+
+
+def welt(d, skin):
+    """Breast pocket on the wearer's left: rows downwards, columns towards the arm."""
+    nr, nc = 9, 33
+    U, V = np.meshgrid(np.linspace(0, 1, nc), np.linspace(0, 1, nr))
+    lo0, lo1 = np.array([8.6, 126.1]), np.array([16.3, 127.9])
+    high = 2.35
+    q = lo0 + (lo1 - lo0) * U[..., None] + np.array([0.12, 1.0]) * (high * (1 - V))[..., None]
+    P = skin.drop(q[..., 0].ravel(), q[..., 1].ravel())
+    h, n = skin.height(P)
+    lift = 0.16 + 0.10 * (1 - V)
+    return P.reshape(nr, nc, 3) + n.reshape(nr, nc, 3) * lift[..., None]
+
+
+def button(centre, normal, r, thick, rings=9, spokes=33):
+    """A sew-through button: grid of (ring, spoke); a raised rim round a shallow dish."""
+    n = np.asarray(normal, float) / np.linalg.norm(normal)
+    a = np.cross([0, 1.0, 0], n)
+    a /= np.linalg.norm(a)
+    b = np.cross(n, a)
+    t = np.linspace(0, 2 * np.pi, spokes)
+    q = np.r_[0, 0.35, 0.6, 0.72, 0.82, 0.90, 0.97, 1.0, 1.0][:rings]
+    h = np.r_[0.72, 0.72, 0.76, 0.90, 1.0, 0.97, 0.78, 0.5, 0.0][:rings] * thick
+    return np.asarray(centre) + (q[:, None, None] * r) * (np.cos(t)[None, :, None] * a + np.sin(t)[None, :, None] * b) + h[:, None, None] * n
+
+
+# ---------------------------------------------------------------- shirt and tie
+def shirt_depth(x, y):
+    """Depth of the shirt front, from the chest under it."""
+    f = np.interp(y, [104, 108, 112, 118, 124, 130, 136, 139, 142, 145, 147], [-13.6, -14.8, -15.8, -16.1, -15.6, -14.7, -13.2, -12.3, -11.4, -10.9, -10.8])
+    k = np.interp(y, [104, 118, 130, 136, 142, 147], [0.018, 0.013, 0.012, 0.020, 0.050, 0.10])
+    return f + k * np.asarray(x) ** 2
+
+
+def shirt_front(d):
+    """The front of the shirt, wide enough to vanish under the jacket on both sides."""
+    from scipy.ndimage import gaussian_filter, gaussian_filter1d
+    from stand import step
+    u, v = np.meshgrid(np.linspace(-1, 1, 97), np.linspace(0, 1, 118))
+    X = u * (11.2 + 6.4 * step((v * 39 - 18) / 9))                       # wider at the top, where one looks past it into the jacket
+    Y = 106.0 + v * (39 - 0.55 * np.clip(np.abs(X) - 7, 0, None))
+    Z = gaussian_filter1d(shirt_depth(X, Y), 5, axis=0, mode="nearest")
+    # long soft folds hanging from the collar points towards the waist
+    for x0, y0, x1, y1, w, h in ((3.6, 137, 1.6, 114, 0.9, 0.20), (5.4, 139, 4.4, 118, 1.0, 0.24), (-3.3, 137, -1.2, 113, 0.9, 0.20), (-5.6, 139, -4.0, 119, 1.0, 0.22), (7.0, 137, 6.6, 120, 1.1, 0.2), (-6.9, 137, -6.4, 121, 1.1, 0.2)):
+        t = np.clip((y0 - Y) / (y0 - y1), 0, 1)
+        c = x0 + (x1 - x0) * t
+        Z -= h * np.sin(np.pi * t) ** 0.7 * np.exp(-((X - c) / w) ** 2)
+    over = np.minimum(Z, skin_depth(X, Y) - 0.6)                         # in front of the skin
+    Z = np.where(np.abs(X) > 4.5, Z + gaussian_filter(over - Z, 2.0), Z)
+    need = np.zeros_like(Z)                                              # and behind the jacket
+    for s in (1, -1):
+        skin = jacket_skin(d, s)
+        on = (X * s > roll_x(Y) + 0.8) & (X * s > 0)
+        q = skin.drop(X[on], Y[on])
+        need[on] = np.maximum(q[:, 2] + 0.65 - Z[on], 0)
+    for _ in range(30):
+        need = np.maximum(gaussian_filter(need, 1.5), need * (np.abs(X) > roll_x(Y) + 0.8))
+    return np.stack([X, Y, Z + gaussian_filter(need, 1.5)], -1)
+
+
+def skin_depth(X, Y):
+    """Depth of chest and neck, as the game shrinks them under clothes, seen from the front."""
+    from body import ROOT
+    from gamefiles import read_mesh
+    from occlusion import cast
+    from stand import BODY, BODY_W, HEAD, HEAD_AT, matrices, posed
+    p = BODY.p + sum(read_mesh(ROOT + "male_body/blendshapes/male_body_bs_shrink_%s.mesh" % k)[0].p - BODY.p for k in ("arms", "chest", "belly"))
+    V, T = np.r_[posed(p, BODY_W, matrices()), HEAD.p + HEAD_AT], np.r_[BODY.tri, HEAD.tri + len(p)]
+    q = np.stack([X.ravel(), Y.ravel(), np.full(X.size, -25.0)], 1)
+    z = -25.0 + cast(q, np.tile([0, 0, 1.0], (X.size, 1)), V, T, 40.0)
+    return np.where(z < 5, z, 5.0).reshape(X.shape)
+
+
+CREST = [(0.65, 145.3, -10.9), (3.1, 146.5, -9.4), (5.5, 148.2, -6.3), (6.45, 149.4, -2.9), (5.4, 150.3, 0.6), (2.9, 150.8, 2.5), (0, 150.9, 3.1)]
+FALL = [(4.95, 137.8, -12.75), (6.6, 140.9, -10.6), (7.2, 144.0, -7.6), (7.35, 146.4, -2.9), (6.4, 147.3, 1.6), (3.4, 147.5, 3.8), (0, 147.5, 4.4)]
+
+
+def shirt_collar(s):
+    """One half of the fold-down collar: rows from the front edge to the centre back, columns from fold to edge."""
+    nr, nw = 49, 15
+    c, f = spline(CREST, nr), spline(FALL, nr)
+    w = np.linspace(0, 1, nw)[:, None]
+    P = np.empty((nr, nw, 3))
+    for i in range(nr):
+        d = f[i] - c[i]
+        out = np.array([d[0], 0, d[2]])
+        t = i / (nr - 1)
+        P[i] = c[i] + d * w + np.outer(np.sin(np.pi * w[:, 0] ** 0.75) * (0.42 - 0.10 * t), out / (np.linalg.norm(out) + 1e-9)) + np.outer(np.sin(np.pi * w[:, 0] ** 0.6) * 0.14, (0, 1, 0))
+    return P * [s, 1, 1]
+
+
+def stand_band():
+    """Neck band inside the collar, all round: rows upwards, columns from the left front round the back."""
+    lo = [(0, 142.8, -10.9), (3.6, 143.9, -9.6), (6.6, 145.9, -5.9), (7.3, 146.9, -2.8), (6.2, 147.4, 0.9), (3.4, 147.5, 3.2), (0, 147.5, 3.9)]
+    hi = [(0, 145.0, -10.9), (3.2, 146.4, -9.2), (5.6, 148.2, -6.0), (6.5, 149.3, -2.9), (5.4, 150.2, 0.6), (2.9, 150.6, 2.4), (0, 150.7, 2.95)]
+    n = 41
+    a, b = spline(lo, n), spline(hi, n)
+    w = np.linspace(0, 1, 9)[:, None, None]
+    P = a[None] * (1 - w) + b[None] * w
+    return np.concatenate([P, P[:, -2::-1] * [-1, 1, 1]], 1)
+
+
+def trousers(d):
+    """What shows between the parted fronts: a piece of the trousers' front, sinking away towards the thighs."""
+    from scipy.ndimage import gaussian_filter
+    from stand import figure
+    x, y = np.linspace(-6.5, 6.5, 27), np.linspace(98.0, 78.0, 41)
+    X, Y = np.meshgrid(x, y)
+    (v, _), _ = figure()
+    v = v[(np.abs(v[:, 0]) < 14) & (v[:, 2] < 0) & (v[:, 1] > 70) & (v[:, 1] < 106)]
+    dist = np.linalg.norm(v[None, :, :2] - np.stack([X, Y], -1).reshape(-1, 1, 2), axis=2)
+    body = np.array([v[k < k.min() + 1.6, 2].min() for k in dist]).reshape(X.shape)
+    front = np.max([jacket_skin(d, s).drop(np.clip(X.ravel() * s, 1.5, None) * s, Y.ravel())[:, 2].reshape(X.shape) for s in (1, -1)], 0)
+    Z = np.minimum(gaussian_filter(np.maximum(front + 1.3, body - 1.4), 3), 99)
+    return np.stack([X, Y, Z + 0.9 * np.clip((86 - Y) / 8, 0, 1) ** 2], -1)
+
+
+def tie_blade():
+    """The hanging blade: rows downwards from the knot, columns across."""
+    nr, nc = 97, 33
+    v, u = np.linspace(0, 1, nr), np.linspace(-1, 1, nc)
+    y = 141.2 - 34.0 * v
+    dist = 141.2 - y
+    half = np.interp(dist, [0, 1.5, 4, 9, 16, 24, 33], [1.15, 1.30, 1.75, 2.30, 2.80, 3.30, 3.80])
+    from scipy.ndimage import gaussian_filter1d
+    half = gaussian_filter1d(half, 4, mode="nearest")
+    sway = 0.25 * np.sin(dist / 33 * np.pi) - 0.05                     # it never hangs dead straight
+    X = sway[:, None] + half[:, None] * u[None]
+    Y = np.repeat(y[:, None], nc, 1)
+    Z = np.interp(y, *zip(*[(106, -14.6), (110, -16.0), (113.5, -17.0), (119, -17.15), (125, -16.65), (131, -15.75), (136, -14.75), (139, -13.95), (141, -13.3)]))
+    Z = gaussian_filter1d(Z, 5, mode="nearest")[:, None] + 0.028 * X ** 2
+    e = np.clip((np.abs(u) - 0.82) / 0.18, 0, 1)
+    Z = Z + 0.22 * e ** 2                                                # folded edges
+    dim = np.exp(-(dist / 6.5) ** 1.5) * 0.62
+    Z = Z + dim[:, None] * np.exp(-((X - sway[:, None] - 0.05) / (0.34 + 0.05 * dist[:, None])) ** 2)      # the dimple
+    for k, amp, spread in ((0.52, 0.20, 0.16), (-0.55, 0.17, 0.15)):   # pleats running out of the knot
+        Z -= amp * np.exp(-(dist[:, None] / 8.5) ** 1.6) * np.exp(-((u[None] - k) / spread) ** 2)
+    return np.stack([X, Y, Z], -1)
+
+
+def tie_knot():
+    """Four-in-hand: rows downwards, columns from the wearer's right round the front to the left."""
+    nr, nc = 41, 49
+    v, u = np.linspace(0, 1, nr), np.linspace(-1, 1, nc)
+    y = 144.9 - 4.7 * v
+    half = np.interp(v, [0, 0.12, 0.35, 0.7, 0.92, 1], [1.80, 2.05, 1.98, 1.62, 1.36, 1.22])
+    deep = np.interp(v, [0, 0.12, 0.4, 0.75, 1], [1.15, 1.55, 1.65, 1.50, 1.05])
+    from scipy.ndimage import gaussian_filter1d
+    half, deep = gaussian_filter1d(half, 2.5, mode="nearest"), gaussian_filter1d(deep, 2.5, mode="nearest")
+    a = u * np.pi / 2 * 1.12
+    n = 2.5
+    X = np.sign(np.sin(a)) * np.abs(np.sin(a)) ** (2 / n) * half[:, None]
+    D = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** (2 / n) * deep[:, None]
+    zc = np.interp(v, [0, 0.5, 1], [-11.2, -11.85, -12.6])
+    P = np.stack([X + 0.10 * (v[:, None] - 0.4), np.repeat(y[:, None], nc, 1) + 0.10 * X, zc[:, None] - D], -1)
+    # the wrap: one long crease from the upper left to the lower right, a short one beside it
+    nrm = np.stack([X / half[:, None] ** 2, 0 * X, -D / deep[:, None] ** 2], -1)
+    nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True) + 1e-9
+    V, U = np.meshgrid(v, u, indexing="ij")
+    c1 = np.exp(-((V - (0.62 + 0.22 * U)) / 0.045) ** 2) * np.exp(-((U - 0.15) / 0.75) ** 4)
+    c2 = np.exp(-((V - (0.33 - 0.16 * U)) / 0.05) ** 2) * np.clip((U + 0.1) * 1.5, 0, 1) * 0.7
+    c3 = np.exp(-((U + 0.05 - 0.25 * (V - 1)) / 0.13) ** 2) * np.clip((V - 0.66) / 0.34, 0, 1) ** 1.2 * 2.4      # the dimple starts in the knot
+    P = P - nrm * (0.13 * c1 + 0.11 * c2 + 0.16 * c3)[..., None]
+    # turned in above and below, so that it is not a hollow tube
+
+    def turn(ring, up, steps):
+        c = np.array([ring[:, 0].mean(), ring[:, 1].mean(), ring[:, 2].max()])
+        return [c + (ring - c) * [a, 1, b] + [0, up * h, 0] for a, b, h in steps]
+    S = [(0.97, 0.94, 0.07), (0.90, 0.80, 0.11), (0.78, 0.55, 0.08), (0.62, 0.25, 0.0)]
+    return np.concatenate([np.array(turn(P[0], 1, S[::-1])), P, np.array(turn(P[-1], -1, S))])
+
+
+def cuff(d, s, out=1.45, inside=3.2, less=0.62):
+    """Shirt cuff: rows towards the hand, columns round the wrist; sits inside the sleeve's end."""
+    S = d["laid"][d["jacket"].g[s]["sleeve"]]
+    end = S[-1]
+    c = end.mean(0)
+    ax = S[-1].mean(0) - S[-9].mean(0)
+    ax /= np.linalg.norm(ax)
+    e = end - c
+    e -= np.outer(e @ ax, ax)
+    r = np.linalg.norm(e, axis=1, keepdims=True)
+    ring = e / r * (0.30 * r.mean() + 0.70 * r - less)
+    ring = np.r_[ring, ring[:1]]
+    t = np.linspace(-inside, out, 15)
+    ring = ring[None] * (1 - 0.10 * np.clip(-t / inside, 0, 1) - 0.04 * (t < -0.2))[:, None, None]
+    off = (end - c) @ ax
+    off = np.r_[off, off[:1]] * 0.6
+    return c + ring + (t[:, None] + off[None])[..., None] * ax
+
+
+if __name__ == "__main__":
+    d = pickle.load(open(WORK + "/jacket.pkl", "rb"))
+    parts = {}
+    for s, n in ((1, "l"), (-1, "r")):
+        parts["lapel_" + n], parts["collar_" + n] = lapel_and_collar(d, s)
+        sk = jacket_skin(d, s)
+        parts["flap_" + n] = flap(d, s, sk)
+        parts["shirt_collar_" + n] = shirt_collar(s)
+        parts["cuff_" + n] = cuff(d, s)
+        if s > 0:
+            parts["welt"] = welt(d, sk)
+        # the upper button is closed and lies on the left front; the lower one shows on the right front
+        y = BUTTON_Y if s > 0 else LOW_BUTTON_Y
+        c = sk.drop(np.array([s * swing(y)]), np.array([y]))
+        h, m = sk.height(c)
+        parts["button_%d" % (0 if s > 0 else 1)] = button(c[0] + m[0] * 0.10, m[0], 1.0, 0.36)
+    k = np.linalg.norm(NOTCH - GORGE) / (np.linalg.norm(NOTCH - GORGE) + np.linalg.norm(POINT - NOTCH))
+    parts["marks"] = (tuple(GORGE), float(k), tuple(POINT))
+    parts["shirt_front"], parts["stand"] = shirt_front(d), stand_band()
+    parts["tie_blade"], parts["tie_knot"] = tie_blade(), tie_knot()
+    parts["trousers"] = trousers(d)
+    pickle.dump(parts, open(WORK + "/parts.pkl", "wb"))

@@ -1,142 +1,381 @@
-"""UVs, painted textures (Blender bake) and game files for the suit."""
-import os
+"""Paints the textures from the fine surface: seams, stitches and folds in the normal map, shading and colour in the
+diffuse, properties, and the mask that says where the game lays its cloth pattern.
+Step 6:  python3 bake.py OUT_DIR [size]
+"""
+import pickle
 import sys
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
-WORK = os.environ.get("CWP_CLOTHES_WORK", "/tmp/cwp_clothes")
-os.makedirs(WORK, exist_ok=True)
+import numpy as np
+from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.spatial import cKDTree
 
-from scene import *; from fit import *; import os,sys,dds,pdxdata
-from PIL import Image
-OUT=sys.argv[1]; SZ=1024; NAME='cwp_male_suit_two_button_01'
-R=pickle.load(open(WORK+'/rigged.pkl','rb')); ORDER=['jacket','lapel','pocket','button','shirt','tie']
-sho=np.array([17.0,136.6,-1.6]); elb=np.array([34.2,117.2,.6]); wri=np.array([49.9,98.6,-5.6])
-def box(u,v,b): return np.stack([b[0]+np.clip(u,0,1)*(b[2]-b[0]),b[1]+np.clip(v,0,1)*(b[3]-b[1])],-1)
-def uvs(n,v,t):
-    """uv for each triangle corner (v counts from the top, as in the game)"""
-    q=v[t]; c=q.mean(1); o=np.zeros((len(t),3,2)); pad=.006
-    def wrap(a,ref): return ref+(a-ref+np.pi)%(2*np.pi)-np.pi
-    if n=='jacket':
-        ax_=(wri-sho)/np.linalg.norm(wri-sho)
-        for s in(1,-1):
-            k=np.array([s,1,1]); w=R['jacket'][2]; ar=w[:,[i for i,b in enumerate(BN) if ('_l_' if s>0 else '_r_') in b and any(z in b for z in('elbow','forearm','wrist','sleeve','shoulder','deltoid'))]].sum(1)
-            sel=(ar[t].mean(1)>.6)&(c[:,0]*s>17)
-            p=q[sel]-sho*k; al=p@(ax_*k); ce=np.interp(al,[0,25,48],[0,1,0])[...,None]*np.array([0,0,2.2]); p=p-ce; a=np.arctan2(p[...,2],p @ np.cross(ax_*k,[0,0,1])); m_=np.arctan2(np.sin(a).mean(1),np.cos(a).mean(1))[:,None]; a=wrap(a,m_)
-            o[sel]=box((a/(2*np.pi)+.5)*.92+.04,(al+9)/66,(0 if s>0 else .5,.44,.5 if s>0 else 1,.70)); 
-            if s>0: done=sel.copy()
-            else: done|=sel
-        p=q[~done]; a=np.arctan2(p[...,0],-(p[...,2]+2.5)); m_=np.arctan2(np.sin(a).mean(1),np.cos(a).mean(1))[:,None]; a=wrap(a,m_)
-        o[~done]=box((a/(2*np.pi)+.5)*.92+.04,(148-p[...,1])/77,(0,0,1,.44))
-    elif n=='lapel':
-        back=c[:,2]>1.; o[~back]=box((q[~back][...,0]+16)/32,(147-q[~back][...,1])/42,(.01,.71,.37,.99)); o[back]=box((q[back][...,0]+16)/32,(q[back][...,2])/16,(.01,.97,.37,.998))
-    elif n=='pocket': o=box((q[...,0]+16)/32,(130-q[...,1])/60,(.38,.71,.58,.99))
-    elif n=='shirt':
-        cu=abs(c[:,0])>30; o[~cu]=box((q[~cu][...,0]+13)/26,(149-q[~cu][...,1]+np.clip(q[~cu][...,2],0,9)*0)/47,(.59,.71,.80,.94)); o[cu]=box((abs(q[cu][...,0])-44)/14,(q[cu][...,2]+12)/14,(.59,.95,.80,.995))
-    elif n=='tie': o=box((q[...,0]+5)/10,(145-q[...,1])/40,(.81,.71,.90,.995))
-    else: o=box((q[...,0]*0+.5)+(q[...,2]*0),q[...,1]*0+.5,(.92,.8,.98,.9)); 
-    return o
-setup(64,64,16); s=bpy.context.scene
-V=[];T=[];UV=[];PI=[];k=0
-for i,n in enumerate(ORDER):
-    v,t=R[n][:2]; V.append(v);T.append(t+k);UV.append(uvs(n,v,t));PI+= [i]*len(t);k+=len(v)
-V=np.concatenate(V);T=np.concatenate(T);UV=np.concatenate(UV);PI=np.array(PI)
-W=np.concatenate([R[n][2] for n in ORDER]); DL={b:np.concatenate([R[n][3][b] for n in ORDER]) for b in('fat','gaunt','infant','old','thick','thin')}
-e=np.linalg.norm(np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]),axis=1)>1e-6; T,UV,PI=T[e],UV[e],PI[e]
-STYLES={'navy':((.012,.017,.034),(.20,.012,.02),(.75,.76,.78),0),'charcoal':((.022,.022,.024),(.02,.035,.10),(.75,.76,.78),0),'grey_pinstripe':((.060,.063,.07),(.055,.012,.03),(.56,.66,.80),1)}
-me=bpy.data.meshes.new(NAME); me.from_pydata(V[:,[0,2,1]].tolist(),[],T[:,[0,2,1]].tolist()); ob=bpy.data.objects.new(NAME,me); s.collection.objects.link(ob)
-assert len(me.polygons)==len(T)
-ul=me.uv_layers.new(name='u0'); L=np.zeros((len(T)*3,2)); L[0::3]=UV[:,0];L[1::3]=UV[:,2];L[2::3]=UV[:,1]; L[:,1]=1-L[:,1]; ul.data.foreach_set('uv',L.ravel()); me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(52))
-st_=UV[...,0]*0; jk=PI==0; tor=jk&(UV[...,1].max(1)<=.4401); st_[tor]=UV[tor][...,0]*108; slv=jk&~tor; st_[slv]=UV[slv][...,0]*92; oth=~jk; st_[oth]=V[T[oth]][...,0]
-u2=me.uv_layers.new(name='stripe'); L=np.zeros((len(T)*3,2)); L[0::3,0]=st_[:,0];L[1::3,0]=st_[:,2];L[2::3,0]=st_[:,1]; u2.data.foreach_set('uv',L.ravel()); me.uv_layers.active=me.uv_layers['u0']
-def fabric(part,style):
-    c,tie,sh,pin=STYLES[style]; m=bpy.data.materials.new(part+style); m.use_nodes=True; N=m.node_tree.nodes; K=m.node_tree.links; b=N['Principled BSDF']; g=N.new('ShaderNodeNewGeometry')
-    col={'tie':tie,'shirt':sh,'button':tuple(x*.35 for x in c)}.get(part,c)
-    no=N.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=.22; no.inputs['Detail'].default_value=8; K.new(g.outputs['Position'],no.inputs['Vector'])
-    fi=N.new('ShaderNodeTexNoise'); fi.inputs['Scale'].default_value=3.0; fi.inputs['Detail'].default_value=2; K.new(g.outputs['Position'],fi.inputs['Vector'])
-    ao=N.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value=5; ao.samples=8
-    def math_(op,a,b_): x=N.new('ShaderNodeMath'); x.operation=op; [K.new(z,x.inputs[i]) if hasattr(z,'links') else setattr(x.inputs[i],'default_value',z) for i,z in enumerate((a,b_))]; return x.outputs[0]
-    f=math_('ADD',.72,math_('ADD',math_('MULTIPLY',no.outputs['Fac'],.35),math_('MULTIPLY',fi.outputs['Fac'],.22))); f=math_('MULTIPLY',f,math_('ADD',.42,math_('MULTIPLY',ao.outputs['AO'],.62)))
-    base=N.new('ShaderNodeRGB'); base.outputs[0].default_value=(*col,1); cur=base.outputs[0]
-    sp_=N.new('ShaderNodeSeparateXYZ'); K.new(g.outputs['Position'],sp_.inputs[0])
-    def stripe(axis,period,width,colour):
-        nonlocal cur
-        w=math_('LESS_THAN',math_('MODULO',math_('ADD',axis,1000*period),period),width); mx=N.new('ShaderNodeMix'); mx.data_type='RGBA'; K.new(w,mx.inputs['Factor']); K.new(cur,mx.inputs[6]); mx.inputs[7].default_value=(*colour,1); cur=mx.outputs[2]
-    if part=='tie' and style!='navy': stripe(math_('ADD',sp_.outputs['X'],math_('MULTIPLY',sp_.outputs['Z'],-1.)),3.2,.7,tuple(min(1,x*4+.03) for x in tie))
-    if pin and part in('jacket','lapel','pocket'):
-        um=N.new('ShaderNodeUVMap'); um.uv_map='stripe'; sx=N.new('ShaderNodeSeparateXYZ'); K.new(um.outputs[0],sx.inputs[0]); stripe(sx.outputs['X'],1.35,.13,(.17,.175,.19))
-    mu=N.new('ShaderNodeVectorMath'); mu.operation='SCALE'; K.new(cur,mu.inputs[0]); K.new(f,mu.inputs['Scale']); em=N.new('ShaderNodeEmission'); K.new(mu.outputs[0],em.inputs[0]); K.new(em.outputs[0],N['Material Output'].inputs[0])
-    im=N.new('ShaderNodeTexImage'); im.name='BAKE'; m['f']=1; return m
-def bake(kind,mats):
-    img=bpy.data.images.new('b',SZ,SZ,float_buffer=(kind=='EMIT')); me.materials.clear()
-    for m in mats: me.materials.append(m); m.node_tree.nodes['BAKE'].image=img; m.node_tree.nodes.active=m.node_tree.nodes['BAKE']
-    me.polygons.foreach_set('material_index',PI.astype(np.int32)); bpy.context.view_layer.objects.active=ob; ob.select_set(True); bpy.ops.object.bake(type=kind,margin=8); a=np.array(img.pixels[:]).reshape(SZ,SZ,4)[::-1]; return a
-s.cycles.samples=16
-for st in STYLES:
-    a=np.clip(bake('EMIT',[fabric(p,st) for p in ORDER])[...,:3],0,1); a=np.where(a<=.0031308,a*12.92,1.055*a**(1/2.4)-.055); dds.save(f'{OUT}/{NAME}_{st}_diffuse.dds',np.dstack([a*255,np.full((SZ,SZ),255.)])[...,:3],'DXT1'); Image.fromarray((a*255).astype('uint8')).save(f'{WORK}/tex_{st}.png')
-# fine cloth grain and soft creases for the normal map, made in texture space
-rg=np.random.default_rng(3); from scipy import ndimage as ni
-hgt=ni.gaussian_filter(rg.normal(size=(SZ,SZ)),(.7,.7),mode='wrap')*.5+ni.gaussian_filter(rg.normal(size=(SZ,SZ)),(5,14),mode='wrap')*14
-gy,gx=np.gradient(hgt); nx,ny=np.clip(-gx*.16,-.5,.5),np.clip(-gy*.16,-.5,.5); y0,x0=np.mgrid[0:SZ,0:SZ]/SZ; plain=(y0>.71)&(x0>.80); nx[plain]*=.25; ny[plain]*=.25
-X=(nx*.5+.5)*255; Y=(ny*.5+.5)*255; dds.save(f'{OUT}/{NAME}_normal.dds',np.dstack([X,X,X*0,Y]),'DXT5')
-P=np.zeros((SZ,SZ,4)); P[...,3]=240; P[plain,3]=170; tie=(y0>.705)&(x0>.805)&(x0<.905); P[tie,1]=40; P[tie,3]=135; dds.save(f'{OUT}/{NAME}_properties.dds',P,'DXT5')
-# ---- vertices: one for each distinct source vertex, uv and normal
-cn=np.zeros(len(T)*9); me.corner_normals.foreach_get('vector',cn); cn=cn.reshape(-1,3,3)[:,[0,2,1]][...,[0,2,1]]
-key=np.concatenate([T[...,None],np.round(UV,5),np.round(cn,3)],-1).reshape(-1,6); _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); tri=inv.reshape(-1,3); src=T.reshape(-1)[first]; uv=UV.reshape(-1,2)[first]; nor=cn.reshape(-1,3)[first]
-print('vertices',len(src),'triangles',len(tri))
-def tang(p,n):
-    a,b,c=(p[tri[:,i]] for i in range(3)); d1,d2=uv[tri[:,1]]-uv[tri[:,0]],uv[tri[:,2]]-uv[tri[:,0]]; det=d1[:,0]*d2[:,1]-d1[:,1]*d2[:,0]; ok=abs(det)>1e-12; q=np.where(ok,det,1)[:,None]; e1,e2=b-a,c-a; tg=(e1*d2[:,1:]-e2*d1[:,1:])/q; bt=(e2*d1[:,:1]-e1*d2[:,:1])/q; tg[~ok]=e1[~ok]; bt[~ok]=0
-    X=np.zeros_like(p);Y=np.zeros_like(p)
-    for i in range(3): np.add.at(X,tri[:,i],tg/(np.linalg.norm(tg,axis=1)[:,None]+1e-12)); np.add.at(Y,tri[:,i],bt)
-    X-=n*(X*n).sum(1)[:,None]; w=np.linalg.norm(X,axis=1)<1e-5; X[w]=np.cross(n[w],np.where(abs(n[w][:,:1])<.9,[[1,0,0]],[[0,1,0]])); X/=np.linalg.norm(X,axis=1)[:,None]; sg=np.sign((np.cross(n,X)*Y).sum(1)); sg[sg==0]=1; return np.c_[X,sg]
-ix=np.argsort(-W[src],1)[:,:4]; wt=np.take_along_axis(W[src],ix,1); wt/=wt.sum(1,keepdims=True); ix=np.where(wt<1e-6,-1,ix); wt=np.where(ix<0,0,wt)
-def write(path,name,p,skinned,n=nor):
-    r=pdxdata.Node('').set('pdxasset','i',[1,0]); m=r.add('object').add(name); g=m.add('mesh')
-    for k_,ty,a in(('p','f',p),('n','f',n),('ta','f',tang(p,n)),('u0','f',uv),('u1','f',uv),('tri','i',tri)): g.set(k_,ty,np.asarray(a).ravel().tolist())
-    lo,hi=p.min(0),p.max(0); c=(lo+hi)/2; g.set('boundingsphere','f',[*c.tolist(),float(np.linalg.norm(p-c,axis=1).max())]); g.add('aabb').set('min','f',lo.tolist()).set('max','f',hi.tolist())
-    g.add('material').set('shader','s',['portrait_attachment']).set('diff','s',[NAME+'_navy_diffuse.dds']).set('n','s',[NAME+'_normal.dds']).set('spec','s',[NAME+'_properties.dds'])
-    if skinned:
-        g.add('skin').set('bones','i',[4]).set('ix','i',ix.ravel().tolist()).set('w','f',wt.ravel().tolist()); sk=m.add('skeleton')
-        for i,b in enumerate(B['skel'].c):
-            q=sk.add('male_body_rig_01:'+b.name).set('ix','i',[i]); 
-            if 'pa' in b.p: q.set('pa','i',[int(b.p['pa'][0])])
-            q.set('tx','f',b.p['tx'].tolist())
-    r.add('locator'); open(path,'wb').write(pdxdata.serialise(r))
-def soft(p):
-    f=np.cross(p[T[:,1]]-p[T[:,0]],p[T[:,2]]-p[T[:,0]]); n=np.zeros_like(p)
-    for i in range(3): np.add.at(n,T[:,i],f)
-    return n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-12)
-def turned(d):
-    """the normals after a body shape has moved the cloth by d"""
-    n=nor+(soft(V+d)-soft(V))[src]; return n/np.linalg.norm(n,axis=1,keepdims=True)
-p=V[src]; write(f'{OUT}/{NAME}.mesh',NAME+'Shape',p,True)
-for b_,d in DL.items(): write(f'{OUT}/{NAME}_bs_{b_}.mesh',f'{NAME}_bs_{b_}Shape',p+d[src],False,turned(d))
-bl=lambda f: '\n'.join(f(b_) for b_ in DL)
-txt='# Original model of the Cold War Project (tools/3d/clothes). One mesh, one entity for each cloth.\n'
-for st in STYLES:
-    txt+=f'''
-pdxmesh = {{
-	name = "{NAME}_{st}_mesh"
-	file = "{NAME}.mesh"
+import gamemesh
+from body import WORK
+from export import CLOTHS, NAME
+from occlusion import capsule, light
+from surface import unit
+from texels import Sheet, Texels
+import dds
 
-{bl(lambda b_:f'	blend_shape = {{ id = "{NAME}_bs_{b_}" type = "{NAME}_bs_{b_}.mesh" }}')}
+K = 3                                                                # fine rows a step of the simulated cloth
 
-	meshsettings = {{
-		name = "{NAME}Shape"
-		index = 0
-		texture_diffuse = "{NAME}_{st}_diffuse.dds"
-		texture_normal = "{NAME}_normal.dds"
-		texture_specular = "{NAME}_properties.dds"
-		shader = "portrait_attachment"
-		shader_file = "gfx/FX/jomini/portrait.shader"
-	}}
-}}
 
-entity = {{
-	name = "{NAME}_{st}_entity"
-	pdxmesh = "{NAME}_{st}_mesh"
+def bump(d, w):
+    return np.exp(-(d / w) ** 2)
 
-{bl(lambda b_:f'	attribute = {{ name = "body_bs_{b_}" blend_shape = "{NAME}_bs_{b_}" }}')}
-}}
-'''
-open(f'{OUT}/{NAME}.asset','w',encoding='utf-8-sig').write(txt)
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+class Paint:
+    """What the seamstress adds: h = height in cm, dark/lit = painted shade, wool = share of the cloth pattern."""
+
+    def __init__(self, tx):
+        n = len(tx.t)
+        self.tx, self.h, self.dark, self.lit = tx, np.zeros(n), np.zeros(n), np.zeros(n)
+        self.wool = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.kind == "wool"]).astype(float)
+        self.colour = {}
+        self.button = np.zeros(n)
+        self.thread = np.zeros(n)
+        self.sheet = {p.name: Sheet(tx, i) for i, p in enumerate(tx.pieces)}
+
+    # ---- strokes; s = sheet, every size in cm
+    def groove(self, s, line, width=0.10, depth=0.05, dark=0.35, flat=False, part=None):
+        """A seam: a narrow valley with soft shoulders."""
+        d, a, _ = s.line(line, flat)
+        k = 1 if part is None else smooth(part[0], part[0] + part[2], a) * smooth(part[1], part[1] - part[2], a)
+        self.h[s.m] += k * (-depth * bump(d, width) + depth * 0.55 * bump(d - width * 3.2, width * 2.4))
+        self.dark[s.m] += k * dark * bump(d, width * 1.25)
+        return d, a
+
+    def stitches(self, s, line, gap=0.55, spacing=0.42, depth=0.018, flat=False):
+        """A row of stitches beside an edge or seam: a faint channel, pulled in at every stitch."""
+        d, a, _ = s.line(line, flat)
+        e = np.abs(d - gap)
+        self.h[s.m] -= depth * bump(e, 0.09) * (0.65 + 0.35 * np.cos(a * 2 * np.pi / spacing))
+        self.dark[s.m] += 0.10 * bump(e, 0.07)
+        return d, a
+
+
+def button(P, s, at, r=0.72, high=0.16):
+    """A small sewn-on button: a rounded rim round a dish, four holes, the thread between them."""
+    q = s.q - s.place(at)[0]
+    d = np.hypot(*q.T)
+    m = s.m
+    on = smooth(r + 0.02, r - 0.05, d)
+    P.h[m] += high * smooth(r + 0.03, r - 0.13, d) - 0.055 * smooth(0.62 * r, 0.50 * r, d) + 0.02 * bump(d - 0.80 * r, 0.08 * r)
+    holes = sum(bump(np.hypot(q[:, 0] - x, q[:, 1] - y), 0.075 * r / 0.72) for x in (-0.15, 0.15) for y in (-0.15, 0.15))
+    P.h[m] -= 0.05 * holes
+    P.dark[m] += 0.75 * bump(np.clip(d - r, 0, None), 0.13) * (d > r - 0.03) + 0.6 * holes * on
+    P.button[m] = np.maximum(P.button[m], on)
+
+
+def buttonhole(P, s, a, b, wide=0.13):
+    """A worked buttonhole from a to b (row, column): a slit between two ridges of thread, a round eye at a."""
+    q = s.place([a, b])
+    d, along, _ = s.line(q, flat=True)
+    e = np.hypot(*(s.q - q[0]).T)
+    f = np.minimum(d, np.maximum(e - 0.10, 0))
+    P.h[s.m] += 0.028 * bump(f - wide, 0.07) - 0.045 * bump(f, 0.05)
+    P.dark[s.m] += 0.55 * bump(f, 0.05) + 0.10 * bump(f - wide - 0.10, 0.08) + 0.08 * bump(f - wide, 0.07) * np.cos(along * 2 * np.pi / 0.11)
+
+
+def edges(s):
+    """The outline of a piece's plain cloth as lines in (row, column): top, bottom, first and last column."""
+    p = s.p
+    nr, nw = p.core
+    r0, r1, c0, c1 = p.r0, p.r0 + nr - 1, p.c0, p.c0 + nw - 1
+    R, C = np.linspace(r0, r1, 80), np.linspace(c0, c1, 40)
+    f = lambda r, c: np.stack(np.broadcast_arrays(np.asarray(r, float), np.asarray(c, float)), 1)
+    return dict(top=f(r0, C), bottom=f(r1, C), first=f(R, c0), last=f(R, c1))
+
+
+def tailor(P, J):
+    """Seams, stitching, darts, pockets, buttonholes of the whole suit."""
+    h = J.h
+    nf, ns, nl, nu, na = h.nf * K, h.ns * K, h.nl * K, h.nu * K, h.na * K
+    line = lambda r, c, n=80: np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(np.atleast_1d(r))), np.atleast_1d(r)) if np.size(r) > 1 else np.full(n, float(np.ravel(r)[0])),
+                                        np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(np.atleast_1d(c))), np.atleast_1d(c)) if np.size(c) > 1 else np.full(n, float(np.ravel(c)[0]))], 1)
+    for tag, s in (("l", 1), ("r", -1)):
+        f = P.sheet["front_" + tag]
+        r0, c0, up = f.p.r0, f.p.c0, f.p.up
+        # borders of the piece: back seam, armhole, shoulder
+        P.groove(f, line([r0, up], c0 + nf + ns))
+        P.groove(f, np.r_[line(up, [c0 + nf + ns, c0 + nf], 40), line([up, up + nu], c0 + nf, 60)], 0.11, 0.07, 0.5)
+        P.groove(f, line(up + nu, [c0, c0 + nf]), 0.10, 0.05, 0.3)
+        # seam between front and side body, from the armhole to the hem
+        P.groove(f, line([up, up - 0.35 * nl, r0], [c0 + nf + 0.42 * ns, c0 + nf + 0.30 * ns, c0 + nf + 0.22 * ns]), 0.09, 0.045, 0.30)
+        # waist dart, from under the breast pocket to the flap
+        a, b, e = f.at_xyz(8.6 * s, 123.5), f.at_xyz(9.0 * s, 108.5), f.at_xyz(9.4 * s, 93.5)
+        dart = np.array([a, (a + b) / 2, b, (b + e) / 2, e])
+        d, u, _ = f.line(dart)
+        L = u.max()
+        P.groove(f, dart, 0.08, 0.04, 0.28, part=(0.0, L, 3.0))
+        # front edge: stitching just inside, from the lapel round the quarter to the hem
+        P.stitches(f, line([r0 + 0.52 * nl, r0], c0, 120), 0.5)
+        # hem: the turned-up cloth inside shows as a faint ridge
+        d, u, _ = f.line(line(r0, [c0, c0 + nf + ns], 120))
+        P.h[f.m] += 0.018 * smooth(4.6, 3.6, d)
+    b = P.sheet["back"]
+    r0, up = b.p.r0, b.p.up
+    wide = b.p.P.shape[1] - 1
+    mid = wide / 2
+    for side in (0, wide):
+        P.groove(b, line([r0, up], side))
+    P.groove(b, line([r0 + 0.30 * nl, up + nu], mid), 0.09, 0.05, 0.32)
+    # vent: the left half laps over the right
+    d, u, sd = b.line(line([r0, r0 + 0.30 * nl], mid - 1.2 * K))
+    P.h[b.m] += 0.10 * smooth(-0.10, 0.10, np.where(sd > 0, d, -d)) * smooth(9.0, 0.0, np.where(sd > 0, d, 0)) * (u > 0) * (b.r < r0 + 0.30 * nl)
+    P.dark[b.m] += 0.55 * bump(d, 0.14) * (b.r < r0 + 0.30 * nl)
+    d, u, _ = b.line(line(r0, [0, wide], 120))
+    P.h[b.m] += 0.018 * smooth(4.6, 3.6, d)
+    for tag, s in (("l", 1), ("r", -1)):
+        v = P.sheet["sleeve_" + tag]
+        W = v.p.P.shape[1] - 1
+        # armhole: the sleeve's head swells over the seam
+        d, u, _ = v.line(line(0, [0, W], 160))
+        P.h[v.m] += -0.07 * bump(d, 0.13) + 0.05 * bump(d - 0.9, 0.7)
+        P.dark[v.m] += 0.5 * bump(d, 0.14)
+        # the seam along the elbow (the piece's border) and the inner one
+        P.groove(v, line([0, na], 0), 0.09, 0.045, 0.28)
+        P.groove(v, line([0, na], W), 0.09, 0.045, 0.28)
+        d, u, _ = v.line(line(na, [0, W], 100))
+        P.h[v.m] += 0.018 * smooth(3.6, 2.8, d)
+    for tag in "lr":
+        s = P.sheet["lapel_" + tag]
+        e = edges(s)
+        P.stitches(s, e["last"], 0.5)
+        P.stitches(s, e["bottom"][int(s.p.kw / (s.p.core[1] - 1) * 40):], 0.5)
+        P.groove(s, e["bottom"][:int(s.p.kw / (s.p.core[1] - 1) * 40) + 1], 0.10, 0.07, 0.55)
+    s = P.sheet["collar"]
+    e = edges(s)
+    P.stitches(s, e["last"], 0.5)
+    k = int(s.p.kw / (s.p.core[1] - 1) * 40)
+    for side in ("top", "bottom"):
+        P.stitches(s, e[side][k:], 0.5)
+        P.groove(s, e[side][:k + 1], 0.10, 0.07, 0.55)
+    for name in ("flap_l", "flap_r"):
+        s = P.sheet[name]
+        e = edges(s)
+        P.stitches(s, np.r_[e["first"], e["bottom"], e["last"][::-1]], 0.5)
+        # the narrow jet of the pocket mouth above the flap
+        f = P.sheet["front_" + name[-1]]
+        top = [s.p.P[int(r), int(c)] for r, c in e["top"][::3]]
+        mouth = np.array([f.at_xyz(*q) for q in top])
+        d, u, side = f.line(mouth)
+        up_ = f.P[:, 1] > np.interp(np.abs(f.P[:, 0]), *np.sort(np.abs(np.array(top)[:, :2]), 0).T) - 0.4
+        L = u.max()
+        k = smooth(0, 0.2, u) * smooth(L, L - 0.2, u) * up_
+        P.h[f.m] += k * (0.05 * smooth(0.62, 0.50, d) - 0.05 * bump(d - 0.62, 0.07))
+        P.dark[f.m] += k * (0.40 * bump(d - 0.62, 0.09)) + 0.35 * up_ * bump(d, 0.12)
+    s = P.sheet["welt"]
+    e = edges(s)
+    P.stitches(s, e["first"], 0.22, 0.3)
+    P.stitches(s, e["last"], 0.22, 0.3)
+    # buttonholes: the closed button sits at the front end of its hole, the lower hole is empty; one in the lapel
+    from form import BUTTON_Y, edge_x, swing
+    from suit_parts import LOW_BUTTON_Y
+    f = P.sheet["front_l"]
+    buttonhole(P, f, f.at_xyz(-0.2, BUTTON_Y), f.at_xyz(2.15, BUTTON_Y - 0.05))
+    x = float(swing(LOW_BUTTON_Y))
+    buttonhole(P, f, f.at_xyz(x - 0.15, LOW_BUTTON_Y + 0.1), f.at_xyz(x + 2.05, LOW_BUTTON_Y + 0.05))
+    f = P.sheet["lapel_l"]
+    buttonhole(P, f, f.at_xyz(11.0, 133.2), f.at_xyz(9.05, 133.9))
+    # four buttons at each cuff, along the seam at the back of the arm, and the slit beside them
+    for tag, s in (("l", 1), ("r", -1)):
+        v = P.sheet["sleeve_" + tag]
+        W = v.p.P.shape[1] - 1
+        row = na - 9
+        ring = v.p.P[row, :W]
+        step = np.linalg.norm(np.diff(ring[:3], axis=0), axis=1).mean()
+        outer = 1 if (ring[int(1.5 / step), 0] - ring[-int(1.5 / step), 0]) * s > 0 else -1
+        col = lambda cm: cm / step if outer > 0 else W - cm / step
+        down = np.linalg.norm(np.diff(v.p.P[na - 60:na + 1, int(col(1.4)) % W], axis=0), axis=1).mean()
+        for i in range(4):
+            button(P, v, (na - (3.0 + 1.62 * i) / down, col(1.45)))
+        d, u, _ = v.line(line([na - 10.5 / down, na], col(0.12)))
+        P.dark[v.m] += 0.45 * bump(d, 0.10)
+        P.h[v.m] += 0.05 * smooth(0.0, 0.12, d) * smooth(3.0, 0.4, d) * smooth(0, 0.6, u)
+    # shirt front: the band with the buttons, behind the tie
+    s = P.sheet["shirt_front"]
+    band = np.abs(s.q[:, 0] - (s.q[:, 0].min() + s.q[:, 0].max()) / 2)
+    P.h[s.m] += 0.06 * smooth(1.78, 1.70, band)
+    P.h[s.m] -= 0.012 * bump(band - 1.25, 0.08) * (0.6 + 0.4 * np.cos(s.q[:, 1] * 2 * np.pi / 0.25))
+    P.dark[s.m] += 0.25 * bump(np.clip(band - 1.74, 0, None), 0.10) * (band > 1.7)
+    # trousers: fly
+    s = P.sheet["trousers"]
+    nr, nw = s.p.P.shape[:2]
+    P.groove(s, line([0, nr - 1], nw / 2), 0.09, 0.05, 0.35)
+    for tag in "lr":
+        s = P.sheet["shirt_collar_" + tag]
+        e = edges(s)
+        P.stitches(s, np.r_[e["top"], e["last"]], 0.55, 0.22, 0.012)
+        c = P.sheet["cuff_" + tag]
+        nr, nw = c.p.P.shape[0] - 5, c.p.P.shape[1] - 1
+        P.stitches(c, line(nr - 1, [0, nw]), 0.5, 0.22, 0.012)
+
+
+def shading(tx, pieces):
+    """Light from the whole sky on the fine surface: (from afar, close by). Sleeves and trunk see each other only
+    near the armhole, because the arms move."""
+    V, T, kind = [], [], []
+    n = 0
+    for i, p in enumerate(pieces):
+        st = 2 if p.name.startswith(("front", "back", "sleeve")) else 1
+        P, u = p.P[::st, ::st], p.use[::st, ::st]
+        g = np.arange(u.size).reshape(u.shape) + n
+        ok = u[:-1, :-1] & u[1:, :-1] & u[1:, 1:] & u[:-1, 1:]
+        q = np.stack([g[:-1, :-1], g[1:, :-1], g[1:, 1:], g[:-1, 1:]], -1)[ok]
+        V.append(np.where(u[..., None], P, 0).reshape(-1, 3))
+        T.append(np.r_[q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+        kind.append(np.full(len(T[-1]), i))
+        n += u.size
+    V, T, kind = np.concatenate(V), np.concatenate(T), np.concatenate(kind)
+    names = np.array([p.name for p in pieces])
+    limb = np.char.startswith(names, "sleeve") | np.char.startswith(names, "cuff")
+    mid = V[T].mean(1)
+    near = np.zeros(len(T), bool)
+    for s in (1, -1):
+        near |= cKDTree(gamemesh.LOOP[s][0]).query(mid)[0] < 4.0
+    for a, b, ra, rb in (((0, 60, -1), (0, 122, -2), 11.5, 10.5), ((0, 134, 0), (0, 156, -2.5), 5.6, 5.8), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)):
+        v, t = capsule(a, b, ra, rb)                                 # a plain body, neck and head
+        T = np.r_[T, t + len(V)]
+        V = np.r_[V, v]
+        kind, near = np.r_[kind, np.full(len(t), -1)], np.r_[near, np.zeros(len(t), bool)]
+    out = np.ones((2, len(tx.t)))
+    of_limb = np.where(kind >= 0, limb[np.maximum(kind, 0)], False)
+    coarse = (tx.x % 2 == 0) & (tx.y % 2 == 0)                       # the wide shadows are soft: a quarter of the texels will do
+    for arm in (False, True):
+        pts = limb[tx.piece] == arm
+        use = (of_limb == arm) | near
+        if arm:
+            use &= kind >= 0
+        few = pts & coarse
+        out[0, few] = light(tx.P[few], tx.N[few], V, T[use])
+        out[1, pts] = light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04)
+    im = tx.image(np.where(coarse, out[0], np.nan), np.nan)
+    at = distance_transform_edt(np.isnan(im), return_indices=True)[1]
+    out[0] = im[tuple(at)][tx.y, tx.x]
+    return out
+
+
+def curvature(tx, N, sigma):
+    """How much the surface bends out (+) or in (-), per cm, seen at a scale of sigma texels."""
+    im = tx.image(tx.blur(N, sigma) if sigma else N)
+    gu = np.gradient(im, axis=1)[tx.y, tx.x]
+    gv = np.gradient(im, axis=0)[tx.y, tx.x]
+    return (gu * tx.Pu).sum(1) + (gv * tx.Pv).sum(1)
+
+
+def srgb(a):
+    a = np.clip(a, 0, 1)
+    return np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
+
+
+def noise(tx, rng, sigma):
+    """Soft random relief in texture space, scaled to one."""
+    im = gaussian_filter(rng.standard_normal((tx.S, tx.S)).astype(np.float32), sigma, mode="wrap")
+    return (im / im.std())[tx.y, tx.x]
+
+
+def tie_cloth(tx, P, cloth):
+    """Colour of the tie: woven silk, each suit with a pattern of its own."""
+    s = [P.sheet[k] for k in ("tie_blade", "tie_knot")]
+    n = len(tx.t)
+    base, second = {"navy": ((0.230, 0.040, 0.055), (0.42, 0.34, 0.25)), "charcoal": ((0.070, 0.100, 0.160), (0.095, 0.135, 0.205)),
+                    "grey_pinstripe": ((0.050, 0.065, 0.120), (0.42, 0.42, 0.42))}[cloth]
+    k = np.zeros(n)
+    for sheet, lean in zip(s, (0.72, -0.95)):
+        x, y = (sheet.q - sheet.place([[sheet.p.P.shape[0] / 2, sheet.p.P.shape[1] / 2]])[0]).T
+        u, v = x * np.cos(lean) + y * np.sin(lean), -x * np.sin(lean) + y * np.cos(lean)
+        if cloth == "navy":                                          # a club stripe: a pair of narrow lines
+            t = (v + 0.4) % 2.9
+            k[sheet.m] = np.maximum(smooth(0.16, 0.10, np.abs(t - 1.0)), smooth(0.09, 0.05, np.abs(t - 1.42)))
+        elif cloth == "charcoal":                                    # tone on tone rib
+            k[sheet.m] = 0.5 + 0.5 * np.cos(v * 2 * np.pi / 0.62)
+        else:                                                        # small dots, set like bricks
+            g = 1.05
+            row = np.round(y / (g / 2))
+            dx = (x + (row % 2) * g / 2 + g / 2) % g - g / 2
+            k[sheet.m] = smooth(0.135, 0.085, np.hypot(dx, y - row * g / 2)) * 0.8
+    return np.asarray(base) * (1 - k[:, None]) + np.asarray(second) * k[:, None]
+
+
+WOOL = dict(navy=0.60, charcoal=0.55, grey_pinstripe=0.40)           # how light the cloth is under the dye
+
+
+def main(out, size, again=False):
+    out = Path(out)
+    G = pickle.load(open(WORK + "/game.pkl", "rb"))
+    pieces = pickle.load(open(WORK + "/pieces.pkl", "rb"))
+    d = pickle.load(open(WORK + "/jacket.pkl", "rb"))
+    J, X = d["jacket"], d["laid"]
+    gamemesh.armhole(J, X)
+    tx = Texels(G, pieces, size)
+    print("texels %d, skinning off by %.3f cm, %.2f degrees" % (len(tx.t), *tx.off))
+    P = Paint(tx)
+    tailor(P, J)
+    rng = np.random.default_rng(7)
+    px = size / 2048
+    kind = np.array([p.kind for p in pieces])[tx.piece]
+    # the cloth is never quite flat
+    P.h += np.where(kind == "wool", (0.010 * noise(tx, rng, 9 * px) + 0.012 * noise(tx, rng, 22 * px)) * (1 - P.button), 0)
+    P.h += np.where(kind == "shirt", 0.006 * noise(tx, rng, 12 * px), 0)
+    N = tx.bend(tx.N, P.h)
+    n = tx.tangent(N)
+    store = WORK + "/light.npy"
+    ao = np.load(store) if again else shading(tx, pieces)
+    np.save(store, ao)
+    ao = np.stack([tx.blur(ao[0], 2.0 * px), tx.blur(ao[1], 0.8 * px)])
+    write(out, tx, P, N, n, ao, kind)
+
+
+def write(out, tx, P, N, n, ao, kind):
+    px = tx.S / 2048
+    wool, shirt, tie, button = (kind == k for k in ("wool", "shirt", "tie", "button"))
+    sewn = np.where(wool, P.button, 0)                               # small buttons on the cloth
+    # normal: x in red and green, y in alpha, as the game's own
+    xy = np.clip(np.where(n[:, 2:] < 0.05, unit(np.c_[n[:, :2], np.zeros(len(n))])[:, :2], n[:, :2]), -0.97, 0.97)
+    im = tx.spread(tx.image(np.c_[xy[:, 0], xy[:, 0], np.full(len(n), -1.0), -xy[:, 1]])) * 0.5 + 0.5
+    dds.save(str(out / (NAME + "_normal.dds")), im * 255, "DXT5")
+    # properties: specular, metalness, roughness (the cloth pattern brings its own)
+    rough = np.select([wool, shirt, tie, button], [0.80 - 0.32 * sewn, 0.84, 0.50, 0.48])
+    spec = np.select([wool, shirt, tie, button], [0.16 * sewn, 0.0, 0.10, 0.16])
+    im = tx.spread(tx.image(np.c_[0 * rough, spec, 0 * rough, rough]))
+    dds.save(str(out / (NAME + "_properties.dds")), im * 255, "DXT5")
+    mask = np.c_[P.wool * (1 - P.button), np.zeros((len(n), 3))]
+    dds.save(str(out / (NAME + "_masks.dds")), tx.spread(tx.image(mask)) * 255, "DXT5")
+    # painted shade: light from the sky, close shadows, folds lit from above, worn edges
+    c1, c2, c3 = (curvature(tx, N, k * px) for k in (1.2, 6, 20))
+    ridge = np.clip(c1 / 3.0, 0, 1) * 0.55 + np.clip(c2 / 0.7, 0, 1) * 0.45
+    valley = np.clip(-c1 / 3.0, 0, 1) * 0.40 + np.clip(-c2 / 0.7, 0, 1) * 0.35 + np.clip(-c3 / 0.35, 0, 1) * 0.30
+    crown = np.clip(c3 / 0.35, 0, 1)
+    relief = tx.blur(N, 2.5 * px) - tx.blur(N, 55 * px)
+    lit = np.clip(relief @ unit(np.array([0, 0.80, -0.60])), -0.6, 0.6)
+    far, near = ao
+    np.savez(WORK + "/shade.npz", ridge=ridge.astype(np.float32), valley=valley.astype(np.float32), lit=lit.astype(np.float32), crown=crown.astype(np.float32), far=far, near=near)
+    dark = 1 - np.clip(P.dark, 0, 0.85)
+    rng = np.random.default_rng(3)
+    hand = 1 + 0.012 * noise(tx, rng, 28 * px) + 0.014 * noise(tx, rng, 7 * px)
+    shade = (0.16 + 0.84 * far ** 1.25) * (0.42 + 0.58 * near ** 1.1) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.42 * lit) * dark * hand
+    for cloth in CLOTHS:
+        v = np.clip(WOOL[cloth] * shade + (0.10 * ridge + P.lit) * (0.35 + 0.65 * near), 0.02, 0.92)
+        dusk = (1 - np.clip(v / WOOL[cloth], 0, 1))[:, None]
+        col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))
+        horn = (0.075 + 0.10 * ridge)[:, None] * np.array([1.05, 0.86, 0.72]) * (0.35 + 0.65 * near)[:, None] * dark[:, None]
+        col = np.where((wool & (sewn > 0))[:, None], col * (1 - sewn[:, None]) + horn * sewn[:, None], col)
+        w = np.clip((0.24 + 0.76 * far) * (0.40 + 0.60 * near) * (1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)
+        white = 0.70 * w[:, None] * (np.array([1.0, 0.975, 0.925]) - (1 - np.clip(w, 0, 1))[:, None] * np.array([0.0, 0.05, 0.13]))
+        col = np.where(shirt[:, None], white, col)
+        t = np.clip((0.25 + 0.75 * far ** 0.9) * (0.40 + 0.60 * near) * (1 - 0.45 * valley) * (1 + 0.6 * lit) * dark, 0, 1.2) + 0.10 * ridge
+        col = np.where(tie[:, None], t[:, None] * tie_cloth(tx, P, cloth), col)
+        col = np.where(button[:, None], horn, col)
+        im = tx.spread(tx.image(np.clip(col, 0, 1)))
+        dds.save(str(out / ("%s_%s_diffuse.dds" % (NAME, cloth))), im * 255, "DXT1")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 2048, "again" in sys.argv)

@@ -259,7 +259,8 @@ def fill(batch, c):
             t = c.body_tex
             batch.add(c.mesh(BODY, moved), BODY, dict(kind=1, tex=[batch.texture(t["diffuse"], True), batch.texture(t["normal"], False), batch.texture(t["properties"], False), batch.texture(t["ssao"], True), -1], pal=c.skin))
         elif kind == "head":
-            batch.add(c.mesh(HEAD, []), HEAD, dict(kind=1, tex=[batch.texture(arg["diffuse"], True), batch.texture(arg["normal"], False), batch.texture(arg["properties"], False), batch.texture(arg["ssao"], True), -1], pal=c.skin))
+            neck = [(ROOT + "male_head/blendshapes/male_head_bs_%s_body.mesh" % k, c.shapes[k]) for k in ("fat", "gaunt", "infant") if c.shapes.get(k)]
+            batch.add(c.mesh(HEAD, neck), HEAD, dict(kind=1, tex=[batch.texture(arg["diffuse"], True), batch.texture(arg["normal"], False), batch.texture(arg["properties"], False), batch.texture(arg["ssao"], True), -1], pal=c.skin))
             entity(batch, c, "male_eyes_entity", 3, pal=lin(dds(str(PORTRAITS / "eye_palette.dds"))[0][0][128, 60, :3]))
             entity(batch, c, "male_teeth_entity", 1, pal=np.ones(3))
         elif kind == "hair":

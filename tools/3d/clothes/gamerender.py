@@ -329,11 +329,11 @@ def shade(ids, b0, b1, pos, nor, tan, bit, uv0, uv1, tri, mat, mtex, mkind, mpal
                 V[c] *= q
             pr = min(max(prp[3], 0.0), 1.0)
             if show == 1:                             # shape only
-                dif[0] = dif[1] = dif[2] = 0.35
+                dif[0] = dif[1] = dif[2] = 0.13
                 prp[1], prp[2] = 0.25, 0.0
                 pr = 0.7
             elif show == 2:                           # shape without normal map
-                dif[0] = dif[1] = dif[2] = 0.35
+                dif[0] = dif[1] = dif[2] = 0.13
                 prp[1], prp[2] = 0.25, 0.0
                 pr = 0.7
                 for c in range(3):
