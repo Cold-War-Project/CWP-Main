@@ -1,0 +1,57 @@
+name: Face designer
+
+# Builds the Leader Face Designer (tools/face_designer) and starts the packaged Windows app on a real Windows machine.
+
+on:
+  push:
+    paths:
+      - tools/face_designer/**
+      - .github/workflows/face_designer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/face_designer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/face_designer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node build.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: downloads
+          path: tools/face_designer/dist/LeaderFaceDesigner-*
+          compression-level: 0
+          retention-days: 7
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/face_designer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: downloads
+      - shell: pwsh
+        run: Expand-Archive (Get-Item LeaderFaceDesigner-*-windows.zip) app
+      - run: node tools/face_designer/checks/windows.js "app/Leader Face Designer/Leader Face Designer.exe" shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-screenshots
+          path: shots
+          retention-days: 7
