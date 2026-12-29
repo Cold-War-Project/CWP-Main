@@ -20,9 +20,10 @@ them (Mexico, Argentina and Hong Kong in 1991) paid a sixth of American wages.
 | Regulatory Bodies, per institution level | 0 | 6 |
 | Workers' Protections, per level | 10 | 9 |
 | State Pension, per level | 15 | 7 |
-| Wage Subsidies, per level | 10 | 10 |
+| `law_wage_subsidies` (named Minimum Wage in the game), per level | 10 | 8 |
 
-A full welfare state has 120 points (was 125). Keep it near that: at 100 points, all from a test bonus, Argentina's wages
+The most a country can have is 125 points (free unions, protections, minimum wage), or 120 with pensions; before it was 125
+with pensions. The Soviet Union goes from 100 to 105. Keep it near that: at 100 points, all from a test bonus, Argentina's wages
 took 76% of private value added, against about 50% in the USA. New content that raises pay should go through these laws.
 
 ## What to expect and to watch
