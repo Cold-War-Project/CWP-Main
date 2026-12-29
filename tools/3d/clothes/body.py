@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
+sys.path += [p for p in (str(Path(__file__).parent), str(Path(__file__).parent.parent)) if p not in sys.path]      # behind a garment's own folder (run.py)
 WORK = os.environ.get("CWP_CLOTHES_WORK", "/tmp/cwp_clothes")
 os.makedirs(WORK, exist_ok=True)
 

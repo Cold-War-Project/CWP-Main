@@ -285,11 +285,10 @@ SLEEVE = [
     dict(path=[(13.0, 14.0), (9.5, 18.5), (6.0, 23.5), (4.0, 29.0)], height=0.24, steep=1.0, soft=2.3, grow=0.4, die=0.6),
     # behind
     dict(path=[(20.0, 9.0), (17.5, 15.0), (16.0, 21.0), (15.5, 27.0)], height=0.26, steep=1.0, soft=2.2, grow=0.4, die=0.6),
-    # lower arm: slack that zigzags down from the crook
-    dict(path=[(-9.0, 38.5), (-3.5, 41.0), (2.0, 41.6), (8.0, 39.6)], height=0.34, steep=0.8, soft=1.9, grow=0.35, die=0.6),
-    dict(path=[(10.0, 41.5), (5.0, 45.0), (-1.0, 46.6), (-7.0, 45.6)], height=0.32, steep=0.9, soft=2.0, grow=0.35, die=0.6),
-    dict(path=[(-8.0, 48.4), (-3.0, 50.6), (2.0, 51.0), (7.0, 49.4)], height=0.22, steep=0.9, soft=1.8, grow=0.4, die=0.6),
-    dict(path=[(17.0, 38.0), (13.0, 42.0), (11.0, 47.0), (10.0, 52.0)], height=0.26, steep=0.9, soft=2.0, grow=0.35, die=0.7),
+    # lower arm: slack that zigzags down from the crook, slanting, or a crease looks like a tuck sewn round the sleeve
+    dict(path=[(-9.0, 36.5), (-4.5, 40.4), (0.5, 43.2), (6.0, 44.6)], height=0.19, steep=1.3, soft=2.2, grow=0.45, die=0.65),
+    dict(path=[(10.0, 39.5), (6.0, 44.0), (1.0, 47.2), (-5.0, 49.0)], height=0.19, steep=1.4, soft=2.3, grow=0.5, die=0.65),
+    dict(path=[(-8.0, 46.5), (-3.5, 50.0), (1.0, 51.8), (5.5, 52.4)], height=0.14, steep=0.9, soft=1.9, grow=0.4, die=0.6),
 ]
 
 
@@ -368,9 +367,9 @@ def fine_sleeve(J, X, s, k=3, steps=2500, bend=200.0, give=0.08, shear=0.02, hea
     ends = np.clip((last - r) / 9.0, 0, 1)[:, None, None]
     S = (round_(D, 0) * (1 - ends) + round_(D, 1) * ends) * step(r / 4)[:, None, None]
     d = (r - 0.57 * last) * 0.67
-    keep = np.where(d < 0, 0.15 + 0.85 * np.exp(-(d / 9.0) ** 2), np.exp(-(d / 6.0) ** 2)) * step((last - r) / 14.0)
-    D = np.stack([gaussian_filter(D[..., i], 1.6, mode=("nearest", "wrap")) for i in range(3)], -1)      # and those are rounded
-    P = S + 0.62 * (D - S) * keep[:, None, None]
+    keep = np.where(d < 0, 0.15 + 0.85 * np.exp(-(d / 9.0) ** 2), np.exp(-(d / 9.0) ** 2)) * step((last - r) / 14.0)
+    D = np.stack([gaussian_filter(D[..., i], 2.6, mode=("nearest", "wrap")) for i in range(3)], -1)      # and those are rounded
+    P = S + 0.35 * (D - S) * keep[:, None, None]
     N = gn[-1].reshape(R, C, 3)
     top = step((N @ [0.6 * s, 0.8, 0] - 0.15) / 0.6)
     P *= 1 - (0.9 * top * (1 - step((r - 5) / 11))[:, None])[..., None]

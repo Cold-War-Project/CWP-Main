@@ -362,8 +362,13 @@ def tie_knot():
     return np.concatenate([np.array(turn(P[0], 1, S[::-1])), P, np.array(turn(P[-1], -1, S))])
 
 
-def cuff(d, s, out=1.45, inside=3.2, less=0.62):
-    """Shirt cuff: rows towards the hand, columns round the wrist; sits inside the sleeve's end."""
+def cuff(d, s, out=1.45, inside=3.2, less=0.62, room=0.40, wall=0.36):
+    """Shirt cuff: rows towards the hand, columns round the wrist; sits inside the sleeve's end.
+    room: at least so far off the wrist and the ball of the thumb; wall: at least so far inside the sleeve."""
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+    from occlusion import cast
+    from stand import figure
+    from suit_drape import FLEX
     S = d["sleeves"][s][::3, ::3]
     end = S[-1]
     c = end.mean(0)
@@ -372,13 +377,20 @@ def cuff(d, s, out=1.45, inside=3.2, less=0.62):
     e = end - c
     e -= np.outer(e @ ax, ax)
     r = np.linalg.norm(e, axis=1, keepdims=True)
-    ring = e / r * (0.30 * r.mean() + 0.70 * r - less)
-    ring = np.r_[ring, ring[:1]]
+    u = e / r
     t = np.linspace(-inside, out, 15)
-    ring = ring[None] * (1 - 0.10 * np.clip(-t / inside, 0, 1) - 0.04 * (t < -0.2))[:, None, None]
-    off = (end - c) @ ax
-    off = np.r_[off, off[:1]] * 0.6
-    return c + ring + (t[:, None] + off[None])[..., None] * ax
+    ring = (0.30 * r.mean() + 0.70 * r - less)[None] * (1 - 0.10 * np.clip(-t / inside, 0, 1) - 0.04 * (t < -0.2))[:, None, None]
+    off = ((end - c) @ ax * 0.6)[:, None]
+    # the hand widens towards the thumb
+    V, T = figure(**FLEX)[0]
+    q = c + u[None] * 12 + (t[:, None] + np.linspace(0, 1.2, 5)[:, None, None] + off[None, :, 0])[..., None] * ax      # a little further than the cuff reaches
+    skin = 12 - cast(q.reshape(-1, 3), np.broadcast_to(-u, q.shape).reshape(-1, 3), V, T, 12.0).reshape(q.shape[:-1]).max(0)
+    skin = gaussian_filter1d(maximum_filter1d(skin.max(0), 5, mode="wrap"), 1.5, mode="wrap")
+    ring = np.maximum(ring, skin[None, :, None] + room)
+    ring = np.where(t[:, None, None] < 0.2, np.minimum(ring, r[None] - wall), ring)
+    ring = gaussian_filter1d(ring, 1.0, axis=0, mode="nearest")
+    P = c + ring * u[None] + (t[:, None] + off[None, :, 0])[..., None] * ax
+    return np.concatenate([P, P[:, :1]], 1)
 
 
 if __name__ == "__main__":

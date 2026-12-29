@@ -11,6 +11,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.spatial import cKDTree
 
 import gamemesh
+import trousers
 from body import WORK
 from dyes import LINEN, SILK, WOOL
 from export import NAME
@@ -220,8 +221,29 @@ def tailor(P, J):
     P.h[s.m] += 0.06 * smooth(1.78, 1.70, band)
     P.h[s.m] -= 0.012 * bump(band - 1.25, 0.08) * (0.6 + 0.4 * np.cos(s.q[:, 1] * 2 * np.pi / 0.25))
     P.dark[s.m] += 0.25 * bump(np.clip(band - 1.74, 0, None), 0.10) * (band > 1.7)
-    # trousers: fly
-    P.groove(P.sheet["trousers_l"], line([0, 30], 0.8), 0.09, 0.05, 0.35)
+    # trousers: crotch and inside seam, outside seam, the edge of the pressed creases worn a little lighter
+    for tag in "lr":
+        s = P.sheet["trousers_" + tag]
+        y, w = trousers.heights(len(s.p.P)), s.p.P.shape[1] - 1
+        for side in (0, w):
+            P.groove(s, line([0, len(y) - 1], side, 240), 0.10, 0.06, 0.50)
+        k = smooth(trousers.CURVE + 2, trousers.FORK - 3, y)
+        crease = np.stack([np.arange(len(y)), trousers.fore(k) * w], 1)[y < 86]
+        d, u, _ = s.line(crease)
+        P.h[s.m] += 0.03 * bump(d, 0.16) * smooth(0, 9, u)
+        P.lit[s.m] += 0.26 * bump(d, 0.15) * smooth(0, 9, u)
+    # the fly: a flap whose stitching runs down beside the seam and turns into it above the fork
+    s = P.sheet["trousers_l"]
+    cm = np.c_[np.zeros(len(y)), np.cumsum(np.linalg.norm(np.diff(s.p.P, axis=1), axis=2), 1)]
+    at = lambda h, a: (float(np.interp(-h, -y, np.arange(len(y)))), float(np.interp(a, cm[np.abs(y - h).argmin()], np.arange(w + 1))))
+    t = np.radians(np.linspace(0, 90, 12))
+    turn = [at(85.5 - 4.2 * np.sin(a), trousers.FLY * np.cos(a)) for a in t]
+    flap = np.array([at(h, trousers.FLY) for h in np.linspace(trousers.TOP, 86, 10)] + turn)
+    P.groove(s, flap, 0.09, 0.05, 0.34)
+    P.stitches(s, flap, 0.28, 0.35, 0.02)
+    d, u, _ = s.line(line([0, at(82, 0)[0]], 0))
+    P.h[s.m] += 0.07 * smooth(0.0, 0.08, d) * smooth(1.6, 0.3, d) * smooth(u.max(), u.max() - 1.5, u)      # its edge lies on the other leg
+    P.dark[P.sheet["trousers_r"].m] += 0.30 * bump(P.sheet["trousers_r"].line(line([0, at(82, 0)[0]], 0))[0], 0.30)
     for tag in "lr":
         s = P.sheet["shirt_collar_" + tag]
         e = edges(s)
@@ -252,8 +274,11 @@ def shading(tx, pieces):
     near = np.zeros(len(T), bool)
     for s in (1, -1):
         near |= cKDTree(gamemesh.LOOP[s][0]).query(mid)[0] < 4.0
-    for a, b, ra, rb in (((0, 60, 1), (0, 84, 0), 8, 8), ((0, 96, -4), (0, 122, -4.2), 10, 10.2), ((0, 134, -1.5), (0, 156, -4.6), 5.6, 5.6), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)):
-        v, t = capsule(a, b, ra, rb)                                 # a plain body, neck and head
+    # a plain body, neck and head. Thighs and hips lie inside the trousers: where such a stand-in cuts through the cloth,
+    # rays that start on the cut hit it at once and leave a dotted dark line
+    thigh = [((9 * s, 79, -0.5), (10.6 * s, 46, 1.2), 6.0, 5.0) for s in (1, -1)]
+    for a, b, ra, rb in (*thigh, ((-4.5, 91, -1), (4.5, 91, -1), 7.5, 7.5), ((0, 96, -4), (0, 122, -4.2), 10, 10.2), ((0, 134, -1.5), (0, 156, -4.6), 5.6, 5.6), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)):
+        v, t = capsule(a, b, ra, rb)
         k = np.clip((tx.P - a) @ np.subtract(b, a) / np.dot(np.subtract(b, a), np.subtract(b, a)), 0, 1)
         room = np.linalg.norm(tx.P - a - k[:, None] * np.subtract(b, a), axis=1) - ra - k * (rb - ra)
         for i in np.unique(tx.piece[room < 0.1]):                    # it has to stay inside the clothes, or it blackens them
@@ -297,6 +322,7 @@ def noise(tx, rng, sigma):
     return (im / im.std())[tx.y, tx.x]
 
 
+SATIN = np.array([0.245, 0.245, 0.255])                              # the jacket's lining, the same in every cloth
 SOFT = dict(sleeve=0.80)                                             # the simulated creases of the sleeves are crisper than worsted wool
 
 
@@ -329,15 +355,15 @@ def main(out, size, again=False):
 
 def write(out, tx, P, N, n, ao, kind):
     px = tx.S / 2048
-    wool, shirt, tie, button = (kind == k for k in ("wool", "shirt", "tie", "button"))
+    wool, shirt, tie, button, lining = (kind == k for k in ("wool", "shirt", "tie", "button", "lining"))
     sewn = np.where(wool, P.button, 0)                               # small buttons on the cloth
     # normal: x in red and green, y in alpha, as the game's own
     xy = np.clip(np.where(n[:, 2:] < 0.05, unit(np.c_[n[:, :2], np.zeros(len(n))])[:, :2], n[:, :2]), -0.97, 0.97)
     im = tx.spread(tx.image(np.c_[xy[:, 0], xy[:, 0], np.full(len(n), -1.0), -xy[:, 1]])) * 0.5 + 0.5
     dds.save(str(out / (NAME + "_normal.dds")), im * 255, "DXT5")
     # properties: specular, metalness, roughness (the cloth pattern brings its own)
-    rough = np.select([wool, shirt, tie, button], [0.80 - 0.25 * sewn, 0.84, 0.52, 0.52])
-    spec = np.select([wool, shirt, tie, button], [0.04 * sewn, 0.0, 0.10, 0.04])
+    rough = np.select([wool, shirt, tie, button, lining], [0.80 - 0.25 * sewn, 0.84, 0.52, 0.52, 0.62])
+    spec = np.select([wool, shirt, tie, button, lining], [0.04 * sewn, 0.0, 0.10, 0.04, 0.04])
     im = tx.spread(tx.image(np.c_[0 * rough, spec, 0.70 * tie, rough]))      # silk shines in its own colour, as the game's
     dds.save(str(out / (NAME + "_properties.dds")), im * 255, "DXT5")
     mask = np.c_[P.wool * (1 - P.button) * ~(shirt | tie | button), tie, shirt, np.zeros(len(n))]
@@ -350,7 +376,9 @@ def write(out, tx, P, N, n, ao, kind):
     relief = tx.blur(N, 2.5 * px) - tx.blur(N, 55 * px)
     lit = np.clip(relief @ unit(np.array([0, 0.80, -0.60])), -0.6, 0.6)
     far, near = ao
-    far = np.where(np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith("trousers")]), 0.30 + 0.70 * far, far)
+    legs = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith("trousers")])
+    far = np.where(legs, 0.30 + 0.70 * far, far)
+    ridge, lit, valley = ridge * (1 + 1.2 * legs), lit * (1 + 0.8 * legs), valley * (1 + 0.4 * legs)      # they lie in the jacket's shadow: folds need paint to show
     np.savez(WORK + "/shade.npz", ridge=ridge.astype(np.float32), valley=valley.astype(np.float32), lit=lit.astype(np.float32), crown=crown.astype(np.float32), far=far, near=near)
     dark = 1 - np.clip(P.dark, 0, 0.85)
     rng = np.random.default_rng(3)
@@ -369,6 +397,7 @@ def write(out, tx, P, N, n, ao, kind):
     t = np.clip((0.44 + 0.56 * far ** 0.9) * (0.58 + 0.42 * near) * (1 - 0.45 * valley) * (1 + 0.6 * lit) * dark, 0, 1.2) + 0.15 * ridge
     col = np.where(tie[:, None], SILK * t[:, None], col)
     col = np.where(button[:, None], horn, col)
+    col = np.where(lining[:, None], SATIN * (0.35 + 0.65 * v / WOOL)[:, None], col)
     dds.save(str(out / (NAME + "_diffuse.dds")), tx.spread(tx.image(np.clip(col, 0, 1))) * 255, "DXT1")
 
 

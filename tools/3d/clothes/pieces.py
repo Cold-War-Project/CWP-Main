@@ -15,12 +15,13 @@ from scipy.ndimage import distance_transform_edt
 
 import folds
 import thin
+import trousers
 from body import WORK
 from form import BREAK_Y
 from occlusion import cast
 from suit_parts import LOW_BUTTON_Y
 from surface import grid_normals, refine, unit
-from trousers import HEM, TOP
+from trousers import FORK, HEM, TOP
 
 STEPS = np.radians([30, 60, 90])          # rounding of an edge
 
@@ -377,16 +378,25 @@ def build(d, parts):
         c = np.broadcast_to(np.stack([np.full(len(P), 10.5 * s), P[:, 0, 1], np.full(len(P), 2.0)], -1)[:, None], P.shape)
         flip = sign_out(P, c)
         nr, nw = P.shape[:2]
-        rows = np.interp([97.5, 93, 88, 83.5, 80, 77, 74, 71, 64, 56, 50, 45, 38, 26, 14, 9, 4], np.linspace(HEM, TOP, nr), np.arange(nr)[::-1])
+        rows = np.interp([97.5, 93, 88.5, 84, 82, 80, 78, FORK, 74, 71, 67.5, 63, 56, 50, 45, 38, 26, 14, 9, 4], np.linspace(HEM, TOP, nr), np.arange(nr)[::-1])
+        rows[7] = np.ceil(rows[7])                                   # the fork point: from here down the edges are one seam
         cols = np.array([0, 0.06, 0.12, 0.17, 0.21, 0.25, 0.30, 0.38, 0.46, 0.54, 0.62, 0.70, 0.755, 0.82, 0.88, 0.94, 1]) * (nw - 1)
-        out.append(Piece("trousers_" + tag, "wool", P, grid_normals(P, flip), None, rows, cols, side=s, K=1, flip=flip, dense=0.42))
+        out.append(Piece("trousers_" + tag, "wool", P, trousers.normals(P, trousers.heights(nr), flip), None, rows, cols, side=s, K=1, flip=flip, dense=0.42))
     for s, tag in ((1, "l"), (-1, "r")):
         P = refine(parts["cuff_" + tag], 2)
         c = P.mean(1, keepdims=True)
         flip = sign_out(P, np.broadcast_to(c, P.shape))
         Q, m, use, r0, c0 = extended(P, flip, ("r1",), 0.10, 0.7)
         nr, nw = P.shape[:2]
-        out.append(Piece("cuff_" + tag, "shirt", Q, m, use, lines([0.60 * (nr - 1), nr - 1.5, nr + 1, nr + 4]), np.linspace(0, nw - 1, 19), side=s, K=2, flip=flip, dense=0.8, wrap=True))
+        for a in (Q, m):                                             # the edge closes round the wrist
+            a[:, 0] = a[:, -1] = (a[:, 0] + a[:, -1]) / 2
+        # behind the edge its inside runs back to the wrist: else one looks through between hand and cuff
+        ax = unit(P[-1].mean(0) - P[0].mean(0))
+        e = unit(P[-1] - P[-1].mean(0))
+        Q[nr + 3] = Q[nr + 2] - e * 0.12 - ax * 0.05
+        Q[nr + 4] = P[-1] - e * 1.5 - ax * 2.6
+        m[nr + 3:nr + 5] = unit(-e + 0.3 * ax)
+        out.append(Piece("cuff_" + tag, "shirt", Q, m, use, lines([0.60 * (nr - 1), nr - 1.5, nr + 1, nr + 3, nr + 4]), np.linspace(0, nw - 1, 19), side=s, K=2, flip=flip, dense=0.8, wrap=True))
     P = refine(parts["tie_blade"], 2)
     flip = sign_out(P, spine(P))
     Q, m, use, r0, c0 = extended(P, flip, ("c0", "c1"), 0.12, 0.75)
@@ -400,8 +410,35 @@ def build(d, parts):
     n = grid_normals(P, flip)
     nr, nw = P.shape[:2]
     out.append(Piece("tie_knot", "tie", P, n, None, np.r_[0, 4, 8, 8 + np.array([0.08, 0.22, 0.40, 0.58, 0.75, 0.90, 1]) * 80, 92, 96], np.array([0, 0.1, 0.2, 0.32, 0.44, 0.5, 0.56, 0.68, 0.8, 0.9, 1]) * (nw - 1), side=0, K=2, flip=flip, dense=1.6))
+    out.append(lining(out, d))
     cover(out)
     return out
+
+
+def lining(pieces, d, high=81.0, deep=0.42):
+    """The inside of the skirt from side to side, up to where the legs hide it: seen between them, the back would else
+    be only the thin line of its hem, because the game draws no cloth from behind."""
+    by = {p.name: p for p in pieces}
+    J = d["jacket"]
+    K, side = by["back"].K, J.h.nf * by["back"].K
+    grid, cols, n0 = [], [], 0
+    for name, way in (("front_l", 1), ("back", 1), ("front_r", -1)):
+        p = by[name]
+        Q, n = p.mesh
+        first_ = p.c0 + (side - 6 * K if name != "back" else 0)
+        rows = np.arange(p.r0, p.r0 + int(np.argmax(np.nanmean(Q[p.r0:p.up, first_:, 1], 1) > high)) + 1)
+        a = (Q[rows] - n[rows] * deep)[:, first_:]
+        a[0] = Q[0, first_:]                                         # the turned hem ends here
+        c = p.c[p.c >= first_] - first_
+        if way < 0:
+            a, c = a[:, ::-1], (a.shape[1] - 1 - c)[::-1]
+        grid.append(a[:, 1:] if grid else a)
+        cols.append(c + n0)
+        n0 += a.shape[1] - 1
+    least = min(len(a) for a in grid)
+    P = np.concatenate([a[:least] for a in grid], 1)
+    flip = -sign_out(P, spine(P))
+    return Piece("lining", "lining", P, grid_normals(P, flip), None, [0, 0.45 * (least - 1), least - 1], lines(*cols), side=0, K=K, flip=flip, dense=0.35)
 
 
 def line_up(left, right, collar, parts, deep=0.95, reach=26):

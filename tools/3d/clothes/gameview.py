@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
+sys.path += [p for p in (str(Path(__file__).parent), str(Path(__file__).parent.parent)) if p not in sys.path]
 
 import numpy as np
 from PIL import Image
