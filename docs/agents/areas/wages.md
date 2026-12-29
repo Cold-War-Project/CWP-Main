@@ -62,7 +62,7 @@ By the countries' figures in the saves, arm 5 gives 75 points in 1991 to Mexico,
 - Canada enacted Worker Protections itself in July 1994 in the 75 run. That law, not the bonus, took its pay to 4,223.
 - Nobody had the bonus in July 1946, even at strength 100. No new error lines from it; the measured slowdown of 3 to 4% is within noise.
 
-Before it ships: take arms 1 and 2 out, fix the strength at 75, and delete `cwp_labor_strength` and the test events.
+Before it ships: write the strength as a plain 75 and delete `cwp_labor_strength` and the test events.
 
 ## Static forecast for arms 2 to 4 (from saves, before the first test)
 
