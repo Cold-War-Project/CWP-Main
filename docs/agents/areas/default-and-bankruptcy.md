@@ -37,7 +37,7 @@ tick, and that makes the engine recount.
 - **Never do this with a law that has an institution**: swapping Antitrust Legislation left Japan with two Corporate Affairs
   institutions. Setting the institution levels anew by script does nothing.
 - Cost: one check a month in each country (a modifier or a variable); the rest runs only for bankrupt countries.
-- Tested on an earlier version (29 December 2026, August 1991 to January 1993), which swapped in the first month: twelve countries
+- This version, which waits a month, has not run in game yet. An earlier version was tested (29 December 2026, August 1991 to January 1993); it swapped in the first month: twelve countries
   went bankrupt, only their Children's Rights law was swapped, all kept the same law, and Japan's barracks went from 110% to 102%
   throughput and stayed there after a load. Japan alone had levels to lose. The law's activation date changes, and its
   `was_enacted` mark is lost; no script reads either.
