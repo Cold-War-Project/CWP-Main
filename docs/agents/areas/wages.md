@@ -1,6 +1,6 @@
 # Wages at full employment
 
-Status: TEST BRANCH, five arms, one commit each; arm 5 is the current proposal. Nothing lands until Jack has seen the result.
+Status: TEST BRANCH, five arms, one commit each; arm 5 at 75 points is the recommendation. Nothing lands until Jack has seen the result.
 
 ## Why wages stay low
 
@@ -42,6 +42,27 @@ Wages in the table are staging's averages; figures under it are the saves' `base
 - **Wage crashes.** Arm 3's save went on for a year without the bonus: all eight countries whose workers' wealth was over 2.2 times the target crashed, often below where they began (Argentina 1,363 to 183). Japan crashed with them (2,652 to 204) though it never had the bonus: its bankruptcy in August 1991 had cut its institutions from level 5 to 1. Greece did the same in plain 0.3.3. Whether loading a save sets it off is open. Hence the slow fall and the lower strength.
 
 By the countries' figures in the saves, arm 5 gives 75 points in 1991 to Mexico, Argentina, Hong Kong and three small countries (MTB, GNB, WPP), 50 to Ecuador, 25 to South Africa, none to Canada, and nobody anything in 1946 or 1962. Interpolated from arms 0 and 3, that should about double pay in the first three.
+
+## Second test: arm 5 at 75 and 100 points (from January 1991, one run each, against plain 0.3.3)
+
+**75 points is the recommended strength.** Shares are wages as a part of private value added; the USA is at about 50% throughout.
+
+| January 1996 | 0.3.3: pay, share | 75: pay, share | 100: pay, share |
+|---|---|---|---|
+| Mexico | 393, 12% | 888, 32% | 1,154, 38% |
+| Argentina | 345, 24% | 1,013, 50% | 1,513, 76% |
+| Hong Kong | 395, 8% | 1,646, 30% | 2,305, 44% |
+| Canada | 1,876, 36% | no points (own law change) | 2,660, 45% |
+
+- At 100 Argentina's wages take a larger share than America's, and Canada, which has pensions, gets 25 points: pay +60% in 1993.
+- Unemployment stayed under 2% at 75. GDP of the seven countries with the most points was level with 0.3.3 in 1996 (3.04B against 3.03B).
+- Better-off people have fewer children: in January 2000 Mexico had 71M people against 80M and Argentina 63M against 72M. That is
+  most of why their GDP was 18% and 10% lower by then. The bonus had been switched off in 1996 and was gone by January 1999.
+- After the switch-off pay went back to about where 0.3.3 has it (Mexico 10% below), without the crash that arm 3 had.
+- Canada enacted Worker Protections itself in July 1994 in the 75 run. That law, not the bonus, took its pay to 4,223.
+- Nobody had the bonus in July 1946, even at strength 100. No new error lines from it; the measured slowdown of 3 to 4% is within noise.
+
+Before it ships: take arms 1 and 2 out, fix the strength at 75, and delete `cwp_labor_strength` and the test events.
 
 ## Static forecast for arms 2 to 4 (from saves, before the first test)
 
