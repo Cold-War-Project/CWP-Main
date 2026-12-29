@@ -1,6 +1,6 @@
 # The national grid (local goods)
 
-Jack, 28 Dec 2026: end "the endless clicking and doldrum of ensuring that local goods are balanced in every state" without "mega power plants on an island providing an entire empire's worth of electricity". Two plans and a judge; built for electricity only. **First game test 29 Dec 2026: loads cleanly and lines open where they should, but most lines were half empty. Second test, same day, with state funding: lines at least 20 weeks old carry what the plan asks (median 1.00, 81% within 15%). Money, prices, owner changes, screens and speed still untested.** Numbers, plans, scripts and the test plan: project files, `local-goods/`.
+Jack, 28 Dec 2026: end "the endless clicking and doldrum of ensuring that local goods are balanced in every state" without "mega power plants on an island providing an entire empire's worth of electricity". Two plans and a judge; built for electricity only. **First game test 29 Dec 2026: loads cleanly and lines open where they should, but most lines were half empty. Second test, same day, with state funding: lines at least 20 weeks old carry what the plan asks (median 1.00, 81% within 15%). Money, prices, owner changes, screens and speed passed too (b03fe0eff); the run to 1991 is still due.** Numbers, plans, scripts and the test plan: project files, `local-goods/`.
 
 ## What it does
 Electricity stays a local good. Twice a year each country with `mass_electrification` evens it out between those of its states that are in one market area (connected by land or straits). France's mainland is one grid; Réunion is alone and gets no lines. The player builds plants anywhere on the landmass; there is no button and no window.
@@ -32,6 +32,11 @@ Two buildings nobody can order, one level each, 100 laborers: `building_cwp_grid
 - Telecommunications would work the same way, with a good and two buildings of its own. Transportation has too much supply almost everywhere, and services are bought by households, so both stay local.
 
 ## Known and accepted
+- After a year (January 1947, one game each) 14 states with the grid and 16 without had under half the power they need, 32 against 62 paid over 1.25 times base, with the same number of plants. Taking the lines out of a save on paper overstates the difference (36), because countries adapt.
+- Prices stay apart where power is plentiful: cheap surplus is left where it is.
+- A split state that is reunited can bring a line without its variables; it carries about 10 units until the next pass removes it.
+- A line's panel shows a throughput of up to several thousand percent, and Transmitted Power stands in the goods lists. Hiding either means overwriting whole vanilla screens, so they stay.
+- Building names are short because the state's building grid cuts off after about 18 letters.
 - State traits that raise electricity output (geothermal, +10%) also raise what a line delivers there, so a little power appears from nothing.
 - General throughput bonuses add up to 1.5 units to a line.
 - Colonial empires are slow to walk (landmasses times states), twice a year.
