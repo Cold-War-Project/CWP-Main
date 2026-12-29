@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 
 import gamemesh
 from body import WORK
-from export import CLOTHS, NAME
+from export import NAME, PAINTED
 from occlusion import capsule, light
 from surface import unit
 from texels import Sheet, Texels
@@ -382,7 +382,7 @@ def write(out, tx, P, N, n, ao, kind):
     rng = np.random.default_rng(3)
     hand = 1 + 0.012 * noise(tx, rng, 28 * px) + 0.014 * noise(tx, rng, 7 * px)
     shade = (0.16 + 0.84 * far ** 1.25) * (0.42 + 0.58 * near ** 1.1) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.42 * lit) * dark * hand
-    for cloth in CLOTHS:
+    for cloth in PAINTED:
         v = np.clip(WOOL[cloth] * shade + (0.10 * ridge + P.lit) * (0.35 + 0.65 * near), 0.02, 0.92)
         dusk = (1 - np.clip(v / WOOL[cloth], 0, 1))[:, None]
         col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))

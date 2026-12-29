@@ -14,8 +14,12 @@ import pdxdata
 
 NAME = "cwp_male_suit_two_button_01"
 FOLDER = "gfx/models/portraits/cwp_clothes/male_suit_two_button_01"
-# cloth: the accessory variation (cloth pattern and dye) of the game that goes on the wool
-CLOTHS = dict(navy="male_coat_vested_tailcoat_02_spanish", charcoal="male_civilian_coat_european_02_black", grey_pinstripe="male_civilian_coat_european_grey_01")
+# cloth: the game's accessory variation (cloth pattern and dye) that goes on the wool, and the painted texture under it,
+# which also holds shirt and tie. A new cloth on a painted texture that exists costs nothing but its lines in the .asset.
+CLOTHS = dict(navy=("male_coat_vested_tailcoat_02_spanish", "navy"), charcoal=("male_civilian_coat_european_02_black", "charcoal"),
+              grey_pinstripe=("male_civilian_coat_european_grey_01", "grey_pinstripe"), mid_grey=("male_coat_german_military", "charcoal"),
+              brown=("male_coat_historical_mazzini_01", "grey_pinstripe"))
+PAINTED = list(dict.fromkeys(paint for _, paint in CLOTHS.values()))
 
 
 def tangents(p, n, uv, tri):
@@ -66,7 +70,7 @@ def write_mesh(path, shape, G, p, n, skinned):
 def asset(shapes):
     lines = lambda f: "\n".join(f(s) for s in shapes)
     text = "# Original model of the Cold War Project (tools/3d/clothes). One mesh, one entity for each cloth.\n"
-    for cloth, variation in CLOTHS.items():
+    for cloth, (variation, paint) in CLOTHS.items():
         text += f'''
 pdxmesh = {{
 	name = "{NAME}_{cloth}_mesh"
@@ -77,7 +81,7 @@ pdxmesh = {{
 	meshsettings = {{
 		name = "{NAME}Shape"
 		index = 0
-		texture_diffuse = "{NAME}_{cloth}_diffuse.dds"
+		texture_diffuse = "{NAME}_{paint}_diffuse.dds"
 		texture_normal = "{NAME}_normal.dds"
 		texture_specular = "{NAME}_properties.dds"
 		shader = "portrait_attachment_pattern"
