@@ -31,6 +31,9 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 | Gun and missile mounts | 350, turrets 700 (one level) |
 | Ports, airport; factories, offices, city centres | 5000 / 1800 / 600; 4500 / 1600 / 500 |
 | Flats, houses, old-town blocks | 1600 / 600 / 200 |
+| Farms, mines, wells, logging camp | 2800 / 900 / 250, because they stand by the hundred |
+| Barracks, naval base, trade centre, company offices, construction yard, mine town | 4500 / 1600 / 500 |
+| Freight wagons; bridges | 2200 / 900 / 300; 1800 / 700 / 250 (largest 2500 / 900 / 300) |
 | Locomotives and airliners; coaches, lorries; cars | 3000 / 1200 / 450; 2200 / 900 / 300; 1500 / 500 / 200 |
 
 ## Buildings
@@ -40,9 +43,11 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 - One grid cell is 1 x 1. Houses fill one cell; factories, offices and centrepieces reach about 0.95 either way.
 - `PDX_MESH_SNAP_VERTICES_TO_TERRAIN` puts every vertex at the terrain height below it plus its own height. So walls start at z -0.12, no ground is modelled beyond paving, and `Part.finish` lifts everything by 0.018, above the ground decals, and cuts low flat faces along a 0.25 grid. Without that cut, hills poke through a large flat face and paving sinks into it.
 - The diffuse, normal and property textures are shared by all models of one script, and vanilla ground decals are used by file name.
-- Night light is the blue channel of the normal map. `EMISSIVE_NIGHT_RANDOM` is on, as in vanilla.
+- Night light is the blue channel of the normal map. `EMISSIVE_NIGHT_RANDOM` is on, as in vanilla. `Sheet.save` halves what the painters set (`NIGHT`): before that, windows glowed about twice as strongly as vanilla's, whose lit windows average about 50 of 255 (Forge screenshots, 2026-12-29).
 - `gfx/map/city_data/city_types` says which mesh a building or a house class uses; `city_centerpiece` holds the city centres and the port composition. The post-war centre needs `prefabricated_buildings`, the glass tower replaces vanilla's skyscraper centre.
-- `gfx/map/building_config/cwp_buildings.txt` gives each mesh its grid size, scaffolding and chimney smoke. `tools/3d/building_config.py` writes it; run it after adding a building.
+- `gfx/map/building_config/cwp_buildings.txt` gives each mesh its grid size, scaffolding and chimney smoke. `tools/3d/building_config.py` writes it; run it after adding a building. Sizes 3 and 4 are for a reach above 1 and 1.6.
+- `rural.py` (farms, ranch, plantation, market village, logging camp), `extraction.py` (mines, oil, gas) and `civic.py` (barracks, naval base, trade centre, company offices, construction yard) stand on vanilla's farm, forest and mining ground decals, by file name. Footprints wider than two cells set `kit.GROUND_CELL`, which cuts the decal so that it follows hills.
+- Every culture uses the same mines, wells and civic buildings. Grain farms are `cwp_farm_grain_01` in the default and Wild West lists and `cwp_farm_grain_02` (flat roofs, canal, paddies) in the others, both mixed with the collective farm; rice is always `grain_02`. `farms.txt`, `mines.txt` and `wood.txt` in `city_centerpiece` overwrite vanilla's files of the same name.
 - Port pieces do not use the terrain define, like vanilla's quays, because the sea bed would pull them down. `ports.txt` is a same-name overwrite: container berths replace cargo docks once the owner has `containerization`.
 - `cwp_town_block_01` and `_02` are old-town blocks with shops, used in `city_types` in place of vanilla's bright turquoise town houses.
 - `cwp_flats_tower_01` is finished but not used yet: it needs a city type for later decades, and nobody has checked whether the game picks a new city type during a campaign.
@@ -50,6 +55,8 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 ## Ships and vehicles
 
 `ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. Vanilla's cars are as long as two of our houses, so road vehicles carry a `scale` in their entity: 0.4 for cars, 0.45 for lorries. `cwp_road_vehicles_small.asset` does the same for vanilla's horses, cart, tractor and army lorry. Marching soldiers keep vanilla's size, so that a mobilised army stays visible. The joint between two rail vehicles depends on `entity_length` in `cwp_railroad_vehicles.txt`: half of each length on either side. Trains keep the gauge of vanilla's rails. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
+
+`rolling_stock.py` builds the freight wagons, the steam engine and the army train. One steam engine stands for vanilla's five. The goods train (box, tank and container wagons) is the mod's own route: it runs from states with a port, food, textile, motor or oil industry, tank wagons need oil in the state and container wagons need containerization. The army train appears twice, in `military_route_graphics` and as `military_mobilization_railroad` in `route_graphics`; change both. Vanilla's steam particle holds the lamp glow and the smoke together, so the engine's chimney is built at that distance from its lamp.
 
 ## Warships
 
@@ -77,12 +84,14 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 | `gfx/models/infrastructure/ships/cwp_ship_*`, `gfx/models/infrastructure/vehicles/` | Original, `tools/3d/ships.py`, `vehicles.py` | Cold War Project | the mod's own |
 | `gfx/models/military/cwp_navy/` | Original, `tools/3d/warships.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_housing/`, `cwp_airport/`, `cwp_industry/`, `cwp_offices/`, `cwp_port/` | Original, `tools/3d/flats.py`, `houses.py`, `airport.py`, `factories.py`, `offices.py`, `docks.py` | Cold War Project | the mod's own |
+| `gfx/models/buildings/cwp_rural/`, `cwp_extraction/`, `cwp_civic/` | Original, `tools/3d/rural.py`, `extraction.py`, `civic.py` | Cold War Project | the mod's own |
+| `gfx/models/infrastructure/rolling_stock/`, `gfx/models/infrastructure/bridges/` | Original, `tools/3d/rolling_stock.py`, `bridges.py` | Cold War Project | the mod's own |
 
 The airliners replace `commercial_plane_white`: a propeller one, joined and mostly replaced by a jet once the country has `jetliners`, in three liveries each. That mesh named `PolyPackPlanes.png` as its texture, which points to a third-party model pack, and the repo recorded no source or licence for it. It also had no levels of detail.
 
 ## What to replace next
 
-Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines, coaches and warships were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Freight wagons, steam engines with one old coach, tractors, army lorries and horse carts are still vanilla's models, scaled down. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
+Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines, coaches and warships were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Farms, mines, wells, logging camps, barracks, naval bases, trade centres, company offices, construction yards, freight wagons, steam and army trains and bridges followed on 2026-12-29. Tractors, army lorries and horse carts on the roads are still vanilla's models, scaled down, and so are manor houses and the village houses. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
 
 | # | Seen as | Now | Replace with | Where to swap | Work |
 |---|---|---|---|---|---|
