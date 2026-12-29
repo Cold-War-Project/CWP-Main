@@ -1,0 +1,63 @@
+﻿# Cold War Project: institutions after a bankruptcy (docs/agents/areas/default-and-bankruptcy.md). It changes no penalty.
+# The game has no on_action for a bankruptcy, so each month looks for its modifier (cwp_def_on_actions.txt).
+# Country variables: cwp_def_bankrupt (this bankruptcy has been seen), cwp_def_refresh_due (its recount is still to come).
+
+# Country scope, monthly, only for countries that are bankrupt or were last month.
+cwp_def_month = {
+	if = {	# the bankruptcy has run out, or the country is in default again and may go bankrupt once more: be ready for the next
+		limit = {
+			OR = {
+				in_default = yes
+				NOT = { has_modifier = declared_bankruptcy }
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_def_bankrupt }
+			remove_variable = cwp_def_bankrupt
+		}
+		if = {
+			limit = { has_variable = cwp_def_refresh_due }
+			remove_variable = cwp_def_refresh_due
+		}
+	}
+	else_if = {	# new: the engine takes some days to cut the institutions, so the recount waits for the next month
+		limit = { NOT = { has_variable = cwp_def_bankrupt } }
+		set_variable = cwp_def_bankrupt
+		set_variable = cwp_def_refresh_due
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_def_refresh_due
+			# Not while the country is changing this very law: activating it would disturb that. The next month tries again.
+			NOR = {
+				is_enacting_law = law_type:law_child_labor_allowed
+				is_enacting_law = law_type:law_restricted_child_labor
+				is_enacting_law = law_type:law_compulsory_primary_school
+			}
+		}
+		cwp_def_recount_institutions = yes
+		remove_variable = cwp_def_refresh_due
+	}
+}
+
+# Country scope. A bankruptcy makes the engine cut every institution to level 1, but their effects stay at the old level until a
+# save is loaded or a law changes. So one law is taken away and brought back within the same tick. Children's Rights fits:
+# its laws have no on_activate or on_deactivate and no amendments, and no on_law_activated names them. Never use a law with an
+# institution: swapping one in a single tick leaves the country with that institution twice (seen with Antitrust Legislation).
+cwp_def_recount_institutions = {
+	if = {
+		limit = { has_law = law_type:law_compulsory_primary_school }
+		deactivate_law = law_type:law_compulsory_primary_school
+		activate_law = law_type:law_compulsory_primary_school
+	}
+	else_if = {
+		limit = { has_law = law_type:law_restricted_child_labor }
+		deactivate_law = law_type:law_restricted_child_labor
+		activate_law = law_type:law_restricted_child_labor
+	}
+	else_if = {	# the group's default law, which can't simply be taken away
+		limit = { has_law = law_type:law_child_labor_allowed }
+		activate_law = law_type:law_restricted_child_labor
+		activate_law = law_type:law_child_labor_allowed
+	}
+}
