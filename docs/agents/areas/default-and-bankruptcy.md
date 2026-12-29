@@ -28,16 +28,20 @@ default. New: a second bankruptcy within 20 years adds another +50% interest for
 
 ## Institutions after a bankruptcy
 
-The engine cuts every institution to level 1 ([institutions.md](institutions.md)), but the running game goes on using the old
-level's effects. Loading a save corrects them; whether anything else does is not known.
+The engine cuts every institution to level 1 within a few days ([institutions.md](institutions.md)), but the running game goes on
+using the old level's effects until a save is loaded or a law changes.
 
 - Evidence: Antitrust Legislation gives +2% throughput a level (`building_throughput_add`). Japan went bankrupt in August 1991
   and its barracks still ran at 110% in January 1994 with level 1 in the save. Loaded in January 1993, they ran at 102%.
 - The same load took away its level 5 pensions and worker protections: wages 2,381 to 171 and GDP -29% in a year. Greece,
   bankrupt in February 1990, did the same after its January 1991 save was loaded.
 - So a load changes a bankrupt country. Joining a multiplayer game loads a save too, so it should do the same (inferred).
+- What recounts the effects (test launch, 29 December 2026): setting the levels anew does nothing. Taking Antitrust Legislation
+  away and bringing it back in one tick recounts the whole country: barracks 102%, and welfare payments 8.0M to 1.1M a week. But
+  it left Japan with two Corporate Affairs institutions, so **never do this with a law that has an institution**.
 
-`cwp_def_refresh_institutions` runs in the month a bankruptcy is noticed and again a month later. It sets each level 1
-institution to 2 and back to 1. Whether the engine then recounts the effects is **untested**. If it does, the drop comes with
-the bankruptcy, in every bankrupt country, and not with the next load. It does not make the drop smaller. An institution that
-is already above level 1 again is not refreshed.
+`cwp_def_recount_institutions` does it in the month a bankruptcy is noticed, with the country's Children's Rights law, which has
+no institution and no script of its own. **Untested:** the recount may come from the new institution and not from the law, and then
+this does nothing. The law stays the same, but its activation date changes, and so may its `was_enacted` and `replace` entries in
+the save; no script reads those. If the fix works, the drop comes with the bankruptcy, in every bankrupt country, and not with
+the next load. It does not make it smaller.

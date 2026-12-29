@@ -2,7 +2,7 @@
 # The game has no on_action for a bankruptcy, so each month looks for the traces of one.
 # Country variables: cwp_def_was_in_default (last month), cwp_def_bankrupt (its bankruptcy has been counted),
 # cwp_def_half_debt (half of last month's debt in default, as a share of the limit),
-# cwp_def_refresh_due (institutions get a second refresh next month), cwp_def_record (timed, 20 years: it has gone bankrupt).
+# cwp_def_refresh_due (the effects of its institutions are still to be recounted), cwp_def_record (timed, 20 years: it has gone bankrupt).
 
 # Country scope, monthly.
 cwp_def_month = {
@@ -25,7 +25,6 @@ cwp_def_month = {
 			}
 		}
 		set_variable = cwp_def_bankrupt
-		cwp_def_refresh_institutions = yes
 		set_variable = cwp_def_refresh_due
 		if = {
 			limit = { has_variable = cwp_def_record }
@@ -47,6 +46,23 @@ cwp_def_month = {
 			NOT = { has_modifier = declared_bankruptcy }
 		}
 		remove_variable = cwp_def_bankrupt
+		if = {
+			limit = { has_variable = cwp_def_refresh_due }
+			remove_variable = cwp_def_refresh_due
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_def_refresh_due
+			# Not while the country is changing this very law: activating it would disturb that. The next month tries again.
+			NOR = {
+				is_enacting_law = law_type:law_child_labor_allowed
+				is_enacting_law = law_type:law_restricted_child_labor
+				is_enacting_law = law_type:law_compulsory_primary_school
+			}
+		}
+		cwp_def_recount_institutions = yes
+		remove_variable = cwp_def_refresh_due
 	}
 	if = {
 		limit = { in_default = yes }
@@ -65,35 +81,24 @@ cwp_def_month = {
 	}
 }
 
-# Country scope. A bankruptcy makes the engine cut every institution to level 1, but in the running game their effects stay at the
-# old level until the save is loaded. Setting the level anew should make the effects match it (untested).
-cwp_def_refresh_institutions = {
-	cwp_def_refresh_institution = { INST = voting }
-	cwp_def_refresh_institution = { INST = citizenship }
-	cwp_def_refresh_institution = { INST = church_and_state }
-	cwp_def_refresh_institution = { INST = home_affairs }
-	cwp_def_refresh_institution = { INST = economic_system }
-	cwp_def_refresh_institution = { INST = land_reform }
-	cwp_def_refresh_institution = { INST = police }
-	cwp_def_refresh_institution = { INST = corporate_affairs }
-	cwp_def_refresh_institution = { INST = free_speech }
-	cwp_def_refresh_institution = { INST = workplace_safety }
-	cwp_def_refresh_institution = { INST = social_security }
-	cwp_def_refresh_institution = { INST = border_control }
-	cwp_def_refresh_institution = { INST = health_system }
-	cwp_def_refresh_institution = { INST = schools }
-	cwp_def_refresh_institution = { INST = administration }
-	cwp_def_refresh_institution = { INST = judiciary }
-	cwp_def_refresh_institution = { INST = lobbying }
-}
-
-cwp_def_refresh_institution = {
+# Country scope. A bankruptcy makes the engine cut every institution to level 1, but their effects stay at the old level until a
+# save is loaded or a law changes. So one law is taken away and brought back within the same tick. Children's Rights fits:
+# its laws have no on_activate or on_deactivate and no amendments, and no on_law_activated names them. Never use a law with an
+# institution: swapping one in a single tick leaves the country with that institution twice (seen with Antitrust Legislation).
+cwp_def_recount_institutions = {
 	if = {
-		limit = {
-			has_institution = institution_$INST$
-			institution_investment_level = { institution = institution_$INST$ value = 1 }
-		}
-		set_institution_investment_level = { institution = institution_$INST$ level = 2 }
-		set_institution_investment_level = { institution = institution_$INST$ level = 1 }
+		limit = { has_law = law_type:law_compulsory_primary_school }
+		deactivate_law = law_type:law_compulsory_primary_school
+		activate_law = law_type:law_compulsory_primary_school
+	}
+	else_if = {
+		limit = { has_law = law_type:law_restricted_child_labor }
+		deactivate_law = law_type:law_restricted_child_labor
+		activate_law = law_type:law_restricted_child_labor
+	}
+	else_if = {	# the group's default law, which can't simply be taken away
+		limit = { has_law = law_type:law_child_labor_allowed }
+		activate_law = law_type:law_restricted_child_labor
+		activate_law = law_type:law_child_labor_allowed
 	}
 }
