@@ -36,7 +36,6 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/economy.md` | Economy rules that span production-method ladders: which PMs may carry state modifiers (P1-4), trade-center capacity |
 | `areas/economy-benchmarks.md` | Historical economy ranges for observer runs, and the `tools/econ_bench` tool that measures runs against them |
 | `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
-| `areas/wages.md` | Why wages stay low at full employment, and the test arms and results (bidding for workers, technologies, labor shortage bonus) |
 | `areas/population.md` | Population curve (long-term economy lever 1): the 16 NPops growth keys (stable SoL 50), the Land Availability and Urban Density birth terms, literacy penalty -0.2, batch targets and pass lines |
 | `areas/pop-count.md` | Late-game speed: what was timed, what helped and what did not, how many pops a save holds, `tools/perf/census.py` |
 | `areas/start-situation.md` | The 1946 buildings history rebuilt by rule: the `tools/start_history` transformer, its locks and GDP model, and the construction rule (S1) |
@@ -44,6 +43,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/latin-america.md` | The `cwp_latam_` module: global agrarian reform, populism, debt crisis, nationalization and intervention JEs, the worldwide coup chain (stable API and coup flavor-hook contract), Latin American flavor on the `cwp_tmpl_` templates |
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
+| `areas/wages.md` | What sets pay: the points each labor law adds to the pay employers aim for, and why wages stayed low |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
 | `areas/default-and-bankruptcy.md` | Default and bankruptcy penalties are vanilla's, by decision; what 0.3.3 had instead |
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |
