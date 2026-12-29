@@ -250,10 +250,16 @@ The trial build with this branch and the sprint features (425eb55fb), in its own
 
 - One quarter of each build in this table, so allow a few percent either way. The older pair observed straight from the load, which costs a little more; compare only the last column between sessions.
 - Relative to vanilla the test build takes 8% more time a day than this branch alone did, but its world has 12% more pops (116,600 against 104,500): about 3% less time for each pop.
-  So nothing shows that the sprint features cost time of their own; a task dump would settle it. The two Chinas together have 4,777 pops (`ROC` 3,974, `PRC` 803) against 2,385, a fifth of the difference.
+  The two Chinas together have 4,777 pops (`ROC` 3,974, `PRC` 803) against 2,385, a fifth of the difference.
 - Where the other pops come from: airports (411 sites against 208, 1,700 more pops), subsistence farms (1,600), services, telecommunications, barracks, builders. Pops of under 100 people rose from 16,500 to 22,700.
 - The tiny sites rule from 1946: 2,615 industrial sites of 1 to 4 levels against 3,077, productive levels equal (396,000), 96% of the workforce in jobs, 95% among peoples under 2% of their state.
   Companies hold 35% of the levels against 44% in the campaign that ran without batches.
+
+- **The sprint features cost next to nothing themselves** (round 15, December 2003): listed tasks take 126.8 ms a tick (vanilla 1929: 114.9; this branch in the old campaign about 144.6).
+  Journal entries take 1.5 ms against 0.5 before, and script functions 4% of the simulation thread's own time, with no single one above 0.7%. The rest is the bigger world.
+- Still well above vanilla: world market 11.4 ms against 3.3, government building plans 13.0 against 2.5, private investment 10.6 against 6.4, building modifiers 11.1 against 8.9.
+  A listed ms is worth about half a real one of 253, so all of the government plans' excess would be about 2%. Cuts there were looked for before without finding safe ones.
+- **Closing tiny services and telecommunications sites: dropped untested.** Both goods are `local`, so a state that lost its site could not buy them from elsewhere. It would have saved about 1%.
 
 ## Older measurements
 
