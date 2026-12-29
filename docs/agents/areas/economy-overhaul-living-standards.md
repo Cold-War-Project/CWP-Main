@@ -191,7 +191,7 @@ A pop holds one number, `loyalists_and_radicals`: it is on balance either loyal 
 
 ### The rule
 
-Once a year, in every state and for each culture with 1% of its people, grievances call for a share of radicals. The culture moves 15% of the way there, up or down, and 8% of its loyalists drift back to neutral. One point is 1% of the people.
+Once a year, in every state and for each culture with 1% of its people, grievances call for a share of radicals, at least 2%. Below it the culture moves up by 11% of that level a year (4% once it is half way) and 8% of the state's loyalists' share drifts back to neutral. Above it, it is made more loyal by 1% of the people a year from 3 points too many, 3% from 10 and 6% from 30. One point is 1% of the people. (Until 28 December 2026 the step was 15% of the gap, read with a number that turned out to be the whole state's; see the last section.)
 
 | Modifier | Where | Points |
 |---|---|---|
@@ -208,6 +208,8 @@ The first four together stop at 22. Hidden discontent is stored and fades by 5% 
 Not covered: inflation (the mod has no price level) and income inequality between classes (no trigger reads SoL by stratum).
 
 ### Estimate
+
+Made with the first version of the step (15% of the gap, loyalties always fading); not calculated again for the steps above.
 
 Calculated offline, not from a run: the pops, laws, movements and unemployment of the February 1958 save stand for all twelve years, and the engine's flows are the ones that led to that save, spread evenly. The flow of loyal groups is already cut by the country's percentages above. The whole flow is cut, although the game cuts only the part from legitimacy, so radicals come out slightly high where prosperity makes the loyalists. For one group, with r radicals and l loyalists, next r - l = r - l - engine flow + 0.15 x (called for - r) + 0.08 x l. The country's result is the sum over its groups, so it is lower than the points where loyal groups absorb the push.
 
@@ -241,4 +243,57 @@ That branch raises the expected SoL, which is about the level people live at; th
 - **AI collapse.** The pull back to the called-for level now cools the worst cases, which only grew before.
 - **Content that asks for radicals** (coups 15%, the East German and Eastern Bloc entries 8 to 20%, fragmentation 15 to 25%) fires more often than in the calm runs.
 
-Levers, in this order: `cwp_grievance_adapt`, `cwp_grievance_points_max`, `cwp_grievance_loyalty_fade` in `cwp_grievance_values.txt`.
+Levers, in this order: `cwp_grievance_adapt` (upward steps and stored discontent only; the downward steps of 6, 3 and 1% are numbers in `cwp_grievance_push_value`), `cwp_grievance_points_max`, `cwp_grievance_loyalty_fade` in `cwp_grievance_values.txt`.
+
+## What the run to 1991 showed (425eb55fb, read 28 December 2026)
+
+From the saves n98b-1958 to n98b-1991 and, for 0.3.3, wf0long-1991. One run each.
+
+**Farms torn down every week (also in 0.3.3).** In states the USSR conquered back or annexed (Poland, Riga, Courland, Lithuania), the farm building is never older than a week: establishment date 1979.12.26 in the save of 1 January 1980, 10% staffed, with dead copies of the weeks before still in the save.
+
+- The 30 farms rebuilt that way in three saves are all `building_subsistence_farm`, never pasture, orchard, fishing village or rice farm; at least 29 belong to manor houses alone. That building was the only one of the five without vanilla's `can_switch_owner = no` (removed in b653d8d51, February 2025, for state-owned farms; the other four got the line back). Restored in 0a1ef84c3, which the combined test build does not have yet. In 0.3.3's run the rice farms and pastures in the same position stood untouched beside three such farms.
+- What the engine does each week is inferred, not seen: the USSR's land reform at level 5 asks for 100% worker-owned farms (`..._allowed_collectivization_add`).
+- Effect in 1980: the 12 rebuilt Soviet farms stand in states with 24.5 million people, 7.5 of the country's 12.3 million unemployed and 15.2 of its 61.9 million radicals. Standard of living in most of them is 2 to 5.
+- It isn't only the USSR: British Guatemala in 1991, Ecuador once in 0.3.3's run.
+- The line may not bring all the jobs back. Old, untouched pastures in Uralsk, Syrdarya, Aktobe and Yakutsk also stay at 4 to 10% staff for years, unexplained. Against that, Manchuria's rice farms are full, and Riga's farm, untouched since 1988, stands at 50%.
+- Launch check: a save with annexed Poland, a month later: farm establishment dates stay put, staffing rises above 10%. Farms with the line still turn worker-owned (Brazil's rice farms did), but conquered ones may stay with the manor houses, as the Manchurian rice farms did.
+
+**Soviet radicals: 6% in 1970, 18% in 1975, 20% in 1980 and 1991.** Besides the farms:
+
+- The union crisis (`cwp_frag_`) opened between 1970 and 1975. The save of 1975 counts about 10 million new radicals in a year under one engine cause that the save names only by number; low legitimacy is a guess.
+- The yearly grievance rule pulls the wrong way in mixed states. In 1970 Tatars are 25-29% radical where they are half the people (Kazan, Ufa) and 55-89% where they are 2-9% (Samara, Ryazan), with the same grievances. That fits `"radical_fraction(scope:cwp_grievance_culture)"` returning the whole state's share: a small minority is pushed until the entire state reaches its level.
+- The rule hardly lowers radicals either. By its own points 16 million would be called for in 1980 and 22 million in 1991, against 62 and 67. The pull down should then move about 4 million people a year; the statistics show at most 1.7 million loyalists from all events together.
+- **Fixed on this branch, run for 14 months (test 13-u).** A culture's radicals are only tested against its own level, in the form vanilla uses (`radical_fraction = { culture = .. value < .. }`), and it moves in fixed steps (`cwp_grievance_push_value`). Loyalties no longer fade while radicals are above the level: at 30% loyalists that fade cancelled the pull on 15 points of radicals too many. In a small model a minority with 18 points settles at 19 to 21%, whether it is 3% or half of the people and whether it starts at 0 or 90%. A crisis that makes 4% of a minority radical each year still holds it at 48%.
+- The console check planned here can't be run (the game's console has no `effect` command). Test 13-u answers it, see the end.
+
+**Soviet paid jobs: 21%, the same in 0.3.3.** Not a fault of the new features. Industry is staffed (11,502 of 12,138 levels in 1980; railways are the exception, 24 of 275); there is simply little of it. The workforce is also counted about 10 points too high (workforce.md on its own branch). Construction took 32% of income in 1958, 5% in 1970, 18% in 1980 and 30% in 1991, against 62% in 0.3.3 in 1991, while 367 million lay in the treasury in 1991. Military and office goods took 37% of income in 1970, programs about 11 to 16%.
+
+**Communist northern China: its queue is plugged.** 108 million people in 1958, 145 in 1991.
+
+| | 1952 | 1958 | 1965 | 1970 | 1975 | 1980 | 1991 |
+|---|---|---|---|---|---|---|---|
+| Income a week, thousands | 216 | 273 | 332 | 407 | 466 | 493 | 873 |
+| Spent besides construction | 149 | 146 | 184 | 230 | 315 | 351 | 461 |
+| Construction | 19 | 0 | 0 | 0 | 0 | 330 | 460 |
+| Debt, millions | 7.9 | 3.0 | 2.4 | 2.6 | 5.6 | 1.1 | 0 |
+
+- From 1958 to 1975 a third to half of the income is left over and nothing is built, with 19 idle construction sectors.
+- **Cause.** The government queue holds the same three orders in every save from 1958 to 1980: a food factory and a textile factory in Shanxi, a textile factory in Xi'an, all with their 400 points untouched. In the save they lack `valid_construction=yes`, so the engine skips them, but they stay queued. `construction_queue_government_duration < 52` is then false when nothing else is queued, so our planner took the queue for full. The states show no planner order from the last 25 days in 1958 to 1975 (the USSR's do). In 1980 the game's AI had ordered a university, and that same month the planner ordered too.
+- Debt isn't the cause, as first thought: with a surplus `taking_loans` is no, and the planner may order up to a quarter of the credit limit.
+- **Fixed on this branch, run for 14 months (test 13-u):** the queue also counts as short with fewer projects than two rounds of the country's builders or fewer than four (`cwp_builders_queue_nearly_empty`: points times 2 over the weekly limit of a project). The take-off commission's test (`cwp_takeoff_plan_queue_short`) has the same gap, left alone: those countries have private investors.
+- **Stuck orders are everywhere,** also in 0.3.3 (four Soviet computer plants from before 1950 to 1980, skyscrapers, statues of a bloc the country has left; 46 government and 16 private orders worldwide in 1970). They cost nothing but a place in the queue. Why the engine calls them invalid is unknown. All the stuck Soviet and Chinese ones would be the first of their type in the state, but others like that get built.
+- Not explained: why the debt stays at 2 to 6 million with that surplus.
+- At work, the 19 sectors cost two thirds of the income (1980), so steady building at full pace isn't affordable; the planner skips months with a deficit over 2% of income. The Nationalists have private investors besides (1.1 million a week in 1980), a planned economy has none.
+- Taxes are at "low" in every save from 1958 on, even in debt.
+- Bureaucracy is used up from 1958 to 1980, so schools and land reform stay at level 1. Literacy is 19% in 1958 and 20% in 1980 (Nationalists: 26% and 60%). Paper for the offices takes 32-39% of income.
+- Land reform at level 1 makes only a fifth of the farms collective. Landlords' manor houses keep 1,356 of 1,739 farm levels and pay out 181,000 a week in 1980, more than a third of the state's income.
+- If a run shows it still stalls, in this order: (1) raise low taxes while the country owes money or its sectors stand idle; (2) Collectivized Agriculture hands over the landlords' farms by itself, not by the level of an institution a poor country can't pay for; (3) the first levels of schools cost a poor country less bureaucracy.
+
+**Test 13-u** (29 December): the 1980 save, 14 months to 1 March 1981 in observer mode, one run with both fixes and one without. Test build 425eb55fb plus the farm fix in both.
+
+- **The new rule costs no measurable time.** `on_yearly_pulse_country` runs on a different day for each country, not on 1 January (start dates of the `cwp_grievance_` modifiers in the saves). March and April 1980 hold the largest share of the updates dated in 1980 (234 and 130 modifiers) and took 38.7 s with the new rule and 38.2 s with the old one.
+- The run with the fixes was 5 to 6 s a month slower from December to February. It had a war that the other run didn't: Nationalist China attacked the Communists on 1 October 1980 (a 1% roll each month, `cwp_sit_cn_ai_land_war`), eleven countries joined, and the battles in the save start on 18 December. That is the likely cause. No run without the war confirms it.
+- **The rule reads and moves one culture at a time.** Against the other run, Tatars in Samara fell by 6.6 points while Russians there rose by 0.4. Worldwide, groups that started at 70% radicals or more ended 5 to 12 points lower than in the other run, and groups under 10% ended 0.2 higher. A step takes at most 6 points, so a minority at 90% needs about ten years to settle.
+- **It also raises radicals where they are too low.** Indonesia went from 9.0% to 12.8% (7.9% in the other run), partly because its reform points were 12 against 9. South Africa ended at 22.2% against 16.1%. The USSR ended at 16.5% against 17.2%, the world at 6.4% against 6.6%.
+- **Northern China's queue moves again:** three live orders (motor, explosives, textiles) beside the three dead ones, against only the dead ones in the other run, and a few more mines and factories. Its debt, 8.9 of 33 million, can't be judged: it was at war for five of the 14 months.
+- `has_law_or_variant` logs an error when given a law that has a `parent`. Name the parent, which covers its variants, or use `has_law` for the variant alone.
