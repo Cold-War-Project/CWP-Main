@@ -52,7 +52,9 @@ def main():
         return mat
 
     def load(where, title, lod):
-        text = (where / (title + ".asset")).read_text(encoding="utf-8")
+        # Bridges keep vanilla's file names, so the .asset that names the mesh counts, not one of the same name.
+        texts = [f.read_text(encoding="utf-8") for f in [where / (title + ".asset"), *where.glob("*.asset")] if f.exists()]
+        text = next(q for q in texts if '"%s.mesh"' % title in q)
         names = [n for n in re.findall(r'texture_diffuse = "(\w+)\.dds"', text) if n.startswith("cwp_")]
         if names[0] not in paint:
             files = [names[0], names[0].split("_diffuse")[0] + "_normal", names[0].split("_diffuse")[0] + "_properties"]

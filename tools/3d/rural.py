@@ -7,6 +7,7 @@ anywhere, cwp_rural_02 for warm and dry country. The strips they share are paint
 """
 import math
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -538,9 +539,9 @@ def rows(s):
     """The same bushes from above, two rows to a band, for the lower levels of detail."""
     turn = 4 * np.pi * (s.down / s.pixels - 0.25)
     leaf = s.noise(3, 2) + 0.5 * s.noise(7, 3)
-    share = np.clip(np.cos(turn) * 2.6 + 1.7 + 0.5 * leaf, 0, 1)
-    tone = np.clip(1 + 0.16 * leaf, 0.6, 1.5) * (0.95 + 0.30 * np.cos(turn) - 0.12 * np.sin(turn))
-    s.colour += share[..., None] * (np.array((84, 108, 55)) * tone[..., None] - s.colour)
+    share = np.clip(np.cos(turn) * 2.6 + 2.9 + 0.4 * leaf, 0, 1)
+    tone = np.clip(1 + 0.18 * leaf, 0.6, 1.5) * (0.85 + 0.24 * np.cos(turn) - 0.10 * np.sin(turn))
+    s.colour += share[..., None] * (np.array((86, 110, 56)) * tone[..., None] - s.colour)
     s.height[:] = share * 2
 
 
@@ -631,8 +632,26 @@ def paint(name):
 class Part(factories.Part):
     """factories.Part; far away, fields are cut along a coarser grid."""
 
+    def deepen(self, foot=-0.10):
+        """Far away one quad is the whole wall and starts just under the ground. Runs every such edge on down to foot,
+        and its picture with it, so that nothing above the ground changes and slopes show no gap."""
+        base = 0
+        for face in self.faces:
+            points, uvs = [np.array(self.verts[i], float) for i in face], [np.array(q, float) for q in self.uvs[base:base + len(face)]]
+            for k, i in enumerate(face):
+                if -0.08 < points[k][2] < -0.012:
+                    n = max((k - 1, (k + 1) % len(face)), key=lambda j: points[j][2])
+                    rise = points[n][2] - points[k][2]
+                    if rise > 0.02:
+                        f = (points[k][2] - foot) / rise
+                        self.verts[i] = tuple(points[k] + (points[k] - points[n]) * f)
+                        self.uvs[base + k] = tuple(uvs[k] + (uvs[k] - uvs[n]) * f)
+            base += len(face)
+
     def done(self):
         cut = kit.split_ground
+        if self.level == 2:
+            self.deepen()
         if self.level == 2:
             kit.split_ground = lambda mesh: cut(mesh, 0.5)
         try:
@@ -644,6 +663,15 @@ class Part(factories.Part):
 def coat(k):
     """Skin of one vehicle paint."""
     return "coats", 0.030, (k + 0.25) / 16, (0.05, 0.95)
+
+
+@contextmanager
+def grown(p, old=(0, 0), new=None, f=1.25):
+    """What is built inside comes out f times as large, with the point old moved to new. Buildings are drawn in the scale
+    of our towns; vanilla's village houses, which stand beside these farms, are larger."""
+    base, new = len(p.verts), new or old
+    yield
+    p.verts[base:] = [(new[0] + (x - old[0]) * f, new[1] + (y - old[1]) * f, z * f) for x, y, z in p.verts[base:]]
 
 
 def spread(a, b, step):
@@ -740,7 +768,7 @@ def roof(p, x0, y0, x1, y1, eave, ridge, skin, gable, turn=False, lip=0.012):
         p.face(o[::-1] if turn else o, uv)
 
 
-def house(p, x0, y0, x1, y1, wall, skin, storeys=1, turn=False, high=0.062, rise=0.5, doors="f", chimney=True, foot=True):
+def house(p, x0, y0, x1, y1, wall, skin, storeys=1, turn=False, high=0.064, rise=0.5, doors="f", chimney=True, foot=True):
     """Dwelling with a pitched roof. doors: sides with a front door."""
     top = high * storeys
     if foot and p.level < 2:
@@ -755,7 +783,7 @@ def house(p, x0, y0, x1, y1, wall, skin, storeys=1, turn=False, high=0.062, rise
         i = "frbl".index(key)
         a, b = o[i], o[(i + 1) % 4]
         half = 0.020 / math.dist(a, b)
-        c, d = beside(along(a, b, 0.42 - half), along(a, b, 0.42 + half), 0.004)
+        c, d = beside(along(a, b, 0.42 - half), along(a, b, 0.42 + half), 0.005)
         upright(p, c, d, 0.0, 0.048, cell("doors", 2, 8))
         e, f = beside(c, d, 0.022)
         skinned(p, [(*e, 0.048), (*f, 0.048), (*d, 0.060), (*c, 0.060)], skin)
@@ -864,7 +892,7 @@ def tree(p, x, y, size=0.055, seed=0):
         return
     s = (x * 3.1 + y * 1.7) % 1
     if L == 1:
-        return lathe(p, x, y, [(size * 0.72, size * 0.4), (size * 0.94, size * 1.2), (0, size * 2.15)], 5, "leaves", 0.1, s, turn=turn)
+        return lathe(p, x, y, [(size * 0.62, -0.02), (size * 0.94, size * 1.1), (0, size * 2.15)], 5, "leaves", 0.1, s, turn=turn)
     lathe(p, x, y, [(size * 0.13, -0.03), (size * 0.09, size * 0.8)], 3, "bark", 0.02)
     lathe(p, x, y, [(size * 0.5, size * 0.55), (size * 0.92, size * 1.0), (size * 0.72, size * 1.65), (0, size * 2.05)], 5, "leaves", 0.12, s, turn=turn)
     a = turn + 2
@@ -891,7 +919,7 @@ def fir(p, x, y, size=0.06):
     """Conifer. 26 triangles, 5 at level 1, 3 at level 2."""
     L, turn, s = p.level, (x * 9 + y * 5) % 6.28, (x + y) % 1
     if L:
-        return lathe(p, x, y, [(size * 0.75, size * 0.3), (0, size * 3.1)], 5 if L == 1 else 3, "conifer", 0.1, s, turn=turn)
+        return lathe(p, x, y, [(size * 0.80, -0.02), (0, size * 3.1)], 5 if L == 1 else 3, "conifer", 0.1, s, turn=turn)
     lathe(p, x, y, [(size * 0.12, -0.03), (size * 0.10, size * 0.7)], 3, "bark", 0.02)
     for r, low, top in ((0.78, 0.45, 1.75), (0.60, 1.15, 2.45), (0.40, 1.85, 3.15)):
         lathe(p, x, y, [(size * r, size * low), (0, size * top)], 6, "conifer", 0.12, s + r, turn=turn + low)
@@ -935,12 +963,12 @@ def fence(p, points, high=0.030, step=0.125, rails=2, span=0.25):
 
 
 def cow(p, x, y, turn, kind):
-    """Simple beast, 0.046 long. 34 triangles, 10 at level 1."""
+    """Simple beast, 0.053 long. 34 triangles, 10 at level 1."""
     if p.level == 2:
         return
     place, s = stand(x, y, turn), (0.05, 0.38, 0.72)[kind % 3] + (x * 7) % 0.2
     def at(u, v, w):
-        return place(u * 1.3, v * 1.3, w * 1.3)
+        return place(u * 1.5, v * 1.5, w * 1.5)
 
     skin, low = ("hide", 0.04, s, (0.0, 0.9)), 0.009 if p.level == 0 else 0.005
     if p.level:

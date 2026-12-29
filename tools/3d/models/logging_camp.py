@@ -49,7 +49,7 @@ def sawmill(p):
     upright(p, (x0, y1 - 0.005), (x1, y1 - 0.005), -0.03, eave, ("wood", 0.4, 0, (0, 1)))
     crate(p, x0, y0, -0.24, y1, -0.03, eave, "boards", skip="b")  # closed part
     crate(p, x1 - 0.006, y0 + 0.09, x1, y1, -0.03, eave, "boards")
-    upright(p, (x0 + 0.05, y0 - 0.004), (x0 + 0.14, y0 - 0.004), 0.0, 0.085, cell("doors", 0, 8))
+    upright(p, (x0 + 0.05, y0 - 0.005), (x0 + 0.14, y0 - 0.005), 0.0, 0.085, cell("doors", 0, 8))
     for x in (-0.09, 0.05, x1 - 0.006) if L == 0 else (-0.02, x1 - 0.006):
         crate(p, x - 0.006, y0, x + 0.006, y0 + 0.012, -0.03, eave, "wood")
     # Saw bench with a log on its carriage.
@@ -173,7 +173,8 @@ def forest(p):
 def camp(p):
     """Office hut, fuel tank, a tractor hauling a trunk."""
     L = p.level
-    house(p, 0.52, 0.16, 0.70, 0.27, "boards", "roof", 1, rise=0.4, high=0.068, chimney=False)
+    with grown(p, (0.61, 0.215), (0.625, 0.235), 1.2):
+        house(p, 0.52, 0.16, 0.70, 0.27, "boards", "roof", 1, rise=0.4, high=0.068, chimney=False)
     if L == 2:
         return
     log(p, (0.36, -0.60, 0.010), (0.46, -0.735, 0.012), 0.013)
@@ -183,7 +184,7 @@ def camp(p):
         for x, way in ((0.56, -1), (0.66, 1)):
             p.face([(x, 0.10 + 0.020 * math.cos(2 * math.pi * k / 7), 0.040 + 0.020 * math.sin(2 * math.pi * k / 7)) for k in range(7)][::way], [p.sheet.uv("steel", 0.02 * k, 0.5) for k in range(7)])
             crate(p, x - 0.012 * way - 0.004, 0.085, x - 0.012 * way + 0.004, 0.115, -0.03, 0.030, "steel")
-        pile(p, 0.46, 0.18, 0.51, 0.23, 0.036, 6)
+        pile(p, 0.44, 0.19, 0.49, 0.24, 0.036, 6)
         car(p, 0.62, 0.03, 90, 11)
 
 

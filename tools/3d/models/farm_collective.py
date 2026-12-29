@@ -1,7 +1,8 @@
 """The model farm_collective, built by tools/3d/rural.py, which also paints its texture."""
 from rural import *
 
-SHEDS = [(-1.30, y, -0.18, y + 0.150) for y in (-0.42, -0.14, 0.14, 0.42)]
+SHEDS = (-0.56, -0.26, 0.04, 0.34)
+BOX = (0.0, 0.0, 0.95, 0.150)
 TOWER = (0.40, 0.46, 0.52, 0.58)
 
 
@@ -11,26 +12,30 @@ def fields(p):
     field(p, -1.5, 0.75, 1.25, 1.5, "ripe", 0.022, seed=1)
     field(p, -1.5, -1.5, -0.25, -0.75, "green", 0.010, seed=2, edge=L == 0)
     field(p, 0.25, -1.5, 1.5, -0.75, "plough", 0.002, seed=3, edge=L == 0)
-    field(p, 0.25, -0.25, 1.25, 0.25, "earth", 0.001, seed=4, edge=L == 0)  # machine park
+    field(p, 0.25, -0.375, 1.25, 0.125, "earth", 0.001, seed=4, edge=L == 0)  # machine park
     if L < 2:
         field(p, -0.125, -1.5, 0.125, 0.75, "tarmac", 0.001, True, edge="frl" if L == 0 else False, road=True)
 
 
 def sheds(p):
     """Four long low sheds for cattle, all alike."""
-    for i, box in enumerate(SHEDS):
-        x0, y0, x1, y1 = box
-        if p.level == 2:
-            crate(p, x0, y0, x1, y1, -0.03, 0.066, "render")
-            roof(p, *box, 0.066, 0.118, "pale", "render")
-            continue
-        shed(p, *box, 0.066, 0.118, "render", "pale", vent=True, gates=(("r", 0.5, 1), ("l", 0.5, 0)), wide=0.070, high=0.062)
-        if p.level == 0:
-            for x in (-1.02, -0.46):
-                crate(p, x - 0.012, y0 + 0.030, x + 0.012, y0 + 0.052, 0.080, 0.128, ("sheet", 0.03, 0.02, (0.1, 0.8)), "steel")
-            lathe(p, x0 - 0.045, y0 + 0.040, [(0.022, 0.03), (0.026, 0.05), (0.026, 0.105), (0, 0.122)], 7, "silo", 0.4, i * 0.2)  # feed bin
-            for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                rod(p, (x0 - 0.045 + s * 0.017, y0 + 0.040 + t * 0.017, -0.03), (x0 - 0.045 + s * 0.017, y0 + 0.040 + t * 0.017, 0.055), 0.006, "steel")
+    for i, y in enumerate(SHEDS):
+        with grown(p, new=(-1.33, y)):
+            cattle_shed(p, i)
+
+
+def cattle_shed(p, i):
+    x0, y0 = 0.0, 0.0
+    if p.level == 2:
+        crate(p, *BOX, -0.03, 0.066, "render")
+        return roof(p, *BOX, 0.066, 0.118, "pale", "render")
+    shed(p, *BOX, 0.066, 0.118, "render", "pale", vent=True, gates=(("r", 0.5, 1), ("l", 0.5, 0)), wide=0.070, high=0.062)
+    if p.level == 0:
+        for x in (0.24, 0.70):
+            crate(p, x - 0.012, y0 + 0.030, x + 0.012, y0 + 0.052, 0.080, 0.128, ("sheet", 0.03, 0.02, (0.1, 0.8)), "steel")
+        lathe(p, x0 - 0.045, y0 + 0.040, [(0.022, 0.03), (0.026, 0.05), (0.026, 0.105), (0, 0.122)], 7, "silo", 0.4, i * 0.2)  # feed bin
+        for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            rod(p, (x0 - 0.045 + s * 0.017, y0 + 0.040 + t * 0.017, -0.03), (x0 - 0.045 + s * 0.017, y0 + 0.040 + t * 0.017, 0.055), 0.006, "steel")
 
 
 def elevator(p):
@@ -68,9 +73,9 @@ def park(p):
     """Tractors in line, combines, a workshop."""
     L = p.level
     for k in range(5):
-        tractor(p, 0.36 + 0.080 * k, -0.13, 0, (0, 0, 2, 0, 1, 0)[k])
+        tractor(p, 0.71 + 0.080 * k, -0.13, 0, (0, 0, 2, 0, 1, 0)[k])
     if L < 2:
-        combine(p, 1.02, -0.09, 0)
+        combine(p, 0.52, 0.0, 0)
     if L == 0:
         trailer(p, 0.40, 0.015, 0, "stubble")
     open_shed(p, 0.30, 0.11, 0.86, 0.23, 0.090, 0.070, 4 if L == 0 else 3, "pale")
@@ -83,7 +88,7 @@ def office_block(p):
         return
     p.flat(x0, y0, x1, y1, 0.205, "concrete", 0.006, 0.014, "concrete")
     crate(p, 0.42, y0 - 0.028, 0.50, y0, 0.056, 0.064, "concrete", "concrete", "b", under="concrete")
-    upright(p, (0.425, y0 - 0.003), (0.495, y0 - 0.003), 0.0, 0.054, cell("doors", 4, 8))
+    upright(p, (0.425, y0 - 0.005), (0.495, y0 - 0.005), 0.0, 0.054, cell("doors", 4, 8))
     crate(p, 0.34, -0.51, 0.40, -0.47, 0.219, 0.245, "concrete", "steel")
     car(p, 0.70, -0.53, 5, 10)
 
@@ -100,8 +105,12 @@ def water_tower(p):
 def build(sheet, level):
     """Large collective or industrial farm: cattle sheds in rows, elevator, machine park, office."""
     p = Part(sheet, level)
-    for piece in (fields, sheds, elevator, park, office_block, water_tower):
-        piece(p)
-    windbreak(p, (-1.30, 0.66), (-0.30, 0.66), 5, 0.062)
-    trees(p, ((0.22, -0.60), (0.22, -0.42), (1.14, -0.52), (0.88, -0.62))[:4 if level == 0 else 2], 0.058)
+    fields(p)
+    sheds(p)
+    for piece, old, new in ((elevator, (0.24, 0.62), (0.21, 0.62)), (park, (0.58, 0.0), (0.64, -0.12)), (office_block, (0.46, -0.495), (0.47, -0.535)),
+                            (water_tower, (0.98, -0.50), (1.10, -0.55))):
+        with grown(p, old, new):
+            piece(p)
+    windbreak(p, (-1.30, 0.67), (-0.30, 0.67), 5 if level == 0 else 4, 0.066)
+    trees(p, ((0.20, -0.66), (0.19, -0.46), (1.32, -0.50), (0.90, -0.64))[:3 if level == 0 else 2], 0.068)
     return p.done()

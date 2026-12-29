@@ -19,10 +19,10 @@ def fields(p):
     field(p, 0.25, -1.5, 1.0, -1.0, "ripe", 0.022, seed=6)
     field(p, 0.25, -1.0, 0.75, -0.75, "ripe", 0.022, seed=7, edge="rbl")
     # The yard and its lane.
-    field(p, -0.75, -0.5, 0.75, 0.5, "earth", 0.001, seed=1, edge=L == 0)
+    field(p, -0.95, -0.625, 0.875, 0.625, "earth", 0.001, seed=1, edge=L == 0)
     if L == 2:
         return
-    field(p, 0.04, -1.5, 0.25, -0.5, "earth", 0.001, True, seed=2, edge="fl" if L == 0 else False)
+    field(p, 0.04, -1.5, 0.25, -0.625, "earth", 0.001, True, seed=2, edge="fl" if L == 0 else False)
     for x, y, turn in ((0.12, 0.84, 20), (0.35, 0.92, 70), (0.62, 0.83, 10), (0.88, 0.93, 95), (1.12, 0.82, 40), (-1.10, -1.38, 30), (-0.82, -1.14, 80),
                        (-0.52, -1.36, 10), (0.70, 1.12, 60), (-0.20, -1.12, 50))[:None if L == 0 else 5]:
         bale(p, x, y, turn)
@@ -34,7 +34,7 @@ def farmhouse(p):
         house(p, -0.62, -0.27, -0.51, -0.17, "brick", "tile", 1, True, doors="", chimney=False, foot=False)
         trees(p, ((-0.70, -0.24), (-0.32, -0.45), (-0.71, -0.44))[:3 - 2 * p.level], 0.055)
     if p.level == 0:
-        field(p, -0.74, -0.49, -0.34, -0.405, "pasture", 0.004, edge=False)
+        field(p, -0.74, -0.49, -0.34, -0.405, "pasture", 0.007, edge=False)
         fence(p, [(-0.75, -0.50), (-0.30, -0.50), (-0.30, -0.42)], 0.024)
         car(p, -0.34, -0.33, 10, 4)
 
@@ -71,19 +71,25 @@ def store(p):
 
 def work(p):
     """The harvest: the combine at the edge of the standing corn, a tractor carting, another on the plough."""
-    combine(p, 0.035, 0.90, 90)
-    tractor(p, 0.28, 1.075, 90, 0)
-    trailer(p, 0.395, 1.075, 90, "ripe")
-    tractor(p, 1.12, -0.15, 0, 2)
-    if p.level == 0:
-        crate(p, 1.085, -0.095, 1.155, -0.075, 0.0, 0.014, "steel", "steel")
+    with grown(p, (0.10, 0.90), f=1.2):
+        combine(p, 0.035, 0.90, 90)
+    with grown(p, (0.28, 1.075), f=1.2):
+        tractor(p, 0.28, 1.075, 90, 0)
+        trailer(p, 0.395, 1.075, 90, "ripe")
+    with grown(p, (1.20, -0.15), f=1.2):
+        tractor(p, 1.20, -0.15, 0, 2)
+        if p.level == 0:
+            crate(p, 1.165, -0.095, 1.235, -0.075, 0.0, 0.014, "steel", "steel")
 
 
 def build(sheet, level):
     """Mixed grain farm of the temperate countries at harvest time."""
     p = Part(sheet, level)
-    for piece in (fields, farmhouse, barn, store, work):
-        piece(p)
-    windbreak(p, (-0.95, 0.60), (0.20, 0.60), 7, 0.072)
-    windbreak(p, (0.88, -0.60), (0.88, 0.45), 5, 0.066)
+    fields(p)
+    with grown(p, new=(-0.03, 0.0)):
+        for piece in (farmhouse, barn, store):
+            piece(p)
+    work(p)
+    windbreak(p, (-0.95, 0.69), (0.20, 0.69), 7 if level == 0 else 6, 0.080)
+    windbreak(p, (0.94, -0.62), (0.94, 0.48), 5 if level == 0 else 4, 0.074)
     return p.done()
