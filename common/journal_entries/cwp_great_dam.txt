@@ -261,7 +261,7 @@ je_cwp_great_dam = {
 		}
 	}
 
-	# Silent close: no site left, we are no longer independent, or two orders failed.
+	# Silent close: no open site left, we are no longer independent, or two orders failed.
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_failure_conclusion_desc
@@ -269,7 +269,16 @@ je_cwp_great_dam = {
 			OR = {
 				is_subject = yes
 				has_variable = cwp_dam_given_up
-				NOT = { any_scope_state = { cwp_dam_site_state = yes } }
+				# Every site we own has another owner's dam in its region, and none of ours is queued
+				NOT = {
+					any_scope_state = {
+						cwp_dam_site_state = yes
+						OR = {
+							cwp_dam_site_open = yes
+							any_scope_building = { is_building_type = building_cwp_great_dam }
+						}
+					}
+				}
 			}
 		}
 		effect = {
