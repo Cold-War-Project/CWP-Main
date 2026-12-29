@@ -75,7 +75,7 @@ export class Solver {
       const r = this.lm.detect(src); if (!r.faceLandmarks.length) continue;
       let best = null; r.faceLandmarks.forEach((f, i) => { const p = f.map(a => [a.x * src.width - ox, a.y * src.height - oy, a.z * src.width]), xs = p.map(a => a[0]), ys = p.map(a => a[1]), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], area = (box[2] - box[0]) * (box[3] - box[1]); if (!best || area > best.area) best = { p, box, area, i }; });
       const bs = Object.fromEntries((r.faceBlendshapes[best.i]?.categories || []).map(c => [c.categoryName, c.score]));
-      return { p: best.p, box: best.box, smile: ((bs.mouthSmileLeft || 0) + (bs.mouthSmileRight || 0)) / 2, jaw: bs.jawOpen || 0, faces: r.faceLandmarks.length };
+      return { p: best.p, box: best.box, smile: ((bs.mouthSmileLeft || 0) + (bs.mouthSmileRight || 0)) / 2, jaw: bs.jawOpen || 0, roll: Math.atan2(best.p[263][1] - best.p[33][1], best.p[263][0] - best.p[33][0]) * 180 / Math.PI, faces: r.faceLandmarks.length };
     }
     return null;
   }
@@ -140,7 +140,7 @@ export class Solver {
     if (!best) return null;
     let d = best.x; if (d.filter(v => Math.abs(v) > .84).length > 9) d = d.map(v => v * .75);   // strained, usually from a turned head: pull it back
     const dna = {}; this.genes.forEach((g, i) => { dna[g] = [this.model.genes.firstTemplate(g), Math.round(clamp((d[i] + 1) * 127.5, 0, 255))]; });
-    return { dna, error: best.error, turn: m.turn, faces: m.faces, box: m.box, yaw: m.yaw, pitch: m.pitch, smile: m.smile, size: m.box[3] - m.box[1] };
+    return { dna, error: best.error, turn: m.turn, roll: m.roll, faces: m.faces, box: m.box, yaw: m.yaw, pitch: m.pitch, smile: m.smile, size: m.box[3] - m.box[1] };
   }
   /** a made-up face, as varied as the game's own people */
   random(rnd = Math.random) {

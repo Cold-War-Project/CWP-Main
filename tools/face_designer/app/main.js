@@ -114,6 +114,10 @@ ipcMain.handle('saveDna', async (_e, name, text) => {
   if (r.canceled) return null;
   if (gameDir && !path.relative(path.dirname(gameDir), r.filePath).startsWith('..') && !path.isAbsolute(path.relative(path.dirname(gameDir), r.filePath)))
     return { error: 'That is inside the game\u2019s own folder. Save it in your mod\u2019s common/dna_data folder instead.' };
+  if (process.platform !== 'win32' && fs.existsSync(r.filePath)) {   // Windows asks by itself, Linux does not always
+    const a = await dialog.showMessageBox(win, { type: 'warning', message: `Replace \u201c${path.basename(r.filePath)}\u201d?`, detail: 'Everything in that file will be lost, other characters too.', buttons: ['Cancel', 'Replace'], defaultId: 0, cancelId: 0 });
+    if (a.response !== 1) return null;
+  }
   try { await fs.promises.writeFile(r.filePath, '\ufeff' + text, 'utf8'); return { path: r.filePath }; } catch (e) { return { error: 'Couldn\u2019t save the file: ' + e.message }; }
 });
 ipcMain.handle('copy', (_e, t) => clipboard.writeText(String(t)));
@@ -147,3 +151,6 @@ app.whenReady().then(() => {
   if (testing) require(path.resolve(testing))({ win, app, ipcMain });
 });
 app.on('window-all-closed', () => app.quit());
+// two copies would overwrite each other's work, so a second start brings the first one forward
+if (!app.requestSingleInstanceLock()) app.exit(0);
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });

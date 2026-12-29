@@ -104,7 +104,7 @@ export class Genes {
 
   /** all DNA entries in a file: "key = { portrait_info = { genes = {...} } }", a bare genes block, or dna strings */
   read(text, sexHint) {
-    const out = [], t = parse(text);
+    const out = [], t = parse(text), sexes = {}; for (const m of text.matchAll(/^[ \t]*# Leader Face Designer: (male|female)\b[^\n]*\n\s*(\w+)\s*=/gm)) sexes[m[2]] = m[1];
     const fromGenes = (key, g) => {
       const d = this.neutral(sexHint || 'male'), skipped = []; let n = 0;
       for (const [k, v] of g) {
@@ -112,7 +112,7 @@ export class Genes {
         const z = v.map(e => e[1]);
         if (COLORS.includes(k)) { if (z.length >= 2 && z.slice(0, 2).every(x => byte(x) != null)) { d[k] = [byte(z[0]), byte(z[1])]; n++; } }
         else if (this.index[k]) { if (this.index[k][z[0]] !== undefined && byte(z[1]) != null) { d[k] = [z[0], byte(z[1])]; n++; } else skipped.push(k); }
-        else if (/^gene_/.test(k)) skipped.push(k);
+        else if (/^gene_/.test(k) && k !== 'gene_shrink_body') skipped.push(k);
       }
       if (n) out.push({ key, dna: d, skipped });
     };
@@ -125,7 +125,7 @@ export class Genes {
     if (!out.length) visit('', t);
     if (!out.length) fromGenes('', t);
     if (!out.length) { const m = /[A-Za-z0-9+/]{200,}=*/.exec(text.replace(/\s+/g, m => m.includes('\n') ? '\n' : '')), d = m && this.fromString(m[0]); if (d) out.push({ key: '', dna: d, skipped: [] }); }
-    return out;
+    for (const e of out) e.sex = sexes[e.key]; return out;
   }
   /** the game's short form: 3 colors, then every gene in file order, each as two pairs of bytes */
   fromString(s) {
@@ -146,8 +146,9 @@ export class Genes {
     for (const g of this.order) { const p = [this.index[g][d[g][0]] ?? 0, d[g][1]]; b.push(...p, ...p); }
     return btoa(String.fromCharCode(...b));
   }
-  toText(key, d) {
-    const l = [`${key} = {`, '\tportrait_info = {', '\t\tgenes = {'];
+  /** the comment carries what DNA itself cannot say, for reading the file back */
+  toText(key, d, sex) {
+    const l = [`# Leader Face Designer: ${sex}${sex === 'female' ? '. Her character template also needs the line female = yes' : ''}`, `${key} = {`, '\tportrait_info = {', '\t\tgenes = {'];
     for (const c of COLORS) l.push(`\t\t\t${c}={ ${d[c].join(' ')} ${d[c].join(' ')} }`);
     for (const g of this.order) l.push(`\t\t\t${g}={ "${d[g][0]}" ${d[g][1]} "${d[g][0]}" ${d[g][1]} }`);
     return l.concat('\t\t}', '\t}', '\tenabled = yes', '}', '').join('\n');

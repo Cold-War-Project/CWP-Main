@@ -12,6 +12,7 @@ What a user reads is `README.txt`, which goes into the downloads.
 - `app/ui/expression.json`: averages over about 2,200 portraits that take the expression out of a photo. No picture or person in it.
 - **Checks** (need a game folder and a photo): `LFD_GAME=<game> PHOTO=<jpg> STEPS=checks/roundtrip.js LFD_TEST=checks/drive.js npx electron app`.
   `tour.js` takes screenshots, `roundtrip.js` exports and reopens the game's own characters, `photos.js` tries women and bad pictures (it wants a gray `/tmp/flat.png` and a two-person `/tmp/two.png`).
+  `fixes.js` covers ways to lose work.
   `windows.js` runs in the "Face designer" workflow against the packaged Windows app, which has no game files there.
 
 ## DNA format

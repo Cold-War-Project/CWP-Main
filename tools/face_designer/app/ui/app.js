@@ -24,7 +24,7 @@ const emptyTemplate = g => Object.keys(G.acc[g]).find(t => /^no_/.test(t)) || Ob
 
 // ---------------------------------------------------------------- state, undo, drawing
 let past = [], future = [], shot = '';
-const snap = () => JSON.stringify({ sex: st.sex, dna: st.dna });
+const snap = () => JSON.stringify({ sex: st.sex, key: st.key, dna: st.dna });
 function commit() { const s = snap(); if (s !== shot) { past.push(shot); if (past.length > 200) past.shift(); future = []; shot = s; } buttons(); save(); }
 function restore(from, to) { if (!from.length) return; to.push(shot); shot = from.pop(); Object.assign(st, JSON.parse(shot)); refresh(); }
 const save = () => { try { localStorage.setItem('face', JSON.stringify(st)); } catch { /* full: the work is still on screen */ } };
@@ -52,7 +52,7 @@ function panel() {
 }
 function slider(p, g) {
   const v = st.dna[g], id = 's_' + g, n = el('input', { type: 'number', min: 0, max: 255, value: Math.round(v[1]) }), r = el('input', { type: 'range', id, min: 0, max: 255, value: v[1] }), T = Object.keys(G.morph[g]);
-  const set = (x, done) => { x = clamp(Math.round(+x) || 0, 0, 255); st.dna[g] = [st.dna[g][0], x]; r.value = x; if (document.activeElement !== n || done) n.value = x; redraw(); if (done) commit(); };
+  const set = (x, done) => { photo?.hand.add(g); x = clamp(Math.round(+x) || 0, 0, 255); st.dna[g] = [st.dna[g][0], x]; r.value = x; if (document.activeElement !== n || done) n.value = x; redraw(); if (done) commit(); };
   n.setAttribute('aria-label', label(g, section) + ', value'); r.oninput = () => set(r.value); r.onchange = () => set(r.value, true); n.oninput = () => set(n.value); n.onchange = () => set(n.value, true);
   const lab = el('label', { htmlFor: id, textContent: label(g, section), title: 'Double-click to reset' }); lab.ondblclick = () => { st.dna[g] = G.neutral(st.sex)[g]; commit(); panel(); redraw(); };
   const row = el('div', { className: 'row' }, el('div', { className: 'top' }, lab, n), r);
@@ -107,7 +107,7 @@ function photoPanel(p) {
         r.oninput = () => { photo.strength = +r.value; o.textContent = r.value + '%'; applyFit(); redraw(); }; r.onchange = commit;
         p.append(el('div', { className: 'row' }, el('div', { className: 'top' }, el('label', { htmlFor: 'strength', textContent: 'How strongly to follow the photo' }), o), r));
       }
-      p.append(el('button', { textContent: 'Shape the face again', onclick: shape })); if ($('#ref').hidden) p.append(' ', el('button', { textContent: 'Show the photo', onclick: () => { $('#ref').hidden = false; panel(); } }));
+      p.append(el('button', { textContent: 'Shape the face again', title: 'Also undoes what you changed by hand on the shape of the face', onclick: () => { photo.hand.clear(); shape(); } }), ' ', el('button', { textContent: 'Turn photo', onclick: turnPhoto })); if ($('#ref').hidden) p.append(' ', el('button', { textContent: 'Show the photo', onclick: () => { $('#ref').hidden = false; panel(); } }));
     }
     p.append(el('p', { className: 'hint', textContent: 'The photo sets the shape of the face. Choose hair, beard, glasses and colors yourself.' }));
   }
@@ -116,7 +116,11 @@ function photoPanel(p) {
 async function usePhoto(f) {
   let b; try { b = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { return toast('That file isn\u2019t a picture this app can read. Try a JPG or PNG.'); }
   const k = Math.min(1, 1400 / Math.max(b.width, b.height)), c = new OffscreenCanvas(Math.max(1, Math.round(b.width * k)), Math.max(1, Math.round(b.height * k))), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#808080'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
-  photo = { im: x.getImageData(0, 0, c.width, c.height), src: c, strength: 100 }; section = 'Photo'; $('#ref').hidden = false; drawPhoto(); sized(); await shape();
+  photo = { im: x.getImageData(0, 0, c.width, c.height), src: c, strength: 100, hand: new Set() }; section = 'Photo'; $('#ref').hidden = false; drawPhoto(); sized(); await shape();
+}
+function turnPhoto() {
+  const s = photo.src, c = new OffscreenCanvas(s.height, s.width), x = c.getContext('2d', { willReadFrequently: true }); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(s, 0, 0);
+  photo = { im: x.getImageData(0, 0, c.width, c.height), src: c, strength: photo.strength, hand: photo.hand }; drawPhoto(); shape();
 }
 function drawPhoto() {
   const c = $('#photo'), x = c.getContext('2d'), { src, fit } = photo; x.fillStyle = '#0d0e0f'; x.fillRect(0, 0, c.width, c.height);
@@ -127,31 +131,33 @@ async function shape() {
   const me = photo; if (!me || me.busy) return; me.busy = true; me.notes = []; panel(); await new Promise(r => setTimeout(r, 30));
   try {
     while (busy) await new Promise(r => setTimeout(r, 15)); const sex = st.sex, r = await S.solve(me.im, sex, v => { me.at = v; const e = $('#prog'); if (e) e.value = v; });
-    if (photo !== me) return; me.busy = false;
+    if (photo !== me) return; me.busy = false; if (st.sex !== sex) { setTimeout(shape); return; }   // switched while this was running
     if (!r) me.notes = [['No face found in this photo. Try one where the whole face is visible and larger.', 1]];
     else {
       me.fit = r; me.sex = sex; if (r.faces > 1) me.notes.push([`${r.faces} faces found. The largest one was used.`]);
-      if (r.turn > 22) me.notes.push(['The head is turned well to the side here, so one half of the face is a guess.', 1]); else if (r.size < 90) me.notes.push(['The face is small in this photo, so details are rough.', 1]); else if (r.error > .3) me.notes.push(['This is a loose match. Adjust the sliders by hand or try another photo.', 1]);
+      if (Math.abs(r.roll) > 40) me.notes.push(['The photo seems to lie on its side. Turn it for a better match.', 1]); else if (r.turn > 22) me.notes.push(['The head is turned well to the side here, so one half of the face is a guess.', 1]); else if (r.size < 90) me.notes.push(['The face is small in this photo, so details are rough.', 1]); else if (r.error > .3) me.notes.push(['This is a loose match. Adjust the sliders by hand or try another photo.', 1]);
       if (r.smile > .6) me.notes.push(['The person is smiling. The mouth and cheeks may need adjusting.']);
-      if (st.sex === sex) { applyFit(); commit(); } cam.yaw = r.yaw; cam.pitch = r.pitch; angles(); drawPhoto();
+      applyFit(); commit(); cam.yaw = r.yaw; cam.pitch = r.pitch; angles(); drawPhoto();
     }
   } catch (e) { console.error(e); me.notes = [['Matching the photo failed: ' + e.message, 1]]; } finally { me.busy = false; }
   panel(); redraw();
 }
-function applyFit() { const { fit, strength } = photo; S.genes.forEach((g, i) => { const m = (S.mean[i] + 1) * 127.5; st.dna[g] = [fit.dna[g][0], Math.round(clamp(m + (fit.dna[g][1] - m) * strength / 100, 0, 255))]; }); }
+/** sliders moved by hand stay as they are */
+function applyFit() { const { fit, strength, hand } = photo; S.genes.forEach((g, i) => { if (hand.has(g)) return; const m = (S.mean[i] + 1) * 127.5; st.dna[g] = [fit.dna[g][0], Math.round(clamp(m + (fit.dna[g][1] - m) * strength / 100, 0, 255))]; }); }
 
 // ---------------------------------------------------------------- open and export
 function dialog(title, ...kids) { const d = $('#dlg'); d.textContent = ''; d.append(el('h2', { textContent: title }), ...kids); if (!d.open) d.showModal(); return d; }
 const close = () => $('#dlg').close();
 let women = new Set();
-function take(e, w = women) {
-  st.dna = e.dna; if (e.key) { st.key = e.key; st.sex = w.has(e.key) ? 'female' : w.size ? 'male' : st.sex; } commit(); section = section === 'Photo' ? 'Head' : section; if (photo) { photo = null; $('#ref').hidden = true; sized(); angles(); } refresh(); close();
+function take(e, w = women, mine = true) {
+  const sex = e.sex || (w.has(e.key) ? 'female' : mine ? '' : 'male');   // for the game's own characters the list of women is complete
+  st.dna = e.dna; if (e.key) st.key = e.key; if (sex) st.sex = sex; commit(); section = section === 'Photo' ? 'Head' : section; if (photo) { photo = null; $('#ref').hidden = true; sized(); angles(); } refresh(); close(); if (!sex) toast('This DNA doesn\u2019t say if it\u2019s a man or a woman. If the face looks wrong, switch at the top.', 6000);
   if (e.skipped.length) toast(`${e.skipped.length} setting${e.skipped.length > 1 ? 's' : ''} in this DNA ${e.skipped.length > 1 ? 'aren\u2019t' : 'isn\u2019t'} known to your version of the game and ${e.skipped.length > 1 ? 'were' : 'was'} left out.`, 6000);
 }
 function openDialog() {
   const q = el('input', { placeholder: 'Search', type: 'search', style: 'width:100%' }), list = el('div', { className: 'list' }); let from = known, w = women;
   q.setAttribute('aria-label', 'Search the characters');
-  const fill = () => { const t = q.value.toLowerCase().replace(/[\s_]+/g, '_'), hit = from.filter(e => e.key.toLowerCase().includes(t)).slice(0, 700); list.replaceChildren(...hit.map(e => el('button', { textContent: nice(e.key.replace(/^dna_/, '')).replace(/ (\w)/g, m => m.toUpperCase()).replace(/ (Ii|Iii|Iv|Vi|Vii|Viii|Ix)\b/g, m => m.toUpperCase()), title: e.key, onclick: () => take(e, w) }))); if (!hit.length) list.append(el('p', { textContent: 'No character by that name.' })); };
+  const fill = () => { const t = q.value.toLowerCase().replace(/[\s_]+/g, '_'), hit = from.filter(e => e.key.toLowerCase().includes(t)).slice(0, 700); list.replaceChildren(...hit.map(e => el('button', { textContent: nice(e.key.replace(/^dna_/, '')).replace(/ (\w)/g, m => m.toUpperCase()).replace(/ (Ii|Iii|Iv|Vi|Vii|Viii|Ix)\b/g, m => m.toUpperCase()), title: e.key, onclick: () => take(e, w, from !== known) }))); if (!hit.length) list.append(el('p', { textContent: 'No character by that name.' })); };
   const use = (found, ww) => { if (!found.length) return toast('No portrait DNA found there.'); if (found.length === 1) return take(found[0], ww); from = found; w = ww; q.value = ''; h.textContent = `${found.length} characters in the file. Pick one:`; fill(); };
   const h = el('p', { className: 'hint', textContent: 'Pick one of the game\u2019s historical characters, or open DNA of your own.' }); q.oninput = fill; fill();
   const read = t => G.read(t, st.sex);
@@ -160,7 +166,7 @@ function openDialog() {
 const cleanKey = k => k.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim().replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
 function exportDialog() {
   let kind = 'text'; const key = cleanKey(st.key) || 'dna_new_leader', t = el('textarea', { readOnly: true, spellcheck: false }), note = el('p', { className: 'hint' }), seg = el('div', { className: 'seg' }), saveB = el('button', { textContent: 'Save file…', className: 'main' });
-  const kinds = { text: ['DNA entry', () => G.toText(key, st.dna), `Save this in your mod\u2019s common/dna_data folder. Then add the line dna = ${key} to the character\u2019s template.`], string: ['DNA string', () => G.toString(st.dna), 'The same face in the game\u2019s short form.'], row: ['faces.tsv row', () => G.toRow(key.replace(/^dna_(cwp_)?/, ''), st.dna, st.sex), 'For the Cold War Project\u2019s tools/portraits/faces.tsv. The first column must be the character template\u2019s key.'] };
+  const kinds = { text: ['DNA entry', () => G.toText(key, st.dna, st.sex), `Save this in your mod\u2019s common/dna_data folder. Then add the line dna = ${key} to the character\u2019s template.` + (st.sex === 'female' ? ' As she is a woman, the template also needs female = yes.' : '')], string: ['DNA string', () => G.toString(st.dna), 'The same face in the game\u2019s short form.'], row: ['faces.tsv row', () => G.toRow(key.replace(/^dna_(cwp_)?/, ''), st.dna, st.sex), 'For the Cold War Project\u2019s tools/portraits/faces.tsv. The first column must be the character template\u2019s key.'] };
   const fill = () => { t.value = kinds[kind][1](); note.textContent = kinds[kind][2]; t.classList.toggle('wrap', kind !== 'text'); saveB.hidden = kind !== 'text'; seg.childNodes.forEach(b => b.classList.toggle('on', b.dataset.k === kind)); t.scrollTop = 0; };
   for (const k in kinds) { const b = el('button', { textContent: kinds[k][0], onclick: () => { kind = k; fill(); } }); b.dataset.k = k; seg.append(b); }
   saveB.onclick = async () => { const r = await host.saveDna(key.replace(/^dna_/, '') + '.txt', t.value); if (r?.error) toast(r.error, 7000); else if (r) { close(); toast('Saved ' + r.path); } };
@@ -177,8 +183,8 @@ const COMMANDS = {
 function wire() {
   for (const b of ['undo', 'redo', 'new', 'open', 'export']) $('#' + b).onclick = COMMANDS[b];
   host.onCommand(c => { if (!st) return c === 'gamefolder' && $('#pick').click(); const a = document.activeElement; if ((c === 'undo' || c === 'redo') && a?.matches('input:not([type=range]),textarea')) return document.execCommand(c); if ($('#dlg').open && c !== 'gamefolder') return; COMMANDS[c]?.(); });
-  $('#key').oninput = e => { st.key = e.target.value; save(); }; $('#key').onchange = e => { st.key = e.target.value = cleanKey(e.target.value) || 'dna_new_leader'; save(); };
-  $('#sex').onclick = e => { const v = e.target.dataset.v; if (!v || v === st.sex) return; st.sex = v; for (const g of ['hairstyles', 'beards', 'mustaches', 'props']) if (st.dna[g]) st.dna[g] = [emptyTemplate(g), 0]; if (v === 'female' && st.dna.gene_stubble) st.dna.gene_stubble = [st.dna.gene_stubble[0], 0]; commit(); refresh(); if (photo?.fit && photo.sex !== v) shape(); };
+  $('#key').oninput = e => { st.key = e.target.value; save(); }; $('#key').onchange = e => { if (e.target.value.trim() && !cleanKey(e.target.value)) toast('The game\u2019s keys can only use the letters A to Z, digits and _. Write the name in those.', 6000); st.key = e.target.value = cleanKey(e.target.value) || 'dna_new_leader'; commit(); };
+  $('#sex').onclick = e => { const v = e.target.dataset.v; if (!v || v === st.sex) return; st.sex = v; for (const g of ['hairstyles', 'beards', 'mustaches', 'props']) if (st.dna[g] && (!G.entity[G.pick(g, ...st.dna[g], v)] || (v === 'female' && /^(beards|mustaches)$/.test(g)))) st.dna[g] = [emptyTemplate(g), 0]; if (v === 'female' && st.dna.gene_stubble) st.dna.gene_stubble = [st.dna.gene_stubble[0], 0]; commit(); refresh(); if (photo?.fit && photo.sex !== v && !photo.busy) shape(); };
   $('#age').oninput = e => { st.age = +e.target.value; $('#ageout').value = st.age; save(); redraw(); }; $('#hide').onclick = () => { $('#ref').hidden = true; if (section === 'Photo') panel(); };
   $('#angles').onclick = e => { const y = e.target.dataset.yaw; if (y === undefined) return; if (y === 'photo') { cam.yaw = photo.fit.yaw; cam.pitch = photo.fit.pitch; } else { cam.yaw = +y; cam.pitch = 0; } cam.x = cam.y = 0; cam.zoom = .92; angles(); show(); };
   const v = $('#view'); v.onpointerdown = e => { v.setPointerCapture(e.pointerId); v.onpointermove = m => { if (e.button === 0 && !e.shiftKey) { cam.yaw = ((cam.yaw - m.movementX * .4 + 540) % 360) - 180; cam.pitch = clamp(cam.pitch + m.movementY * .3, -50, 50); } else { const k = 33 / Math.min(v.clientWidth, v.clientHeight) / cam.zoom; cam.x += m.movementX * k; cam.y -= m.movementY * k; } angles(); show(); }; };

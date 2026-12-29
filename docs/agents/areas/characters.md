@@ -193,3 +193,8 @@ Research agents checked everything against Wikipedia and Wikidata. The bulk APIs
 - **History:** EWE (French Togo) has no country history, so it starts with no laws.
 - **Turkey and Liberia:** Turkey (parliamentary republic, oligarchy, professional army) and Liberia (presidential republic, oligarchy, professional army) become `gov_junta`, which is dictatorial, if Defense is the strongest IG in government. Liberia's scripted ruler Tubman is an IG leader and would then log the dictatorial error.
 - **Politics:** the ideology gaps above.
+
+## Making a face by hand
+
+`tools/face_designer/` is a desktop app (Windows, Linux) that shapes portrait DNA from a photo or sliders and exports it; its
+`README.md` also describes the DNA string format. It reads the heads from an installed game, so it holds no Paradox files.
