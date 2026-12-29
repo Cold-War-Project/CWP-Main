@@ -132,9 +132,9 @@ export class Solver {
     const w = Float64Array.from(W); for (const i of LIPS) w[i] *= 1 - .7 * m.smile;
     let x = Float64Array.from(this.mean), s = 3, go = .8, best = null;
     for (let i = 0; i <= steps; i++) {
-      const a = this.find(await this.drawn(x, sex, 320, { yaw: m.yaw, pitch: m.pitch })); if (!a) break;
+      const a = this.find(await this.drawn(x, sex, 320, { yaw: 0, pitch: 0 })); if (!a) break;   // from the front: turned views are measured too roughly to compare
       const y = align(a.p, (await this.bind(sex)).L0, RIGID).y, dp = target.map((v, k) => v - y[k]); let e = 0; for (let k = 0; k < N; k++) e += w[k] * (dp[k * 3] ** 2 + dp[k * 3 + 1] ** 2); e = Math.sqrt(e / N / 2);
-      if (!best || e < best.error) best = { error: e, x: Float64Array.from(x), dp }; else { s *= .7; go *= .45; }   // no better: go back and take a smaller step
+      if (!best || e < best.error * (i === 1 ? 1.08 : 1)) best = { error: e, x: Float64Array.from(x), dp }; else { s *= .7; go *= .45; }   // no better: go back and take a smaller step. The first may be a touch worse, or people near the average would stay there
       if (i < steps) { const z = this.step(best.dp, best.x, J, w, s); x = best.x.map((v, k) => v + go * (z[k] - v)); } progress(.25 + .75 * (i + 1) / (steps + 1)); await pause();
     }
     if (!best) return null;

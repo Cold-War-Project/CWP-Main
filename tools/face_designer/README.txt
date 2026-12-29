@@ -1,4 +1,4 @@
-LEADER FACE DESIGNER 1.0
+LEADER FACE DESIGNER 1.0.1
 
 Makes portrait DNA for Victoria 3 characters: shape a face from a photo or
 with sliders, see it as the game draws it, and export it for a mod.
