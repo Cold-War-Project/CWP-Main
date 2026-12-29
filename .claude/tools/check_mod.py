@@ -361,7 +361,10 @@ def check_je_openers(root=MOD):
                 clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
                 for m in re.finditer(r'\badd_journal_entry\s*=\s*\{([^{}]*)\}', clean):
                     key = re.search(r'\btype\s*=\s*(\w+)', m.group(1))
-                    if key:
+                    # a concluded entry is gone, so script may add it again behind NOT = { has_inactive_journal_entry }
+                    guard = key and re.search(r'NOT\s*=\s*\{\s*has_inactive_journal_entry\s*=\s*' + key.group(1) + r'\b',
+                                              clean[max(0, m.start() - 600):m.start()])
+                    if key and not guard:
                         added[key.group(1)].append(f"{rel(path)}:{clean.count(chr(10), 0, m.start()) + 1}")
                 if not in_je:
                     continue
