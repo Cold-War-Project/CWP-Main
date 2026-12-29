@@ -96,5 +96,5 @@ Vanilla keys: `subject_type_puppet tributary vassal dominion colony personal_uni
 
 ## Log notes
 
-- `Historical diplomatic pact ... cannot be maintained and will break soon`: a history pact fails its `requirement_to_maintain` (the RUS-USA rivalry line is a known open item).
+- `Historical diplomatic pact ... cannot be maintained and will break soon`: a history pact fails its `requirement_to_maintain` (the RUS-USA rivalry line came from a missing superpower rank in `countries_are_valid_rivals`; fixed 23 Dec 2026, untested in game).
 - Vanilla treaty-article and amendment parse noise was cleared by overwriting/overriding; if it returns after a game update, diff the override against the new vanilla file.

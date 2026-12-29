@@ -1,0 +1,127 @@
+﻿# Cold War Project: territorial reversion (docs/agents/areas/territorial-reversion.md).
+
+# Game start, no scope. The territories an occupying power administers apart from the country they were taken from.
+cwp_rvn_mark_start = {
+	s:STATE_RYUKYU_ISLANDS = {
+		add_to_global_variable_list = { name = cwp_rvn_regions target = this }
+	}
+}
+
+# Monthly, no scope: a sovereign country whose people live in such a territory raises the question.
+cwp_rvn_try_open = {
+	if = {
+		limit = { has_global_variable_list = cwp_rvn_regions }
+		every_in_global_list = {
+			variable = cwp_rvn_regions
+			save_scope_as = cwp_rvn_region_scope
+			random_country = {
+				limit = {
+					cwp_rvn_may_open = yes
+					save_temporary_scope_as = cwp_rvn_claimant
+					scope:cwp_rvn_region_scope = {
+						any_scope_state = { cwp_rvn_state_owed_to_claimant = { SHARE = 0.5 } }
+					}
+				}
+				save_scope_as = cwp_rvn_claimant
+				set_variable = cwp_rvn_opened
+				set_variable = { name = cwp_rvn_region value = scope:cwp_rvn_region_scope }
+				cwp_rvn_refresh = yes
+				add_journal_entry = { type = je_cwp_territorial_reversion }
+			}
+		}
+	}
+}
+
+# Country scope = the claimant, scope:cwp_rvn_claimant = the same. Records who holds the territory now, or clears the
+# record when nobody we could ask does.
+cwp_rvn_refresh = {
+	if = {
+		limit = {
+			exists = var:cwp_rvn_region
+			cwp_rvn_territory_returned = no # keep the last holder for the concluded entry's text
+		}
+		remove_variable = cwp_rvn_holder
+		var:cwp_rvn_region = {
+			random_scope_state = {
+				limit = { cwp_rvn_state_owed_to_claimant = { SHARE = 0.25 } } # lower than to open, so a passing dip ends nothing
+				save_scope_as = cwp_rvn_state_scope
+				owner = { save_scope_as = cwp_rvn_holder_scope }
+				scope:cwp_rvn_claimant = {
+					set_variable = { name = cwp_rvn_state value = scope:cwp_rvn_state_scope }
+					set_variable = { name = cwp_rvn_holder value = scope:cwp_rvn_holder_scope }
+				}
+			}
+		}
+	}
+}
+
+# Country scope = the claimant. $TERMS$ = bases (the holder gets base rights by treaty) or no_bases (no new treaty).
+cwp_rvn_send_request = {
+	set_variable = { name = cwp_rvn_pending days = 150 } # expires if the request is lost
+	set_variable = { name = cwp_rvn_terms value = flag:$TERMS$ }
+	remove_variable = cwp_rvn_waited
+	remove_variable = cwp_rvn_patience
+	save_scope_as = cwp_rvn_claimant
+	var:cwp_rvn_holder ?= {
+		trigger_event = { id = cwp_reversion.1 days = 30 popup = yes }
+	}
+}
+
+# The AI asks on the terms its ties to the holder suggest.
+cwp_rvn_ai_send_request = {
+	if = {
+		limit = { cwp_rvn_holder_is_partner = yes }
+		cwp_rvn_send_request = { TERMS = bases }
+	}
+	else = {
+		cwp_rvn_send_request = { TERMS = no_bases }
+	}
+}
+
+# Country scope = the claimant, monthly: a government that could ask and does not for three years loses standing at home.
+cwp_rvn_neglect = {
+	if = {
+		limit = { cwp_rvn_request_ready = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_rvn_waited } }
+			set_variable = cwp_rvn_waited
+			set_variable = { name = cwp_rvn_patience days = 1095 }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_rvn_patience } }
+			if = {
+				limit = { has_modifier = cwp_rvn_not_raised }
+				remove_modifier = cwp_rvn_not_raised
+			}
+			# Renewed each month, so it lapses once the request is made
+			add_modifier = { name = cwp_rvn_not_raised days = 45 }
+		}
+	}
+	else = {
+		remove_variable = cwp_rvn_waited
+		remove_variable = cwp_rvn_patience
+	}
+}
+
+# Root = the holder, scope:cwp_rvn_claimant = the claimant. The territory goes back.
+cwp_rvn_transfer = {
+	random_scope_state = {
+		limit = { state_region = scope:cwp_rvn_claimant.var:cwp_rvn_region }
+		set_state_owner = scope:cwp_rvn_claimant
+		set_state_type = incorporated
+	}
+}
+
+# Country scope = the claimant. The region, state and holder stay recorded: the concluded entry's text names them.
+cwp_rvn_cleanup = {
+	remove_variable = cwp_rvn_pending
+	remove_variable = cwp_rvn_refused
+	remove_variable = cwp_rvn_refusals
+	remove_variable = cwp_rvn_terms
+	remove_variable = cwp_rvn_waited
+	remove_variable = cwp_rvn_patience
+	if = {
+		limit = { has_modifier = cwp_rvn_not_raised }
+		remove_modifier = cwp_rvn_not_raised
+	}
+}

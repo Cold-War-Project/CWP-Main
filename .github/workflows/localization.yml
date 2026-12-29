@@ -1,0 +1,32 @@
+name: Localization check
+
+# Every localization key the mod uses must have English text. What is checked, and how to run it
+# yourself: .claude/tools/check_loc.py. "English text for every key" is meant to be a required check on
+# every branch that takes pull requests (repository Settings > Branches).
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  english-text:
+    name: English text for every key
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .claude/tools
+            .metadata
+            common
+            events
+            gui
+            localization/english
+            map_data/state_regions
+      - name: Test the checker
+        run: python3 .claude/tools/tests/test_check_loc.py
+      - name: Check the mod
+        run: python3 .claude/tools/check_loc.py

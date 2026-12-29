@@ -59,6 +59,7 @@ A tree: each group may name a `parent_group`; unset properties are inherited. He
 - The mod has ~100 groups including Cold War branches (`bg_power` and its children, `bg_fossil_fuels`, `bg_electronics`, `bg_research_institutes`, `bg_wmd`, `bg_space`, `bg_service_sectors`...) and `bg_unwanted`.
 - A resource building group named in `map_data/state_regions` (`capped_resources`, `resource = { type = }`, `arable_resources`) must exist here with the right `capped_by_resources`/`discoverable_resource` flags.
 - A new group that script or modifiers address needs `building_group_<bg>_*` modifier types (see `modifiers.md`).
+- `lens` decides which build tab lists the building; a building may override its group's. Use only a value vanilla gives buildable buildings: `agriculture`, `development`, `fishing`, `forestry`, `heavy_industry`, `light_industry`, `mine`, `plantation`, `special`. Any other value (such as the old `military`, or `infrastructure`) leaves the building out of every tab without an error line. `check_mod.py` checks this.
 - Do not write a `should_auto_expand` trigger that can never be true; any content at all marks the building as potentially auto-expandable.
 
 ## Buildings (`common/buildings/*.txt`)
@@ -122,7 +123,7 @@ pm_a = {
 - Employment per level normally totals 5000 in the base PMG; automation PMGs subtract with negative `building_employment_*_add`. Never let a pop type's total go negative for any PM combination: `python3 .claude/tools/check_headcount.py` checks every combination of every building's groups and must report none (run it after any employment change).
 - PM ladders follow four rules, checked by `python3 .claude/tools/check_ladders.py` (also run by `check_mod.py` on the economy folders): one rung per tech per group (two PMs of a group never unlock on the same tech set, fuel alternatives aside); no later rung earns less value added at base prices than an earlier one at equal or more jobs; an add-on gives up a good only up to what the smallest base PM it can combine with buys or makes, and add-ons sharing one slot across buildings give up the same amount; every live PM has an icon. Base-group steps above x2 are listed there as open exceptions.
 - `history/buildings` names PMs in `activate_production_methods`; renaming a PM means updating history too.
-- Vanilla `common/game_rules/00_game_rules.txt` loads unchanged (the mod has none) and its `disable_pm_*` / `force_pm_*` flags name monument and power-bloc PMs. Keep those PM keys when editing monuments; two (`pm_default_building_hagia_sophia`, `pm_default_building_saint_basils_cathedral`) are already missing.
+- Vanilla `common/game_rules/00_game_rules.txt` loads unchanged (the mod has none) and its `disable_pm_*` / `force_pm_*` flags name monument and power-bloc PMs. Keep those PM keys when editing monuments; one (`pm_default_building_hagia_sophia`) is already missing. The default rule disables `pm_monument_prestige_only` and `pm_monument_no_effects`, so every monument group needs at least one other method: a building left with no usable method crashes the game when State Actions > Reset Production Methods lists its state (Saint Basil's, 0.3.0).
 
 ## Pop needs and buy packages
 
@@ -138,6 +139,7 @@ pm_a = {
 
 ## Companies, charters, prestige goods
 
+- Every building and company type has a picture of its own: painted scene in a brass frame for buildings (never a raw photo), ornamented enamel badge for companies. Add one with `tools/icon_art/building_icons.py` or `company_logos.py` (see `tools/icon_art/README.md`), check with `python3 .claude/tools/check_icons.py`. Never a real firm's emblem.
 - `company_types`: `icon`, `background`, `flavored_company`, `building_types = { }`, `extension_building_types = { }`, `potential`/`attainable`/`possible` (country scope, they sort a company into hidden/potential/attainable/available), `can_establish_in` (state), `prosperity_modifier`, `possible_prestige_goods`, `prestige_goods_trigger`, `preferred_headquarters`, `ai_will_do`, `ai_weight`, `ai_construction_targets = { building_x = { level = 5 state_trigger = { } } }` (an empty `state_trigger` does nothing by design), dynamic naming keys.
 - `prestige_goods`: `{ base_good = <goods> prestige_bonus = 0.1 texture = "..." possible = { } }`.
 - `company_charter_types` (not replaced; the mod rewrites the vanilla charters with `REPLACE:` in `zz_vanilla_company_charter_types.txt`): `type = industry/investment/monopoly/trade/colonization`, `icon`, `cooldown`, `additional_input`, `possible`, `ai_possible`, `ai_weight`. 

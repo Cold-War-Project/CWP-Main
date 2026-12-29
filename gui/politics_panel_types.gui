@@ -1,0 +1,6175 @@
+﻿# Cold War Project: same-name overwrite of the vanilla 1.15 file. Changes: GDP amounts are shown a thousand times larger. Written by tools/gdp_display/make.py.
+# COPY-PASTED FOR NOW
+@panel_width_minus_10 = 530			# used to be 450
+@panel_width = 540  				# used to be 460
+@panel_width_half = 270				# used to be 230
+@panel_width_plus_10 = 550  		# used to be 470
+@panel_width_plus_14 = 554			# used to be 474
+@panel_width_plus_14_half = 277		# used to be 237
+@panel_width_plus_20 = 560			# used to be 480
+@panel_width_plus_30 = 570			# used to be 490
+@panel_width_plus_70 = 610			# used to be 530
+
+template law_header
+{
+	autoresize = yes
+	position = { 10 0 }
+	align = left|nobaseline
+	parentanchor = left|vcenter
+	widgetanchor = left|vcenter
+	using = fontsize_large
+}
+
+template plot_line {
+	gfxtype = linegfx
+	effectname = "PdxGuiLineScreenSpace"
+	line_type = line
+	line_cap = yes
+	alpha = 0.8
+
+	texture = "gfx/interface/graph/white.dds"
+	uv_scale = { 1.0 1.0 }
+	mask = "gfx/interface/graph/fullmask.dds"
+	mask_uv_scale = { 1 1 }
+}
+
+types information_panels_types
+{
+	### used for FLOWCONTAINER
+	type law_enactment_controls = flowcontainer {
+		visible = "[Not(Law.IsActive)]"
+		tooltip = "[GetPlayer.GetLawEnactmentProgressDesc]"
+		using = default_list_position
+
+		button = {
+			name = "tutorial_highlight_enact"
+			parentanchor = vcenter
+			using = default_button_action
+			visible = "[Not(Law.IsBeingEnacted)]"
+			size = { @panel_width_minus_10 40 }
+
+			tooltipwidget = {
+				RegularTooltip_LawEnactment = {}
+			}
+
+			textbox = {
+				text = "ENACT_LAW"
+				autoresize = yes
+				align = nobaseline
+				parentanchor = center
+			}
+
+			enabled = "[IsValid( Law.StartEnacting )]"
+			onclick = "[Execute( Law.StartEnacting )]"
+		}
+
+		widget = {
+			size = { 450 40 }
+			visible = "[Law.IsBeingEnacted]"
+
+			default_progressbar_horizontal = {
+				position = { 5 2 }
+				size = { 390 20 }
+				blockoverride "values" {
+					value = "[FixedPointToFloat(Law.GetCheckpointProgress)]"
+					min = 0
+					max = 1
+				}
+				parentanchor = vcenter
+
+				textbox = {
+					autoresize = yes
+					text = "[FixedPointToFloat(Law.GetCheckpointProgress)|%v1]"
+					align = center|nobaseline
+					using = fontsize_xl
+					parentanchor = center
+				}
+			}
+
+			button_icon_cancel = {
+				size = { 40 40 }
+				parentanchor = right
+				enabled = "[IsValid( Law.StopEnacting )]"
+				onclick = "[PopupManager.AskConfirmation( Law.StopEnacting )]"
+
+				tooltipwidget = {
+					RegularTooltip_CancelLawEnactment = {}
+				}
+			}
+		}
+	}
+
+	### used for VBOX/HBOX
+	type law_enactment_controls2 = hbox {
+		layoutpolicy_horizontal = preferred
+		layoutpolicy_vertical = preferred
+		margin = { 5 0 }
+		spacing = 10
+
+		block "enact_button" {
+			button = {
+				layoutpolicy_horizontal = expanding
+				visible = "[Not(Law.IsBeingEnacted)]"
+				name = "tutorial_highlight_enact"
+				using = default_button_action
+				size = { 0 36 }
+				enabled = "[IsValid( Law.StartEnacting )]"
+				onclick = "[Execute( Law.StartEnacting )]"
+				using = confirm_button_sound
+
+				tooltipwidget = {
+					RegularTooltip_LawEnactment = {}
+				}
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					margin = { 12 5 }
+					spacing = 5
+
+					textbox = {
+						layoutpolicy_horizontal = expanding
+						size = { 0 20 }
+						align = left|nobaseline
+						elide = right
+						fontsize_min = 12
+						min_width = 52
+						default_format = "#b"
+						text = "ENACT"
+					}
+
+					expand = {}
+
+					flowcontainer = {
+						spacing = 10
+
+						textbox = {
+							alpha = "[TransparentIfTrue(IsZero_CFixedPoint(Law.GetCheckpointSuccessChance))]"
+							parentanchor = vcenter
+							autoresize = yes
+							align = nobaseline
+							elide = right
+							fontsize_min = 12
+							tooltip = "CHECKPOINT_SUCCESS_CHANCE_BREAKDOWN"
+							text = "ENACT_LAW_SUCCESS_CHANCE"
+						}
+
+						textbox = {
+							parentanchor = vcenter
+							autoresize = yes
+							align = nobaseline
+							elide = right
+							fontsize_min = 12
+							tooltip = "CHECKPOINT_STALL_CHANCE_BREAKDOWN"
+							text = "ENACT_LAW_STALL_CHANCE"
+						}
+					}
+				}
+			}
+		}
+	}
+
+	### PARTIES AND IG LIST DETAILS
+	type parties_and_ig_list_details = vbox {
+		layoutpolicy_horizontal = expanding
+		layoutpolicy_vertical = preferred
+		name = "tutorial_highlight_interest_group"
+		margin_top = 5
+		spacing = 30
+
+		### PARTIES
+		vbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = preferred
+			block "datamodel" {}
+			spacing = 15
+
+			item = {
+				hbox = {
+					visible = "[Not(IsDataModelEmpty(Party.GetMembers))]"
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = preferred
+
+					background = {
+						using = simple_frame
+					}
+
+					block "move_to_government_button_party" {
+						button_icon_move_left = {
+							enabled = "[Party.CanJoinGovernment]"
+							visible = "[GetVariableSystem.Exists('reform_government')]"
+							layoutpolicy_vertical = expanding
+							size = { 35 0 }
+							onclick = "[ReformGovernment.StageParty(Party.AccessSelf)]"
+							tooltip = "[Party.GetCanJoinGovernmentDesc]"
+
+							blockoverride "icon_size" {
+								size = { 35 90 }
+							}
+						}
+					}
+
+					vbox = {
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = preferred
+
+						# party header
+						hbox = {
+							layoutpolicy_horizontal = expanding
+							layoutpolicy_vertical = preferred
+							spacing = 5
+							margin = { 10 0 }
+
+							background = {
+								texture = "gfx/interface/tooltip/tooltip_title_bg.dds"
+								color = "[Party.GetColor]"
+								alpha = 0.5
+								mirror = horizontal
+
+								modify_texture = {
+									using = texture_velvet
+								}
+							}
+
+							textbox = {
+								layoutpolicy_horizontal = expanding
+								size = { 0 40 }
+								raw_text = "#v [Party.GetName]#!"
+								align = right|nobaseline
+								block "highlight_name" {}
+								elide = right
+								using = fontsize_large
+							}
+							icon = {
+								texture = "[Party.GetIcon]"
+								size = { 35 35 }
+							}
+						}
+
+						# igs inside the party
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							layoutpolicy_vertical = preferred
+							datamodel = "[Party.GetMembers]"
+
+							item = {
+								ig_item_details = {
+									blockoverride "move_to_government_button" {}
+									blockoverride "move_to_opposition_button" {}
+								}
+							}
+						}
+					}
+
+					block "move_to_opposition_button_party" {
+						button_icon_move_right = {
+							visible = "[GetVariableSystem.Exists('reform_government')]"
+							layoutpolicy_vertical = expanding
+							size = { 35 0 }
+							onclick = "[ReformGovernment.UnstageParty(Party.AccessSelf)]"
+
+							blockoverride "icon_size" {
+								size = { 35 90 }
+							}
+						}
+					}
+				}
+			}
+		}
+
+		### IGs without parties
+		vbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = preferred
+			block "datamodel_independent_igs" {}
+
+			item = {
+				ig_item_details = {}
+			}
+		}
+
+		block "marginal_igs" {
+			### MARGINAL IGs
+			section_header_button = {
+				name = "tutorial_highlight_marginalized_title"
+				visible = "[Not(IsDataModelEmpty(AccessPlayer.AccessMarginalInterestGroups))]"
+
+				blockoverride "layout" {
+					size = { 0 38 }
+					layoutpolicy_horizontal = expanding
+				}
+				blockoverride "left_text" {
+					text = "MARGINAL_TITLE_ACCORDION"
+				}
+
+				blockoverride "onclick" {
+					onclick = "[GetVariableSystem.Toggle('marginalized_igs_expanded')]"
+				}
+
+				blockoverride "onclick_showmore" {
+					visible = "[Not(GetVariableSystem.Exists('marginalized_igs_expanded'))]"
+				}
+
+				blockoverride "onclick_showless" {
+					visible = "[GetVariableSystem.Exists('marginalized_igs_expanded')]"
+				}
+			}
+
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = preferred
+				visible = "[GetVariableSystem.Exists('marginalized_igs_expanded')]"
+				datamodel = "[AccessPlayer.AccessMarginalInterestGroups]"
+
+				item = {
+					ig_item_details = {}
+				}
+			}
+		}
+
+		expand = {}
+	}
+
+	### IG ITEM DETAILS
+	type ig_item_details = vbox {
+		layoutpolicy_horizontal = expanding
+		layoutpolicy_vertical = preferred
+
+		background = {
+			texture = "gfx/interface/tooltip/tooltip_title_bg.dds"
+			color = "[InterestGroup.GetColor]"
+			alpha = 0.2
+
+			modify_texture = {
+				using = texture_velvet
+			}
+		}
+
+		divider_clean = {
+			size = { 0 2 }
+			layoutpolicy_horizontal = expanding
+		}
+
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = preferred
+
+			block "move_to_government_button" {
+				button_icon_move_left = {
+					visible = "[GetVariableSystem.Exists('reform_government')]"
+					layoutpolicy_vertical = expanding
+					size = { 35 0 }
+					onclick = "[ReformGovernment.StageInterestGroup(InterestGroup.AccessSelf)]"
+					enabled = "[Not(InterestGroup.IsInsurrectionary)]"
+					tooltip = "[AddLocalizationIf(InterestGroup.IsInsurrectionary, 'REFORM_GOVERNMENT_MOVE_TO_GOVERNMENT_BUTTON_TOOLTIP')]"
+
+					blockoverride "icon_size" {
+						size = { 35 90 }
+					}
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = preferred
+				margin_bottom = 10
+
+				widget = { size = { 15 15 }}
+
+				### IG BUTTON
+				ig_button = {
+					block "ig_button_size" {
+						size = { 60 60 }
+					}
+					using = tooltip_ws
+					blockoverride "in_government_icon" {}
+				}
+
+				### CENTER INFO
+				vbox = {
+					layoutpolicy_horizontal = preferred
+					layoutpolicy_vertical = preferred
+					margin = { 10 0 }
+
+					### HEADER ( icons / name / clout )
+					hbox = {
+						layoutpolicy_horizontal = preferred
+						layoutpolicy_vertical = preferred
+						spacing = 5
+						margin = { 0 5 }
+
+						background = {
+							using = dark_area
+
+							modify_texture = {
+								texture = "gfx/interface/masks/fade_horizontal_center.dds"
+								spriteType = Corneredstretched
+								spriteborder = { 0 0 }
+								blend_mode = alphamultiply
+							}
+						}
+
+						### LEADING IG
+						icon = {
+							texture = "gfx/interface/icons/generic_icons/leading_interest_group_icon.dds"
+							size = { 35 35 }
+							visible = "[InterestGroup.IsLeadingGovernment]"
+							tooltip = "LEADING_IG"
+						}
+						### REVOLUTION
+						icon = {
+							visible = "[InterestGroup.IsInsurrectionary]"
+							size = { 35 35 }
+							texture = "gfx/interface/icons/politics_icons/radicalized.dds"
+							tooltip = "RADICAL_IG_TOOLTIP"
+						}
+
+						icon = {
+							visible = "[InterestGroup.IsInsurrectionary]"
+							size = { 35 35 }
+							texture = "gfx/interface/icons/politics_icons/revolution.dds"
+							tooltip = "REVOLUTION_IG_TOOLTIP"
+						}
+
+						### NAME
+						textbox = {
+							#layoutpolicy_horizontal = expanding
+							size = { 0 30 }
+							raw_text = "#v [InterestGroup.GetNameNoFormatting]#!"
+							align = left|nobaseline
+							autoresize = yes
+							using = fontsize_large
+							block "highlight_name" {}
+							elide = right
+						}
+
+						button_icon_goto = {
+							size = { 25 25 }
+ 							onclick = "[InformationPanelBar.OpenInterestGroupPanel(InterestGroup.AccessSelf)]"
+							tooltip = "GO_TO_BUTTON_INTEREST_GROUP"
+							block "goto_visibility" {}
+ 						}
+
+ 						expand = {}
+
+						### CLOUT
+						vbox = {
+							layoutpolicy_vertical = preferred
+							spacing = 4
+							using = clout_tooltip_with_graph
+
+							textbox = {
+								layoutpolicy_horizontal = preferred
+								size = { 0 20 }
+								align = right|nobaseline
+								margin_right = 2
+								text = "[InterestGroup.GetClout|%1]"
+								default_format = "#variable"
+								using = fontsize_large
+							}
+
+							bar_horizontal = {
+								size = { 150 10 }
+
+								blockoverride "values" {
+									min = 0
+									max = "[AccessPlayer.GetMaxCloutOrPopulationPercentage]"
+									value = "[FixedPointToFloat(InterestGroup.GetClout)]"
+									invertprogress = yes
+								}
+								blockoverride "marker_widgetanchor" {
+									widgetanchor = left
+									mirror = horizontal
+								}
+								blockoverride "color" {
+									color = "[InterestGroup.GetColor]"
+								}
+							}
+						}
+
+						icon = {
+							visible = "[InterestGroup.GetParty.IsValid]"
+							texture = "[InterestGroup.GetParty.GetIcon]"
+							size = { 30 30 }
+							tooltip = "[InterestGroup.GetPartyAffiliationTooltip]"
+						}
+
+						icon = {
+							visible = "[Not(InterestGroup.GetParty.IsValid)]"
+							texture = "gfx/interface/icons/generic_icons/undecided_icon.dds"
+							size = { 30 30 }
+							tooltip = "[InterestGroup.GetPartyAffiliationTooltip]"
+						}
+					}
+
+					### BOTTOM PART
+					hbox = {
+						layoutpolicy_horizontal = preferred
+						layoutpolicy_vertical = preferred
+						margin_top = 10
+
+						fixedgridbox = {
+							name = "traits_box"
+							flipdirection = yes
+							datamodel = "[InterestGroup.AccessTraits]"
+							addcolumn = 38
+							addrow = 40
+
+							item = {
+								widget = {
+									size = { 36 40 }
+									icon = {
+										parentanchor = center
+										texture = "[InterestGroupTrait.GetTexture]"
+										enabled = "[InterestGroupTrait.IsEnabled(InterestGroup.Self)]"
+										tooltipwidget = {
+											FancyTooltip_InterestGroupTrait = {}
+										}
+										using = tooltip_ne
+										size = { 33 44 }
+										alpha = "[TransparentIfFalse(InterestGroupTrait.IsEnabled(InterestGroup.Self))]"
+									}
+								}
+							}
+						}
+
+						textbox = {
+							layoutpolicy_horizontal = expanding
+							align = left|nobaseline
+							margin_left = 10
+							size = { 0 25 }
+							elide = right
+							raw_text = "[InterestGroup.GetApprovalRating] #bold ([InterestGroup.GetApprovalValue|=+])#!"
+							tooltip = "IG_APPROVAL_BREAKDOWN"
+							using = tooltip_ne
+						}
+
+						### IDEOLOGIES
+						dynamicgridbox = {
+							flipdirection = yes
+							name = "ideologies_box"
+							datamodel = "[InterestGroup.AccessIntrinsicIdeologies]"
+
+							item = {
+								widget = {
+									size = { 37 35 }
+
+									icon = {
+										size = { 35 35 }
+										using = tooltip_ne
+										texture = "[Ideology.GetTexture]"
+
+										tooltipwidget = {
+											FancyTooltip_Ideology = {}
+										}
+									}
+								}
+							}
+						}
+					}
+
+					hbox = {
+						margin_top = 10
+						layoutpolicy_horizontal = expanding
+
+						expand = {}
+
+						textbox = {
+							visible = "[Not(StringIsEmpty(InterestGroup.GetWillJoinPartyDesc))]"
+	                        layoutpolicy_horizontal = expanding
+	                        size = { 0 30 }
+	                        text = "WILL_JOIN_PARTY"
+	                        using = tooltip_se
+	                        fontsize_min = 14
+	                        elide = right
+	                        tooltip = "[InterestGroup.GetWillJoinPartyTooltip]"
+	                    }
+
+	                    hbox = {
+	                    	visible = "[Not(IsDataModelEmpty(InterestGroup.GetAgitators))]"
+	                    	layoutpolicy_horizontal = expanding
+							maximumsize = { 80 -1 }
+
+	                    	expand = {}
+
+	                    	dynamicgridbox = {
+	                    		flipdirection = yes
+	                    		datamodel = "[InterestGroup.GetAgitators]"
+
+	                    		item = {
+	                    			character_portrait_small = {}
+	                    		}
+	                    	}
+	                    }
+	                }
+				}
+
+				### LEADER
+				widget = {
+					size = { 90 90 }
+
+					character_portrait_medium = {
+						datacontext = "[InterestGroup.AccessLeader]"
+						parentanchor = vcenter
+						using = tooltip_ne
+						blockoverride "show_hat" {}
+						blockoverride "highlight" {}
+						blockoverride "ig_button" {}
+					}
+
+					icon = {
+						size = { 35 35 }
+						datacontext = "[InterestGroup.AccessLeader.GetIdeology]"
+						parentanchor = bottom|right
+						texture = "[Ideology.GetTexture]"
+
+						tooltipwidget = {
+							FancyTooltip_Ideology = {}
+						}
+					}
+				}
+
+				widget = { size = { 15 15 }}
+			}
+
+			block "move_to_opposition_button" {
+				button_icon_move_right = {
+					visible = "[GetVariableSystem.Exists('reform_government')]"
+					layoutpolicy_vertical = expanding
+					size = { 35 0 }
+					onclick = "[ReformGovernment.UnstageInterestGroup(InterestGroup.AccessSelf)]"
+
+					blockoverride "icon_size" {
+						size = { 35 90 }
+					}
+				}
+			}
+		}
+	}
+
+	type chart = container {
+		onmousehierarchyenter = "[PdxGuiWidget.FindChild('chart_button').InterruptThenTriggerAnimation('hide_chart_button','show_chart_button')]"
+		onmousehierarchyleave = "[PdxGuiWidget.FindChild('chart_button').InterruptThenTriggerAnimation('show_chart_button','hide_chart_button')]"
+		alwaystransparent = no
+
+		flowcontainer = {
+			block = "chart_visible" {}
+			block "direction" {
+				direction = vertical
+			}
+			spacing = 5
+
+			block "margin" {
+				margin = { 8 5 }
+			}
+
+			block "minimumsize" {
+
+			}
+
+			block "background" {
+				background = {
+					using = entry_bg
+				}
+			}
+
+			block "title" {
+				textbox = {
+					using = default_list_position
+					size = { 120 20 }
+					align = hcenter|nobaseline
+					default_format = "#title"
+
+					block "heading" {
+						raw_text = "#todo heading#!"
+					}
+				}
+			}
+			v3_piechart = {
+				visible = "[GetVariableSystem.Exists('piecharts')]"
+
+				block "tree_chart_size" {}
+			}
+			v3_treemapchart  = {
+				visible = "[Not(GetVariableSystem.Exists('piecharts'))]"
+
+				block "tree_chart_size" {}
+			}
+
+			block "labels" {
+				fixedgridbox = {
+					block "labels_anchor" {
+						parentanchor = hcenter
+					}
+					addrow = 23
+					minimumsize = { -1 69 }
+
+					block "maxverticalslots" {
+						maxverticalslots = 3
+					}
+
+					block "columnsize" {
+						addcolumn = 250
+					}
+
+					block "datamodel"
+					{
+						datamodel = "[AccessPlayer.AccessActiveInterestGroups]"
+					}
+
+					item = {
+						widget = {
+							block "textlabelsize" {
+								size = { 250 23 }
+							}
+							block "tooltip" {
+								tooltip = "CLOUT_PIECHART"
+							}
+
+							block "pie_item_goto_button" {}
+
+							hbox = {
+								block "hbox_margin" {
+									margin = { 6 0 }
+								}
+
+								icon = {
+									texture = "/gfx/interface/piechart/piechart_legend.dds"
+									size = { 18 18 }
+									block "color" {}
+								}
+
+								textbox = {
+									layoutpolicy_horizontal = expanding
+									size = { 0 18 }
+									align = nobaseline
+									block "leftside_info" {
+										raw_text = "#todo leftside_info#!"
+									}
+									margin_left = 3
+									fontsize_min = 14
+									elide = right
+								}
+								textbox = {
+									layoutpolicy_horizontal = preferred
+									autoresize = yes
+									align = left|nobaseline
+									block "rightside1_info" {
+										raw_text = "#todo rightside1_info#!"
+									}
+									block "rightside1_info_margin" {
+										margin_right = 5
+									}
+								}
+								textbox = {
+									layoutpolicy_horizontal = preferred
+									autoresize = yes
+									align = right|nobaseline
+									block "rightside2_info" {
+										raw_text = "#todo rightside2_info#!"
+									}
+									margin_right = 3
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		widget = {
+			name = "chart_button"
+			block = "chart_visible" {}
+			parentanchor = right|top
+			size = { 30 30 }
+
+			block "chart_button_position" {
+				position = { -5 5 }
+			}
+
+			state = {
+				name = hide_chart_button
+				trigger_on_create = yes
+				alpha = 0
+				duration = 0.2
+			}
+
+			state = {
+				name = show_chart_button
+				alpha = 1
+				duration = 0.15
+			}
+
+			# grid/list toggle
+			button_icon_round_toggle = {
+				size = { 29 29 }
+				parentanchor = right|vcenter
+				block "chart_button_button_position" {
+					position = { -10 0 }
+				}
+
+				blockoverride "on_click" {
+					onclick = "[GetVariableSystem.Toggle('piecharts')]"
+				}
+				blockoverride "view_1" {
+					visible = "[Not(GetVariableSystem.Exists('piecharts'))]"
+				}
+				blockoverride "view_2" {
+					visible = "[GetVariableSystem.Exists('piecharts')]"
+				}
+				blockoverride "icon_1" {
+					texture = "gfx/interface/buttons/button_icons/piecharts.dds"
+				}
+				blockoverride "icon_2" {
+					texture = "gfx/interface/buttons/button_icons/areacharts.dds"
+				}
+				blockoverride "tooltip_1" {
+					tooltip = "TOOLTIP_PIE_CHART"
+				}
+				blockoverride "tooltip_2" {
+					tooltip = "TOOLTIP_AREA_CHART"
+				}
+			}
+		}
+	}
+
+	type compact_chart = container {
+		onmousehierarchyenter = "[PdxGuiWidget.FindChild('chart_button').InterruptThenTriggerAnimation('hide_chart_button','show_chart_button')]"
+		onmousehierarchyleave = "[PdxGuiWidget.FindChild('chart_button').InterruptThenTriggerAnimation('show_chart_button','hide_chart_button')]"
+		alwaystransparent = no
+
+		flowcontainer = {
+			block = "chart_visible" {}
+			block "direction" {
+				direction = vertical
+			}
+			spacing = 5
+
+			block "margin" {
+				margin_left = 10
+				margin_right = 5
+				margin_top = 5
+				margin_bottom = 10
+			}
+
+			block "minimumsize" {
+
+			}
+
+			block "background" {
+				background = {
+					using = entry_bg
+				}
+			}
+			block "title" {
+				textbox = {
+					using = default_list_position
+					size = { 100% 23 }
+					align = hcenter|nobaseline
+					default_format = "#title"
+
+					block "heading" {
+						raw_text = "#todo heading#!"
+					}
+				}
+			}
+			flowcontainer = {
+				spacing = 10
+
+				v3_piechart = {
+					visible = "[GetVariableSystem.Exists('piecharts')]"
+
+					blockoverride "piechartsize" {
+						size = { 120 120 }
+					}
+
+					blockoverride "chart_anchor" {}
+				}
+
+				v3_treemapchart  = {
+					visible = "[Not(GetVariableSystem.Exists('piecharts'))]"
+
+					blockoverride "piechartsize" {
+						size = { 120 120 }
+					}
+
+					blockoverride "chart_anchor" {}
+				}
+
+				block "labels" {
+					fixedgridbox = {
+						parentanchor = vcenter
+						addrow = 28
+						minimumsize = { -1 69 }
+						addcolumn = 119
+						maxverticalslots = 4
+
+						block "datamodel"
+						{
+							datamodel = "[AccessPlayer.AccessActiveInterestGroups]"
+						}
+
+						item = {
+							widget = {
+								size = { 119 28 }
+								block "tooltip" {
+									tooltip = "CLOUT_PIECHART"
+								}
+
+								block "pie_item_goto_button" {}
+
+								hbox = {
+									block "hbox_margin" {
+										margin = { 6 0 }
+									}
+
+									icon = {
+										texture = "/gfx/interface/piechart/piechart_legend.dds"
+										size = { 18 18 }
+										block "color" {}
+									}
+
+									textbox = {
+										layoutpolicy_horizontal = preferred
+										autoresize = yes
+										align = left|nobaseline
+										block "rightside1_info" {
+											raw_text = "#todo rightside1_info#!"
+										}
+										block "rightside1_info_margin" {
+											margin_right = 5
+										}
+									}
+									textbox = {
+										layoutpolicy_horizontal = preferred
+										autoresize = yes
+										align = right|nobaseline
+										block "rightside2_info" {
+											raw_text = "#todo rightside2_info#!"
+										}
+										margin_right = 3
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		widget = {
+			name = "chart_button"
+			block = "chart_visible" {}
+			parentanchor = right|top
+			size = { 30 30 }
+
+			block "chart_button_position" {
+				position = { -5 5 }
+			}
+
+			state = {
+				name = hide_chart_button
+				trigger_on_create = yes
+				alpha = 0
+				duration = 0.2
+			}
+
+			state = {
+				name = show_chart_button
+				alpha = 1
+				duration = 0.15
+			}
+
+			# grid/list toggle
+			button_icon_round_toggle = {
+				size = { 29 29 }
+				parentanchor = right|vcenter
+				block "chart_button_button_position" {
+					position = { -10 0 }
+				}
+
+				blockoverride "on_click" {
+					onclick = "[GetVariableSystem.Toggle('piecharts')]"
+				}
+				blockoverride "view_1" {
+					visible = "[Not(GetVariableSystem.Exists('piecharts'))]"
+				}
+				blockoverride "view_2" {
+					visible = "[GetVariableSystem.Exists('piecharts')]"
+				}
+				blockoverride "icon_1" {
+					texture = "gfx/interface/buttons/button_icons/piecharts.dds"
+				}
+				blockoverride "icon_2" {
+					texture = "gfx/interface/buttons/button_icons/areacharts.dds"
+				}
+				blockoverride "tooltip_1" {
+					tooltip = "TOOLTIP_PIE_CHART"
+				}
+				blockoverride "tooltip_2" {
+					tooltip = "TOOLTIP_AREA_CHART"
+				}
+			}
+		}
+	}
+
+	type v3_piechart = container {
+		block "chart_anchor" {
+			using = default_list_position
+		}
+		piechart = {
+			parentanchor = center
+			startangle = 450
+			endangle = 90
+
+			block "piechartsize" {
+				size = { 140 140 }
+			}
+
+			block "datamodel" {}
+
+			item = {
+				pieslice = {
+					block "tooltip" {
+						datacontext = "[GetPlayer]"
+						tooltip = "CLOUT_PIECHART"
+					}
+
+					block "pieslice" {
+						value = "[InterestGroup.GetCloutAsFloat]"
+					}
+
+					block "color" {
+						color = "[InterestGroup.GetColor]"
+					}
+				}
+			}
+		}
+		icon = {
+			texture = "gfx/interface/piechart/piechart_frame.dds"
+			parentanchor = center
+			size = { 130% 110% }
+		}
+
+		block "chart_empty_state" {}
+	}
+
+	type v3_treemapchart = container {
+		block "chart_anchor" {
+			using = default_list_position
+		}
+		treemapchart = {
+			parentanchor = center
+
+			block "piechartsize" {
+				size = { 140 140 }
+			}
+
+			block "datamodel" {}
+
+			item = {
+				treemapslice = {
+					texture = "gfx/interface/treemapchart/treemapchart.dds"
+					block "tooltip" {
+						datacontext = "[GetPlayer]"
+						tooltip = "CLOUT_PIECHART"
+					}
+
+					block "pieslice" {
+						value = "[InterestGroup.GetCloutAsFloat]"
+					}
+
+					block "color" {
+						color = "[InterestGroup.GetColor]"
+					}
+
+					button = {
+						size = { 100% 100% }
+						block "area_onclick" {
+							visible = no
+						}
+					}
+				}
+			}
+		}
+		icon = {
+			texture = "gfx/interface/treemapchart/treemapchart_frame.dds"
+			parentanchor = center
+			size = { 124% 110% }
+		}
+
+		block "chart_empty_state" {}
+	}
+
+	type v3_stacked_barchart = widget {
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+
+			block "margins" {}
+
+			block "barchart_frame"
+			{
+
+			}
+
+			block "additional_bars_before" {}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+
+				block "barchart_datamodel" {}
+
+				block "barchart_total_stretchfactor" {}
+
+				item = {
+					hbox = {
+						block "barchart_item_visibility" {}
+						block "barchart_item_datacontext" {}
+
+						block "barchart_item_margins" {
+							margin = { 10 10 }
+						}
+
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = expanding
+
+						block "barchart_item_stretchfactor" {
+							# This is what is actually setting the size of the item
+							# layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(PopConsumptionGoods.GetConsumptionRatio, '(CFixedPoint)100'))]"
+						}
+
+						using = tooltip_se
+
+						block "barchart_item_tooltip" {
+							tooltipwidget = {
+								FancyTooltip_Goods_Pop_Consumption = {}
+							}
+						}
+
+						block "barchart_item_background" {
+
+							background = {
+								texture = "gfx/interface/tooltip/tooltip_title_bg.dds"
+								block "barchart_item_color" {}
+								mirror = horizontal
+
+								modify_texture = {
+									using = simple_frame_mask
+								}
+
+								block "barchart_item_bg_texture_fade_left" {
+									using = progressbar_texture_properties
+								}
+							}
+
+							background = {
+								texture = "gfx/interface/tooltip/tooltip_title_bg.dds"
+								block "barchart_item_color" {}
+
+								modify_texture = {
+									using = simple_frame_mask
+								}
+
+								block "barchart_item_bg_texture_fade_right" {
+									using = progressbar_texture_properties
+								}
+							}
+
+							background = {
+								using = entry_bg_simple_colored
+								block "barchart_item_color" {}
+							}
+						}
+
+
+						block "barchart_item_icon" {
+							icon = {
+								block "barchart_item_icon_properties" {
+									size = { 32 32 }
+								}
+							}
+						}
+					}
+				}
+			}
+
+			textbox = {
+				block "barchart_plus_others_info" {
+					visible = no
+				}
+
+				layoutpolicy_vertical = expanding
+				align = nobaseline
+				fontsize_min = 12
+				elide = left
+				margin_left = 5
+			}
+		}
+	}
+
+	type v3_clickable_stacked_barchart = widget {
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+
+			block "barchart_datamodel" {}
+
+			item = {
+				button = {
+
+					block "barchart_item_button_properties"
+					{
+						# onclick etc
+					}
+
+					block "barchart_item_visibility" {}
+					block "barchart_item_datacontext" {}
+
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = expanding
+
+					block "barchart_item_stretchfactor" {
+						# This is what is actually setting the horizontal of the item
+						# layoutstretchfactor_horizontal = ?
+					}
+
+					block "barchart_item_tooltip" {
+						# tooltipwidget/tooltip = ?
+					}
+
+					block "barchart_item_tooltip_placement" {
+						using = tooltip_se
+					}
+
+					vbox = {
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = expanding
+
+						widget = {
+							block "barchart_item_vertical_inset" {
+								size = { 0 0 }
+							}
+						}
+
+						widget = {
+							layoutpolicy_horizontal = expanding
+							layoutpolicy_vertical = expanding
+
+							widget = {
+								size = { 100% 100% }
+								block "barchart_item_background" {
+
+									button = {
+										size = { 100% 100% }
+										alwaystransparent = yes
+										texture = "gfx/interface/tooltip/tooltip_title_bg.dds"
+										mirror = horizontal
+
+										modify_texture = {
+											using = simple_frame_mask
+										}
+
+										block "barchart_item_color" {}
+
+										block "barchart_item_bg_texture_fade_left" {
+											using = progressbar_texture_properties
+										}
+									}
+
+									button = {
+										size = { 100% 100% }
+										alwaystransparent = yes
+										texture = "gfx/interface/tooltip/tooltip_title_bg.dds"
+
+										modify_texture = {
+											using = simple_frame_mask
+										}
+
+										block "barchart_item_color" {}
+
+										block "barchart_item_bg_texture_fade_right" {
+											using = progressbar_texture_properties
+										}
+									}
+
+									button = {
+										size = { 100% 100% }
+										alwaystransparent = yes
+										using = entry_bg_simple_colored
+										block "barchart_item_color" {}
+									}
+
+									icon = {
+										size = { 100% 100% }
+										alwaystransparent = yes
+										using = simple_frame
+									}
+								}
+							}
+
+							widget = {
+								size = { 100% 100% }
+								block "barchart_item_contents" {}
+							}
+						}
+
+						widget = {
+							block "barchart_item_vertical_inset" {
+								size = { 0 0 }
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	type v3_plotline_clout = v3_plotline {
+		blockoverride "header" {
+			text = "CLOUT_GRAPH_TITLE"
+		}
+		block "datamodel" {
+			blockoverride "datamodel" {
+				datamodel = "[AccessPlayer.AccessActiveInterestGroups]"
+			}
+		}
+		blockoverride "line_color" {
+			color = "[InterestGroup.GetColor]"
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(InterestGroup.GetCloutTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized( InterestGroup.GetCloutTrend, '(CFixedPoint)0', PoliticsPanel.GetCloutGraphMax )]"
+		}
+		blockoverride "maxvalue" {
+			text = "[PoliticsPanel.GetCloutGraphMax|%0]"
+		}
+		blockoverride "minvalue" {
+			raw_text = "0%"
+		}
+		blockoverride "startdate" {
+			text = "[PoliticsPanel.GetCloutGraphDateStart]"
+		}
+		blockoverride "enddate" {
+			text = "[PoliticsPanel.GetCloutGraphDateEnd]"
+		}
+		blockoverride "singleitem" {}
+
+		blockoverride "tooltip" {
+			tooltipwidget = {
+				FancyTooltip_IG = {}
+			}
+		}
+		blockoverride "empty_state_visibility" {
+			visible = "[EqualTo_string(PoliticsPanel.GetCloutGraphDateStart, PoliticsPanel.GetCloutGraphDateEnd)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(EqualTo_string(PoliticsPanel.GetCloutGraphDateStart, PoliticsPanel.GetCloutGraphDateEnd))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_gdp = v3_plotline {
+		using = default_list_position
+		blockoverride "header" {
+			text = "GDP"
+		}
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetGDPTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetGDPTrend, GetMinPadded(Country.GetGDPTrend), GetMaxPadded(Country.GetGDPTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[Select_CFixedPoint(GreaterThanOrEqualTo_CFixedPoint(GetMax(Country.GetGDPTrend),'(CFixedPoint)1000000000'),Divide_CFixedPoint(GetMax(Country.GetGDPTrend),'(CFixedPoint)1000000000'),Multiply_CFixedPoint(GetMax(Country.GetGDPTrend),'(CFixedPoint)1000'))|2*][AddTextIf(GreaterThanOrEqualTo_CFixedPoint(GetMax(Country.GetGDPTrend),'(CFixedPoint)1000000000'),'T')]"
+		}
+		blockoverride "minvalue" {
+			text = "[Select_CFixedPoint(GreaterThanOrEqualTo_CFixedPoint(GetMin(Country.GetGDPTrend),'(CFixedPoint)1000000000'),Divide_CFixedPoint(GetMin(Country.GetGDPTrend),'(CFixedPoint)1000000000'),Multiply_CFixedPoint(GetMin(Country.GetGDPTrend),'(CFixedPoint)1000'))|2*][AddTextIf(GreaterThanOrEqualTo_CFixedPoint(GetMin(Country.GetGDPTrend),'(CFixedPoint)1000000000'),'T')]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetGDPTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetGDPTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "underlay_plotlines" {
+			v3_plotline_current_value_marker = {
+				blockoverride "marker_values" {
+					min = "[GetMinPadded(Country.GetGDPTrend)]"
+					max = "[GetMaxPadded(Country.GetGDPTrend)]"
+					value = "[GetTrendValue(Country.GetGDPTrend)]"
+				}
+			}
+		}
+
+		blockoverride "extra_plotlines" {
+			v3_plotline_current_value_readout = {
+				blockoverride "marker_values" {
+					min = "[GetMinPadded(Country.GetGDPTrend)]"
+					max = "[GetMaxPadded(Country.GetGDPTrend)]"
+					value = "[GetTrendValue(Country.GetGDPTrend)]"
+				}
+				blockoverride "marker_peak_visibility" {
+					visible = "[GreaterThan_CFixedPoint(Subtract_CFixedPoint(GetMax(Country.GetGDPTrend), GetTrendValue(Country.GetGDPTrend)), Multiply_CFixedPoint(GetMax(Country.GetGDPTrend), '(CFixedPoint)0.001'))]"
+				}
+				blockoverride "marker_peak_text" {
+					raw_text = "-[Select_CFixedPoint(GreaterThanOrEqualTo_CFixedPoint(Subtract_CFixedPoint(GetMax(Country.GetGDPTrend), GetTrendValue(Country.GetGDPTrend)),'(CFixedPoint)1000000000'),Divide_CFixedPoint(Subtract_CFixedPoint(GetMax(Country.GetGDPTrend), GetTrendValue(Country.GetGDPTrend)),'(CFixedPoint)1000000000'),Multiply_CFixedPoint(Subtract_CFixedPoint(GetMax(Country.GetGDPTrend), GetTrendValue(Country.GetGDPTrend)),'(CFixedPoint)1000'))|2*][AddTextIf(GreaterThanOrEqualTo_CFixedPoint(Subtract_CFixedPoint(GetMax(Country.GetGDPTrend), GetTrendValue(Country.GetGDPTrend)),'(CFixedPoint)1000000000'),'T')]"
+				}
+			}
+		}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[EqualTo_string(GetOldestDate(Country.GetGDPTrend), GetLatestDate(Country.GetGDPTrend))]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(EqualTo_string(GetOldestDate(Country.GetGDPTrend), GetLatestDate(Country.GetGDPTrend)))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_population = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "POPULATION"
+		}
+
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetPopulationTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetPopulationTrend, GetMinPadded(Country.GetPopulationTrend), GetMaxPadded(Country.GetPopulationTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetPopulationTrend)|K]"
+		}
+		blockoverride "minvalue" {
+			raw_text = "[GetMin(Country.GetPopulationTrend)|K]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetPopulationTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetPopulationTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "underlay_plotlines" {
+			v3_plotline_current_value_marker = {
+				blockoverride "marker_values" {
+					min = "[GetMinPadded(Country.GetPopulationTrend)]"
+					max = "[GetMaxPadded(Country.GetPopulationTrend)]"
+					value = "[GetTrendValue(Country.GetPopulationTrend)]"
+				}
+			}
+		}
+
+		blockoverride "extra_plotlines" {
+			v3_plotline_current_value_readout = {
+				blockoverride "marker_values" {
+					min = "[GetMinPadded(Country.GetPopulationTrend)]"
+					max = "[GetMaxPadded(Country.GetPopulationTrend)]"
+					value = "[GetTrendValue(Country.GetPopulationTrend)]"
+				}
+				blockoverride "marker_peak_visibility" {
+					visible = "[GreaterThan_CFixedPoint(Subtract_CFixedPoint(GetMax(Country.GetPopulationTrend), GetTrendValue(Country.GetPopulationTrend)), Multiply_CFixedPoint(GetMax(Country.GetPopulationTrend), '(CFixedPoint)0.001'))]"
+				}
+				blockoverride "marker_peak_text" {
+					raw_text = "-[Subtract_CFixedPoint(GetMax(Country.GetPopulationTrend), GetTrendValue(Country.GetPopulationTrend))|K]"
+				}
+			}
+		}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetPopulationTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetPopulationTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_prestige = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "PRESTIGE"
+		}
+
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetPrestigeTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetPrestigeTrend, GetMinPadded(Country.GetPrestigeTrend), GetMaxPadded(Country.GetPrestigeTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetPrestigeTrend)|K]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetPrestigeTrend)|K]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetPrestigeTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetPrestigeTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetPrestigeTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetPrestigeTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_incorporated_literacy = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "[concept_literacy]"
+		}
+
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetIncorporatedLiteracyTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetIncorporatedLiteracyTrend, GetMinPadded(Country.GetIncorporatedLiteracyTrend), GetMaxPadded(Country.GetIncorporatedLiteracyTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetIncorporatedLiteracyTrend)|1%]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetIncorporatedLiteracyTrend)|1%]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetIncorporatedLiteracyTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetIncorporatedLiteracyTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "underlay_plotlines" {
+			v3_plotline_current_value_marker = {
+				blockoverride "marker_values" {
+					min = "[GetMinPadded(Country.GetIncorporatedLiteracyTrend)]"
+					max = "[GetMaxPadded(Country.GetIncorporatedLiteracyTrend)]"
+					value = "[GetTrendValue(Country.GetIncorporatedLiteracyTrend)]"
+				}
+			}
+		}
+
+		blockoverride "extra_plotlines" {
+			v3_plotline_current_value_readout = {
+				blockoverride "marker_values" {
+					min = "[GetMinPadded(Country.GetIncorporatedLiteracyTrend)]"
+					max = "[GetMaxPadded(Country.GetIncorporatedLiteracyTrend)]"
+					value = "[GetTrendValue(Country.GetIncorporatedLiteracyTrend)]"
+				}
+				blockoverride "marker_peak_visibility" {
+					visible = "[GreaterThan_CFixedPoint(Subtract_CFixedPoint(GetMax(Country.GetIncorporatedLiteracyTrend), GetTrendValue(Country.GetIncorporatedLiteracyTrend)), Multiply_CFixedPoint(GetMax(Country.GetIncorporatedLiteracyTrend), '(CFixedPoint)0.001'))]"
+				}
+				blockoverride "marker_peak_text" {
+					raw_text = "-[Subtract_CFixedPoint(GetMax(Country.GetIncorporatedLiteracyTrend), GetTrendValue(Country.GetIncorporatedLiteracyTrend))|1%]"
+				}
+			}
+		}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetIncorporatedLiteracyTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetIncorporatedLiteracyTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_population_lower = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "POPULATION_COUNTRY_LOWER"
+		}
+
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetLowerStrataPopulationTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetLowerStrataPopulationTrend, GetMinPadded(Country.GetLowerStrataPopulationTrend), GetMaxPadded(Country.GetLowerStrataPopulationTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetLowerStrataPopulationTrend)|K]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetLowerStrataPopulationTrend)|K]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetLowerStrataPopulationTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetLowerStrataPopulationTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetLowerStrataPopulationTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetLowerStrataPopulationTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_population_middle = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "POPULATION_COUNTRY_MIDDLE"
+		}
+
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetMiddleStrataPopulationTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetMiddleStrataPopulationTrend, GetMinPadded(Country.GetMiddleStrataPopulationTrend), GetMaxPadded(Country.GetMiddleStrataPopulationTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetMiddleStrataPopulationTrend)|K]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetMiddleStrataPopulationTrend)|K]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetMiddleStrataPopulationTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetMiddleStrataPopulationTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetMiddleStrataPopulationTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetMiddleStrataPopulationTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_population_upper = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "POPULATION_COUNTRY_UPPER"
+		}
+
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetUpperStrataPopulationTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetUpperStrataPopulationTrend, GetMinPadded(Country.GetUpperStrataPopulationTrend), GetMaxPadded(Country.GetUpperStrataPopulationTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetUpperStrataPopulationTrend)|K]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetUpperStrataPopulationTrend)|K]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetUpperStrataPopulationTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetUpperStrataPopulationTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetUpperStrataPopulationTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetUpperStrataPopulationTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_sol = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "AVG_STANDARD_OF_LIVING"
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetAverageSoLByPopulationTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetAverageSoLByPopulationTrend, GetMinPadded(Country.GetAverageSoLByPopulationTrend), GetMaxPadded(Country.GetAverageSoLByPopulationTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetAverageSoLByPopulationTrend)|1]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetAverageSoLByPopulationTrend)|1]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetAverageSoLByPopulationTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetAverageSoLByPopulationTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "underlay_plotlines" {
+			v3_plotline_current_value_marker = {
+				blockoverride "marker_values" {
+					min = "[GetMinPadded(Country.GetAverageSoLByPopulationTrend)]"
+					max = "[GetMaxPadded(Country.GetAverageSoLByPopulationTrend)]"
+					value = "[GetTrendValue(Country.GetAverageSoLByPopulationTrend)]"
+				}
+			}
+		}
+
+		blockoverride "extra_plotlines" {
+			v3_plotline_current_value_readout = {
+				blockoverride "marker_values" {
+					min = "[GetMinPadded(Country.GetAverageSoLByPopulationTrend)]"
+					max = "[GetMaxPadded(Country.GetAverageSoLByPopulationTrend)]"
+					value = "[GetTrendValue(Country.GetAverageSoLByPopulationTrend)]"
+				}
+				blockoverride "marker_peak_visibility" {
+					visible = "[GreaterThan_CFixedPoint(Subtract_CFixedPoint(GetMax(Country.GetAverageSoLByPopulationTrend), GetTrendValue(Country.GetAverageSoLByPopulationTrend)), Multiply_CFixedPoint(GetMax(Country.GetAverageSoLByPopulationTrend), '(CFixedPoint)0.001'))]"
+				}
+				blockoverride "marker_peak_text" {
+					raw_text = "-[Subtract_CFixedPoint(GetMax(Country.GetAverageSoLByPopulationTrend), GetTrendValue(Country.GetAverageSoLByPopulationTrend))|1]"
+				}
+			}
+		}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetAverageSoLByPopulationTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetAverageSoLByPopulationTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_sol_lower = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "AVG_STANDARD_OF_LIVING_COUNTRY_LOWER"
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetAverageSoLLowerTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetAverageSoLLowerTrend, GetMinPadded(Country.GetAverageSoLLowerTrend), GetMaxPadded(Country.GetAverageSoLLowerTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetAverageSoLLowerTrend)|1]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetAverageSoLLowerTrend)|1]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetAverageSoLLowerTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetAverageSoLLowerTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetAverageSoLLowerTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetAverageSoLLowerTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_sol_middle = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "AVG_STANDARD_OF_LIVING_COUNTRY_MIDDLE"
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetAverageSoLMiddleTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetAverageSoLMiddleTrend, GetMinPadded(Country.GetAverageSoLMiddleTrend), GetMaxPadded(Country.GetAverageSoLMiddleTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetAverageSoLMiddleTrend)|1]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetAverageSoLMiddleTrend)|1]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetAverageSoLMiddleTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetAverageSoLMiddleTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetAverageSoLMiddleTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetAverageSoLMiddleTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_sol_upper = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "AVG_STANDARD_OF_LIVING_COUNTRY_UPPER"
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(Country.GetAverageSoLUpperTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(Country.GetAverageSoLUpperTrend, GetMinPadded(Country.GetAverageSoLUpperTrend), GetMaxPadded(Country.GetAverageSoLUpperTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(Country.GetAverageSoLUpperTrend)|1]"
+		}
+		blockoverride "minvalue" {
+			text = "[GetMin(Country.GetAverageSoLUpperTrend)|1]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(Country.GetAverageSoLUpperTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(Country.GetAverageSoLUpperTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(Country.GetAverageSoLUpperTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(Country.GetAverageSoLUpperTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_money = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "MONEY"
+		}
+		blockoverride "line_color" {
+			color = { .9 .9 .9 1.0 }
+		}
+		blockoverride "size" {
+			size = { 280 100 }
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(GetPlayer.GetGoldReservesTrend))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(GetPlayer.GetGoldReservesTrend, Negate_CFixedPoint(GetPlayer.GetMaxCredit), GetMaxPadded(GetPlayer.GetGoldReservesTrend))]"
+		}
+		blockoverride "maxvalue" {
+			text = "[GetMax(GetPlayer.GetGoldReservesTrend)|K]"
+		}
+		blockoverride "minvalue" {
+			text = "[Negate_CFixedPoint(GetPlayer.GetMaxCredit)|K]"
+		}
+		blockoverride "startdate" {
+			text = "[GetOldestDate(GetPlayer.GetGoldReservesTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(GetPlayer.GetGoldReservesTrend)]"
+		}
+		blockoverride "multiitem" {}
+
+		blockoverride "extra_plotlines" {
+			plotline = {
+				visible = "[GreaterThan_CFixedPoint(GetMax(GetPlayer.GetGoldReservesTrend), '(CFixedPoint)0')]"
+				size = { 100% 100% }
+				using = plot_line
+				width = 3.5
+				color = { 0 0 0 0.5 }
+				plotpoints = "[GetPlayer.GetZeroMoneyPlotPoints]"
+			}
+		}
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(GetPlayer.GetGoldReservesTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(GetPlayer.GetGoldReservesTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_radicals_loyalists = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "LOYALISTS_AND_RADICALS_IN_COUNTRY"
+		}
+
+		blockoverride "datamodel" {
+			datamodel = "[GetLoyaltyTypes]"
+		}
+
+		blockoverride "line_color" {
+			color = "[LoyaltyType.GetColor]"
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(LoyaltyType.GetCountryTrend(GetPlayer.Self)))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(LoyaltyType.GetCountryTrend(GetPlayer.Self), Min_CFixedPoint(GetMinPadded(GetPlayer.GetRadicalsTrend), GetMinPadded(GetPlayer.GetLoyalistsTrend)), Max_CFixedPoint(GetMaxPadded(GetPlayer.GetRadicalsTrend), GetMaxPadded(GetPlayer.GetLoyalistsTrend)))]"
+		}
+		blockoverride "tooltip" {
+			tooltip = "[LoyaltyType.GetCountryTooltip(GetPlayer.Self)]"
+		}
+		blockoverride "singleitem" {}
+
+		blockoverride "maxvalue" {
+			text = "[Max_CFixedPoint(GetMax(GetPlayer.GetRadicalsTrend), GetMax(GetPlayer.GetLoyalistsTrend))|K]"
+		}
+		blockoverride "minvalue" {
+			text = "[Min_CFixedPoint(GetMin(GetPlayer.GetRadicalsTrend), GetMin(GetPlayer.GetLoyalistsTrend))|K]"
+		}
+
+		# we can use either the radicals or loyalists trend for general values
+		blockoverride "startdate" {
+			text = "[GetOldestDate(GetPlayer.GetRadicalsTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(GetPlayer.GetRadicalsTrend)]"
+		}
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(GetPlayer.GetRadicalsTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(GetPlayer.GetRadicalsTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_ig_radicals_loyalists = v3_plotline {
+		using = default_list_position
+
+		blockoverride "header" {
+			text = "LOYALISTS_AND_RADICALS_IN_INTEREST_GROUP"
+		}
+
+		blockoverride "datamodel" {
+			datamodel = "[GetLoyaltyTypes]"
+		}
+
+		blockoverride "line_color" {
+			color = "[LoyaltyType.GetColor]"
+		}
+		blockoverride "line_plotpoints" {
+			visible = "[Not(IsEmpty(LoyaltyType.GetInterestGroupTrend(InterestGroup.Self)))]"
+			plotpoints = "[GetTrendPlotPointsNormalized(LoyaltyType.GetInterestGroupTrend(InterestGroup.Self), Min_CFixedPoint(GetMinPadded(InterestGroup.GetRadicalsTrend), GetMinPadded(InterestGroup.GetLoyalistsTrend)), Max_CFixedPoint(GetMaxPadded(InterestGroup.GetRadicalsTrend), GetMaxPadded(InterestGroup.GetLoyalistsTrend)))]"
+		}
+		blockoverride "tooltip" {
+			tooltip = "[LoyaltyType.GetInterestGroupTooltip(InterestGroup.Self)]"
+		}
+		blockoverride "singleitem" {}
+
+		blockoverride "maxvalue" {
+			text = "[Max_CFixedPoint(GetMax(InterestGroup.GetRadicalsTrend), GetMax(InterestGroup.GetLoyalistsTrend))|K]"
+		}
+		blockoverride "minvalue" {
+			text = "[Min_CFixedPoint(GetMin(InterestGroup.GetRadicalsTrend), GetMin(InterestGroup.GetLoyalistsTrend))|K]"
+		}
+
+		# we can use either the radicals or loyalists trend for general values
+		blockoverride "startdate" {
+			text = "[GetOldestDate(InterestGroup.GetRadicalsTrend)]"
+		}
+		blockoverride "enddate" {
+			text = "[GetLatestDate(InterestGroup.GetRadicalsTrend)]"
+		}
+		blockoverride "empty_state_visibility" {
+			visible = "[IsEmpty(InterestGroup.GetRadicalsTrend)]"
+		}
+		blockoverride "everything_that_is_not_empty_state_visibility" {
+			visible = "[Not(IsEmpty(InterestGroup.GetRadicalsTrend))]"
+		}
+		blockoverride "empty_state_text" {
+			text = "GRAPH_NOT_INITIALIZED"
+		}
+	}
+
+	type v3_plotline_current_value_marker = widget {
+		size = { 100% 100% }
+
+		widget = {
+			size = { 100% 100% }
+			scissor = yes
+
+			progressbar = {
+				size = { 100% 100% }
+				direction = vertical
+				skip_initial_animation = yes
+				progresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				alwaystransparent = yes
+
+				block "marker_values" {}
+
+				marker = {
+					icon = {
+						size = { 100% 3 }
+						color = { 1 0.8 0.25 0.7 }
+						texture = "gfx/interface/progressbar/progressbar_white_glow_line_vertical.dds"
+					}
+				}
+			}
+		}
+	}
+
+	type v3_plotline_current_value_readout = widget {
+		size = { 100% 100% }
+
+		widget = {
+			size = { 100% 100% }
+			position = { 0 6 }
+			allow_outside = yes
+
+			block "marker_peak_visibility" {}
+
+			progressbar = {
+				size = { 100% 100% }
+				direction = vertical
+				skip_initial_animation = yes
+				progresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+				alwaystransparent = yes
+
+				block "marker_values" {}
+
+				marker = {
+					widget = {
+						size = { 60 14 }
+						position = { -5 0 }
+
+						textbox = {
+							parentanchor = right|vcenter
+							widgetanchor = right|vcenter
+							autoresize = yes
+							align = right|nobaseline
+							using = fontsize_small
+							default_format = "#n"
+
+							background = {
+								using = dark_area_rounded
+								alpha = 0.6
+								margin = { 6 1 }
+							}
+
+							block "marker_peak_text" {}
+						}
+
+						textbox = {
+							parentanchor = right|vcenter
+							widgetanchor = vcenter
+							position = { 4 0 }
+							alpha = 0
+							autoresize = yes
+							align = nobaseline
+							using = fontsize_small
+							default_format = "#white"
+							text = "GRAPH_MARKER_BELOW_PEAK"
+
+							background = {
+								using = dark_area_rounded
+								alpha = 0.6
+								margin = { 6 1 }
+							}
+
+							state = {
+								name = marker_word_reveal
+								trigger_when = "[Or(PdxGuiWidget.IsTooltipLocked, Not(UsesTimerLocking))]"
+								alpha = 1
+								duration = 0.36
+								using = Animation_Curve_EaseOut
+							}
+
+							state = {
+								name = marker_word_conceal
+								trigger_when = "[And(Not(PdxGuiWidget.IsTooltipLocked), UsesTimerLocking)]"
+								alpha = 0
+								duration = 0
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	type v3_plotline = flowcontainer {
+		margin_top = 10
+
+		flowcontainer = {
+			direction = vertical
+
+			block "margins" {
+				margin_bottom = 40
+				margin_left = 60
+				margin_right = 30
+			}
+
+			background = {
+				using = paper_bg
+			}
+
+			flowcontainer = {
+				parentanchor = hcenter
+				spacing = 5
+
+				block "before_text" {}
+
+				# header
+				textbox = {
+					parentanchor = vcenter
+					autoresize = yes
+					align = hcenter|nobaseline
+					margin_top = 10
+					margin_bottom = 10
+					default_format = "#title"
+
+					block "multiline" {
+						multiline = yes
+					}
+
+					block "text_max_width" {
+						max_width = 300
+					}
+
+					block "header" {
+						raw_text = "#title header name#!"
+					}
+				}
+
+				block "after_text" {}
+			}
+
+			# graph
+			widget = {
+				block "size" {
+					size = { 360 200 }
+				}
+
+				block "empty_state" {
+					textbox = {
+						block "empty_state_visibility" {
+							visible = no
+						}
+						block "empty_state_text" {
+							raw_text = "#todo nothing to see here#!"
+						}
+						parentanchor = center
+						align = hcenter|nobaseline
+					}
+				}
+
+				background = {
+					texture = "gfx/interface/graph/graph_frame.dds"
+					spriteType = Corneredtiled
+					spriteborder = { 2 2 }
+					texture_density = 2
+					margin = { 4 4 }
+					alpha = 0.85
+
+					modify_texture = {
+						texture = "gfx/interface/backgrounds/default_bg_shading.dds"
+						spriteType = Corneredstretched
+						spriteborder = { 0 0 }
+						blend_mode = overlay
+						alpha = 0.7
+					}
+				}
+
+				widget = {
+					size = { 100% 100% }
+
+					block "datamodel" {}
+
+					block "everything_that_is_not_empty_state_visibility" {}
+
+					block "underlay_plotlines" {}
+
+					block "multiitem" {
+						item = {
+							plotline = {
+								size = { 100% 100% }
+								using = plot_line
+								width = 3.5
+
+								block "line_color" {
+									color = { 0.24 0.32 0.18 0.7 }
+								}
+
+								block "line_plotpoints" {}
+								block "tooltip" {}
+							}
+						}
+					}
+
+					block "singleitem" {
+						plotline = {
+							size = { 100% 100% }
+							using = plot_line
+							width = 3.5
+
+							block "line_color" {
+								color = { 0.24 0.32 0.18 0.7 }
+							}
+
+							block "tooltip" {}
+
+							block "line_plotpoints" {}
+						}
+					}
+
+					block "extra_plotlines" {}
+				}
+
+				axis = {
+					size = { 100% 100% }
+					direction = vertical
+
+					axis_label = {
+						textbox = {
+							autoresize = yes
+							widgetanchor = vcenter|right
+							parentanchor = left
+							margin_right = 8
+							margin_bottom = 10
+							align = left|nobaseline
+							using = fontsize_small
+
+							block "everything_that_is_not_empty_state_visibility" {
+								visible = yes
+							}
+
+							block "minvalue" {
+								raw_text = "0"
+							}
+						}
+					}
+
+					axis_label = {
+						textbox = {
+							autoresize = yes
+							widgetanchor = vcenter|right
+							parentanchor = left
+							margin_right = 8
+							margin_top = 10
+							align = left|nobaseline
+							using = fontsize_small
+
+							block "everything_that_is_not_empty_state_visibility" {
+								visible = yes
+							}
+
+							block "maxvalue" {
+								raw_text = "100%"
+							}
+						}
+					}
+				}
+
+				axis = {
+					size = { 100% 100% }
+					direction = horizontal
+
+					axis_label = {
+						textbox = {
+							autoresize = yes
+							parentanchor = bottom
+							widgetanchor = left|top
+							align = left
+							margin_top = 8
+							using = fontsize_small
+
+							block "everything_that_is_not_empty_state_visibility" {
+								visible = yes
+							}
+
+							block "startdate" {
+								text = "[PoliticsPanel.GetCloutGraphDateStart]"
+							}
+						}
+					}
+
+					axis_label = {
+						textbox = {
+							autoresize = yes
+							parentanchor = bottom
+							widgetanchor = right|top
+							align = right
+							margin_top = 8
+							using = fontsize_small
+
+							block "everything_that_is_not_empty_state_visibility" {
+								visible = yes
+							}
+
+							block "enddate" {
+								text = "[PoliticsPanel.GetCloutGraphDateEnd]"
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# use for fullscreens if you need layoutpolicies
+	type v3_plotline_hbox = vbox {
+		layoutpolicy_horizontal = expanding
+		layoutpolicy_vertical = expanding
+		margin_top = 10
+		margin_bottom = 40
+		margin_left = 60
+		margin_right = 30
+		spacing = 8
+
+		background = {
+			using = paper_bg
+		}
+
+		# header
+		textbox = {
+			block "header" {
+				raw_text = "#title header name#!"
+			}
+			layoutpolicy_horizontal = expanding
+			size = { 0 20 }
+			align = center|nobaseline
+			margin_top = 10
+			margin_bottom = 10
+			default_format = "#title"
+			elide = right
+			fontsize_min = 12
+		}
+
+		# graph
+		widget = {
+			block "size" {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+			}
+
+			block "empty_state" {
+				textbox = {
+					block "empty_state_visibility" {
+						visible = no
+					}
+					block "empty_state_text" {
+						raw_text = "#todo nothing to see here#!"
+					}
+					parentanchor = center
+					align = hcenter|nobaseline
+				}
+			}
+
+			background = {
+				texture = "gfx/interface/graph/graph_frame.dds"
+				spriteType = Corneredtiled
+				spriteborder = { 2 2 }
+				texture_density = 2
+				margin = { 4 4 }
+				alpha = 0.85
+
+				modify_texture = {
+					texture = "gfx/interface/backgrounds/default_bg_shading.dds"
+					spriteType = Corneredstretched
+					spriteborder = { 0 0 }
+					blend_mode = overlay
+					alpha = 0.7
+				}
+			}
+
+			widget = {
+				size = { 100% 100% }
+
+				block "datamodel" {}
+
+				block "everything_that_is_not_empty_state_visibility" {}
+
+				block "multiitem" {
+					item = {
+						plotline = {
+							size = { 100% 100% }
+							using = plot_line
+							width = 3.5
+
+							block "line_color" {
+								color = { 0.24 0.32 0.18 0.7 }
+							}
+
+							block "line_plotpoints" {}
+							block "tooltip" {}
+						}
+					}
+				}
+
+				block "singleitem" {
+					plotline = {
+						size = { 100% 100% }
+						using = plot_line
+						width = 3.5
+
+						block "line_color" {
+							color = { 0.24 0.32 0.18 0.7 }
+						}
+
+						block "tooltip" {}
+
+						block "line_plotpoints" {}
+					}
+				}
+
+				block "extra_plotlines" {}
+			}
+
+			axis = {
+				size = { 100% 100% }
+				direction = vertical
+
+				axis_label = {
+					textbox = {
+						autoresize = yes
+						widgetanchor = vcenter|right
+						parentanchor = left
+						margin_right = 8
+						margin_bottom = 10
+						align = left|nobaseline
+						using = fontsize_small
+
+						block "everything_that_is_not_empty_state_visibility" {
+							visible = yes
+						}
+
+						block "minvalue" {
+							raw_text = "0"
+						}
+					}
+				}
+
+				axis_label = {
+					textbox = {
+						autoresize = yes
+						widgetanchor = vcenter|right
+						parentanchor = left
+						margin_right = 8
+						margin_top = 10
+						align = left|nobaseline
+						using = fontsize_small
+
+						block "everything_that_is_not_empty_state_visibility" {
+							visible = yes
+						}
+
+						block "maxvalue" {
+							raw_text = "100%"
+						}
+					}
+				}
+			}
+
+			axis = {
+				size = { 100% 100% }
+				direction = horizontal
+
+				axis_label = {
+					textbox = {
+						autoresize = yes
+						parentanchor = bottom
+						widgetanchor = left|top
+						align = left
+						margin_top = 8
+						using = fontsize_small
+
+						block "everything_that_is_not_empty_state_visibility" {
+							visible = yes
+						}
+
+
+						block "startdate" {
+							text = "[PoliticsPanel.GetCloutGraphDateStart]"
+						}
+					}
+				}
+
+				axis_label = {
+					textbox = {
+						autoresize = yes
+						parentanchor = bottom
+						widgetanchor = right|top
+						align = right
+						margin_top = 8
+						using = fontsize_small
+
+						block "everything_that_is_not_empty_state_visibility" {
+							visible = yes
+						}
+
+						block "enddate" {
+							text = "[PoliticsPanel.GetCloutGraphDateEnd]"
+						}
+					}
+				}
+			}
+		}
+	}
+
+	type in_government_header = flowcontainer {
+		direction = horizontal
+		tooltip = IN_GOVERNMENT_DESC
+		margin_left = 10
+		spacing = 5
+
+		icon = {
+			texture = "gfx/interface/icons/generic_icons/in_government_icon.dds"
+			size = { 40 40 }
+		}
+
+
+		textbox = {
+			parentanchor = left|vcenter
+			widgetanchor = left|vcenter
+			autoresize = yes
+			text = IN_GOVERNMENT_TITLE
+			align = left|nobaseline
+		}
+	}
+
+	type in_opposition_header = flowcontainer {
+		direction = horizontal
+		tooltip = IN_OPPOSITION_DESC
+		margin_left = 10
+		spacing = 5
+
+		icon = {
+			texture = "gfx/interface/icons/generic_icons/in_opposition_icon.dds"
+			size = { 40 40 }
+		}
+
+		textbox = {
+			parentanchor = left|vcenter
+			widgetanchor = left|vcenter
+			autoresize = yes
+			text = IN_OPPOSITION_TITLE
+			align = left|nobaseline
+		}
+	}
+
+	type marginal_header = flowcontainer {
+		direction = horizontal
+		tooltip = MARGINAL_DESC
+		margin_left = 5
+
+		textbox = {
+			parentanchor = left|vcenter
+			widgetanchor = left|vcenter
+			autoresize = yes
+			text = MARGINAL_TITLE
+			align = left|nobaseline
+		}
+	}
+
+	type active_law = vbox {
+		layoutpolicy_horizontal = preferred
+		layoutpolicy_vertical = expanding
+		onmousehierarchyenter = "[PdxGuiWidget.FindChild('approval_info').TriggerAnimation('show')]"
+		onmousehierarchyleave = "[PdxGuiWidget.FindChild('approval_info').TriggerAnimation('hide')]"
+		using = tooltip_ws
+
+		tooltipwidget = {
+			FancyTooltip_Law = {}
+		}
+
+		widget = {
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = fixed
+			size = { 0 97 }
+
+			onmousehierarchyenter = "[PdxGuiWidget.FindChild('approval_info').TriggerAnimation('show')]"
+			onmousehierarchyleave = "[PdxGuiWidget.FindChild('approval_info').TriggerAnimation('hide')]"
+
+			button = {
+				using = default_button
+				size = { 100% 100% }
+				onclick = "[InformationPanelBar.OpenChangeLaw(Law.GetGroup)]"
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = preferred
+				layoutpolicy_vertical = expanding
+				margin = { 5 0 }
+				margin_right = 20
+
+				law_icon = {}
+
+				vbox = {
+					layoutpolicy_horizontal = preferred
+					layoutpolicy_vertical = expanding
+					margin = { 5 5 }
+
+					widget = {
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = expanding
+					}
+
+					textbox = {
+						layoutpolicy_horizontal = preferred
+						align = nobaseline
+						size = { 0 20 }
+						elide = right
+						text = "LAW_GROUP"
+					}
+
+					textbox = {
+						layoutpolicy_horizontal = preferred
+						default_format = "#variable"
+						align = nobaseline
+						size = { 0 30 }
+						using = fontsize_xl
+						elide = right
+						margin_bottom = 5
+						text = "LAW"
+					}
+
+					approval_info_small2 = {
+						visible = "[IsDataModelEmpty(Law.GetAllAmendments)]"
+						layoutpolicy_horizontal = preferred
+
+						name = "approval_info"
+						alpha = 0
+
+						state = {
+							name = show
+							using = default_show_properties_fast
+						}
+						state = {
+							name = hide
+							using = default_hide_properties_fast
+						}
+					}
+
+					textbox = {
+						visible = "[Not(IsDataModelEmpty(Law.GetAllAmendments))]"
+						layoutpolicy_horizontal = preferred
+						align = nobaseline
+						size = { 0 30 }
+						elide = right
+						margin_bottom = 5
+						using = tooltip_se
+						text = "ACTIVE_LAW_AMENDMENTS_TEXT"
+
+						tooltipwidget = {
+							RegularTooltip_AmendmentsList = {}
+						}
+					}
+
+					widget = {
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = expanding
+					}
+				}
+
+				law_changable_widget = {}
+			}
+		}
+	}
+
+	type law_changable_widget = widget {
+		size = { 40 60 }
+		datacontext = "[Law.GetGroup]"
+		tooltip = "TOOLTIP_CHANGE_FROM_LAW"
+
+		icon = {
+			texture = "gfx/interface/icons/generic_icons/toggle.dds"
+			alpha = "[TransparentIfFalse(Or(GreaterThan_int32(LawGroup.GetNumEnactable, '(int32)0'), GreaterThan_int32(LawGroup.GetNumPotentialEnactable, '(int32)0')))]"
+
+			size = { 75% 50% }
+			parentanchor = bottom|hcenter
+		}
+
+		textbox = {
+			visible = "[Not(GetPlayer.IsEnactingLaw)]"
+			background = {
+				using = blurry_dark_background
+			}
+			size = { 100% 50% }
+			align = hcenter|nobaseline
+			alpha = "[TransparentIfZero_int32(LawGroup.GetNumEnactable)]"
+			raw_text = "#variable [LawGroup.GetNumEnactable]#!"
+			parentanchor = hcenter
+
+			block "law_change_textsize"
+			{
+				using = fontsize_xl
+			}
+		}
+
+		textbox = {
+			visible = "[GetPlayer.IsEnactingLaw]"
+			background = {
+				using = blurry_dark_background
+			}
+			raw_text = "#variable [LawGroup.GetNumPotentialEnactable]#!"
+			tooltip = "TOOLTIP_CHANGE_FROM_LAW_CURRENTLY_ENACTING"
+			alpha = "[TransparentIfZero_int32(LawGroup.GetNumPotentialEnactable)]"
+			size = { 100% 50% }
+
+			align = hcenter|nobaseline
+			parentanchor = hcenter
+
+			block "law_change_textsize"
+			{
+				using = fontsize_xl
+			}
+		}
+	}
+
+	type political_movement_item = button {
+		using = default_button
+
+		flowcontainer = {
+			resizeparent = yes
+			minimumsize = { 340 -1 }
+			maximumsize = { 340 -1 }
+			margin = { 15 10 }
+			direction = vertical
+			spacing = 5
+
+			textbox = {
+				text = "[PoliticalMovement.GetName]"
+				align = left|nobaseline
+				autoresize = yes
+				elide = right
+				using = fontsize_large
+			}
+
+			flowcontainer = {
+				spacing = 10
+
+				flowcontainer = {
+					direction = vertical
+
+					textbox = {
+						text = "POLITICAL_MOVEMENT_SUPPORT_WITH_LABEL"
+						tooltip = "POLITICAL_MOVEMENT_SUPPORT_TOOLTIP"
+						align = left|nobaseline
+						autoresize = yes
+						elide = right
+					}
+
+					textbox = {
+						text = "POLITICAL_MOVEMENT_RADICALISM_WITH_LABEL"
+						tooltip = "POLITICAL_MOVEMENT_RADICALISM_TOOLTIP"
+						align = left|nobaseline
+						autoresize = yes
+						elide = right
+					}
+
+					flowcontainer = {
+						direction = horizontal
+						margin_top = 5
+
+						flowcontainer = {
+							minimumsize = { 90 30 }
+							maximumsize = { 90 30 }
+							spacing = 2
+							tooltip = "POLITICAL_MOVEMENT_POP_SUPPORT_TOOLTIP"
+							parentanchor = vcenter
+
+							icon = {
+								texture = "gfx/interface/icons/generic_icons/population.dds"
+								size = { 30 30 }
+								parentanchor = vcenter
+							}
+							textbox = {
+								parentanchor = vcenter
+								text = "[PoliticalMovement.GetNumSupportingIndividuals|Dv]"
+								autoresize = yes
+								align = left|nobaseline
+							}
+						}
+
+						dynamicgridbox = {
+							visible = "[Not(IsDataModelEmpty(PoliticalMovement.GetSupportingInterestGroups))]"
+							datamodel = "[PoliticalMovement.GetSupportingInterestGroups]"
+							flipdirection = yes
+							item = {
+								ig_button = {
+									size = { 35 35 }
+									tooltip = "CLOUT_PIECHART"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	### this is used for FLOWCONTAINER (right now only in IG panel)
+	type enactable_generic_law = flowcontainer {
+		direction = vertical
+		visible = "[Law.IsVisible]"
+		margin_bottom = 5
+
+		background = {
+			visible = "[Law.IsActive]"
+			using = highlighted_square_selection
+			margin = { 5 0 }
+		}
+
+		background = {
+			visible = "[Not(Law.IsActive)]"
+			using = entry_bg
+		}
+
+		widget = {
+			size = { @panel_width 90 }
+
+			tooltipwidget = {
+				FancyTooltip_Law = {}
+			}
+
+			flowcontainer = {
+				position = { 10 0 }
+				parentanchor = vcenter
+				spacing = 5
+
+				law_icon = {
+					size = { 70 70 }
+				}
+
+				flowcontainer = {
+					parentanchor = vcenter
+					direction = vertical
+
+					block "lawgroup"
+					{
+						textbox = {
+							text = "[Law.GetGroup.GetNameNoFormatting]"
+							align = left|nobaseline
+							size = { 250 20 }
+							elide = right
+						}
+					}
+
+					textbox = {
+						text = "LAW"
+						align = left|nobaseline
+						size = { 250 30 }
+						using = fontsize_xl
+						elide = right
+					}
+				}
+			}
+			approval_info_small = {
+				parentanchor = right|vcenter
+				position = { -10 0 }
+
+				blockoverride "progressbar_size" {
+					size = { 100 9 }
+				}
+			}
+		}
+
+		law_enactment_controls = {}
+
+		textbox = {
+			text = "CURRENTLY_ACTIVE_LAW"
+			size = { @panel_width 44 }
+			visible = "[Law.IsActive]"
+			align = hcenter|nobaseline
+			using = fontsize_large
+		}
+	}
+
+	### this is used for VBOX/HBOX
+	type enactable_generic_law2 = hbox {
+		visible = "[Law.IsVisible]"
+		alpha = "[TransparentIfFalse(And(Law.HasNecessaryTech, Law.HasNecessaryLaws))]"
+		layoutpolicy_horizontal = expanding
+		layoutpolicy_vertical = expanding
+
+		widget = {
+			size = { 18 87 }
+
+			icon = {
+				visible = "[Law.IsActive]"
+				size = { 100% 100% }
+				texture = "gfx/interface/icons/generic_icons/arrow_left.dds"
+			}
+		}
+
+		hbox = {
+			visible = "[Not(Law.IsActive)]"
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+
+			### NOT SELECTED LAW
+			button = {
+				visible = "[Not(Law.IsSelected)]"
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+				using = default_button
+				margin = { 5 5 }
+				using = shimmer
+
+				block "button" {
+					onclick = "[Law.Select]"
+				}
+
+				blockoverride "shimmer_visibility" {
+					visible = "[Law.IsBeingEnacted]"
+				}
+
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = expanding
+					minimumsize = { 0 86 }
+					alwaystransparent = yes
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = expanding
+						margin_right = 10
+						block "spacing_between_button_and_approval_info" {}
+						alwaystransparent = yes
+
+						button = {
+							layoutpolicy_horizontal = expanding
+							layoutpolicy_vertical = expanding
+							alwaystransparent = yes
+
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								layoutpolicy_vertical = expanding
+								margin_left = 10
+								alpha = "[TransparentIfFalse(Or(Or(IsValid(Law.StartEnacting), Law.IsBeingEnacted), Not(And(Law.HasNecessaryTech, Law.HasNecessaryLaws))))]"
+
+								law_icon = {
+									visible = "[Not(Law.IsBeingEnacted)]"
+
+									block "law_icon_size" {
+										size = { 70 70 }
+									}
+
+									tooltipwidget = {
+										FancyTooltip_Law = {}
+									}
+								}
+
+								law_enactment_progress = {
+									visible = "[Law.IsBeingEnacted]"
+
+									block "law_icon_size" {
+										size = { 70 70 }
+									}
+								}
+
+								law_content = {}
+
+								block "currently_active_law" {
+
+									vertical_divider = {
+										blockoverride "size" {
+											layoutpolicy_vertical = expanding
+											size = { 2 0 }
+										}
+									}
+
+									vbox = {
+										layoutpolicy_horizontal = preferred
+										layoutpolicy_vertical = expanding
+										margin = { 10 0 }
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+
+										textbox = {
+											layoutpolicy_horizontal = preferred
+											text = "CURRENTLY_ACTIVE_LAW_IN_LAWGROUP"
+											align = left|nobaseline
+											autoresize = yes
+											elide = right
+											margin_left = 5
+											fontsize_min = 14
+										}
+
+										textbox = {
+											layoutpolicy_horizontal = preferred
+											text = "LAW_GROUP_ACTIVE_LAW"
+											align = left|nobaseline
+											autoresize = yes
+											using = fontsize_large
+											elide = right
+											margin_bottom = 5
+											margin_left = 5
+											fontsize_min = 14
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+									}
+								}
+							}
+						}
+
+						vbox = {
+							visible = "[Not(Law.IsActive)]"
+							margin = { 10 5 }
+
+							flowcontainer = {
+								direction = vertical
+								spacing = 3
+
+								textbox = {
+									alpha = "[TransparentIfTrue(IsZero_CFixedPoint(Law.GetCheckpointSuccessChance))]"
+									parentanchor = right
+									autoresize = yes
+									align = nobaseline
+									elide = right
+									fontsize_min = 12
+									tooltip = "CHECKPOINT_SUCCESS_CHANCE_BREAKDOWN"
+									text = "ENACT_LAW_SUCCESS_CHANCE"
+								}
+
+								textbox = {
+									parentanchor = right
+									autoresize = yes
+									align = nobaseline
+									elide = right
+									fontsize_min = 12
+									tooltip = "CHECKPOINT_STALL_CHANCE_BREAKDOWN"
+									text = "ENACT_LAW_STALL_CHANCE"
+								}
+							}
+						}
+
+						approval_info_small = {
+							name = "tutorial_highlight_approval_info"
+						}
+					}
+				}
+
+				icon = {
+					visible = "[Law.IsBeingEnacted]"
+					using = highlighted_active_square_selection
+				}
+			}
+
+			### SELECTED LAW
+			widget = {
+				visible = "[Law.IsSelected]"
+				layoutpolicy_horizontal = preferred
+				layoutpolicy_vertical = expanding
+
+				background = {
+					visible = "[Law.IsBeingEnacted]"
+					using = dark_area
+					alpha = 0.35
+				}
+
+				icon = {
+					visible = "[Law.IsSelected]"
+					size = { 100% 100% }
+					using = paper_bg
+					using = shimmer
+
+					blockoverride "shimmer_visibility" {
+						visible = "[Law.IsBeingEnacted]"
+					}
+				}
+
+				icon = {
+					visible = "[Law.IsSelected]"
+					using = highlighted_selected_square_selection
+				}
+
+				icon = {
+					visible = "[Law.IsBeingEnacted]"
+					using = highlighted_active_square_selection
+				}
+
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = expanding
+					minimumsize = { 0 86 }
+
+					hbox = {
+						layoutpolicy_horizontal = preferred
+						layoutpolicy_vertical = expanding
+						margin_right = 10
+						block "spacing_between_button_and_approval_info" {}
+
+						button = {
+							layoutpolicy_horizontal = preferred
+							layoutpolicy_vertical = expanding
+
+							block "button" {}
+
+							hbox = {
+								layoutpolicy_horizontal = preferred
+								layoutpolicy_vertical = expanding
+								margin_left = 10
+								alpha = "[TransparentIfFalse(Or(IsValid(Law.StartEnacting), Law.IsBeingEnacted))]"
+
+								law_icon = {
+									visible = "[Not(Law.IsBeingEnacted)]"
+
+									block "law_icon_size" {
+										size = { 70 70 }
+									}
+
+									tooltipwidget = {
+										FancyTooltip_Law = {}
+									}
+								}
+
+								law_enactment_progress = {
+									visible = "[Law.IsBeingEnacted]"
+
+									block "law_icon_size" {
+										size = { 70 70 }
+									}
+								}
+
+								law_content = {}
+
+								block "currently_active_law" {
+
+									vbox = {
+										layoutpolicy_horizontal = preferred
+										layoutpolicy_vertical = expanding
+										margin_right = 10
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+
+										textbox = {
+											layoutpolicy_horizontal = preferred
+											text = "CURRENTLY_ACTIVE_LAW_IN_LAWGROUP"
+											align = left|nobaseline
+											autoresize = yes
+											elide = right
+											margin_left = 5
+											fontsize_min = 14
+										}
+
+										textbox = {
+											layoutpolicy_horizontal = preferred
+											text = "LAW_GROUP_ACTIVE_LAW"
+											align = left|nobaseline
+											autoresize = yes
+											using = fontsize_large
+											elide = right
+											margin_bottom = 5
+											margin_left = 5
+											fontsize_min = 14
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+									}
+								}
+							}
+						}
+
+						vbox = {
+							visible = "[Not(Law.IsActive)]"
+							margin = { 10 5 }
+
+							flowcontainer = {
+								direction = vertical
+								spacing = 3
+
+								textbox = {
+									alpha = "[TransparentIfTrue(IsZero_CFixedPoint(Law.GetCheckpointSuccessChance))]"
+									parentanchor = right
+									autoresize = yes
+									align = nobaseline
+									elide = right
+									fontsize_min = 12
+									tooltip = "CHECKPOINT_SUCCESS_CHANCE_BREAKDOWN"
+									text = "ENACT_LAW_SUCCESS_CHANCE"
+								}
+
+								textbox = {
+									parentanchor = right
+									autoresize = yes
+									align = nobaseline
+									elide = right
+									fontsize_min = 12
+									tooltip = "CHECKPOINT_STALL_CHANCE_BREAKDOWN"
+									text = "ENACT_LAW_STALL_CHANCE"
+								}
+							}
+						}
+
+						approval_info_small = {
+							name = "tutorial_highlight_approval_info"
+						}
+					}
+				}
+			}
+		}
+
+		hbox = {
+			visible = "[Law.IsActive]"
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = expanding
+			margin = { 0 5 }
+
+			background = {
+				visible = "[And(Not(Law.IsActive),Not(Law.IsBeingEnacted))]"
+				using = entry_bg_simple
+			}
+
+			background = {
+				visible = "[Law.IsActive]"
+				using = light_bg
+				alpha = 0.8
+				using = frame_small_mask
+			}
+			background = {
+				visible = "[Law.IsActive]"
+				using = frame_small
+			}
+
+			background = {
+				visible = "[Law.IsBeingEnacted]"
+				using = dark_area
+				alpha = 0.35
+			}
+			background = {
+				visible = "[Law.IsBeingEnacted]"
+				using = highlighted_square_selection
+			}
+
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+				minimumsize = { 0 86 }
+
+				hbox = {
+					layoutpolicy_horizontal = preferred
+					layoutpolicy_vertical = expanding
+					margin_right = 10
+					block "spacing_between_button_and_approval_info" {}
+
+					button = {
+						layoutpolicy_horizontal = preferred
+						layoutpolicy_vertical = expanding
+
+						block "button" {}
+
+						hbox = {
+							layoutpolicy_horizontal = preferred
+							layoutpolicy_vertical = expanding
+							margin_left = 10
+
+							law_icon = {
+								block "law_icon_size" {
+									size = { 70 70 }
+								}
+
+								tooltipwidget = {
+									FancyTooltip_Law = {}
+								}
+							}
+
+							law_content = {}
+
+							block "currently_active_law" {
+
+								vbox = {
+									layoutpolicy_horizontal = preferred
+									layoutpolicy_vertical = expanding
+									margin_right = 10
+
+									widget = {
+										layoutpolicy_horizontal = expanding
+										layoutpolicy_vertical = expanding
+									}
+
+									textbox = {
+										layoutpolicy_horizontal = preferred
+										text = "CURRENTLY_ACTIVE_LAW_IN_LAWGROUP"
+										align = left|nobaseline
+										autoresize = yes
+										elide = right
+										margin_left = 5
+										fontsize_min = 14
+									}
+
+									textbox = {
+										layoutpolicy_horizontal = preferred
+										text = "LAW_GROUP_ACTIVE_LAW"
+										align = left|nobaseline
+										autoresize = yes
+										using = fontsize_large
+										elide = right
+										margin_bottom = 5
+										margin_left = 5
+										fontsize_min = 14
+									}
+
+									widget = {
+										layoutpolicy_horizontal = expanding
+										layoutpolicy_vertical = expanding
+									}
+								}
+							}
+						}
+					}
+
+					approval_info_small = {
+						name = "tutorial_highlight_approval_info"
+					}
+				}
+			}
+		}
+
+		widget = {
+			size = { 18 87 }
+
+			icon = {
+				visible = "[Law.IsSelected]"
+				size = { 100% 100% }
+				texture = "gfx/interface/icons/generic_icons/arrow_right.dds"
+			}
+		}
+	}
+
+	type can_enact_icon = icon {
+		visible = "[Or(IsValid( Law.StartEnacting ), Law.IsBeingEnacted)]"
+		size = { 32 32 }
+		parentanchor = vcenter
+		position = { -28 0 }
+		texture = "gfx/interface/icons/generic_icons/toggle.dds"
+	}
+
+	### law with button (for hbox/vbox)
+	type enactable_generic_law3 = enactable_generic_law2 {
+
+		blockoverride "background" {
+			background = {
+				using = dark_area
+				margin = { -5 -5 }
+				alpha = 0.12
+			}
+		}
+
+		blockoverride "spacing_between_button_and_approval_info" {
+			spacing = 5
+		}
+
+		blockoverride "law_icon_size" {
+			size = { 55 55 }
+		}
+
+		blockoverride "button" {
+			onclick = "[InformationPanelBar.OpenChangeLaw(Law.GetGroup)]"
+		}
+	}
+
+	type enacting_law = hbox {
+		layoutpolicy_horizontal = preferred
+		minimumsize = { 0 80 }
+		margin = { 5 0 }
+		margin_bottom = 5
+
+		background = {
+			using = dark_area
+			margin = { -2 10 }
+		}
+
+		vbox = {
+			layoutpolicy_horizontal = preferred
+			spacing = 5
+
+			### ENACTING LAW HEADER
+			default_header_clean_faded = {
+				blockoverride "text" {
+					text = "ENACTING_LAW_HEADER"
+				}
+
+				blockoverride "size" {
+					size = { 0 38 }
+					layoutpolicy_horizontal = expanding
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = preferred
+
+				vbox = {
+					margin_left = 20
+					margin_bottom = 10
+
+					law_enactment_progress = {
+   						 size = { 80 80 }
+					}
+
+					button = {
+						visible = "[Law.IsBeingEnacted]"
+						size = { 100 40 }
+						using = default_button_action
+						text = "CANCEL"
+						enabled = "[IsValid( Law.StopEnacting )]"
+						onclick = "[PopupManager.AskConfirmation( Law.StopEnacting )]"
+
+						tooltipwidget = {
+							RegularTooltip_CancelLawEnactment = {}
+						}
+					}
+				}
+
+				### INFO
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = preferred
+					spacing = 5
+					margin = { 20 10 }
+
+					textbox = {
+						layoutpolicy_horizontal = expanding
+						size = { 0 20 }
+						text = "NEXT_CHECKPOINT_SHORT_WITH_LABEL"
+						align = nobaseline
+						elide = right
+						fontsize_min = 14
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+
+						textbox = {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+							text = "OUTCOME_SUCCESS"
+							align = nobaseline
+							elide = right
+							alpha = "[TransparentIfFalse(GreaterThan_CFixedPoint(Law.GetCheckpointSuccessChance, '(CFixedPoint)0'))]"
+						}
+						textbox = {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+							text = "OUTCOME_ADVANCE"
+							align = nobaseline
+							elide = right
+							alpha = "[TransparentIfFalse(GreaterThan_CFixedPoint(Law.GetCheckpointAdvanceChance, '(CFixedPoint)0'))]"
+						}
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+
+						textbox = {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+							text = "OUTCOME_DEBATE"
+							align = left|nobaseline
+							elide = right
+							alpha = "[TransparentIfFalse(GreaterThan_CFixedPoint(Law.GetCheckpointDebateChance, '(CFixedPoint)0'))]"
+						}
+						textbox = {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+							text = "OUTCOME_STALL"
+							align = left|nobaseline
+							elide = right
+							alpha = "[TransparentIfFalse(GreaterThan_CFixedPoint(Law.GetCheckpointStallChance, '(CFixedPoint)0'))]"
+						}
+					}
+				}
+			}
+
+			law_negotiation_events_vbox = {}
+
+			divider_clean = {
+				layoutpolicy_horizontal = expanding
+
+				blockoverride "size" {
+					size =  { 0 2 }
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 10 0 }
+
+				# Successes
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					tooltip = "[GetPlayer.GetLawEnactmentProgressDesc]"
+
+					#Phase 0
+					enactment_phase = {
+						blockoverride "active_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 35 }
+						}
+
+						blockoverride "past_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+						}
+
+						blockoverride "not_reached_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+						}
+
+						blockoverride "past_phase_text_max_width" {
+							max_width = 85
+						}
+
+						blockoverride "past_phase_parentanchor" {
+							parentanchor = vcenter
+						}
+
+						blockoverride "past_phase_position" {
+							position = { 23 0 }
+						}
+					}
+
+					#Phase 1
+					enactment_phase = {
+						blockoverride "max_width" {}
+
+						blockoverride "current_phase_visibility" {
+							visible = "[EqualTo_int32(Law.GetEnactmentPhase, '(int32)1')]"
+						}
+
+						blockoverride "past_phase_visibility" {
+							visible = "[GreaterThan_int32(Law.GetEnactmentPhase, '(int32)1')]"
+						}
+
+						blockoverride "not_reached_phase_visibility" {
+							visible = "[LessThan_int32(Law.GetEnactmentPhase, '(int32)1')]"
+						}
+
+						blockoverride "phase_name" {
+							text = "[Law.GetCountry.GetCustom('enactment_phase_1')]"
+						}
+
+						blockoverride "active_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 35 }
+						}
+
+						blockoverride "past_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+						}
+
+						blockoverride "not_reached_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+						}
+
+						blockoverride "past_phase_text_max_width" {
+							max_width = 85
+						}
+
+						blockoverride "past_phase_parentanchor" {
+							parentanchor = vcenter
+						}
+
+						blockoverride "past_phase_position" {
+							position = { 23 0 }
+						}
+					}
+
+					#Phase 2
+					enactment_phase = {
+						blockoverride "max_width" {}
+
+						blockoverride "current_phase_visibility" {
+							visible = "[EqualTo_int32(Law.GetEnactmentPhase, '(int32)2')]"
+						}
+
+						blockoverride "past_phase_visibility" {
+							visible = "[GreaterThan_int32(Law.GetEnactmentPhase, '(int32)2')]"
+						}
+
+						blockoverride "not_reached_phase_visibility" {
+							visible = "[LessThan_int32(Law.GetEnactmentPhase, '(int32)2')]"
+						}
+
+						blockoverride "phase_name" {
+							text = "[Law.GetCountry.GetCustom('enactment_phase_2')]"
+						}
+
+						blockoverride "active_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 35 }
+						}
+
+						blockoverride "past_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+						}
+
+						blockoverride "not_reached_size" {
+							layoutpolicy_horizontal = expanding
+							size = { 0 25 }
+						}
+
+						blockoverride "past_phase_text_max_width" {
+							max_width = 85
+						}
+
+						blockoverride "past_phase_parentanchor" {
+							parentanchor = vcenter
+						}
+
+						blockoverride "past_phase_position" {
+							position = { 23 0 }
+						}
+					}
+				}
+
+				vbox = {
+					# Setbacks
+					vbox = {
+						visible = "[GreaterThan_int32(GetPlayer.GetMaxLawEnactmentSetbacks, '(int32)0')]"
+						layoutpolicy_horizontal = preferred
+						spacing = 2
+						margin_left = 10
+						#margin_bottom = 20
+						tooltip = "[GetPlayer.GetLawEnactmentProgressDesc]"
+
+						textbox = {
+							autoresize = yes
+							align = hcenter|nobaseline
+							text = "LAW_ENACTMENT_SETBACKS_LABEL"
+							fontsize_min = 14
+							elide = right
+						}
+
+						hbox = {
+							layoutpolicy_horizontal = preferred
+
+							#Setback 1
+							enactment_setback = {
+								visible = "[GreaterThanOrEqualTo_int32(GetPlayer.GetMaxLawEnactmentSetbacks, '(int32)1')]"
+
+								blockoverride "has_setback_visibility" {
+									visible = "[GreaterThanOrEqualTo_int32(Law.GetEnactmentSetbackCount, '(int32)1')]"
+								}
+							}
+
+							#Setback 2
+							enactment_setback = {
+								visible = "[GreaterThanOrEqualTo_int32(GetPlayer.GetMaxLawEnactmentSetbacks, '(int32)2')]"
+
+								blockoverride "has_setback_visibility" {
+									visible = "[GreaterThanOrEqualTo_int32(Law.GetEnactmentSetbackCount, '(int32)2')]"
+								}
+							}
+
+							#Setback 3
+							enactment_setback = {
+								visible = "[GreaterThanOrEqualTo_int32(GetPlayer.GetMaxLawEnactmentSetbacks, '(int32)3')]"
+
+								blockoverride "has_setback_visibility" {
+									visible = "[GreaterThanOrEqualTo_int32(Law.GetEnactmentSetbackCount, '(int32)3')]"
+								}
+							}
+						}
+					}
+				}
+			}
+
+			# Amendments
+			amendment_list = {}
+
+			law_enactment_events_vbox = {}
+		}
+	}
+
+	### Name, status, movement, agitators, and success/stall chances
+	type law_content = vbox {
+		layoutpolicy_horizontal = preferred
+		layoutpolicy_vertical = expanding
+		margin_left = 5
+
+		tooltipwidget = {
+			FancyTooltip_Law = {}
+		}
+
+		expand = {}
+
+		block "lawgroup"
+		{
+			textbox = {
+				layoutpolicy_horizontal = preferred
+				size = { 0 20 }
+				margin_left = 5
+				fontsize_min = 14
+				align = left|nobaseline
+				elide = right
+				raw_text = "#title [Law.GetGroup.GetNameNoFormatting]#!"
+			}
+		}
+
+		hbox = {
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = preferred
+			margin_right = 10
+
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				spacing = 5
+
+				textbox = {
+					layoutpolicy_horizontal = expanding
+					size = { 0 30 }
+					margin_left = 5
+					margin_right = 5
+					align = nobaseline
+					using = fontsize_xxl
+					elide = right
+					fontsize_min = 14
+					text = "LAW"
+				}
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+
+					hbox = {
+						visible = "[Or(Law.IsBeingEnacted, Law.IsActive)]"
+						layoutpolicy_horizontal = preferred
+
+						hbox = {
+							visible = "[And(Law.IsActive, Not(Law.IsBeingEnacted))]"
+							layoutpolicy_horizontal = preferred
+
+							textbox = {
+								margin = { 5 0 }
+								autoresize = yes
+								align = hcenter|nobaseline
+								using = fontsize_large
+								max_width = 160
+								fontsize_min = 12
+								elide = right
+								text = "CURRENTLY_ACTIVE_LAW"
+							}
+
+							widget = {
+								layoutpolicy_horizontal = expanding
+							}
+						}
+
+						hbox = {
+							visible = "[Law.IsBeingEnacted]"
+							layoutpolicy_horizontal = preferred
+							layoutpolicy_vertical = expanding
+							margin = { 5 0 }
+							spacing = 10
+
+							textbox = {
+								autoresize = yes
+								align = hcenter|nobaseline
+								max_width = 130
+								fontsize_min = 12
+								elide = right
+								using = fontsize_large
+								text = "BEING_ENACTED_LAW"
+							}
+
+							button_icon_cancel = {
+								size = { 26 26 }
+								enabled = "[IsValid( Law.StopEnacting )]"
+								onclick = "[PopupManager.AskConfirmation( Law.StopEnacting )]"
+								using = close_button_sound
+
+								tooltipwidget = {
+									RegularTooltip_CancelLawEnactment = {}
+								}
+							}
+
+							expand = {}
+						}
+					}
+
+					expand = {}
+				}
+			}
+		}
+
+		expand = {}
+	}
+
+	type agitators_movements_endorsement_list = flowcontainer {
+		layoutpolicy_horizontal = preferred
+		layoutpolicy_vertical = preferred
+		maximumsize = { 400 -1 }
+		scissor = yes
+
+		flowcontainer = {
+			visible = "[Not(Law.IsActive)]"
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = preferred
+			max_update_rate = 30
+			spacing = 3
+			datamodel = "[DataModelFirst(Law.GetExilesThatWouldStartMovementSupportingLaw, '(int32)3')]"
+
+			item = {
+				button = {
+					datacontext = "[Character.PredictMovementTypeToStart(GetPlayer.Self)]"
+					tooltip = "CHARACTER_WOULD_START_MOVEMENT"
+					onrightclick = "[RightClickMenuManager.ShowForCharacter(Character.AccessSelf)]"
+					using = tooltip_ne
+
+					widget = {
+						resizeparent = yes
+						size = { 40 40 }
+
+						character_portrait_small = {
+							blockoverride "tooltip" {}
+						}
+
+						icon = {
+							size = { 24 24 }
+							texture = "[PoliticalMovementType.GetTexture]"
+							parentanchor = bottom|right
+							position = { 2 0 }
+						}
+					}
+				}
+			}
+		}
+
+		flowcontainer = {
+			visible = "[Not(Law.IsActive)]"
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = preferred
+			max_update_rate = 30
+			spacing = 3
+			datamodel = "[DataModelFirst(Law.GetExilesThatWouldJoinMovementSupportingLaw, '(int32)3')]"
+
+			item = {
+				button = {
+					datacontext = "[Character.PredictMovementToJoin(GetPlayer.Self)]"
+					tooltip = "CHARACTER_WOULD_JOIN_MOVEMENT"
+					onrightclick = "[RightClickMenuManager.ShowForCharacter(Character.AccessSelf)]"
+					using = tooltip_ne
+
+					widget = {
+						resizeparent = yes
+						size = { 40 40 }
+
+						character_portrait_small = {
+							blockoverride "tooltip" {}
+						}
+
+						icon = {
+							size = { 24 24 }
+							texture = "[PoliticalMovement.GetTexture]"
+							parentanchor = bottom|right
+							position = { 2 0 }
+						}
+					}
+				}
+			}
+		}
+
+		flowcontainer = {
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = preferred
+			datamodel = "[AccessPlayer.AccessPoliticalMovements]"
+			spacing = 2
+
+			item = {
+				icon = {
+					visible = "[PoliticalMovement.EndorsesEnactingLaw(Law.Self)]"
+					size = { 40 40 }
+					texture = "[PoliticalMovement.GetTexture]"
+
+					icon = {
+						size = { 24 24 }
+						texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+						parentanchor = bottom|right
+						position = { 2 0 }
+					}
+
+					tooltipwidget = {
+						FancyTooltip_PoliticalMovement = {
+							blockoverride "tooltip_content_before" {
+								custom_tooltip_textbox_with_empty_line = {
+									text = "ENDORSING_MOVEMENT_TOOLTIP"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		flowcontainer = {
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = preferred
+			datamodel = "[AccessPlayer.AccessPoliticalMovements]"
+			spacing = 2
+
+			item = {
+				icon = {
+					visible = "[PoliticalMovement.OpposesEnactingLaw(Law.Self)]"
+					size = { 40 40 }
+					texture = "[PoliticalMovement.GetTexture]"
+
+					icon = {
+						size = { 24 24 }
+						texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+						parentanchor = bottom|right
+						position = { 2 0 }
+					}
+
+					tooltipwidget = {
+						FancyTooltip_PoliticalMovement = {
+							blockoverride "tooltip_content_before" {
+								custom_tooltip_textbox_with_empty_line = {
+									text = "OPPOSING_MOVEMENT_TOOLTIP"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	### AMENDMENT LIST FLOWCONTAINER
+	type amendment_list_flowcontainer = flowcontainer {
+		visible = "[Not(IsDataModelEmpty(Law.GetAllAmendments))]"
+		margin = { 5 0 }
+
+		flowcontainer = {
+			direction = vertical
+			datamodel = "[Law.GetAllAmendments]"
+			spacing = 5
+
+			item = {
+				amendment_flowcontainer = {}
+			}
+		}
+	}
+
+	### AMENDMENT LIST
+	type amendment_list = vbox {
+		visible = "[Not(IsDataModelEmpty(Law.GetAllAmendments))]"
+		layoutpolicy_horizontal = preferred
+		layoutpolicy_vertical = expanding
+		margin = { 5 0 }
+
+		vbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+			datamodel = "[Law.GetAllAmendments]"
+			spacing = 5
+
+			item = {
+				amendment = {}
+			}
+		}
+	}
+
+	### AMENDMENT FLOWCONTAINER
+	type amendment_flowcontainer = flowcontainer {
+		direction = vertical
+		using = tooltip_se
+		using = entry_bg_fancy_solid_bg
+
+		tooltipwidget = {
+			FancyTooltip_Amendment = {}
+		}
+
+		container = {
+			block "header_minimumsize" {
+				minimumsize = { 500 40 }
+			}
+
+			background = {
+				using = fade_right_colored
+				using = frame_small_mask
+				color = "[Amendment.GetSponsor.GetColor]"
+			}
+
+			flowcontainer = {
+				parentanchor = vcenter
+				position = { 7 0 }
+				spacing = 5
+
+				icon = {
+					datacontext = "[Amendment.GetParentLawType]"
+					size = { 30 30 }
+					texture = "[LawType.GetTexture]"
+				}
+
+				textbox = {
+					parentanchor = vcenter
+					autoresize = yes
+					align = nobaseline
+					fontsize_min = 14
+					elide = right
+					text = "[Amendment.GetNameNoFormatting]"
+				}
+
+				icon = {
+					datacontext = "[Amendment.GetSponsor]"
+					size = { 30 30 }
+					texture = "[InterestGroup.GetTexture]"
+				}
+			}
+
+			flowcontainer = {
+				parentanchor = vcenter|right
+				spacing = 15
+				position = { -7 0 }
+
+				textbox = {
+					parentanchor = vcenter
+					autoresize = yes
+					align = nobaseline
+					elide = right
+					using = fontsize_small
+					text = "[concept_amendment]"
+				}
+
+				button_icon_cancel = {
+					size = { 30 30 }
+					enabled = "[IsValid(Amendment.Repeal)]"
+					onclick = "[PopupManager.AskConfirmation(Amendment.Repeal)]"
+					using = close_button_sound
+					tooltip = "REPEAL_AMENDMENT_TOOLTIP"
+				}
+			}
+		}
+
+		flowcontainer = {
+			direction = vertical
+			margin = { 10 3 }
+
+			block "effects_and_modifiers_visibility" {
+				visible = no
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetType.GetSponsorModifier.GetDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "DATA_AMENDMENTS_SPONSOR_MODIFIERS_HEADER"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetType.GetSponsorModifier.GetDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "[Amendment.GetType.GetSponsorModifier.GetDesc]"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetType.GetModifier.GetDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "DATA_AMENDMENTS_MODIFIERS_HEADER"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetType.GetModifier.GetDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "[Amendment.GetType.GetModifier.GetDesc]"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetType.GetTaxModifierDesc(GetPlayer.Self)))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "[Amendment.GetType.GetTaxModifierDesc(GetPlayer.Self)]"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetType.GetInstitutionModifierDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "[Amendment.GetType.GetInstitutionModifierDesc]"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetType.GetUnlocks))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "[Amendment.GetType.GetUnlocks]"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetOnAmendedEffectsDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "DATA_AMENDMENTS_AMENDED_HEADER"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetOnAmendedEffectsDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "[Amendment.GetOnAmendedEffectsDesc]"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetOnRepealEffectsDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "DATA_AMENDMENTS_REPEAL_HEADER"
+			}
+
+			textbox = {
+				visible = "[Not(StringIsEmpty(Amendment.GetOnRepealEffectsDesc))]"
+				autoresize = yes
+				align = nobaseline
+				min_width = 500
+				max_width = 500
+				multiline = yes
+				text = "[Amendment.GetOnRepealEffectsDesc]"
+			}
+		}
+	}
+
+	### AMENDMENT
+	type amendment = vbox {
+		layoutpolicy_horizontal = expanding
+		using = entry_bg_fancy_solid_bg
+
+		block "tooltip_alignment" {
+			using = tooltip_ne
+		}
+
+		tooltipwidget = {
+			FancyTooltip_Amendment = {}
+		}
+
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			spacing = 5
+			margin = { 7 5 }
+
+			background = {
+				using = fade_right_colored
+				using = frame_small_mask
+				color = "[Amendment.GetSponsor.GetColor]"
+			}
+
+			icon = {
+				datacontext = "[Amendment.GetParentLawType]"
+				size = { 30 30 }
+				texture = "[LawType.GetTexture]"
+			}
+
+			textbox = {
+				autoresize = yes
+				align = hcenter|nobaseline
+				fontsize_min = 14
+				elide = right
+				text = "[Amendment.GetNameNoFormatting]"
+			}
+
+			icon = {
+				datacontext = "[Amendment.GetSponsor]"
+				size = { 30 30 }
+				texture = "[InterestGroup.GetTexture]"
+			}
+
+			expand = {}
+
+			textbox = {
+				autoresize = yes
+				align = hcenter|nobaseline
+				elide = right
+				using = fontsize_small
+				text = "[concept_amendment]"
+			}
+
+			widget = {
+				size = { 5 5 }
+			}
+
+			button_icon_cancel = {
+				size = { 30 30 }
+				enabled = "[IsValid(Amendment.Repeal)]"
+				onclick = "[PopupManager.AskConfirmation(Amendment.Repeal)]"
+				using = close_button_sound
+				tooltip = "REPEAL_AMENDMENT_TOOLTIP"
+			}
+		}
+
+		vbox = {
+			layoutpolicy_horizontal = expanding
+			margin = { 3 0 }
+			margin_bottom = 3
+
+			section_header_button = {
+				block "section_header_visiblity" {
+					visible = no
+				}
+
+				blockoverride "layout" {
+					layoutpolicy_horizontal = expanding
+					size = { 0 34 }
+				}
+
+				blockoverride "arrow_position" {
+					position = { 5 0 }
+					parentanchor = vcenter
+				}
+
+				blockoverride "background" {
+					using = expand_button_bg_no_fade
+				}
+
+				blockoverride "left_text" {
+					text = "AMENDMENT_EFFECTS_AND_MODIFIERS"
+				}
+
+				blockoverride "fontsize" {}
+
+				blockoverride "onclick" {
+					onclick = "[GetVariableSystem.Toggle( Concatenate(Amendment.GetName, '_amendment_effects') )]"
+				}
+
+				blockoverride "onclick_showmore" {
+					visible = "[GetVariableSystem.Exists( Concatenate(Amendment.GetName, '_amendment_effects') )]"
+				}
+
+				blockoverride "onclick_showless" {
+					visible = "[Not(GetVariableSystem.Exists( Concatenate(Amendment.GetName, '_amendment_effects') ))]"
+				}
+			}
+
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+				margin = { 7 5 }
+				margin_bottom = 7
+
+				block "effects_and_modifiers_visibility" {
+					visible = no
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetType.GetSponsorModifier.GetDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					text = "DATA_AMENDMENTS_SPONSOR_MODIFIERS_HEADER"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetType.GetSponsorModifier.GetDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					margin_left = 10
+					text = "[Amendment.GetType.GetSponsorModifier.GetDesc]"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetType.GetModifier.GetDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					text = "DATA_AMENDMENTS_MODIFIERS_HEADER"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetType.GetModifier.GetDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					text = "[Amendment.GetType.GetModifier.GetDesc]"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				widget = {
+					visible = "[And( Or5( Not(StringIsEmpty(Amendment.GetType.GetUnlocks)), Not(StringIsEmpty(Amendment.GetOnAmendedEffectsDesc)), Not(StringIsEmpty(Amendment.GetOnRepealEffectsDesc)), Not(StringIsEmpty(Amendment.GetType.GetSponsorModifier.GetDesc)), Not(StringIsEmpty(Amendment.GetType.GetModifier.GetDesc)) ), Or( Not(StringIsEmpty(Amendment.GetType.GetTaxModifierDesc(GetPlayer.Self))), Not(StringIsEmpty(Amendment.GetType.GetInstitutionModifierDesc)) ))]"
+					size = { 15 15 }
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetType.GetTaxModifierDesc(GetPlayer.Self)))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					text = "[Amendment.GetType.GetTaxModifierDesc(GetPlayer.Self)]"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetType.GetInstitutionModifierDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					text = "[Amendment.GetType.GetInstitutionModifierDesc]"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetType.GetUnlocks))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					text = "[Amendment.GetType.GetUnlocks]"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetOnAmendedEffectsDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					text = "DATA_AMENDMENTS_AMENDED_HEADER"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetOnAmendedEffectsDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					margin_left = 10
+					text = "[Amendment.GetOnAmendedEffectsDesc]"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetOnRepealEffectsDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					text = "DATA_AMENDMENTS_REPEAL_HEADER"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+
+				textbox = {
+					visible = "[Not(StringIsEmpty(Amendment.GetOnRepealEffectsDesc))]"
+					autoresize = yes
+					align = nobaseline
+					multiline = yes
+					margin_left = 10
+					text = "[Amendment.GetOnRepealEffectsDesc]"
+
+					block "effects_min_max_widths" {
+						min_width = 550
+						max_width = 550
+					}
+				}
+			}
+		}
+	}
+
+	### LAWS LIST
+	type laws_list = vbox {
+		layoutpolicy_horizontal = preferred
+		layoutpolicy_vertical = preferred
+		layoutstretchfactor_horizontal = 1
+
+		using = entry_bg_fancy
+
+		widget = {
+			layoutpolicy_horizontal = preferred
+			tooltip = "ACTIVE_LAWS_DESC"
+			size = { 0 38 }
+
+			background = {
+				using = default_header_bg
+				using = frame_small_mask_top
+			}
+
+			textbox = {
+				block "header" {
+					raw_text = "INSERT_HEADER"
+				}
+				size = { 100% 100% }
+				align = center|nobaseline
+				using = fontsize_large
+				default_format = "#title"
+				elide = right
+			}
+		}
+
+		vbox = {
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = preferred
+			margin_top = 5
+			block "law_datamodel" {
+			}
+
+			item = {
+				vbox = {
+					widgetid = "[Law.GetGroup.GetKey]"
+					margin = { 10 0 }
+					layoutpolicy_horizontal = preferred
+					layoutpolicy_vertical = expanding
+
+					### HIGHLIGHTED BY LAWS SEARCH
+					background = {
+						visible = "[Law.GetGroup.IsHighlightedBySearch]"
+						using = highlighted_square_selection
+						margin = { -7 3 }
+					}
+
+					background = {
+						visible = "[Law.IsBeingEnacted]"
+						margin = { -10 0 }
+						margin_bottom = -4
+						using = fade_up_colored_black
+					}
+
+					background = {
+						visible = "[Law.IsBeingEnacted]"
+						using = highlighted_square_selection
+						margin = { -7 0 }
+						margin_top = 102
+					}
+
+					active_law = {
+						visible = "[And(Not(Law.IsBeingEnacted), Law.AppliesTo(GetPlayer.Self))]"
+					}
+
+					enacting_law = {
+						visible = "[Law.IsBeingEnacted]"
+					}
+				}
+			}
+		}
+
+		widget = {
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = expanding
+		}
+	}
+
+	type influential_icon = icon {
+		block "powerful_visibility" {
+			visible = "[InterestGroup.IsPowerful]"
+		}
+
+		size = { 100% 100% }
+		parentanchor = center
+		texture = "gfx/interface/icons/ig_icons/influential_ig_frame.dds"
+		alwaystransparent = yes
+	}
+
+	type party_icon = widget {
+		size = { 45 45 }
+
+		block "tooltip" {
+			tooltipwidget = {
+				FancyTooltip_Party = {}
+			}
+		}
+
+		block "icon" {
+			icon = {
+				size = { 100% 100% }
+				texture = "[Party.GetIcon]"
+				parentanchor = center
+			}
+		}
+
+		block "in_government_icon" {
+			icon = {
+				texture = "gfx/interface/icons/generic_icons/in_government_icon.dds"
+				size = { 40% 40% }
+				visible = "[Party.IsInGovernment]"
+				tooltip = IN_GOVERNMENT_DESC
+				position = { -2 2 }
+				parentanchor = bottom
+			}
+		}
+	}
+
+	type ig_icon = widget {
+		block "button_size" {
+			size = { 45 45 }
+		}
+
+		block "tooltip" {
+			tooltipwidget = {
+				FancyTooltip_IG = {}
+			}
+		}
+
+		block "influential" {
+			influential_icon = {}
+		}
+
+		block "icon" {
+			icon = {
+				size = { 100% 100% }
+				texture = "[InterestGroup.GetTexture]"
+				parentanchor = center
+			}
+		}
+
+		block "in_government_icon" {
+			icon = {
+				texture = "gfx/interface/icons/generic_icons/in_government_icon.dds"
+
+				block "in_government_icon_properties" {
+					size = { 40% 40% }
+					position = { -2 2 }
+					parentanchor = bottom
+				}
+				visible = "[InterestGroup.IsInGovernment]"
+
+				block "in_government_icon_tooltip"
+				{
+					tooltip = IN_GOVERNMENT_DESC
+				}
+
+			}
+		}
+	}
+
+	type ig_button = ig_icon {
+		blockoverride "icon" {
+			button_icon_round = {
+				visible = "[InterestGroup.IsValid]"
+
+				block "onclick" {
+					onclick = "[InformationPanelBar.OpenInterestGroupPanel(InterestGroup.AccessSelf)]"
+					onrightclick = "[RightClickMenuManager.ShowForIG(InterestGroup.AccessSelf)]"
+				}
+
+				blockoverride "icon" {
+					texture = "[InterestGroup.GetTexture]"
+				}
+
+				blockoverride "icon_size" {
+					size = { 75% 75% }
+				}
+			}
+
+			icon = {
+				visible = "[Not(InterestGroup.IsValid)]"
+				size = { 100% 100% }
+				texture = "gfx/interface/icons/ig_icons/politically_unaligned.dds"
+				parentanchor = center
+
+				tooltipwidget = {
+					FancyTooltip_PoliticallyUnaligned = {}
+				}
+			}
+		}
+	}
+
+	type investment_button_inactive = button {
+		texture = "gfx/interface/politics_view/investment_button_1.dds"
+		framesize = { 37 41 }
+		gfxtype = buttongfx
+		effectname = "NoHighlight"
+		using = default_button_animation
+
+		textbox = {
+			block "text" {
+				raw_text = "#todo todo#!"
+			}
+			position = { 0 -1 }
+			using = fontsize_large
+			parentanchor = center
+			align = hcenter|nobaseline
+			autoresize = yes
+		}
+	}
+	type investment_button_active = button {
+		texture = "gfx/interface/politics_view/investment_button_2.dds"
+		framesize = { 37 41 }
+		gfxtype = buttongfx
+		effectname = "NoHighlight"
+		using = default_button_animation
+
+		textbox = {
+			block "text" {
+				raw_text = "#todo todo#!"
+			}
+			position = { 0 -2 }
+			using = fontsize_xxl
+			parentanchor = center
+			align = hcenter|nobaseline
+			autoresize = yes
+		}
+	}
+
+	### used for FLOWCONTAINER
+	type approval_info = flowcontainer {
+		parentanchor = hcenter
+		margin_top = 5
+		margin_bottom = 10
+		spacing = 5
+		direction = vertical
+		visible = "[Or( Not(IsDataModelEmpty(Law.AccessApprovingIGs)), Not(IsDataModelEmpty(Law.AccessDisapprovingIGs))) ]"
+
+		flowcontainer = {
+			tooltip = "TOOLTIP_LAW_APPROVAL"
+			alpha = "[TransparentIfFalse(NotEqualTo_CFixedPoint( Law.GetPercentPolStrApprove, '(CFixedPoint)0' ))]"
+			spacing = 15
+			minimumsize = { 450 -1 }
+			margin = { 10 10 }
+
+			background = {
+				using = entry_bg
+			}
+
+			icon = {
+				size = { 35 35 }
+				texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+				parentanchor = vcenter
+			}
+
+			flowcontainer = {
+				direction = vertical
+				spacing = 5
+
+				textbox = {
+					align = left|nobaseline
+					text = "LAW_APPROVAL"
+					autoresize = yes
+					using = fontsize_large
+				}
+				default_progressbar_horizontal = {
+					size = { 50 6 }
+					blockoverride "values" {
+						value = "[FixedPointToFloat(Law.GetPercentPolStrApprove)]"
+						min = 0
+						max = 1
+					}
+				}
+			}
+
+			overlappingitembox = {
+				datamodel = "[Law.AccessApprovingIGs]"
+				maximumsize = { 300	-1 }
+				autoresize = yes
+
+				item = {
+					ig_button = {}
+				}
+			}
+		}
+
+		flowcontainer = {
+			tooltip = "TOOLTIP_LAW_DISAPPROVAL"
+			alpha = "[TransparentIfFalse(NotEqualTo_CFixedPoint( Law.GetPercentPolStrDisapprove, '(CFixedPoint)0' ))]"
+			spacing = 15
+			minimumsize = { 450 -1 }
+			margin = { 10 10 }
+
+			background = {
+				using = entry_bg
+			}
+
+			icon = {
+				size = { 35 35 }
+				texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+				parentanchor = vcenter
+			}
+
+			flowcontainer = {
+				direction = vertical
+				spacing = 5
+
+				textbox = {
+					align = left|nobaseline
+					text = "LAW_DISAPPROVAL"
+					autoresize = yes
+					using = fontsize_large
+				}
+
+				bad_progressbar_horizontal = {
+					size = { 50 6 }
+					blockoverride "values" {
+						value = "[FixedPointToFloat(Law.GetPercentPolStrDisapprove)]"
+						min = 0
+						max = 1
+					}
+				}
+			}
+
+			overlappingitembox = {
+				datamodel = "[Law.AccessDisapprovingIGs]"
+				maximumsize = { 300	-1 }
+				autoresize = yes
+
+				item = {
+					ig_button = {}
+				}
+			}
+		}
+	}
+
+	### used for VBOX/HBOX
+	type approval_info2 = widget {
+		layoutpolicy_horizontal = expanding
+		size = { 0 210 }
+
+		vbox = {
+			layoutpolicy_horizontal = preferred
+			layoutpolicy_vertical = preferred
+			margin = { 5 5 }
+			visible = "[Or( Or( Not(IsDataModelEmpty(Law.AccessApprovingIGs)), Not(IsDataModelEmpty(Law.AccessDisapprovingIGs))), Not(IsDataModelEmpty(Law.AccessNeutralIGs))) ]"
+			spacing = 10
+
+			hbox = {
+				layoutpolicy_horizontal = preferred
+				layoutpolicy_vertical = preferred
+				margin = { 8 8 }
+				spacing = 10
+				tooltip = "TOOLTIP_LAW_APPROVAL"
+				alpha = "[TransparentIfFalse(NotEqualTo_CFixedPoint( Law.GetPercentPolStrApprove, '(CFixedPoint)0' ))]"
+
+				background = {
+					using = entry_bg
+				}
+
+				icon = {
+					size = { 35 35 }
+					texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+				}
+
+				flowcontainer = {
+					direction = vertical
+					spacing = 5
+
+					textbox = {
+						align = left|nobaseline
+						text = "LAW_APPROVAL"
+						autoresize = yes
+						using = fontsize_large
+					}
+					bar_horizontal = {
+
+						block "progressbar_size" {
+							size = { 80 9 }
+						}
+
+						blockoverride "values" {
+							min = 0
+							max = 1
+							value = "[Law.GetPercentPolStrApprove]"
+						}
+
+						blockoverride "color" {
+							using = color_green_approval
+						}
+					}
+				}
+
+				overlappingitembox = {
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = preferred
+					datamodel = "[Law.AccessApprovingIGs]"
+					spacing = 10
+
+					item = {
+						ig_button = {
+							using = tooltip_se
+
+							icon = {
+								visible = "[Or(InterestGroup.HasNegotiated, InterestGroup.IsNegotiating)]"
+								parentanchor = right
+								position = { 5 -3 }
+								size = { 23 23 }
+								texture = "gfx/interface/backgrounds/rounded_bg.dds"
+
+								icon = {
+									parentanchor = center
+									size = { 60% 60% }
+									texture = "gfx/interface/icons/generic_icons/negotiate.dds"
+								}
+							}
+						}
+					}
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = preferred
+				layoutpolicy_vertical = preferred
+				margin = { 8 8 }
+				spacing = 10
+				tooltip = "TOOLTIP_LAW_INDIFFERENT"
+				alpha = "[TransparentIfFalse(NotEqualTo_CFixedPoint( Law.GetPercentPolStrApprove, '(CFixedPoint)0' ))]"
+
+				background = {
+					using = entry_bg
+				}
+
+				icon = {
+					size = { 35 35 }
+					texture = "gfx/interface/icons/generic_icons/undecided_icon.dds"
+				}
+
+				flowcontainer = {
+					direction = vertical
+					spacing = 5
+
+					textbox = {
+						align = left|nobaseline
+						text = "LAW_INDIFFERENT"
+						autoresize = yes
+						using = fontsize_large
+					}
+					bar_horizontal = {
+
+						block "progressbar_size" {
+							size = { 80 9 }
+						}
+
+						blockoverride "values" {
+							min = 0
+							max = 1
+							value = "[Law.GetPercentPolStrUndecided]"
+						}
+
+						blockoverride "color" {
+							using = color_grey_undecided
+						}
+					}
+				}
+
+				overlappingitembox = {
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = preferred
+					datamodel = "[Law.AccessNeutralIGs]"
+					spacing = 10
+
+					item = {
+						ig_button = {
+							using = tooltip_se
+
+							icon = {
+								visible = "[Or(InterestGroup.HasNegotiated, InterestGroup.IsNegotiating)]"
+								parentanchor = right
+								position = { 5 -3 }
+								size = { 23 23 }
+								texture = "gfx/interface/backgrounds/rounded_bg.dds"
+
+								icon = {
+									parentanchor = center
+									size = { 60% 60% }
+									texture = "gfx/interface/icons/generic_icons/negotiate.dds"
+								}
+							}
+						}
+					}
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = preferred
+				layoutpolicy_vertical = preferred
+				margin = { 8 8 }
+				spacing = 10
+				tooltip = "TOOLTIP_LAW_DISAPPROVAL"
+				alpha = "[TransparentIfFalse(NotEqualTo_CFixedPoint( Law.GetPercentPolStrDisapprove, '(CFixedPoint)0' ))]"
+
+				background = {
+					using = entry_bg
+				}
+
+				icon = {
+					size = { 35 35 }
+					texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+				}
+
+				flowcontainer = {
+					direction = vertical
+					spacing = 5
+
+					textbox = {
+						align = left|nobaseline
+						text = "LAW_DISAPPROVAL"
+						autoresize = yes
+						using = fontsize_large
+					}
+					bar_horizontal = {
+
+						block "progressbar_size" {
+							size = { 80 9 }
+						}
+
+						blockoverride "values" {
+							min = 0
+							max = 1
+							value = "[Law.GetPercentPolStrDisapprove]"
+						}
+
+						blockoverride "color" {
+							using = color_red_disapproval
+						}
+					}
+				}
+
+				overlappingitembox = {
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = preferred
+					datamodel = "[Law.AccessDisapprovingIGs]"
+					spacing = 10
+
+					item = {
+						ig_button = {
+							using = tooltip_se
+
+							icon = {
+								visible = "[Or(InterestGroup.HasNegotiated, InterestGroup.IsNegotiating)]"
+								parentanchor = right
+								size = { 20 20 }
+								texture = "gfx/interface/icons/generic_icons/amenability.dds"
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	### approval info to the right in the entry.
+	type approval_info_small = flowcontainer {
+		direction = vertical
+		spacing = 3
+		margin = { 10 5 }
+
+		background = {
+			using = entry_bg_simple
+		}
+
+		endorsement_info_bar = {}
+
+		endorsement_info_bar = {
+			blockoverride "tooltip" {
+				tooltip = "TOOLTIP_LAW_DISAPPROVAL"
+			}
+
+			blockoverride "texture" {
+				texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+			}
+
+			blockoverride "before_bar_text" {
+				text = "LAW_DISAPPROVAL"
+			}
+
+			blockoverride "bar_value" {
+				value = "[Law.GetPercentPolStrDisapprove]"
+			}
+
+			blockoverride "bar_color" {
+				using = color_red_disapproval
+			}
+		}
+
+		endorsement_info_bar = {
+			blockoverride "tooltip" {
+				tooltip = "TOOLTIP_LAW_INDIFFERENT"
+			}
+
+			blockoverride "texture" {
+				texture = "gfx/interface/icons/generic_icons/undecided_icon.dds"
+			}
+
+			blockoverride "before_bar_text" {
+				text = "LAW_INDIFFERENT"
+			}
+
+			blockoverride "bar_value" {
+				value = "[Law.GetPercentPolStrUndecided]"
+			}
+
+			blockoverride "bar_color" {
+				using = color_grey_undecided
+			}
+		}
+	}
+
+	type endorsement_info_bar = flowcontainer {
+		spacing = 5
+
+		block "tooltip" {
+			tooltip = "TOOLTIP_LAW_APPROVAL"
+		}
+
+		block "before_bar_icon" {
+			icon = {
+				size = { 20 20 }
+				parentanchor = vcenter
+
+				block "texture" {
+					texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+				}
+			}
+		}
+
+		textbox = {
+			block "before_bar_text_visibility" {
+				visible = yes
+			}
+
+			align = nobaseline
+			parentanchor = vcenter
+
+			block "before_bar_text_size" {
+				size = { 45 20 }
+			}
+
+			block "before_bar_text" {
+				text = "LAW_APPROVAL"
+			}
+		}
+
+		flowcontainer = {
+			parentanchor = vcenter
+			direction = vertical
+
+			textbox = {
+				block "above_bar_text_visibility" {
+					visible = no
+				}
+
+				align = right|nobaseline
+				parentanchor = right
+
+				block "above_bar_text_size" {
+					size = { 45 20 }
+				}
+
+				block "above_bar_text" {
+					text = "LAW_APPROVAL"
+				}
+			}
+
+			bar_horizontal = {
+				block "progressbar_size" {
+					size = { 100 9 }
+				}
+
+				blockoverride "values" {
+					min = 0
+					max = 1
+
+					block "bar_value" {
+						value = "[Law.GetPercentPolStrApprove]"
+					}
+				}
+
+				blockoverride "color" {
+					block "bar_color" {
+						using = color_green_approval
+					}
+				}
+			}
+		}
+	}
+
+	### used when there is a "CHANGE LAW" button to the right.
+	type approval_info_small2 = flowcontainer {
+		spacing = 10
+		name = "approval_info"
+		alpha = 0
+
+		state = {
+			name = show
+			using = default_show_properties
+		}
+		state = {
+			name = hide
+			using = default_hide_properties
+		}
+
+		flowcontainer = {
+			visible = "[GreaterThan_CFixedPoint(Law.GetPercentPolStrApprove, '(CFixedPoint)0')]"
+			tooltip = "TOOLTIP_LAW_APPROVAL"
+			using = tooltip_se
+			spacing = 4
+
+			icon = {
+				size = { 20 20 }
+				texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+				parentanchor = left|vcenter
+			}
+
+			textbox = {
+				align = left|nobaseline
+				text = "LAW_APPROVAL"
+				autoresize = yes
+				parentanchor = left|vcenter
+			}
+		}
+
+		flowcontainer = {
+			visible = "[GreaterThan_CFixedPoint(Law.GetPercentPolStrDisapprove, '(CFixedPoint)0')]"
+			tooltip = "TOOLTIP_LAW_DISAPPROVAL"
+			using = tooltip_se
+			spacing = 4
+
+			icon = {
+				size = { 20 20 }
+				texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+				parentanchor = left|vcenter
+			}
+
+			textbox = {
+				align = left|nobaseline
+				text = "LAW_DISAPPROVAL"
+				autoresize = yes
+				parentanchor = left|vcenter
+			}
+		}
+	}
+
+	type interest_group_filter = hbox {
+		spacing = 5
+
+		### IG FILTER
+		widget = {
+			size = { 75 75 }
+			tooltip = "EXILE_POOL_INTEREST_GROUP_FILTER"
+			using = tooltip_ne
+
+			icon = {
+				texture = "gfx/interface/backgrounds/round_frame_dec.dds"
+				size = { 75 75 }
+				visible = "[Not( GetExilePool.IsInterestGroupFiltered(InterestGroup.Self) )]"
+				using = default_fade_in_out
+			}
+
+			button_icon_round_big = {
+				size = { 59 59 }
+				parentanchor = center
+
+				click_modifiers = {
+					ondefault = "[GetExilePool.SetInterestGroupFilter(InterestGroup.Self)]"
+					onshift = "[GetExilePool.ToggleInterestGroupFilter(InterestGroup.Self)]"
+				}
+
+				using = market_filter_staple_button_sound
+
+				blockoverride "icon" {
+					texture = "[InterestGroup.GetTexture]"
+				}
+				blockoverride "icon_size" {
+					size = { 48 48 }
+				}
+			}
+		}
+	}
+
+	type exiled_agitator = hbox {
+		layoutpolicy_horizontal = expanding
+		layoutpolicy_vertical = preferred
+		margin = { 10 10 }
+		spacing = 5
+
+		using = entry_bg_fancy_solid_bg
+		datacontext = "[Character.GetInterestGroup]"
+
+		background = {
+			using = fade_right_entry_fancy_header_colored
+			color = "[InterestGroup.GetColor]"
+		}
+
+		character_portrait_large = {
+			using = tooltip_se
+			blockoverride "show_hat" {}
+			blockoverride "highlight" {}
+
+			### IG ICON
+			character_ig_button = {
+				blockoverride "interestgroup_datacontext" {
+					datacontext = "[Character.AccessInterestGroup]"
+				}
+				parentanchor = bottom|left
+				size = { 38 38 }
+				position = { 2 0 }
+				blockoverride "in_government_icon" {}
+			}
+
+			### IDEOLOGY
+			icon = {
+				parentanchor = bottom|right
+				size = { 38 38 }
+				position = { -2 0 }
+				datacontext = "[Character.GetIdeology]"
+				texture = "[Ideology.GetTexture]"
+				tooltipwidget = {
+					FancyTooltip_Ideology = {}
+				}
+			}
+		}
+
+		vbox = {
+			layoutpolicy_vertical = expanding
+			spacing = 5
+
+			textbox = {
+				layoutpolicy_horizontal = expanding
+				autoresize = yes
+				align = left|nobaseline
+				elide = right
+				using = fontsize_xl
+				text = "[Character.GetFullName]"
+			}
+
+			divider_clean = {
+				blockoverride "size" {
+					layoutpolicy_horizontal = expanding
+					size = { 0 1 }
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				spacing = 5
+
+				acceptance_status_small_icon = {
+					datacontext = "[Character.GetAcceptanceStatusIn( GetPlayer )]"
+
+					tooltip = "CHARACTER_ACCEPTANCE_TOOLTIP"
+				}
+
+				textbox = {
+					autoresize = yes
+					minimumsize = { 0 20 }
+					align = left|nobaseline
+					text = "CHARACTER_POPULARITY_LABEL"
+					elide = right
+				}
+
+				expand = {}
+			}
+
+			dynamicgridbox = {
+				layoutpolicy_vertical = preferred
+				datamodel = "[Character.AccessTraits]"
+				datamodel_wrap = 3
+				flipdirection = yes
+
+				item = {
+					character_trait_with_label = {}
+				}
+			}
+		}
+
+		expand = {}
+
+		vbox = {
+			layoutpolicy_vertical = preferred
+			layoutpolicy_horizontal = expanding
+
+			hbox = {
+				layoutpolicy_horizontal = preferred
+				visible = "[Character.WillNotStartOrJoinAnyMovementIfInvited(GetPlayer.Self)]"
+				spacing = 5
+
+				textbox = {
+					layoutpolicy_horizontal = preferred
+					multiline = yes
+					size = { 0 60 }
+					elide = right
+					fontsize_min = 14
+					align = right|nobaseline
+					text = "invite_exile_no_movement"
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = preferred
+				datacontext = "[Character.PredictMovementToJoin(GetPlayer.Self)]"
+				visible = "[Character.WillJoinMovementIfInvited(GetPlayer.Self)]"
+				spacing = 5
+
+				textbox = {
+					layoutpolicy_horizontal = preferred
+					multiline = yes
+					size = { 0 60 }
+					elide = right
+					fontsize_min = 14
+					align = right|nobaseline
+					text = "AGITATOR_JOIN_POLITICAL_MOVEMENT"
+				}
+
+				icon = {
+					size = { 60 60 }
+					texture = "[PoliticalMovement.GetTexture]"
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = preferred
+				datacontext = "[Character.PredictMovementTypeToStart(GetPlayer.Self)]"
+				visible = "[Character.WillStartMovementIfInvited(GetPlayer.Self)]"
+				spacing = 5
+
+				textbox = {
+					layoutpolicy_horizontal = preferred
+					multiline = yes
+					size = { 0 60 }
+					elide = right
+					fontsize_min = 14
+					align = right|nobaseline
+					text = "AGITATOR_START_POLITICAL_MOVEMENT"
+				}
+
+				icon = {
+					size = { 60 60 }
+					texture = "[PoliticalMovementType.GetTexture]"
+				}
+			}
+
+			expand = {}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+
+				expand = {}
+
+				button = {
+					using = default_button_action
+					size = { 150 40 }
+					text = "INVITE"
+					datacontext = "[Character.GetInteraction('invite_exile')]"
+					tooltip = "CHARACTER_INTERACTION_TOOLTIP"
+					enabled = "[CharacterInteraction.IsCommandValid(Character.Self)]"
+					onclick = "[CharacterInteraction.ExecuteCommand(Character.Self)]"
+					onclick = "[GetVariableSystem.Toggle('politics_overview_exile_pool')]"
+					clicksound = "event:/SFX/DLC/1.3_ip1/UI/character_invite"
+				}
+			}
+		}
+
+	}
+
+	type character_trait_with_label = flowcontainer {
+		margin = { 5 5 }
+		alpha = "[TransparentIfTrue(CharacterTrait.IsDisabled)]"
+
+		tooltipwidget = {
+			FancyTooltip_CharacterTrait = {}
+		}
+		icon = {
+			size = { 32 45 }
+			texture = "[CharacterTrait.GetTexture]"
+		}
+
+		textbox = {
+			text = "[CharacterTrait.GetNameNoFormatting]"
+			parentanchor = vcenter
+			margin_left = 5
+			max_width = 130
+			autoresize = yes
+			align = left|nobaseline
+			multiline = yes
+			elide = right
+			using = fontsize_small
+		}
+	}
+
+	### POLITICAL MOVEMENT ITEM - HBOX
+	type politics_panel_political_movement_item = flowcontainer {
+		direction = vertical
+
+		block "tooltip" {
+			tooltipwidget = {
+				FancyTooltip_PoliticalMovement = {}
+			}
+		}
+
+		state = {
+			name = revolutionary_sound
+			trigger_when = "[PoliticalMovement.IsInsurrectionary]"
+
+			start_sound = {
+				soundeffect = "event:/SFX/DLC/1.3_ip1/UI/item_revolutionary_movt"
+			}
+		}
+
+		###NORMAL NON-REVOLUTIONARY MOVEMENT###
+		widget = {
+			visible = "[Not(PoliticalMovement.IsInsurrectionary)]"
+
+			block "button_size" {
+				size = { 500 60 }
+			}
+
+			button = {
+				parentanchor = center
+				size = { 100% 100% }
+				onclick = "[InformationPanelBar.OpenPoliticalMovementPanel(PoliticalMovement.AccessSelf)]"
+				onrightclick = "[RightClickMenuManager.ShowForPoliticalMovement(PoliticalMovement.AccessSelf)]"
+				using = default_button
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						margin_left = 10
+						spacing = 5
+
+						icon = {
+							size = { 40 40 }
+
+							icon = {
+								visible = "[Not(PoliticalMovement.HasSeparateUprisingDefinition)]"
+								parentanchor = center
+								size = { 40 40 }
+								texture = "[PoliticalMovement.GetTexture]"
+							}
+
+							flag_icon = {
+								visible = "[PoliticalMovement.HasSeparateUprisingDefinition]"
+								parentanchor = center
+								size = { 39 28 }
+								framesize = "[GetSmallFlagFrameSize]"
+								blockoverride "flag_tooltip" {}
+								frame = "[PoliticalMovement.GetUprisingDefinition.GetFlag('release').GetSmallFlagFrame]"
+								texture = "[PoliticalMovement.GetUprisingDefinition.GetFlag('release').GetSmallFlagTexture]"
+							}
+
+							bolster_icon = {
+								visible = "[PoliticalMovement.IsBolstered]"
+								size = { 30 30 }
+								position = { -18 -15 }
+								blockoverride "tooltip" {}
+							}
+
+							suppress_icon = {
+								visible = "[PoliticalMovement.IsSuppressed]"
+								parentanchor = bottom
+								size = { 30 30 }
+								position = { -18 15 }
+								blockoverride "tooltip" {}
+							}
+						}
+
+						textbox = {
+							layoutpolicy_horizontal = expanding
+							size = { 0 20 }
+							align = nobaseline
+							elide = right
+							fontsize_min = 12
+							text = "[PoliticalMovement.GetNameNoFormatting]"
+						}
+					}
+
+					expand = {}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						margin_right = 10
+
+						block "right_text_max_width" {
+							max_width = 135
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							layoutpolicy_vertical = preferred
+							margin = { 0 5 }
+
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								spacing = 4
+								using = political_movement_support_tooltip_with_graph
+
+								icon = {
+									size = { 25 25 }
+									texture = "gfx/interface/icons/generic_icons/population.dds"
+								}
+
+								block "additional_support_label" {}
+
+								expand = {}
+
+								textbox = {
+									layoutpolicy_horizontal = expanding
+									size = { 0 20 }
+									align = right|nobaseline
+									using = elide_fontsize_min
+
+									block "support_label_text" {
+										raw_text = "[LabelingHelper.GetLabelForSupport(PoliticalMovement.GetSupport)]"
+									}
+								}
+
+								textbox = {
+									autoresize = yes
+									align = right|nobaseline
+									text = "POLITICAL_MOVEMENT_SUPPORT_WITHOUT_LABEL"
+								}
+							}
+
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								spacing = 4
+								using = political_movement_radicalism_tooltip_with_graph
+
+								icon = {
+									visible = "[GreaterThanOrEqualTo_CFixedPoint(PoliticalMovement.GetRadicalism, '(CFixedPoint)0.5')]"
+									size = { 25 25 }
+									texture = "gfx/interface/icons/political_movement_icons/political_activism_red.dds"
+								}
+
+								icon = {
+									visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(PoliticalMovement.GetRadicalism, '(CFixedPoint)0.5'))]"
+									size = { 25 25 }
+									texture = "gfx/interface/icons/political_movement_icons/political_activism.dds"
+								}
+
+								block "additional_activism_label" {}
+
+								expand = {}
+
+								textbox = {
+									layoutpolicy_horizontal = expanding
+									size = { 0 20 }
+									align = right|nobaseline
+									using = elide_fontsize_min
+
+									block "activism_label_text" {
+										raw_text = "[LabelingHelper.GetLabelForRadicalism(PoliticalMovement.GetRadicalism)]"
+									}
+								}
+
+								textbox = {
+									autoresize = yes
+									align = right|nobaseline
+									text = "POLITICAL_MOVEMENT_RADICALISM_WITHOUT_LABEL"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		###REVOLUTIONARY MOVEMENT###
+		widget = {
+			block "button_size_revolutionary" {
+				size = { 500 110 }
+			}
+
+			visible = "[PoliticalMovement.IsInsurrectionary]"
+			alpha = 0
+
+			###REVOLUTION ANIMATION###
+			state = {
+				#name = _show
+				name = testing
+				trigger_on_create = yes
+				alpha = 1
+				delay = 0.2
+				duration = 0.7
+				on_start = "[PdxGuiWidget.FindChild('revolution_button').TriggerAnimation('1')]"
+				on_start = "[PdxGuiWidget.FindChild('interest_group_top').TriggerAnimation('show')]"
+			}
+
+			state = {
+				#name = _hide
+				name = testing2
+				#trigger_on_create = yes
+				#on_start = "[PdxGuiWidget.FindChild('revolution_clock').TriggerAnimation('hide')]"
+				alpha = 0
+				duration = 1
+			}
+
+			widget = {
+				parentanchor = bottom
+				size = { 100% 110 }
+
+				button = {
+					size = { 0 10 }
+					name = revolution_button
+					onclick = "[InformationPanelBar.OpenPoliticalMovementPanel(PoliticalMovement.AccessSelf)]"
+					using = default_button
+					parentanchor = top|right
+
+					state = {
+						name = 1
+						next = 2
+						size = { 530 10 }
+						delay = 0.2
+						duration = 0.08
+						using = Animation_Curve_Default
+					}
+
+					state = {
+						name = 2
+						next = 3
+						size = { 500 10 }
+						delay = 0.1
+						duration = 0.05
+						using = Animation_Curve_EaseOut
+					}
+
+					state = {
+						name = 3
+						next = 4
+						size = { 500 140 }
+						delay = 0.1
+						duration = 0.08
+						using = Animation_Curve_Default
+					}
+
+					state = {
+						name = 4
+						delay = 0.1
+						duration = 0.05
+						using = Animation_Curve_EaseOut
+						on_finish = "[PdxGuiWidget.FindChild('outliner_info').TriggerAnimation('show')]"
+						on_finish = "[PdxGuiWidget.FindChild('revolution_clock').TriggerAnimation('show')]"
+
+						block "button_size_revolutionary" {
+							size = { 500 110 }
+						}
+					}
+
+					vfx = {
+						size = { 100% 200% }
+						blockoverride "entity_instance" {
+							entity_instance = vfx_ui_plane_war_panel_fire_plane_entity
+						}
+
+						alpha = 0.2
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						name = outliner_info
+						margin_left = 8
+						alpha = 0
+
+						state = {
+							name = show
+							alpha = 1
+							delay = 0.45
+							duration = 0.1
+							using = Animation_Curve_Default
+						}
+
+						widget = {
+							size = { 100 100 }
+
+							widget = {
+								name = revolution_clock
+								size = { 0 0 }
+								parentanchor = center
+
+								###REVOLUTION CLOCK ANIMATION###
+								state = {
+									name = show
+									next = 2
+									delay = 0.35
+									size = { 180 180 }
+									duration = 0.1
+									using = Animation_Curve_Default
+								}
+
+								state = {
+									name = 2
+									size = { 100 100 }
+									delay = 0.05
+									duration = 0.1
+									using = Animation_Curve_EaseOut
+								}
+
+								icon = {
+									using = rotate_glow_animation_02
+									blockoverride "rotate_animation_texture" {
+										texture = "gfx/interface/animation/color_bad.dds"
+									}
+									size = { 250% 250% }
+									parentanchor = center
+								}
+
+								round_progress_bad = {
+									size = { 80% 80% }
+									position = { 0 7 }
+									value = "[FixedPointToFloat(PoliticalMovement.GetCivilWar.GetClockTime)]"
+									parentanchor = center
+								}
+
+								icon = {
+									size = { 100% 100% }
+									texture = "gfx/interface/backgrounds/revolution_clock_frame.dds"
+								}
+
+								icon = {
+									visible = "[Not(PoliticalMovement.HasSeparateUprisingDefinition)]"
+									parentanchor = center
+									size = { 50 50 }
+									position = { 0 5 }
+									texture = "[PoliticalMovement.GetTexture]"
+								}
+
+								flag_icon = {
+									visible = "[PoliticalMovement.HasSeparateUprisingDefinition]"
+									parentanchor = center
+									size = { 45 32 }
+									position = { 0 5 }
+									framesize = "[GetSmallFlagFrameSize]"
+									blockoverride "flag_tooltip" {}
+									frame = "[PoliticalMovement.GetUprisingDefinition.GetFlag('release').GetSmallFlagFrame]"
+									texture = "[PoliticalMovement.GetUprisingDefinition.GetFlag('release').GetSmallFlagTexture]"
+								}
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_top = 10
+							margin_right = 20
+
+							### REVOLUTION PROGRESSBAR ###
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								margin_bottom = 3
+
+								widget = {
+									block "revolution_progressbar_size" {
+										size = { 380 25 }
+									}
+
+									revolution_progress_bar = {}
+								}
+							}
+
+							### MOVEMENT NAME HEADER ###
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 0 5 }
+
+								background = {
+									using = dark_area
+									alpha = 0.4
+
+									modify_texture = {
+										texture = "gfx/interface/masks/fade_horizontal_center.dds"
+										blend_mode = alphamultiply
+									}
+								}
+
+								textbox = {
+									layoutpolicy_horizontal = expanding
+									size = { 0 20 }
+									align = right|nobaseline
+									elide = right
+									fontsize_min = 12
+									text = "[PoliticalMovement.GetNameNoFormatting]"
+
+								}
+							}
+
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								spacing = 2
+
+								widget = {
+									size = { 30 30 }
+									visible = "[IsDataModelEmpty(PoliticalMovement.GetTopSupportingCharacters)]"
+								}
+
+								### Characters ###
+								widget = {
+									visible = "[Not(IsDataModelEmpty(PoliticalMovement.GetTopSupportingCharacters))]"
+									layoutpolicy_horizontal = expanding
+									size = { 0 35 }
+
+									flowcontainer = {
+										parentanchor = vcenter
+										spacing = 3
+										margin_right = 10
+
+										dynamicgridbox = {
+											flipdirection = yes
+											datamodel = "[PoliticalMovement.GetTopSupportingCharacters]"
+
+											item = {
+												character_portrait_mini = {
+													character_ig_icon = {
+														size = { 12 12 }
+														parentanchor = right|bottom
+													}
+												}
+											}
+										}
+
+										textbox = {
+											visible = "[Not(IsDataModelEmpty(PoliticalMovement.GetBottomSupportingCharacters))]"
+											parentanchor = vcenter
+											size = { 0 30 }
+											align = nobaseline
+											fontsize_min = 12
+											autoresize = yes
+											tooltip = "[PoliticalMovement.GetBottomSupportingCharactersDesc]"
+											text = "AGITATORS_IN_QUEUE"
+										}
+									}
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 2
+
+									expand = {}
+
+									icon = {
+										size = { 30 30 }
+										texture = "gfx/interface/icons/generic_icons/population.dds"
+									}
+
+									textbox = {
+										autoresize = yes
+										align = nobaseline
+										elide = right
+										fontsize_min = 12
+										text = "POLITICAL_MOVEMENT_SUPPORT_WITHOUT_LABEL"
+									}
+
+									widget = {
+										size = { 5 5 }
+									}
+
+									icon = {
+										visible = "[LessThan_CFixedPoint(PoliticalMovement.GetRadicalism, '(CFixedPoint)0.5')]"
+										size = { 30 30 }
+										texture = "gfx/interface/icons/political_movement_icons/political_activism.dds"
+									}
+
+									icon = {
+										visible = "[GreaterThanOrEqualTo_CFixedPoint(PoliticalMovement.GetRadicalism, '(CFixedPoint)0.5')]"
+										size = { 30 30 }
+										texture = "gfx/interface/icons/political_movement_icons/political_activism_red.dds"
+									}
+
+									textbox = {
+										visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(PoliticalMovement.GetTargetRadicalism, '(CFixedPoint)1'))]"
+										autoresize = yes
+										align = nobaseline
+										elide = right
+										fontsize_min = 12
+										text = "POLITICAL_MOVEMENT_RADICALISM_WITHOUT_LABEL"
+									}
+
+									textbox = {
+										visible = "[GreaterThanOrEqualTo_CFixedPoint(PoliticalMovement.GetTargetRadicalism, '(CFixedPoint)1')]"
+										autoresize = yes
+										align = nobaseline
+										elide = right
+										fontsize_min = 12
+										text = "POLITICAL_MOVEMENT_RADICALISM_WITHOUT_LABEL_RED"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		outliner_revolutionary_movement_events = {
+			visible = "[PoliticalMovement.IsInsurrectionary]"
+
+			blockoverride "size" {
+				block "event_size_revolutionary" {
+					size = { 500 35 }
+				}
+			}
+
+			blockoverride "highlight_size" {
+				block "event_highlight_size_revolutionary" {
+					size = { 490 24 }
+				}
+			}
+		}
+	}
+
+	type revolution_progress_bar = bad_progressbar_horizontal {
+		size = { 100% 100% }
+		tooltip = "CIVIL_WAR_PROGRESS_TOOLTIP"
+
+		block "datacontext" {
+			datacontext = "[PoliticalMovement.GetCivilWar]"
+		}
+
+		blockoverride "values" {
+			value = "[FixedPointToFloat( PoliticalMovement.GetCivilWar.GetProgress )]"
+			min = 0
+			max = 1
+		}
+
+		blockoverride "inbetween_progress_and_frame" {
+			icon = {
+				visible = "[GreaterThanOrEqualTo_CFixedPoint(PoliticalMovement.GetTargetRadicalism, '(CFixedPoint)1')]"
+				size = { 100% 100% }
+				using = look_at_me_animation_weak
+				texture = "gfx/interface/progressbar/progressbar_bad_glow.dds"
+			}
+		}
+
+		flowcontainer = {
+			parentanchor = vcenter
+			margin_left = 10
+			spacing = 7
+
+			### revolution header
+			textbox = {
+				visible = "[CivilWar.IsRevolution]"
+				align = nobaseline
+				autoresize = yes
+				text = "REVOLUTIONS_HEADER"
+			}
+
+			### secession header
+			textbox = {
+				visible = "[CivilWar.IsSecession]"
+				align = nobaseline
+				autoresize = yes
+				text = "SECESSION_HEADER"
+			}
+
+			block "additional_items_after_left_text" {}
+		}
+
+		flowcontainer = {
+			parentanchor = right|vcenter
+			margin_right = 35
+			spacing = 5
+
+			textbox = {
+				parentanchor = vcenter
+				autoresize = yes
+				align = nobaseline
+				text = "[CivilWar.GetProgress|%0v]"
+			}
+
+			textbox = {
+				block "next_checkpoint_progress_text_visibility" {}
+				parentanchor = vcenter
+				autoresize = yes
+				align = nobaseline
+				raw_text = "(#v [CivilWar.GetProgressAtCheckpoint|-=%0]#!)"
+			}
+		}
+
+		blockoverride "in_government_icon"{}
+
+		icon = {
+			parentanchor = right|vcenter
+			size = { 25 25 }
+			texture = "gfx/interface/icons/politics_icons/radicalized.dds"
+			position = { -5 0 }
+		}
+	}
+}
+
+template color_green_approval
+{
+   color = { 0.39 0.67 0.33 1 }
+}
+
+template color_red_disapproval
+{
+   color = { 0.88 0.34 0.34 1 }
+}
+
+template color_grey_undecided
+{
+   color = { 46 49 49 0.7 }
+}
+
+template color_gold_positive
+{
+   color = { 0.7 0.5 0.2 1 }
+}
+
+template color_blue_negative
+{
+   color = { 0.2 0.4 0.5 1 }
+}
+
+

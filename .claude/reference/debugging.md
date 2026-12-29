@@ -5,7 +5,7 @@ Read this when triaging logs, verifying a change, or looking up what exists in t
 ## Order of checks
 
 1. **Static check** (seconds, no game needed): `python ".claude/tools/check_mod.py"` or with paths, e.g. `python ".claude/tools/check_mod.py" common/buildings localization`. Finds missing BOMs, unbalanced braces, malformed or duplicate localization lines, duplicate keys within a database folder. A clean run only means the files parse. (On Forge `python` links to `python3`; use `python3` if `python` is missing.)
-2. **Reference check**: every key the change references exists in the mod (Grep the key in `common/`), every loc key exists, every icon path exists in mod or vanilla (Glob).
+2. **Reference check**: `python3 .claude/tools/check_loc.py` (every loc key has English text); every key the change references exists in the mod (Grep the key in `common/`), every icon path exists in mod or vanilla (Glob).
 3. **Game launch**: a cloud thread queues its branch and the staging session launches it on Forge under the shared lock (`cwp-vic lock` / `link` / `launch`, see `docs/agents/forge-testing.md`); on Windows without game access, ask the user and say the change is untested. Load to the main menu, read the error log (see "Logs"); then start a **new game** as the affected country and read it again. History, laws, buildings and tech changes only show on a new game; unpause a few months before reading again.
 4. **Observer run** for anything touching economy balance, AI, events or journal entries: several in-game years, then read `error.log` again. Many script errors only fire when the code path runs.
 

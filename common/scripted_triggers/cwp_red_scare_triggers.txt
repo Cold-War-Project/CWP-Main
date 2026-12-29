@@ -57,8 +57,8 @@ cwp_rs_is_open_society = {
 cwp_rs_is_candidate_base = {
 	NOT = { has_variable = cwp_rs_done_var }
 	game_date >= 1947.1.1
-	cwp_communists_in_government = no
 	cwp_rs_is_open_society = yes
+	cwp_communists_in_government = no
 	cwp_rs_threat_abroad = yes
 }
 
@@ -202,5 +202,63 @@ cwp_rs_accuser_should_yield = {
 		is_interest_group_leader = yes
 		is_ruler_of_own_country = no
 		cwp_rs_is_relevant_accuser = yes
+	}
+}
+
+# The ban on the Communist Party holds (read by available_for_interest_group in common/parties/communist_party.txt):
+# no interest group can join or refound the party. It is void once communists rule the country.
+cwp_rs_communist_party_outlawed = {
+	has_modifier = cwp_rs_party_banned
+	cwp_country_has_communist_leadership = no
+}
+
+# There is a Communist Party to ban: a party in the party system with at least one interest group in it.
+cwp_rs_communist_party_exists = {
+	py:communist_party ?= { party_has_members = yes }
+}
+
+cwp_rs_communist_party_in_government = {
+	exists = py:communist_party
+	any_interest_group = {
+		is_in_government = yes
+		is_member_of_party = owner.py:communist_party
+	}
+}
+
+cwp_rs_can_ban_party = {
+	NOT = { has_variable = cwp_rs_party_banned_var }
+	cwp_rs_communist_party_exists = yes
+	cwp_rs_communist_party_in_government = no
+}
+
+# What the accusers can still demand of the government at high fear (event cwp_rs.9; order in cwp_rs_pick_demand).
+cwp_rs_can_demand_loyalty = {
+	exists = ig:ig_bureaucrats
+	cwp_rs_loyalty_review_active = no
+}
+cwp_rs_can_demand_unions = {
+	exists = ig:ig_trade_unions
+	cwp_rs_unions_investigated_active = no
+}
+cwp_rs_can_demand_blacklist = {
+	exists = ig:ig_intelligentsia
+	cwp_rs_blacklist_active = no
+}
+cwp_rs_can_demand_anything = {
+	OR = {
+		cwp_rs_can_demand_loyalty = yes
+		cwp_rs_can_demand_unions = yes
+		cwp_rs_can_demand_blacklist = yes
+		cwp_rs_can_ban_party = yes
+	}
+}
+
+# The head of government can face the accuser down: at least as popular as he is. Also true when nobody in
+# particular leads the charge, or when the ruler does and calls it off.
+cwp_rs_ruler_outweighs_accuser = {
+	exists = ruler
+	OR = {
+		cwp_rs_accuser_present = no
+		var:cwp_rs_accuser ?= { popularity <= owner.ruler.popularity }
 	}
 }

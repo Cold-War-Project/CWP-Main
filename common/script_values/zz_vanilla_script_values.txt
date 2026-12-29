@@ -2771,6 +2771,13 @@ REPLACE:wanted_army_size_script_value = {
 		}
 	}
 
+	# Budget floor, after the peacetime ceiling: what a poor or middle-income country's own revenue pays for
+	# (cwp_military_values.txt). 0 for subjects, disarmed nations, the richest 40 per head
+	# and countries in default.
+	min = {
+		value = cwp_ai_affordable_army_floor
+	}
+
 	# Start-force floor (start audit H1), after the peacetime ceiling: keep at least 0.8x the 1946 army while
 	# cwp_military_start_floor_valid holds. Without it the GDP terms disband historically sized armies.
 	# Subjects whose protector pays half their army upkeep (cwp_has_garrison_subsidy) are exempt: the subsidy is their
@@ -2783,6 +2790,35 @@ REPLACE:wanted_army_size_script_value = {
 		min = {
 			value = var:cwp_start_army_size
 			multiply = 0.8
+		}
+
+		# A country that runs out of cash in a war borrows before it disbands. The Netherlands went from 28 barracks
+		# levels to 15 in May and June 1946, when its cash ran out, with 1% of its credit used. The engine does not cut
+		# an army further once it is below half its target (MONEY_SPENDING_MILITARY_CRITICAL_THRESHOLD = 0.5), so a
+		# target of 2.1 times the 1946 army puts that army, and 5% more, on the protected side. That reading rests on
+		# the define's comment and the levels seen after the cut; a run must confirm it. Only with cash below 5% of
+		# the reserve, half of what the AI needs before it adds spending (MONEY_SPENDING_MIN_GOLD_RESERVE_FRACTION_
+		# TO_ADD_SHOULD_HAVE = 0.1), so the high target should not make it build. Not for China's two sides in their
+		# civil war, whose balance is tuned.
+		if = {
+			limit = {
+				is_at_war = yes
+				scaled_gold_reserves < 0.05
+				scaled_debt < 0.5
+				NOT = {
+					AND = {
+						OR = {
+							c:PRC ?= this
+							c:ROC ?= this
+						}
+						cwp_ccw_war_running = yes
+					}
+				}
+			}
+			min = {
+				value = var:cwp_start_army_size
+				multiply = 2.1
+			}
 		}
 	}
 }
@@ -3472,9 +3508,13 @@ REPLACE:state_infamy_value = {
 	}
 
 	# Cold War Project: "territorial integrity" (UN Charter, Article 2(4)). Taking land from a state the international
-	# community recognizes costs half as much again; unrecognized breakaway, warlord and rogue states get the rank
-	# discount (country_infamy_generation_against_unrecognized_mult) above instead. Not for an overlord taking from its
-	# own subject, scripted unifications or divided nations (recognition rule, 2026-12-02).
+	# community recognizes costs twice as much (1.5 until 2026-12-24). Conquering (Conquer State, Annex Country) an
+	# incorporated state without a claim is worth at least 15, or 40 when it is the last state of an independent
+	# country, which ceases to exist (Kuwait, 1990); rank, technology and the game rule scale it afterwards.
+	# Subjugation and liberation goals get no minimum: they save neither of the two scopes tested below. Unrecognized
+	# breakaway, warlord and rogue states get the rank discount (country_infamy_generation_against_unrecognized_mult)
+	# above instead. Not for an overlord taking from its own subject, scripted unifications or divided nations.
+	# docs/agents/areas/infamy.md has the reasoning and numbers.
 	if = {
 		limit = {
 			scope:infamy_target_state.owner = {
@@ -3492,7 +3532,35 @@ REPLACE:state_infamy_value = {
 		}
 		multiply = {
 			desc = "cwp_infamy_territorial_integrity"
-			value = 1.5
+			value = 2
+		}
+		if = {
+			limit = {
+				is_incorporated = yes
+				OR = {
+					exists = scope:infamy_ignores_claim	# saved by vanilla's conquer_state
+					exists = scope:cwp_infamy_conquest	# saved by annex_country (zz_vanilla_war_goal_types.txt)
+				}
+				NOT = { has_claim_by = root }
+			}
+			if = {
+				limit = {
+					scope:infamy_target_state.owner = {
+						is_subject = no
+						any_scope_state = { count = 1 }
+					}
+				}
+				min = {
+					desc = "cwp_infamy_extinguished_country_minimum"
+					value = 40
+				}
+			}
+			else = {
+				min = {
+					desc = "cwp_infamy_seized_state_minimum"
+					value = 15
+				}
+			}
 		}
 	}
 
@@ -4357,3 +4425,16 @@ REPLACE:movement_radicalism_acw_countdown = {
 	}
 }
 
+# Vanilla file 01_power_bloc_values.txt. CWP: a superpower that is a member but not the leader counts too; vanilla has no
+# rank above great power, so a member promoted to superpower stopped adding mandate progress.
+REPLACE:power_bloc_great_power_non_leader_members = {
+	every_power_bloc_member = {
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				country_rank >= rank_value:great_power
+			}
+			add = 1
+		}
+	}
+}

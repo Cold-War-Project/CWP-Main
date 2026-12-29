@@ -82,6 +82,7 @@ The generated reference files are large (`triggers.md` is 200 KB, the modifier l
 Checks to run from the mod root (standard-library Python; the full tool list is in the reference map):
 
 - `python3 .claude/tools/check_mod.py <paths>`: BOM, brace balance, loc syntax, duplicate keys. Knows the no-BOM files.
+- `python3 .claude/tools/check_loc.py`: every key the mod uses has English text. Whole mod, a few seconds. Must pass on every pull request.
 - `python3 Claude-Vic3-Content-Design-Guide/tools/check_content.py . | grep <your prefix>`: cross-references content. Unfiltered it prints about 10,000 lines from stubbed vanilla content.
 - `python3 Claude-Vic3-Modding-Guide/tools/add_bom.py <files>`: adds a BOM to new files, which the Write tool cannot do. Named files only (rule 4).
 - `python3 .claude/tools/check_doc_facts.py [--fix]`: flags stale facts in the agent docs. Run it before queuing.
