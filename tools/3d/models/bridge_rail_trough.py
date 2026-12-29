@@ -16,14 +16,14 @@ def build(sheet, level):
     if level < 2:
         p.ribbon(p.along(X, -0.52, 0.52, UP + 0.022), WIDE + 0.030, lambda y: p.z(y) + UP, "pale", "top", "rlt", 0.05)
     for k in range(p.pick(9, 5, 0)):  # ribs on the outer face
-        y = 0.54 * (2 * k / p.pick(8, 4, 1) - 1)
+        y = 0.53 * (2 * k / p.pick(8, 4, 1) - 1)
         p.box(X + 0.044, y - 0.020, X + 0.064, y + 0.020, p.z(y) - 0.100, p.z(y) + UP, "pale", top="top")
     # end pillars
     for y in (-FACE - 0.075, FACE + 0.075):
         p.box(X - 0.052, y - 0.058, X + 0.084, y + 0.058, DEEP, p.z(y) + 0.205, "wall", top="top" if level == 2 else None)
         if level < 2:
             p.box(X - 0.059, y - 0.065, X + 0.091, y + 0.065, p.z(y) + 0.205, p.z(y) + 0.220, "pale", top="top")
-            p.plate(X + 0.0855, y, p.z(y) + 0.130, 0.075, 0.048, 0, 1)
+            p.plate(X + 0.0885, y, p.z(y) + 0.130, 0.075, 0.048, 0, 1)
     if level < 2:
         p.handrail(p.along(X, -0.50, 0.50, UP + 0.022), 0.095, "galv", 2, 0.125, 0.0052)
         # cable pipe with clips along the inner face

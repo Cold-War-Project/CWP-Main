@@ -2,8 +2,10 @@
 
     blender --background --factory-startup --python tools/3d/bridges.py -- [OUT_DIR] [mesh names]
 
-The map names vanilla's entities in binary data, so each .asset here has the path and name of vanilla's file, and
-its pdxmesh and entity names, but points to our mesh and texture. Traffic runs at the height of vanilla's decks:
+The game builds the names of the meshes itself: common/defines/00_graphics.txt, NRoutes, holds the first parts
+(DIRTROAD_BRIDGES, RAILROAD_1_BRIDGES and their neighbours) and the endings (BRIDGE_SIZES: _small_mesh, _medium_mesh,
+_large_mesh). So each .asset here has the path and name of vanilla's file, and its pdxmesh and entity names, but points
+to our mesh and texture. Traffic runs at the height of vanilla's decks:
 DECKS holds that height, measured on vanilla's meshes, and no model may put anything else on the deck line.
 
 Along y runs the road or track, z 0 is the ground at the ends. No vertex follows the terrain, so walls go down to DEEP.
@@ -26,6 +28,7 @@ TEXTURE = "cwp_bridges_01"
 DEEP = -0.32  # vanilla's piers end between -0.04 and -0.24
 RUN = 0.32  # repeats of a strip in one unit of length
 ROAD, TRACK = 0.315, 0.36  # half width of the clear deck, painted on the strips of the same name
+FADE = 0.15  # length over which a road turns to dirt at either end
 GAUGE = 0.161  # half the distance between vanilla's rails
 
 # Height of the deck at distances from the middle of the bridge; both halves are alike to 0.002.
@@ -52,7 +55,8 @@ CELLS = 16
 def paint():
     """The sheet, top to bottom; s runs along the bridge or the member, t down or across it.
 
-      road       asphalt, edge lines, broken middle line; the whole clear width
+      road       old brown asphalt, patched and holed; the whole clear width
+      fade       the same road turning to dirt, seen across
       track      ballast, concrete sleepers, rails at GAUGE
       open       timber sleepers on steel, rails and guard rails, plates beside them
       fascia     edge of a concrete deck: drip line, joints, streaks
@@ -62,57 +66,72 @@ def paint():
       top        weathered upper faces of concrete
       web_*      plate web in red, green or blue paint, a stiffener every 1/32
       bar_*      member in the same paint: lit edges, bolts, rust
-      galv, walk, cable, joint, dark, lamp (lit all along), rock
+      galv, walk, cable, joint, dark, rock, ballast
       cells      CELLS pictures: 0 plate without a name, 1 bearing, 2 joint plate red, 3 green, 4 blue, 5 cable anchor,
-                 6 drain, 7 striped marker, 8 lamp glass (lit), 9 switch box, 10 warning lamp (lit), 11 hatch
+                 6 drain, 7 striped marker, 9 switch box
     """
     sheet = factories.Canvas(1024, seed=91)
     rng, size = sheet.rng, sheet.size
     soot, rust, moss = (62, 58, 52), (126, 74, 44), (92, 98, 62)
 
-    s = sheet.strip("road", 104, (88, 87, 84), rough=190, grain=0.05)
-    s.weather(0.07, 200, 30)
-    for t in (0.30, 0.70):  # worn wheel tracks in both lanes
-        s.put(np.clip(1 - abs(s.down / 104 - t) / 0.09, 0, 1) * 0.35 * np.ones(size), (112, 109, 103))
-    for x, y, w, h in ((90, 14, 90, 26), (440, 60, 60, 30), (900, 58, 46, 32)):
-        s.box(x, y, w, h, (77, 76, 74), 180)
-        s.dim(x, y, w, 1, 0.7)
-        s.dim(x, y + h - 1, w, 1, 1.2)
-    for _ in range(7):  # cracks, filled with bitumen
+    dirt, asphalt = (102, 89, 70), (85, 78, 68)  # dirt: mean of vanilla's road_dirt_diffuse
+
+    def lanes(s, rows, columns):
+        """Wear across the road, for a strip that runs along it (rows) or across it (columns). rows: 0 to 1 over the width."""
+        for t in (0.16, 0.36, 0.64, 0.84):  # wheel tracks in both lanes
+            s.put(np.clip(1 - abs(rows - t) / 0.055, 0, 1) * 0.40 * columns, (100, 92, 80))
+        s.put(np.clip(1 - abs(rows - 0.5) / 0.06, 0, 1) * 0.35 * columns, (70, 63, 54))
+        grit = np.clip(1.25 - np.minimum(rows, 1 - rows) / 0.055 + 0.45 * s.noise(40, 6), 0, 1)
+        s.put(grit * 0.85 * columns, dirt, 205)
+
+    s = sheet.strip("road", 104, asphalt, rough=200, grain=0.07)
+    s.weather(0.09, 120, 30)
+    s.blots((104, 95, 80), 0.7, 0.5, 26, 9)
+    s.blots((66, 60, 52), 0.9, 0.5, 34, 8)
+    across = s.down / 104 * np.ones(size)
+    for x, y, w, h in ((90, 14, 90, 26), (440, 60, 60, 30), (640, 22, 44, 22), (900, 58, 46, 32)):
+        s.box(x, y, w, h, (72, 67, 60), 190)
+        s.dim(x, y, w, 1, 0.75)
+        s.dim(x, y + h - 1, w, 1, 1.15)
+    for _ in range(16):  # cracks, some filled with bitumen
         x, y = rng.integers(size), rng.integers(10, 94)
         for _ in range(6):
             a, b = x + rng.integers(6, 26), np.clip(y + rng.integers(-7, 8), 8, 96)
-            s.line(x, y, a, b, 0.6, (62, 61, 60))
+            s.line(x, y, a, b, 0.6, (55, 50, 44))
             x, y = a, b
-    for k in range(8):
-        s.box(k * 128 + 20, 50, 62, 4, (196, 192, 176), 150)
-    for y in (7, 94):
-        s.box(0, y, size, 3, (190, 186, 170), 150)
-    s.put(np.clip(s.noise(10, 5) - 0.7, 0, 1) * (s.colour[..., 0] > 160), (92, 90, 86))
-    for y in (0, 98):  # grit along the kerbs, with a gully now and then
-        s.put(np.clip(0.55 + 0.3 * s.noise(30, 5), 0, 1) * (abs(s.down - y - 3) < 4), (104, 96, 80))
-        for k in range(4):
-            s.box(k * 256 + 40, y + 1, 26, 4, (38, 38, 38), height=-2)
+    for _ in range(14):  # holes, worn through to the gravel
+        x, y = rng.integers(size), rng.integers(12, 90)
+        s.spot(x, y, rng.integers(4, 9), rng.integers(2, 4), (100, 89, 73), height=-2)
+    # what is left of a painted middle line
+    s.put((abs(s.down - 52) < 1.5) * np.clip(1.3 * s.noise(70, 3) + 0.8 * s.noise(9, 3) - 0.9, 0, 1) * 0.45, (148, 141, 124))
+    lanes(s, across, 1.0)
+
+    # the last FADE of a road: down goes along the road, s across it, one road to a quarter
+    s = sheet.strip("fade", 52, asphalt, rough=200, grain=0.07)
+    s.weather(0.09, 60, 20)
+    lanes(s, np.tile((np.arange(size // 4) + 0.5) / (size // 4), 4)[None, :] * np.ones((s.pixels, 1)), 1.0)
+    s.put(np.clip((s.down / 52 - 0.08) * 1.25 + (0.30 * s.noise(24, 7) + 0.16 * s.noise(90, 20)) * np.minimum(s.down / 20, 1), 0, 1), dirt, 210)
+    s.colour *= (1 + 0.05 * s.noise(110, 24))[..., None]
 
     def rails(s, h):
         for side in (-1, 1):
             y = h * (0.5 + side * GAUGE / (2 * TRACK))
             s.dim(0, y - 4, size, 9, 0.62)
             s.box(0, y - 2, size, 4, (98, 66, 48), 160, height=2)
-            s.box(0, y - 1, size, 2, (182, 182, 178), 70, 140, 140, 0, 3)
+            s.box(0, y - 1, size, 2, (118, 113, 106), 95, 130, 110, 0, 3)
 
-    s = sheet.strip("track", 112, (114, 107, 97), rough=205, grain=0.05)
+    s = sheet.strip("track", 112, (84, 75, 63), rough=205, grain=0.05)
     s.colour *= np.clip(1 + 0.13 * s.noise(5, 3) + 0.02 * s.noise(90, 20), 0.6, 1.4)[..., None]
     s.height[:] = 0.3 * s.noise(5, 3)
-    s.put(np.clip(1.2 - abs(s.down / 112 - 0.5) * 2.6, 0, 1) * (0.26 + 0.04 * s.noise(60, 20)), (98, 76, 60))
+    s.put(np.clip(1.2 - abs(s.down / 112 - 0.5) * 2.6, 0, 1) * (0.26 + 0.04 * s.noise(60, 20)), (80, 62, 48))
     for k in range(44):
         x = k * size / 44
         s.dim(x + 1, 22, 13, 70, 0.7)
-        s.box(x + 2, 22, 10, 68, np.array((142, 136, 123)) * rng.uniform(0.84, 1.06), 185, height=2)
+        s.box(x + 2, 22, 10, 68, np.array((99, 91, 78)) * rng.uniform(0.84, 1.06), 185, height=2)
         s.dim(x + 2, 46, 10, 20, 0.86)
     rails(s, 112)
     for y in (0, 105):  # cable duct with lids
-        s.box(0, y, size, 7, (134, 130, 119), 185, height=1)
+        s.box(0, y, size, 7, (116, 110, 98), 185, height=1)
         for k in range(32):
             s.dim(k * 32, y, 2, 7, 0.6)
             s.dim(k * 32 + 2, y, 30, 7, rng.uniform(0.86, 1.06))
@@ -250,11 +269,14 @@ def paint():
     s.dim(0, 0, size, 2, 1.7)
     s.dim(0, 8, size, 2, 1.7)
     sheet.strip("dark", 8, (44, 44, 42), rough=190)
-    s = sheet.strip("lamp", 8, (222, 214, 188), rough=70)
-    s.light[:] = 235
     s = sheet.strip("rock", 40, (126, 120, 108), rough=205, grain=0.05)
     s.heap(((146, 140, 126), (112, 106, 96), (132, 120, 104)), 14, 9, 110)
     s.blots(moss, 0.9, 0.5, 30, 10)
+    s = sheet.strip("ballast", 24, (74, 65, 55), rough=205, grain=0.06)
+    for k in range(5200):  # broken stone, each piece with its own shadow
+        x, y, tone = rng.integers(size), rng.integers(24), rng.uniform(0.75, 1.5)
+        s.box(x, y, rng.integers(2, 5), 2, np.array((80, 70, 58)) * tone, height=2 * tone)
+        s.dim(x, y + 2, 3, 1, 0.55)
 
     s = sheet.strip("cells", 46, (112, 112, 106), rough=140, grain=0.02)
     wide = size // CELLS
@@ -284,15 +306,10 @@ def paint():
     s.box(6 * wide + 22, 26, 20, 20, (84, 80, 70))
     x = 7 * wide + np.arange(wide)
     s.colour[:, x] = np.where(((np.arange(wide) + s.down * 1.4) % 32 < 16)[..., None], (190, 160, 62), (44, 44, 42))
-    s.box(8 * wide, 0, wide, 46, (226, 218, 192), 60, light=245)
-    s.box(8 * wide, 0, wide, 4, (96, 98, 96), light=0)
     s.box(9 * wide, 0, wide, 46, (122, 130, 122), 120)
     s.box(9 * wide + 4, 5, 26, 36, (138, 146, 138), height=2)
     s.box(9 * wide + 34, 5, 26, 36, (134, 142, 134), height=2)
     s.box(9 * wide + 25, 20, 3, 6, (60, 62, 60), height=3)
-    s.box(10 * wide, 0, wide, 46, (188, 60, 44), 60, light=200)
-    s.box(11 * wide, 0, wide, 46, (92, 96, 94), 130, 118, 40)
-    s.box(11 * wide + 6, 5, wide - 12, 36, (70, 74, 73), height=-1)
     return sheet.done()
 
 
@@ -315,7 +332,7 @@ class Part(factories.Part):
 
     def stations(self, y0, y1, more=()):
         """y0, y1, the bends of the deck between them, and more if they lie between."""
-        bends = {s * y for y, _ in self.deck for s in (-1, 1)} | set(more)
+        bends = {s * y for y, _ in self.deck for s in (-1, 1) if y or self.deck[0][1] > self.deck[1][1]} | set(more)
         inner = sorted(y for y in bends if y0 + 0.004 < y < y1 - 0.004)
         return [y0] + [b for a, b in zip([y0] + inner, inner) if b - a > 0.002] + [y1]
 
@@ -371,13 +388,16 @@ class Part(factories.Part):
                 self.quad([(wide, a, za), (wide, b, zb), (half - 0.01, b, zb), (half - 0.01, a, za)], edge, (b - a) * RUN, a * RUN)
             self.twin(start, x=-1)
         cuts = [j + d for j in joints for d in (-0.011, 0.011)] if self.level < 2 else []
-        line = self.stations(-self.end, self.end, cuts)
+        fade = self.end - FADE if strip == "road" else self.end
+        line = self.stations(-self.end, self.end, cuts + [-fade, fade])
         for a, b in zip(line, line[1:]):
             joint = any(abs((a + b) / 2 - j) < 0.004 for j in joints) and b - a < 0.03
             za, zb = self.z(a), self.z(b)
             points = [(half, a, za), (half, b, zb), (-half, b, zb), (-half, a, za)]
             if joint:
                 self.quad(points[1:] + points[:1], "joint", 0.25)
+            elif min(abs(a), abs(b)) > fade - 0.001:  # the top row of the strip lies towards the middle
+                self.quad(points[3:] + points[:3] if a < 0 else points[1:] + points[:1], "fade", 0.25, 0.25 * (a < 0))
             else:
                 self.quad(points, strip, (b - a) * RUN, a * RUN)
 
@@ -475,18 +495,6 @@ class Part(factories.Part):
             x, z = np.interp(y, ys, xs), np.interp(y, ys, zs)
             self.rod((x, y, z - 0.004), (x, y, z + high), r, strip)
 
-    def lamp(self, x, y, foot, high=0.44, reach=0.13):
-        """Street lamp at the edge, its arm over the road."""
-        way = -1 if x > 0 else 1
-        top = foot + high
-        if self.level == 0:
-            self.drum(x, y, foot, foot + 0.05, 0.013, "galv", sides=4)
-        self.rod((x, y, foot), (x, y, top), self.pick(0.0065, 0.008, 0.010), "galv", self.pick(4, 3, 3))
-        if self.level < 2:
-            self.rod((x, y, top - 0.004), (x + way * reach, y, top + 0.020), 0.0055, "galv")
-        x0, x1 = sorted((x + way * self.pick(reach - 0.03, reach - 0.03, 0), x + way * (reach + 0.035)))
-        self.box(x0, y - 0.013, x1, y + 0.013, top + 0.008, top + 0.028, "lamp", top="galv", below=self.level == 0)
-
     def rubble(self, x, y0, y1, top=-0.05, spread=0.07):
         """Stones heaped round the foot of a pier that reaches x to either side."""
         a, b = (x, y0, x, y1), (x + spread * 0.4, y0 - spread, x + spread * 0.4, y1 + spread)
@@ -496,58 +504,72 @@ class Part(factories.Part):
             self.quad([(*ring[1][k], DEEP), (*ring[1][j], DEEP), (*ring[0][j], top), (*ring[0][k], top)],
                       "rock", math.dist(ring[1][k], ring[1][j]) * RUN * 1.6, 0.13 * k)
 
-    def abutment(self, face, half, under, wing, wide=0.045, kerb=0.03, strip="wall", inner=0.30):
+    def abutment(self, face, half, under, wing, wide=0.045, kerb=0.03, strip="wall", inner=0.30, faces="lrte",
+                 apron=0.0, shelves=True):
         """Both ends of a bridge. face: y of the wall towards the river; under: how far the deck's underside lies below
         its surface; wing: (x, y, z) points of the wing wall's top beyond the first, which stands on the face; inner: half
-        width of the deck, from where a verge reaches to the wing walls."""
+        width of the deck, from where a verge reaches to the wing walls; apron: length of a slope of ballast beyond the end; shelves: draw the walls towards the river."""
         shelf = self.z(face) - under
         path = [(half, face, self.z(face) + kerb)] + list(wing)[self.pick(0, 0, -1):]
         xs, ys, _ = zip(*path)
         far = float(np.interp(self.end, ys, xs))
         for way in (-1, 1):
             a, b = (-half, half) if way > 0 else (half, -half)
-            y = way * (face + 0.003)  # behind the ends of the wing walls, so that no two faces share a plane
-            self.quad([(a, y, DEEP), (b, y, DEEP), (b, y, shelf), (a, y, shelf)], strip, 2 * half * RUN, 0.1 + 0.4 * way, (0.12, 1))
-            y = way * (self.end - 0.003)
+            y = way * (face + 0.005)  # behind the ends of the wing walls, so that no two faces share a plane
+            if shelves:
+                self.quad([(a, y, DEEP), (b, y, DEEP), (b, y, shelf), (a, y, shelf)], strip, 2 * half * RUN, 0.1 + 0.4 * way, (0.12, 1))
+            y = way * (self.end - 0.009)
             a, b = (far, -far) if way > 0 else (-far, far)
             self.quad([(a, y, DEEP), (b, y, DEEP), (b, y, self.z(y)), (a, y, self.z(y))], strip, 2 * far * RUN, 0.3)
         start = self.mark()
-        self.ribbon(path, wide, DEEP, strip, "top", faces="lrte", tall=0.42)
+        self.ribbon(path, wide, DEEP, strip, "top", faces=faces, tall=0.42)
         line = self.stations(face, self.end, ys)
+        if self.level == 2:
+            line = [q for q in line if q == face or q > face + 0.05]
         for a, b in zip(line, line[1:]):
-            za, zb = self.z(a) - 0.004, self.z(b) - 0.004
+            za, zb = self.z(a) - 0.006, self.z(b) - 0.006
             self.quad([(np.interp(a, ys, xs), a, za), (np.interp(b, ys, xs), b, zb), (inner, b, zb), (inner, a, za)], "top", (b - a) * RUN)
         self.all_round(start, 0.19)
+        if apron:
+            start, y0, y1, z0, z1 = self.mark(), self.end - 0.002, self.end + apron, self.z(self.end) - 0.002, -0.02
+            top, foot = inner + 0.06, far + 0.02
+            mid = [((top + foot) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (-(top + foot) / 2, (y0 + y1) / 2, (z0 + z1) / 2)]
+            self.quad([(foot, y1, z1), (-foot, y1, z1), mid[1], mid[0]], "ballast", 0.28)
+            self.quad([mid[0], mid[1], (-top, y0, z0), (top, y0, z0)], "ballast", 0.28, 0, (1, 0))
+            for x in (-1, 1):
+                tri = [(x * top, y0, z0), (x * foot, y0, z1), (x * foot, y1, z1)]
+                self.poly(tri if x > 0 else tri[::-1], "ballast", 1, (y0, y1), z1, z0, 0.016)
+            self.twin(start, y=-1, slide=0.19)
 
 
 # ---------------------------------------------------------------- output
 
 SHADING = """		shader = "standard"
-		additional_shader_defines = { %s"STATIC_MAP_MESH" "SEASON_ROAD_SURFACE" }
+		additional_shader_defines = { "STATIC_MAP_MESH" "SEASON_ROAD_SURFACE" }
 		shader_file = "gfx/FX/pdxmesh.shader\""""
 
-# vanilla's name: (model file, our mesh, size below which levels 1 and 2 take over as in vanilla's file, street lamps)
+# vanilla's name: (model file, our mesh, size below which levels 1 and 2 take over as in vanilla's file)
 MODELS = {
-    "dirtroad_bridge_01_small": ("bridge_road_small", (4.0, 2.0), True),
-    "dirtroad_bridge_01_medium": ("bridge_road_medium", (5.0, 2.0), True),
-    "dirtroad_bridge_01_large": ("bridge_road_large", (7.0, 3.5), True),
-    "railroad_bridge_01_small": ("bridge_rail_girder", (4.0, 2.0), False),
-    "railroad_bridge_01_medium": ("bridge_rail_warren", (5.0, 2.0), False),
-    "railroad_bridge_01_large": ("bridge_rail_truss", (10.0, 4.0), False),
-    "railroad_bridge_02_small": ("bridge_rail_trough", (4.0, 2.0), False),
-    "railroad_bridge_02_medium": ("bridge_rail_viaduct", (7.0, 3.5), False),
-    "railroad_bridge_02_large": ("bridge_rail_bowstring", (8.0, 4.0), False),
+    "dirtroad_bridge_01_small": ("bridge_road_small", (4.0, 2.0)),
+    "dirtroad_bridge_01_medium": ("bridge_road_medium", (5.0, 2.0)),
+    "dirtroad_bridge_01_large": ("bridge_road_large", (7.0, 3.5)),
+    "railroad_bridge_01_small": ("bridge_rail_girder", (4.0, 2.0)),
+    "railroad_bridge_01_medium": ("bridge_rail_warren", (5.0, 2.0)),
+    "railroad_bridge_01_large": ("bridge_rail_truss", (10.0, 4.0)),
+    "railroad_bridge_02_small": ("bridge_rail_trough", (4.0, 2.0)),
+    "railroad_bridge_02_medium": ("bridge_rail_viaduct", (7.0, 3.5)),
+    "railroad_bridge_02_large": ("bridge_rail_bowstring", (8.0, 4.0)),
 }
 
 
-def publish(folder, vanilla, model, sheet, percent, lit):
+def publish(folder, vanilla, model, sheet, percent):
     """Our mesh under cwp_<model>.mesh, and an .asset that takes the place of vanilla's file of the same name."""
     shapes, settings, name = [], [], "cwp_" + model
     files = ["%s_%s.dds" % (TEXTURE, end) for end in ("diffuse", "normal", "properties")]
     for level in range(3):
         shape = "%s_LOD_%dShape" % (name, level)
         shapes.append((shape, level, kit.model(model)(sheet, level), files, "standard"))
-        settings.append(kit.SETTING.format(shape=shape, texture=TEXTURE, shading=SHADING % ('"EMISSIVE_NIGHT" ' if lit else "")))
+        settings.append(kit.SETTING.format(shape=shape, texture=TEXTURE, shading=SHADING))
     pdxblender.export_shapes(folder / (name + ".mesh"), shapes, (0.0, *percent))
     levels = "".join("\t\tlod = { index = %d percent = %s }\n" % (i + 1, q) for i, q in enumerate(percent))
     text = "# Cold War Project: same-name overwrite of vanilla's file, generated by tools/3d/bridges.py\n\n"
@@ -563,9 +585,9 @@ def main():
     kit.start()
     sheet = paint()
     sheet.save(out, TEXTURE)
-    for vanilla, (model, percent, lit) in MODELS.items():
+    for vanilla, (model, percent) in MODELS.items():
         if kit.wanted(model):
-            publish(out, vanilla, model, sheet, percent, lit)
+            publish(out, vanilla, model, sheet, percent)
 
 
 if __name__ == "__main__":

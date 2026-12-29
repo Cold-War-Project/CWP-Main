@@ -13,7 +13,7 @@ def crown(y, end=0.86, bend=0.16):
 def build(sheet, level):
     p = Part(sheet, level, "girder")
     p.surface(TRACK, "open", (-FACE, FACE), X, FACE)
-    p.abutment(FACE, 0.44, 0.125, [(0.455, p.end - 0.002, 0.150)], kerb=0.02, inner=TRACK - 0.01)
+    p.abutment(FACE, 0.44, 0.125, [(0.455, p.end - 0.002, 0.150)], kerb=0.02, inner=TRACK - 0.01, apron=0.11)
 
     start = p.mark()
     curve = p.pick((0.70, 0.75, 0.80, 0.835, 0.86), (0.70, 0.78, 0.83, 0.86), (0.70, 0.86))
@@ -40,7 +40,7 @@ def build(sheet, level):
         p.handrail([(X, -0.64, HIGH + 0.010), (X, 0.64, HIGH + 0.010)], 0.105, "bar_red", 2, 0.16, 0.0048)
     if level == 0:
         p.rod((X + 0.036, -0.80, 0.30), (X + 0.036, 0.80, 0.30), 0.007, "galv")
-        p.plate(X + 0.0325, 0.60, 0.235, 0.085, 0.052, 0, 1)
+        p.plate(X + 0.0355, 0.60, 0.235, 0.085, 0.052, 0, 1)
     # trestle: raking steel legs on a concrete foot
     p.bar((0.445, 0, DEEP + 0.13), (X, 0, 0.05), 0.045, 0.05, "bar_red")
     if level < 2:
@@ -55,8 +55,8 @@ def build(sheet, level):
             p.rubble(0.42, *sorted((way * FACE, way * (FACE - 0.03))), top=-0.04, spread=0.08)
     p.box(-0.48, -0.055, 0.48, 0.055, DEEP, -0.165, "wall", top="top")
     if level < 2:  # switch box beside the track end
-        p.box(0.425, 0.865, 0.475, 0.912, 0.10, 0.235, "galv", top="galv")
-        p.plate(0.4755, 0.8885, 0.180, 0.046, 0.10, 9, 1)
-        p.box(-0.475, -0.912, -0.425, -0.865, 0.10, 0.235, "galv", top="galv")
-        p.plate(-0.4755, -0.8885, 0.180, 0.046, 0.10, 9, -1)
+        p.box(0.425, 0.856, 0.475, 0.903, 0.10, 0.235, "galv", top="galv")
+        p.plate(0.4795, 0.8795, 0.180, 0.046, 0.10, 9, 1)
+        p.box(-0.475, -0.903, -0.425, -0.856, 0.10, 0.235, "galv", top="galv")
+        p.plate(-0.4795, -0.8795, 0.180, 0.046, 0.10, 9, -1)
     return [p.finish("girder%d" % level)]

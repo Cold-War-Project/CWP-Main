@@ -1,79 +1,106 @@
-"""Low cable-stayed bridge with two pairs of concrete pylons."""
-from bridges import DEEP, ROAD, RUN, Part
+"""Concrete tied arch of the 1930s to 1950s: two heavy ribs, thick hangers, three ties over the road."""
+import math
 
-EDGE, FACE, PYLON, TOP = 0.405, 1.46, 0.64, 1.06
+import numpy as np
+
+from bridges import ROAD, Part
+
+FACE, X, WIDE, DEPTH, END, FOOT, CROWN = 1.50, 0.384, 0.082, 0.084, 1.53, 0.085, 1.000
+
+
+def rise(y):
+    """Axis of the arch: fuller than a parabola, as the ribs of these bridges are."""
+    return FOOT + (CROWN - FOOT) * (1 - min(abs(y) / END, 1) ** 2.3)
+
+
+def upright(y):
+    """Half the height of the rib measured upright; it grows towards the feet, where the rib is steep and thicker."""
+    slope = (CROWN - FOOT) * 2.3 / END * (abs(y) / END) ** 1.3
+    return DEPTH / 2 * math.hypot(1, slope) * (1 + 0.25 * (abs(y) / END) ** 2)
 
 
 def build(sheet, level):
     p = Part(sheet, level, "road_large")
     p.surface(ROAD, "road", (-FACE, FACE))
-    p.abutment(FACE, 0.425, 0.080, [(0.450, 1.56, p.z(1.56) + 0.10), (0.475, 1.72, 0.085), (0.500, p.end, -0.01)])
+    p.abutment(FACE, 0.440, 0.120, [(0.460, 1.62, p.z(1.62) + 0.085), (0.480, 1.76, 0.080), (0.500, p.end, -0.01)], 0.05,
+               faces=p.pick("lrte", "lrt", "lrt"), shelves=level < 2)  # from afar the feet of the arch and the ground hide the ends
 
     start = p.mark()
-    # edge beam with a sharp nose against the wind
-    p.ribbon(p.along(0.355, 0.004 - p.end, p.end - 0.004, p.pick(0.018, 0.018, 0)), 0.080, lambda y: p.z(y) - 0.020, "fascia", "top", p.pick("lte", "lte", "t"), 0.05)
-    line = p.stations(-p.end, p.end)
-    upper, lower = ((EDGE + 0.012, -0.022), (0.395, 0.018), (0, 0.4)), ((0.340, -0.085), (EDGE + 0.012, -0.022), (0.4, 1))
-    flush = ((0.385, -0.075), (0.395, p.pick(0.018, 0.018, 0)), (0, 1))
-    for a, b in zip(line, line[1:]):
-        za, zb = p.z(a), p.z(b)
-        for (x0, d0), (x1, d1), rows in p.pick((upper, lower), (flush,), (flush,)):
-            p.quad([(x0, a, za + d0), (x0, b, zb + d0), (x1, b, zb + d1), (x1, a, za + d1)], "fascia", (b - a) * RUN, a * RUN, rows)
-    p.handrail(p.along(0.386, -1.62, 1.62, 0.016), 0.085, rails=p.pick(2, 1, 1), every=0.20, thin=2.5)
-    if level == 0:  # guard rail
-        p.ribbon(p.along(0.334, -1.72, 1.72, 0.050), 0.016, lambda y: p.z(y) + 0.012, "galv", faces="lrte", tall=0.04)
+    # kerb over the whole length; outside it the edge beam that ties the feet of the arch together
+    if level < 2:
+        p.ribbon(p.along(0.348, 0.004 - p.end, p.end - 0.004, 0.016), 0.066, lambda y: p.z(y) - 0.020, "fascia", "top", p.pick("lte", "lt"), 0.05)
+        p.ribbon(p.along(X + 0.004, -1.56, 1.56, 0.050), 0.098, lambda y: p.z(y) - 0.112, "fascia", "top", p.pick("rltbe", "rlt"), 0.17)
+    else:  # both in one, up to the feet of the arch
+        line = [(0.376, y, p.z(y)) for y in (-1.531, -1.023, -0.513, 0.513, 1.023, 1.531)]
+        p.ribbon(line, 0.122, lambda y: p.z(y) - 0.112, "fascia", "top", "rt", 0.17)
 
+    # rib
+    count = p.pick(16, 8, 6)
+    ys = [END * math.sin(math.pi / 2 * (2 * k / count - 1) * 0.9) / math.sin(math.pi / 2 * 0.9) for k in range(count + 1)]
+    path = [(X, y, rise(y) + upright(y)) for y in ys]
+    p.ribbon(path, WIDE, lambda y: rise(y) - upright(y), "pale", "top", p.pick("rltb", "rltb", "rlt"), 0.17)
+    drawn = lambda y: float(np.interp(y, ys, [rise(q) for q in ys]))
+    if level == 0:  # raised edge along the crown of the rib
+        p.ribbon([(x, y, z + 0.010) for x, y, z in path[1:-1]], WIDE + 0.018, lambda y: float(np.interp(y, ys, [q[2] for q in path])) - 0.012,
+                 "pale", "top", "rlte", 0.05)
+
+    # hangers, each a concrete post with a flare at the deck
+    last = p.pick(8, 6, 3)
+    spots = [1.12 * (2 * k / last - 1) for k in range(last + 1)]
+    for y in spots:
+        foot, head = p.z(y) + 0.040, drawn(y) - upright(y) * 0.5
+        if level == 2:  # a flat band with two faces
+            band = [(X, y - 0.028, foot), (X, y + 0.028, foot), (X, y + 0.028, head), (X, y - 0.028, head)]
+            p.quad(band, "pale", 0.03)
+            p.quad([(X - 0.001, *q[1:]) for q in band[::-1]], "pale", 0.03)
+            continue
+        p.box(X - 0.020, y - 0.024, X + 0.020, y + 0.024, foot, head, "pale")
+        if level == 0:
+            p.box(X - 0.034, y - 0.038, X + 0.034, y + 0.038, foot, p.z(y) + 0.085, "pale", top="top")
+    # parapet of steel rails between the hangers
+    if level < 2:
+        for h in p.pick((0.082, 0.112), (0.105,), ()):
+            line = p.along(X, -1.36, 1.36, h)
+            for a, b in zip(line, line[1:]):
+                p.rod(a, b, p.pick(0.0055, 0.008, 0), "galv")
+    # massive feet of the arch, with a coping
     for way in (-1, 1):
-        y = way * PYLON
-        # pylon: a leg that narrows upwards and leans over the deck, on a pier with cutwaters
-        rows = p.pick(((DEEP, 0.475, 0.052, 0.080), (0.16, 0.468, 0.044, 0.066), (0.62, 0.452, 0.034, 0.050), (TOP, 0.436, 0.026, 0.040)),
-                      ((DEEP, 0.475, 0.052, 0.080), (TOP, 0.436, 0.026, 0.040)),
-                      ((DEEP, 0.470, 0.050, 0.076), (TOP, 0.436, 0.026, 0.040)))
-        for (z0, x0, w0, d0), (z1, x1, w1, d1) in zip(rows, rows[1:]):
-            low = [(x0 - w0, y - d0, z0), (x0 + w0, y - d0, z0), (x0 + w0, y + d0, z0), (x0 - w0, y + d0, z0)]
-            high = [(x1 - w1, y - d1, z1), (x1 + w1, y - d1, z1), (x1 + w1, y + d1, z1), (x1 - w1, y + d1, z1)]
-            for k in range(4):
-                j = (k + 1) % 4  # the strip runs up the leg
-                p.quad([low[j], high[j], high[k], low[k]], "pale", (z1 - z0) * 0.5, z0 * 0.5 + 0.23 * k)
-        p.quad(high, "top", 0.03)
+        a, b = sorted((way * 1.42, way * 1.61))
+        z = p.z(1.42)
+        p.box(X - 0.059, a, X + 0.066, b, p.pick(-0.10, -0.10, -0.02), z + 0.115, "wall", top="top")
         if level == 0:
-            p.box(0.415, y - 0.062, 0.457, y + 0.062, 0.17, 0.205, "pale", top="top", below=False)  # collar at the deck
-            for q in (-1, 1):  # recess that holds the cables
-                a, b = (0.446, 0.434) if q > 0 else (0.434, 0.446)
-                p.quad([(a, y + q * 0.0465, 0.72), (b, y + q * 0.0465, 0.72), (b, y + q * 0.0425, 1.02), (a, y + q * 0.0425, 1.02)], "dark", 0.1)
+            p.box(X - 0.066, a - 0.008, X + 0.074, b + 0.008, z + 0.115, z + 0.133, "pale", top="top")
         if level == 0:
-            p.box(0.427, y - 0.012, 0.445, y + 0.012, TOP, TOP + 0.024, "galv")
-            for k, q in enumerate((-1, 1)):
-                p.plate(0.436 + q * 0.0095, y, TOP + 0.014, 0.024, 0.02, 10, q)
-            p.plate(0.5195, y, 0.10, 0.05, 0.05, 11, 1)
-            for z in (0.34, 0.60):
-                p.box(0.40, y - 0.060, 0.505, y + 0.060, z, z + 0.012, "pale", top="top")
-        # cables: harp of stays from the leg to the edge of the deck
-        count = p.pick(5, 3, 2)
-        for q in (-1, 1):
-            reach = (PYLON - 0.03) if q * way < 0 else (1.38 - PYLON)
-            for k in range(count):
-                f = (k + 1) / count
-                foot = y + q * reach * (0.08 + 0.92 * f)
-                head = 0.42 + 0.58 * f
-                a, b = (0.437, y + q * 0.04, head), (0.403, foot, p.z(foot) + 0.012)
-                if level < 2:
-                    p.rod(a, b, p.pick(0.0052, 0.0062), "cable")
-                else:  # from afar a flat band with two faces
-                    band = [(*a[:2], a[2] - 0.012), (*b[:2], b[2] - 0.012), b, a]
-                    p.quad(band, "cable")
-                    p.quad(band[::-1], "cable")
-                if level == 0 and k > 1:
-                    p.box(0.392, foot - 0.012, 0.414, foot + 0.012, p.z(foot) + 0.010, p.z(foot) + 0.034, "bar_blue", top="bar_blue")
+            p.plate(X + 0.0705, way * 1.515, z + 0.045, 0.085, 0.052, 0, 1)
+            p.box(X - 0.030, way * 1.455 - 0.025, X + 0.040, way * 1.455 + 0.025, p.z(1.46) - 0.130, p.z(1.46) - 0.111, "dark")
+    if level == 0:
+        for k in range(8):  # brackets of the footway, one between each two hangers
+            y = -0.98 + 0.28 * k
+            p.box(X + 0.050, y - 0.012, X + 0.068, y + 0.012, p.z(y) - 0.095, p.z(y) + 0.036, "pale", top="top")
+        for y in (-0.70, 0.70):  # drain spouts
+            p.box(X + 0.050, y + 0.04, X + 0.082, y + 0.064, p.z(y) - 0.085, p.z(y) - 0.064, "dark", top="top")
     p.twin(start, x=-1)
 
-    for way in (-1, 1):  # beam under the deck between the legs, foundation
-        y = way * PYLON
-        if level < 2:
-            p.box(-0.44, y - 0.045, 0.44, y + 0.045, 0.02, p.z(y) - 0.05, "pale")
-            p.box(-0.53, y - 0.095, 0.53, y + 0.095, DEEP, -0.045, "wall", top="top")
-            if level == 0:
-                p.rubble(0.44, *sorted((way * FACE, way * (FACE - 0.03))), top=-0.03, spread=0.08)
-    for x, y in ((0.41, -1.22), (0.41, 1.22), (-0.41, 0.0), (-0.41, -1.05), (-0.41, 1.05))[:p.pick(4, 2, 0)]:
-        p.lamp(x, y, p.z(y) + 0.01, 0.44, 0.085)
+    # ties between the crowns; everything stays 0.75 above the road
+    for y in (-0.42, 0, 0.42):
+        z = max(drawn(y), p.z(y) + 0.785)
+        if level == 2:
+            for q in (-1, 1):  # two slopes, seen from above
+                a, b = y + q * 0.036, z - 0.028
+                p.quad([(-X, a, b), (X, a, b), (X, y, z + 0.030), (-X, y, z + 0.030)][::-1 if q > 0 else 1], "pale", 0.25)
+            continue
+        p.box(-X + 0.03, y - 0.030, X - 0.03, y + 0.030, z - 0.028, z + 0.028, "pale", top="top", below=level == 0)
+        if level == 0:  # haunches where a tie meets the ribs
+            for x in (-1, 1):
+                for q in (-1, 1):
+                    a, b, side = x * (X - 0.041), x * (X - 0.092), y + q * 0.024
+                    tri = [(a, side, z - 0.085), (a, side, z - 0.028), (b, side, z - 0.028)]
+                    p.poly(tri if x * q < 0 else tri[::-1], "pale", 0, (0, 1), z - 0.1, z, 0.3)
+                slope = [(a, y - 0.024, z - 0.085), (b, y - 0.024, z - 0.028), (b, y + 0.024, z - 0.028), (a, y + 0.024, z - 0.085)]
+                p.quad(slope if x > 0 else slope[::-1], "pale", 0.04)
+    if level < 2:
+        for y in p.pick((-1.12, -0.56, 0, 0.56, 1.12), (), ()):  # cross beams under the deck
+            p.box(-0.35, y - 0.02, 0.35, y + 0.02, p.z(y) - 0.10, p.z(y) - 0.03, "pale")
+        for way in (-1, 1) if level == 0 else ():
+            p.rubble(0.46, *sorted((way * FACE, way * (FACE - 0.03))), top=-0.04, spread=0.08)
     return [p.finish("road_large%d" % level)]

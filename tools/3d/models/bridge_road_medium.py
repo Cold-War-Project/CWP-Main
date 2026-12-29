@@ -25,10 +25,10 @@ def build(sheet, level):
                 p.box(0.388, y - 0.008, 0.400, y + 0.008, p.z(y) - 0.114, p.z(y) - 0.036, "fascia")
     for y in (-FACE, -PIER, PIER, FACE):
         if level == 0:  # joint in the parapet
-            p.box(0.401, y - 0.02, 0.4275, y + 0.02, p.z(y) - 0.036, p.z(y) + 0.070, "pale", top="top")
+            p.box(0.401, y - 0.02, 0.4300, y + 0.02, p.z(y) - 0.036, p.z(y) + 0.070, "pale", top="top")
         if level == 0 and abs(y) == PIER:
             p.rod((0.440, y + 0.05, -0.10), (0.440, y + 0.05, p.z(y) - 0.02), 0.008, "galv", 4)
-            p.plate(0.4285, y, p.z(y) + 0.016, 0.034, 0.05, 0, 1)
+            p.plate(0.4345, y, p.z(y) + 0.016, 0.034, 0.05, 0, 1)
     p.twin(start, x=-1)
 
     for y in (-PIER, PIER):
@@ -47,8 +47,6 @@ def build(sheet, level):
         if level == 0:
             for x in (-0.36, 0.36):
                 p.box(x - 0.03, y - 0.03, x + 0.03, y + 0.03, z + 0.012, z + 0.024, "dark")
-    for x, y in ((0.425, -0.77), (-0.425, 0.0), (0.425, 0.77))[:p.pick(3, 3, 1)]:
-        p.lamp(x, y, p.z(y) + 0.01, 0.46, 0.10)
     if level < 2:
         for way in (-1, 1):
             p.rubble(0.44, *sorted((way * FACE, way * (FACE - 0.03))), top=-0.02, spread=0.08)

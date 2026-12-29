@@ -32,12 +32,12 @@ def build(sheet, level):
                 p.rod((0.488, y - 0.060, foot + 0.10 + d / 4), (0.488, y + 0.060, foot + 0.10 + d / 4), 0.005, "galv")
         if level == 0:
             p.rod((0.412, y + 0.07, -0.10), (0.412, y + 0.07, p.z(y) - 0.02), 0.008, "galv", 4)
-            p.plate(0.4975, y, p.z(y) + 0.014, 0.060, 0.036, 0, 1)
+            p.plate(0.5005, y, p.z(y) + 0.014, 0.060, 0.036, 0, 1)
     if level == 0:  # duct for cables, clipped to the outer face
         p.ribbon(p.along(0.462, -FACE, FACE, 0.004), 0.014, lambda y: p.z(y) - 0.016, "galv", faces="rt", tall=0.02)
         for y in (-0.78, 0.78):
             p.box(0.340, y - 0.028, 0.366, y + 0.028, p.z(y), p.z(y) + 0.105, "galv", top="galv")
-            p.plate(0.3395, y, p.z(y) + 0.054, 0.054, 0.098, 9, -1)
+            p.plate(0.3355, y, p.z(y) + 0.054, 0.054, 0.098, 9, -1)
     p.twin(start, x=-1, slide=0)
 
     for y in PIERS:

@@ -27,8 +27,8 @@ def build(sheet, level):
     for y in (-0.60, 0.60) if level < 2 else ():
         z = p.z(y) + 0.018
         p.box(0.383, y - 0.014, 0.399, y + 0.014, z, z + 0.15, "galv", top="galv")
-        p.plate(0.4005, y, z + 0.112, 0.028, 0.07, 7, 1)
-        p.plate(0.3815, y, z + 0.112, 0.028, 0.07, 7, -1)
+        p.plate(0.4035, y, z + 0.112, 0.028, 0.07, 7, 1)
+        p.plate(0.3785, y, z + 0.112, 0.028, 0.07, 7, -1)
     if level == 0:
         for y in (-0.36, -0.12, 0.12, 0.36):  # drain spouts
             p.box(0.402, y - 0.012, 0.424, y + 0.012, p.z(y) - 0.060, p.z(y) - 0.042, "dark", top="top")
@@ -40,9 +40,7 @@ def build(sheet, level):
         p.rod((x, 0, 0.140), (x, 0.56, p.z(0.56) - 0.040), 0.017, "bar_blue", p.pick(6, 4))
         for y in (-0.44, -0.22, 0, 0.22, 0.44) if level == 0 else ():
             p.box(0.402, y - 0.006, 0.452, y + 0.006, p.z(y) - 0.080, p.z(y) - 0.030, "galv", top="galv")
-        p.plate(0.4275 + 0.024, 0.60, 0.075, 0.06, 0.036, 0, 1)
-    p.lamp(0.415, -0.42, p.z(0.42), 0.44, 0.09)
-    p.lamp(-0.415, 0.42, p.z(0.42), 0.44, 0.09)
+        p.plate(0.4725, 0.60, 0.075, 0.06, 0.036, 0, 1)
     if level < 2:
         for way in (-1, 1):
             p.rubble(0.42, *sorted((way * FACE, way * (FACE - 0.03))), top=-0.03, spread=0.09)
