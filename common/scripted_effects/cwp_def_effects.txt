@@ -1,7 +1,8 @@
 ﻿# Cold War Project: default and bankruptcy (docs/agents/areas/default-and-bankruptcy.md).
 # The game has no on_action for a bankruptcy, so each month looks for the traces of one.
 # Country variables: cwp_def_was_in_default (last month), cwp_def_bankrupt (its bankruptcy has been counted),
-# cwp_def_half_debt (half of last month's debt in default, as a share of the limit), cwp_def_record (timed, 20 years: it has gone bankrupt).
+# cwp_def_half_debt (half of last month's debt in default, as a share of the limit),
+# cwp_def_refresh_due (the effects of its institutions are still to be recounted), cwp_def_record (timed, 20 years: it has gone bankrupt).
 
 # Country scope, monthly.
 cwp_def_month = {
@@ -19,6 +20,7 @@ cwp_def_month = {
 			}
 		}
 		set_variable = cwp_def_bankrupt
+		set_variable = cwp_def_refresh_due
 		if = {
 			limit = { has_variable = cwp_def_record }
 			if = {
@@ -39,6 +41,23 @@ cwp_def_month = {
 			NOT = { has_modifier = declared_bankruptcy }
 		}
 		remove_variable = cwp_def_bankrupt
+		if = {
+			limit = { has_variable = cwp_def_refresh_due }
+			remove_variable = cwp_def_refresh_due
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_def_refresh_due
+			# Not while the country is changing this very law: activating it would disturb that. The next month tries again.
+			NOR = {
+				is_enacting_law = law_type:law_child_labor_allowed
+				is_enacting_law = law_type:law_restricted_child_labor
+				is_enacting_law = law_type:law_compulsory_primary_school
+			}
+		}
+		cwp_def_recount_institutions = yes
+		remove_variable = cwp_def_refresh_due
 	}
 	if = {
 		limit = { in_default = yes }
@@ -54,5 +73,27 @@ cwp_def_month = {
 	else_if = {
 		limit = { has_variable = cwp_def_was_in_default }
 		remove_variable = cwp_def_was_in_default
+	}
+}
+
+# Country scope. A bankruptcy makes the engine cut every institution to level 1, but their effects stay at the old level until a
+# save is loaded or a law changes. So one law is taken away and brought back within the same tick. Children's Rights fits:
+# its laws have no on_activate or on_deactivate and no amendments, and no on_law_activated names them. Never use a law with an
+# institution: swapping one in a single tick leaves the country with that institution twice (seen with Antitrust Legislation).
+cwp_def_recount_institutions = {
+	if = {
+		limit = { has_law = law_type:law_compulsory_primary_school }
+		deactivate_law = law_type:law_compulsory_primary_school
+		activate_law = law_type:law_compulsory_primary_school
+	}
+	else_if = {
+		limit = { has_law = law_type:law_restricted_child_labor }
+		deactivate_law = law_type:law_restricted_child_labor
+		activate_law = law_type:law_restricted_child_labor
+	}
+	else_if = {	# the group's default law, which can't simply be taken away
+		limit = { has_law = law_type:law_child_labor_allowed }
+		activate_law = law_type:law_restricted_child_labor
+		activate_law = law_type:law_child_labor_allowed
 	}
 }
