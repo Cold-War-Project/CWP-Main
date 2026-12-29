@@ -19,6 +19,8 @@ import numpy as np
 import dds
 import pdxblender
 
+NIGHT = 0.5  # the painters' light values, brought down to vanilla's: lit windows there average about 50 of 255
+
 
 class Sheet:
     """A diffuse, properties, night-light and height texture painted strip by strip."""
@@ -61,7 +63,7 @@ class Sheet:
         normal = np.zeros((self.size, self.size, 4))
         normal[..., 0] = normal[..., 1] = 127.5 - 127.5 * slope_u / length
         normal[..., 3] = 127.5 + 127.5 * slope_v / length
-        normal[..., 2] = self.light
+        normal[..., 2] = self.light * NIGHT
         dds.save(folder / (name + "_normal.dds"), normal, "DXT5")
 
 
