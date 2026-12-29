@@ -306,11 +306,12 @@ def build(d, parts):
     R = lines([0], r0 - 1.0, row(half), row(1 - half), row(1) + 1.0, row(1) + 5)
     C = lines([0], c0 - 1.0, c0 + kw, col([0, 0.15, 0.35, 0.88, 1]), col(1) + 1.0, col(1) + 5)
     out.append(Piece("collar", "wool", Q, m, use, R, C, side=0, r0=r0, c0=c0, K=3, flip=flip, kw=kw, dense=1.1, core=(nr, nw)))
+    line_up(*out[-3:], parts)
     # ------------------------------------------------ pockets, buttons
     for name in ("flap_l", "flap_r", "welt"):
         L = refine(parts[name], 3)
         flip = sign_out(L, spine(L))
-        deep = 0.30 if name == "welt" else 0.36
+        deep = 0.36
         Q, m, use, r0, c0 = extended(L, flip, ("c0", "c1", "r0", "r1"), 0.12, dict(c0=deep, c1=deep, r0=deep, r1=deep))
         nr, nw = L.shape[:2]
         row = lambda v: r0 + np.asarray(v, float) * (nr - 1)
@@ -324,9 +325,9 @@ def build(d, parts):
         P = parts["button_%d" % i]
         n0 = unit(P[0, 0] - P[-1].mean(0))
         flip = 1 if np.nanmean((grid_normals(P)[1:4] * n0).sum(-1)) > 0 else -1
-        n = grid_normals(P, flip)
+        n = grid_normals(np.concatenate([P[:, -4:-1], P, P[:, 1:4]], 1), flip)[:, 3:-3]      # its columns run round
         n[0] = n0
-        out.append(Piece("button_%d" % i, "button", P, n, None, [0, 5, 8], np.linspace(0, 32, 13), side=1, disc=n0, K=1, flip=flip, dense=1.5))
+        out.append(Piece("button_%d" % i, "button", P, n, None, [0, 5, 8], np.linspace(0, 32, 17), side=1, disc=n0, K=1, flip=flip, dense=1.6))
     # ------------------------------------------------ shirt and tie
     for s, tag in ((1, "l"), (-1, "r")):
         L = refine(parts["shirt_collar_" + tag], 3)
@@ -372,6 +373,40 @@ def build(d, parts):
     out.append(Piece("tie_knot", "tie", P, n, None, np.r_[0, 4, 8, 8 + np.array([0.08, 0.22, 0.40, 0.58, 0.75, 0.90, 1]) * 80, 92, 96], np.array([0, 0.1, 0.2, 0.32, 0.44, 0.5, 0.56, 0.68, 0.8, 0.9, 1]) * (nw - 1), side=0, K=2, flip=flip, dense=1.6))
     cover(out)
     return out
+
+
+def line_up(left, right, collar, parts, deep=0.95, reach=26):
+    """The inside of the roll: round the neck it goes down into the shirt collar, so that no gap shows between the
+    two, and lapel and collar share it where they meet at the gorge."""
+    from surface import Skin
+    p, n = [], []
+    for t in "lr":
+        g = refine(parts["shirt_collar_" + t], 3)
+        p.append(g.reshape(-1, 3))
+        n.append(grid_normals(g, sign_out(g, spine(g))).reshape(-1, 3))
+    shirt = Skin(np.concatenate(p), np.concatenate(n))
+    c0, r0, (nr, _) = collar.c0, collar.r0, collar.core
+    rows = slice(r0, r0 + nr)
+    crest, ring = collar.P[rows, c0], collar.P[rows, 2]
+    foot = shirt.press(crest - [0, deep, 0], -0.14)
+    away = shirt.height(crest)[0]                                    # at the gorge the roll still stands off the shirt
+    old = collar.P[rows, 0]
+    t = np.clip((1.6 - away) / 0.6, 0, 1)[:, None]
+    foot = old + (foot - old) * t * t * (3 - 2 * t)
+    for i, f in ((1, 0.5), (0, 1.0)):
+        collar.P[rows, i] = ring + (foot - ring) * f
+    k = np.arange(reach) / reach
+    k = (1 - k * k * (3 - 2 * k))[:, None, None]
+    for lap, at, step in ((left, r0, 1), (right, r0 + nr - 1, -1)):
+        end = lap.r0 + lap.core[0] - 1
+        mean = (lap.P[end, :c0 + 1] + collar.P[at, :c0 + 1]) / 2
+        a, b = end - np.arange(reach), at + step * np.arange(reach)
+        lap.P[a, :c0 + 1] += k * (mean - lap.P[end, :c0 + 1])
+        collar.P[b, :c0 + 1] += k * (mean - collar.P[at, :c0 + 1])
+    for q in (left, right, collar):                                  # the wall looks at the neck
+        m = grid_normals(np.where(q.use[:, :c0 + 2, None], q.P[:, :c0 + 2], np.nan), q.flip)[:, :3]
+        good = np.isfinite(m).all(-1) & q.use[:, :3]
+        q.n[:, :3][good] = m[good]
 
 
 def triangles_of(p, step=1):

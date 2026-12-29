@@ -9,6 +9,7 @@ import numpy as np
 
 from body import WORK
 from form import BREAK_Y, BUTTON_Y, EDGE_X, NECK, roll_x, swing
+from stand import step
 from surface import Fair, Skin, grid_normals, refine, spline
 
 LOW_BUTTON_Y = BUTTON_Y - 10.8
@@ -52,14 +53,27 @@ def lay_leaf(skin, crest, outer, nw, gap, roll, reach=1.3, pin_outer=1.0, rounds
         move = g.ravel() - h
         free = np.repeat(w[..., 0], n, 0).ravel()
         move = np.where(free < 0.35, np.maximum(move, 0), move)          # near the fold it may stand off
+        d, near = skin.tree.query(q)
+        d = q - skin.p[near]
+        aside = np.linalg.norm(d - (d * skin.n[near]).sum(1)[:, None] * skin.n[near], axis=1)
+        move *= 1 - step((aside - 0.35) / 0.6)                           # past the neck seam there is nothing to lie on
         Q = (q + m * move[:, None]).reshape(P.shape)
         Q[:, 0] = crest
         P = Fair(P, weight)(Q)
     return P
 
 
-def crest_line(skin):
-    """The fold: up the roll line, round the neck, to the centre back."""
+def to_centre(points, n=None, t=None):
+    """Smooth curve through points that end at the centre back, level there: the other half is its mirror image."""
+    p = np.asarray(points, float)
+    d = spline(np.r_[p, p[-2::-1] * [-1, 1, 1]], 6001)[:3001]
+    a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(d, axis=0), axis=1))]
+    t = np.linspace(0, 1, n) if t is None else np.asarray(t, float)
+    return np.stack([np.interp(t * a[-1], a, d[:, i]) for i in range(3)], -1)
+
+
+def crest_line(skin, hug=0.32):
+    """The fold: up the roll line, then close along the shirt collar round the neck to the centre back."""
     y = np.linspace(BREAK_Y - 0.4, 143.0, 24)
     x = roll_x(y)
     x[0] = EDGE_X
@@ -68,7 +82,14 @@ def crest_line(skin):
     rise = 0.35 + 0.55 * np.clip((y - BREAK_Y) / 9, 0, 1)
     p = p + n * rise[:, None]
     neck = np.array([(7.0, 145.9, -5.9), (7.75, 147.9, -2.6), (7.65, 148.8, 0.5), (6.3, 149.25, 3.2), (3.6, 149.4, 4.9), (0, 149.4, 5.5)])
-    return np.r_[p[::3], neck]
+    line = to_centre(np.r_[p[::3], neck], 241)
+    shirt = refine(shirt_collar(1), 3)
+    shirt = Skin(shirt, grid_normals(shirt, 1 if (grid_normals(shirt)[..., 0] * shirt[..., 0]).mean() > 0 else -1))
+    for _ in range(3):
+        h, n = shirt.height(line)
+        line = line + n * ((hug - h) * step((line[:, 1] - 140.6) / 3.6))[:, None] * [1, 0, 1]
+    line[-1, 0] = 0
+    return to_centre(line[::6], 241)
 
 
 def lapel_and_collar(d, s):
@@ -77,7 +98,7 @@ def lapel_and_collar(d, s):
     m = np.array([s, 1.0, 1.0])
     base = Skin(skin.p * m, skin.n * m)                                   # work on the left side in every case
     line = crest_line(base)
-    fine = spline(line, 1200)
+    fine = to_centre(line[::4], 1201)
     a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
     ig = np.argmin(np.linalg.norm(fine[:800, :2] - GORGE, axis=1))        # where collar and lapel part
     G = fine[ig]
@@ -104,18 +125,23 @@ def lapel_and_collar(d, s):
     row += base.height(row)[1] * (0.45 * h)[:, None]
     row[0] = G
     lap = blend_row(lap, -1, row, 14)
-    # collar: rows from the gorge to the centre back
-    nc = 57
+    # collar: rows from the gorge to the centre back, laid a little past it so that the halves meet without a crease
+    nc, past = 57, 14
     tc = np.linspace(0, 1, nc)
-    crest = spline(fine[ig::8] if (len(fine) - ig) % 8 == 1 else np.r_[fine[ig::8], fine[-1:]], t=tc)
+    crest = to_centre(np.r_[fine[ig:-6:8], fine[-1:]], t=tc)
     front = on([TIP2, (12.0, 142.3)], gap)
     side = np.array([(11.7, 145.9, -3.4), (11.0, 146.5, 0.6), (9.3, 146.3, 3.6), (6.2, 145.6, 5.8), (3.0, 145.1, 6.7), (0, 145.0, 7.0)])
     side = base.press(side, gap)
     side[-1, 0] = 0
-    outer = spline(np.r_[front, side], t=tc)
-    outer[:] = np.where(np.arange(nc)[:, None] > 0, base.press(outer, gap), outer)
+    outer = to_centre(np.r_[front, side], t=tc)
+    outer[1:] = base.press(outer[1:], gap)
     outer[-1, 0] = 0
-    col = lay_leaf(base, crest, outer, nw, gap, 0.5, reach=1.6)
+    wrap = lambda a: np.r_[a, a[-2:-2 - past:-1] * [-1, 1, 1]]
+    both = Skin(np.r_[base.p, base.p * [-1, 1, 1]], np.r_[base.n, base.n * [-1, 1, 1]])
+    col = lay_leaf(both, wrap(crest), wrap(outer), nw, gap, 0.5, reach=1.6)
+    out = grid_normals(col, 1 if (grid_normals(col)[:nc, :, 0]).mean() > 0 else -1)
+    col += out * (0.17 * step(np.r_[tc, tc[-2:-2 - past:-1]] / 0.3)[:, None] * np.sin(np.pi * w ** 0.7))[..., None]      # soft, not ironed flat
+    col = col[:nc]
     row2 = np.stack([np.interp(w, [0, k, 1], [G[i], NOTCH[i], TIP2[i]]) for i in (0, 1)], -1)
     r2 = on(row2, gap)
     r2 += base.height(r2)[1] * (0.45 * np.exp(-(np.linalg.norm(r2 - G, axis=1) / 1.3) ** 2))[:, None]
@@ -182,7 +208,7 @@ def welt(d, skin):
     q = lo0 + (lo1 - lo0) * U[..., None] + np.array([0.12, 1.0]) * (high * (1 - V))[..., None]
     P = skin.drop(q[..., 0].ravel(), q[..., 1].ravel())
     h, n = skin.height(P)
-    lift = 0.16 + 0.10 * (1 - V)
+    lift = 0.27 + 0.07 * (1 - V)
     return P.reshape(nr, nc, 3) + n.reshape(nr, nc, 3) * lift[..., None]
 
 
@@ -209,7 +235,6 @@ def shirt_depth(x, y):
 def shirt_front(d):
     """The front of the shirt, wide enough to vanish under the jacket on both sides."""
     from scipy.ndimage import gaussian_filter, gaussian_filter1d
-    from stand import step
     u, v = np.meshgrid(np.linspace(-1, 1, 97), np.linspace(0, 1, 118))
     X = u * (11.2 + 6.4 * step((v * 39 - 18) / 9))                       # wider at the top, where one looks past it into the jacket
     Y = 106.0 + v * (39 - 0.55 * np.clip(np.abs(X) - 7, 0, None))
@@ -252,7 +277,7 @@ FALL = [(4.95, 137.8, -12.75), (6.6, 140.9, -10.6), (7.2, 144.0, -7.6), (7.35, 1
 def shirt_collar(s):
     """One half of the fold-down collar: rows from the front edge to the centre back, columns from fold to edge."""
     nr, nw = 49, 15
-    c, f = spline(CREST, nr), spline(FALL, nr)
+    c, f = to_centre(CREST, nr), to_centre(FALL, nr)
     w = np.linspace(0, 1, nw)[:, None]
     P = np.empty((nr, nw, 3))
     for i in range(nr):
@@ -268,7 +293,7 @@ def stand_band():
     lo = [(0, 142.8, -10.9), (3.6, 143.9, -9.6), (6.6, 145.9, -5.9), (7.3, 146.9, -2.8), (6.2, 147.4, 0.9), (3.4, 147.5, 3.2), (0, 147.5, 3.9)]
     hi = [(0, 145.0, -10.9), (3.2, 146.4, -9.2), (5.6, 148.2, -6.0), (6.5, 149.3, -2.9), (5.4, 150.2, 0.6), (2.9, 150.6, 2.4), (0, 150.7, 2.95)]
     n = 41
-    a, b = spline(lo, n), spline(hi, n)
+    a, b = to_centre(lo, n), to_centre(hi, n)
     w = np.linspace(0, 1, 9)[:, None, None]
     P = a[None] * (1 - w) + b[None] * w
     return np.concatenate([P, P[:, -2::-1] * [-1, 1, 1]], 1)
@@ -379,6 +404,8 @@ if __name__ == "__main__":
         c = sk.drop(np.array([s * swing(y)]), np.array([y]))
         h, m = sk.height(c)
         parts["button_%d" % (0 if s > 0 else 1)] = button(c[0] + m[0] * 0.10, m[0], 1.0, 0.36)
+    middle = (parts["collar_l"][-1] + parts["collar_r"][-1]) / 2             # the two halves of the collar are one piece of cloth
+    parts["collar_l"], parts["collar_r"] = (blend_row(parts["collar_" + n], -1, middle, 14) for n in "lr")
     k = np.linalg.norm(NOTCH - GORGE) / (np.linalg.norm(NOTCH - GORGE) + np.linalg.norm(POINT - NOTCH))
     parts["marks"] = (tuple(GORGE), float(k), tuple(POINT))
     parts["shirt_front"], parts["stand"] = shirt_front(d), stand_band()

@@ -73,6 +73,18 @@ def button(P, s, at, r=0.72, high=0.16):
     P.button[m] = np.maximum(P.button[m], on)
 
 
+def holes(P, s, r=1.0):
+    """Four holes with crossed thread in the middle of a big button."""
+    q = s.q - s.place([[0, 0]])[0]
+    near = np.min([np.hypot(q[:, 0] - x * r, q[:, 1] - y * r) for x in (-0.19, 0.19) for y in (-0.19, 0.19)], 0)
+    P.h[s.m] -= 0.05 * bump(near, 0.10 * r)
+    P.dark[s.m] += 0.75 * bump(near, 0.11 * r)
+    d = np.minimum(np.abs(q[:, 0] - q[:, 1]), np.abs(q[:, 0] + q[:, 1])) / np.sqrt(2)
+    on = bump(d, 0.055 * r) * smooth(0.30 * r, 0.24 * r, np.hypot(*q.T))
+    P.h[s.m] += 0.03 * on
+    P.thread[s.m] = on
+
+
 def buttonhole(P, s, a, b, wide=0.13):
     """A worked buttonhole from a to b (row, column): a slit between two ridges of thread, a round eye at a."""
     q = s.place([a, b])
@@ -184,6 +196,8 @@ def tailor(P, J):
     buttonhole(P, f, f.at_xyz(x - 0.15, LOW_BUTTON_Y + 0.1), f.at_xyz(x + 2.05, LOW_BUTTON_Y + 0.05))
     f = P.sheet["lapel_l"]
     buttonhole(P, f, f.at_xyz(11.0, 133.2), f.at_xyz(9.05, 133.9))
+    for name in ("button_0", "button_1"):
+        holes(P, P.sheet[name])
     # four buttons at each cuff, along the seam at the back of the arm, and the slit beside them
     for tag, s in (("l", 1), ("r", -1)):
         v = P.sheet["sleeve_" + tag]
@@ -240,8 +254,12 @@ def shading(tx, pieces):
     near = np.zeros(len(T), bool)
     for s in (1, -1):
         near |= cKDTree(gamemesh.LOOP[s][0]).query(mid)[0] < 4.0
-    for a, b, ra, rb in (((0, 60, -1), (0, 122, -2), 11.5, 10.5), ((0, 134, 0), (0, 156, -2.5), 5.6, 5.8), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)):
+    for a, b, ra, rb in (((0, 60, 1), (0, 84, 0), 8, 8), ((0, 96, -4), (0, 122, -4.2), 10, 10.2), ((0, 134, -1.5), (0, 156, -4.6), 5.6, 5.6), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)):
         v, t = capsule(a, b, ra, rb)                                 # a plain body, neck and head
+        k = np.clip((tx.P - a) @ np.subtract(b, a) / np.dot(np.subtract(b, a), np.subtract(b, a)), 0, 1)
+        room = np.linalg.norm(tx.P - a - k[:, None] * np.subtract(b, a), axis=1) - ra - k * (rb - ra)
+        for i in np.unique(tx.piece[room < 0.1]):                    # it has to stay inside the clothes, or it blackens them
+            print("  warning: %s reaches %.2f cm into the plain body at %s" % (names[i], -room[tx.piece == i].min(), np.round(tx.P[tx.piece == i][room[tx.piece == i].argmin()], 1)))
         T = np.r_[T, t + len(V)]
         V = np.r_[V, v]
         kind, near = np.r_[kind, np.full(len(t), -1)], np.r_[near, np.zeros(len(t), bool)]
@@ -285,7 +303,7 @@ def tie_cloth(tx, P, cloth):
     """Colour of the tie: woven silk, each suit with a pattern of its own."""
     s = [P.sheet[k] for k in ("tie_blade", "tie_knot")]
     n = len(tx.t)
-    base, second = {"navy": ((0.230, 0.040, 0.055), (0.42, 0.34, 0.25)), "charcoal": ((0.070, 0.100, 0.160), (0.095, 0.135, 0.205)),
+    base, second = {"navy": ((0.215, 0.038, 0.050), (0.42, 0.34, 0.25)), "charcoal": ((0.070, 0.100, 0.160), (0.095, 0.135, 0.205)),
                     "grey_pinstripe": ((0.050, 0.065, 0.120), (0.42, 0.42, 0.42))}[cloth]
     k = np.zeros(n)
     for sheet, lean in zip(s, (0.72, -0.95)):
@@ -304,7 +322,7 @@ def tie_cloth(tx, P, cloth):
     return np.asarray(base) * (1 - k[:, None]) + np.asarray(second) * k[:, None]
 
 
-WOOL = dict(navy=0.60, charcoal=0.55, grey_pinstripe=0.40)           # how light the cloth is under the dye
+WOOL = dict(navy=0.50, charcoal=0.55, grey_pinstripe=0.40)           # how light the cloth is under the dye
 
 
 def main(out, size, again=False):
@@ -342,9 +360,9 @@ def write(out, tx, P, N, n, ao, kind):
     im = tx.spread(tx.image(np.c_[xy[:, 0], xy[:, 0], np.full(len(n), -1.0), -xy[:, 1]])) * 0.5 + 0.5
     dds.save(str(out / (NAME + "_normal.dds")), im * 255, "DXT5")
     # properties: specular, metalness, roughness (the cloth pattern brings its own)
-    rough = np.select([wool, shirt, tie, button], [0.80 - 0.32 * sewn, 0.84, 0.50, 0.48])
-    spec = np.select([wool, shirt, tie, button], [0.16 * sewn, 0.0, 0.10, 0.16])
-    im = tx.spread(tx.image(np.c_[0 * rough, spec, 0 * rough, rough]))
+    rough = np.select([wool, shirt, tie, button], [0.80 - 0.25 * sewn, 0.84, 0.52, 0.52])
+    spec = np.select([wool, shirt, tie, button], [0.04 * sewn, 0.0, 0.10, 0.04])
+    im = tx.spread(tx.image(np.c_[0 * rough, spec, 0.70 * tie, rough]))      # silk shines in its own colour, as the game's
     dds.save(str(out / (NAME + "_properties.dds")), im * 255, "DXT5")
     mask = np.c_[P.wool * (1 - P.button), np.zeros((len(n), 3))]
     dds.save(str(out / (NAME + "_masks.dds")), tx.spread(tx.image(mask)) * 255, "DXT5")
@@ -356,6 +374,7 @@ def write(out, tx, P, N, n, ao, kind):
     relief = tx.blur(N, 2.5 * px) - tx.blur(N, 55 * px)
     lit = np.clip(relief @ unit(np.array([0, 0.80, -0.60])), -0.6, 0.6)
     far, near = ao
+    far = np.where(np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name == "trousers"]), 0.30 + 0.70 * far, far)
     np.savez(WORK + "/shade.npz", ridge=ridge.astype(np.float32), valley=valley.astype(np.float32), lit=lit.astype(np.float32), crown=crown.astype(np.float32), far=far, near=near)
     dark = 1 - np.clip(P.dark, 0, 0.85)
     rng = np.random.default_rng(3)
@@ -365,7 +384,8 @@ def write(out, tx, P, N, n, ao, kind):
         v = np.clip(WOOL[cloth] * shade + (0.10 * ridge + P.lit) * (0.35 + 0.65 * near), 0.02, 0.92)
         dusk = (1 - np.clip(v / WOOL[cloth], 0, 1))[:, None]
         col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))
-        horn = (0.075 + 0.10 * ridge)[:, None] * np.array([1.05, 0.86, 0.72]) * (0.35 + 0.65 * near)[:, None] * dark[:, None]
+        horn = (0.080 + 0.06 * ridge)[:, None] * np.array([1.06, 0.92, 0.82]) * (0.35 + 0.65 * near)[:, None] * dark[:, None]
+        horn = horn + (0.16 - horn) * 0.7 * P.thread[:, None]
         col = np.where((wool & (sewn > 0))[:, None], col * (1 - sewn[:, None]) + horn * sewn[:, None], col)
         w = np.clip((0.24 + 0.76 * far) * (0.40 + 0.60 * near) * (1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)
         white = 0.70 * w[:, None] * (np.array([1.0, 0.975, 0.925]) - (1 - np.clip(w, 0, 1))[:, None] * np.array([0.0, 0.05, 0.13]))
