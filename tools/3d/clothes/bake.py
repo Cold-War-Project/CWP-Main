@@ -23,7 +23,7 @@ def uvs(n,v,t):
             k=np.array([s,1,1]); w=R['jacket'][2]; ar=w[:,[i for i,b in enumerate(BN) if ('_l_' if s>0 else '_r_') in b and any(z in b for z in('elbow','forearm','wrist','sleeve','shoulder','deltoid'))]].sum(1)
             sel=(ar[t].mean(1)>.6)&(c[:,0]*s>17)
             p=q[sel]-sho*k; al=p@(ax_*k); ce=np.interp(al,[0,25,48],[0,1,0])[...,None]*np.array([0,0,2.2]); p=p-ce; a=np.arctan2(p[...,2],p @ np.cross(ax_*k,[0,0,1])); m_=np.arctan2(np.sin(a).mean(1),np.cos(a).mean(1))[:,None]; a=wrap(a,m_)
-            o[sel]=box((a/(2*np.pi)+.5)*.92+.04,(al+9)/58,(0 if s>0 else .5,.44,.5 if s>0 else 1,.70)); 
+            o[sel]=box((a/(2*np.pi)+.5)*.92+.04,(al+9)/66,(0 if s>0 else .5,.44,.5 if s>0 else 1,.70)); 
             if s>0: done=sel.copy()
             else: done|=sel
         p=q[~done]; a=np.arctan2(p[...,0],-(p[...,2]+2.5)); m_=np.arctan2(np.sin(a).mean(1),np.cos(a).mean(1))[:,None]; a=wrap(a,m_)
@@ -90,8 +90,8 @@ def tang(p,n):
     for i in range(3): np.add.at(X,tri[:,i],tg/(np.linalg.norm(tg,axis=1)[:,None]+1e-12)); np.add.at(Y,tri[:,i],bt)
     X-=n*(X*n).sum(1)[:,None]; w=np.linalg.norm(X,axis=1)<1e-5; X[w]=np.cross(n[w],np.where(abs(n[w][:,:1])<.9,[[1,0,0]],[[0,1,0]])); X/=np.linalg.norm(X,axis=1)[:,None]; sg=np.sign((np.cross(n,X)*Y).sum(1)); sg[sg==0]=1; return np.c_[X,sg]
 ix=np.argsort(-W[src],1)[:,:4]; wt=np.take_along_axis(W[src],ix,1); wt/=wt.sum(1,keepdims=True); ix=np.where(wt<1e-6,-1,ix); wt=np.where(ix<0,0,wt)
-def write(path,name,p,skinned):
-    r=pdxdata.Node('').set('pdxasset','i',[1,0]); m=r.add('object').add(name); g=m.add('mesh'); n=nor
+def write(path,name,p,skinned,n=nor):
+    r=pdxdata.Node('').set('pdxasset','i',[1,0]); m=r.add('object').add(name); g=m.add('mesh')
     for k_,ty,a in(('p','f',p),('n','f',n),('ta','f',tang(p,n)),('u0','f',uv),('u1','f',uv),('tri','i',tri)): g.set(k_,ty,np.asarray(a).ravel().tolist())
     lo,hi=p.min(0),p.max(0); c=(lo+hi)/2; g.set('boundingsphere','f',[*c.tolist(),float(np.linalg.norm(p-c,axis=1).max())]); g.add('aabb').set('min','f',lo.tolist()).set('max','f',hi.tolist())
     g.add('material').set('shader','s',['portrait_attachment']).set('diff','s',[NAME+'_navy_diffuse.dds']).set('n','s',[NAME+'_normal.dds']).set('spec','s',[NAME+'_properties.dds'])
@@ -102,8 +102,15 @@ def write(path,name,p,skinned):
             if 'pa' in b.p: q.set('pa','i',[int(b.p['pa'][0])])
             q.set('tx','f',b.p['tx'].tolist())
     r.add('locator'); open(path,'wb').write(pdxdata.serialise(r))
+def soft(p):
+    f=np.cross(p[T[:,1]]-p[T[:,0]],p[T[:,2]]-p[T[:,0]]); n=np.zeros_like(p)
+    for i in range(3): np.add.at(n,T[:,i],f)
+    return n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-12)
+def turned(d):
+    """the normals after a body shape has moved the cloth by d"""
+    n=nor+(soft(V+d)-soft(V))[src]; return n/np.linalg.norm(n,axis=1,keepdims=True)
 p=V[src]; write(f'{OUT}/{NAME}.mesh',NAME+'Shape',p,True)
-for b_,d in DL.items(): write(f'{OUT}/{NAME}_bs_{b_}.mesh',f'{NAME}_bs_{b_}Shape',p+d[src],False)
+for b_,d in DL.items(): write(f'{OUT}/{NAME}_bs_{b_}.mesh',f'{NAME}_bs_{b_}Shape',p+d[src],False,turned(d))
 bl=lambda f: '\n'.join(f(b_) for b_ in DL)
 txt='# Original model of the Cold War Project (tools/3d/clothes). One mesh, one entity for each cloth.\n'
 for st in STYLES:

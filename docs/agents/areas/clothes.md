@@ -17,7 +17,7 @@ How to give characters Cold War clothes. Investigation of 2026-12-29 (asked by J
 
 ## Making one
 
-Needs Python with `bpy` 5.3 (from PyPI), `numpy`, `scipy`, `scikit-image`, `trimesh`, `rtree`, `fast_simplification` and `matplotlib`. `CWP_PORTRAITS` points at the unpacked `game/gfx/models/portraits` (reference snapshots, never in the repo).
+Needs Python with `bpy` 5.3 (from PyPI), `pillow`, `numpy`, `scipy`, `scikit-image`, `trimesh`, `rtree`, `fast_simplification` and `matplotlib`. `CWP_PORTRAITS` points at the unpacked `game/gfx/models/portraits` (reference snapshots, never in the repo).
 
 | Step | Script in `tools/3d/clothes` |
 |---|---|
@@ -26,15 +26,17 @@ Needs Python with `bpy` 5.3 (from PyPI), `numpy`, `scipy`, `scikit-image`, `trim
 | Textures and files | `bake.py OUT_DIR` |
 | Look | `look.py OUT_DIR` reads the finished files back and draws them in three of the game's poses, on different bodies |
 
-The garment's shape and textures are original. Its bone weights and body-shape offsets are computed from the game's body, which any garment that fits that body needs. No Paradox mesh or texture is copied.
+The garment's shape and textures are original. The file format needs the game's skeleton (69 bone names and rest positions), and the bone weights and body-shape offsets are computed from the game's body. No Paradox mesh or texture is copied.
 
 ## Trial garment: what is open
 
 - In game: does the new gene load, does the suit follow the body, are the colours right, does the neck fit wide faces?
-- The weight of `cwp_modern_suit_clothes` is 15000 for the trial, and 1000 when it lands. The DLC coats and the old suit then share the field with it.
+- The weight of `cwp_modern_suit_clothes` is 15000 for the trial, and 1000 when it lands. The DLC coats and the old suit then share the field with it. In the trial it also hides the Zhongshan suit, winter overcoats and executives' coats on most civilian characters.
 - About 9,600 vertices, more than twice a vanilla coat. Halve it before landing.
 - Small faults: the lapel notch is rough, there are small shading specks on the shirt, and the shoulder bulges when the arm is raised.
 
 ## Source and licence
 
 `gfx/models/portraits/cwp_clothes/`: original, `tools/3d/clothes`, Cold War Project, the mod's own.
+
+`.claude/rules/gui-gfx.md` still says that new models cannot have skeletons. Correct that when a skinned garment has worked in the game.
