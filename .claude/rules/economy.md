@@ -99,7 +99,7 @@ pmg_base_x = {
 
 pm_a = {
 	texture = "gfx/interface/icons/production_method_icons/x.dds"
-	unlocking_technologies = { tech }            # also unlocking_laws, disallowing_laws, unlocking_production_methods,
+	unlocking_technologies = { tech }            # one key: with several, ANY one unlocks it (seen in a 1958 save); also unlocking_laws, disallowing_laws, unlocking_production_methods,
 	                                             # unlocking_principles, unlocking_identity, required_input_goods
 	building_modifiers = {
 		workforce_scaled = {                     # scales with staffing
