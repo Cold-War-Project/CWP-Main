@@ -62,7 +62,7 @@ def preparation(p):
     block(p, m, y0 + 0.05, k, y1 - 0.02, None, 0.560, "clad", 3)
     barn(p, corner_ring(k, y0, x1, y1, 1), 0.360, 0.450, "cladwin", storeys=3)
     if L == 2:
-        return disc(p, 0.86, 0.82, 0.085, 0.215, 6, 7)
+        return thickener(p, 0.86, 0.82, 0.215, 0.085, 200, 6)
     crate(p, x0 + 0.06, y0 + 0.08, x0 + 0.24, y1 - 0.12, 0.718, 0.790, "clad", "roof")
     for x, y, r in ((0.40, 0.84, 0.185), (0.86, 0.82, 0.215)):
         thickener(p, x, y, r, 0.085, 70 if x < 0.5 else 200, 6)
@@ -99,8 +99,8 @@ def bunker(p):
     barn(p, o, high + 0.085, high + 0.135, "cladwin", z0=high)
     if L < 2:
         p.quad([(*q, high) for q in o[::-1]], "steel", 0.3)
-        for y in RAILS:
-            track(p, (-1.38, y), (1.38, y), 0.088, stop=False)
+    for y in RAILS:
+        track(p, (-1.38, y), (1.38, y), 0.088, stop=False)
     wagons = [(-0.52 - 0.225 * k, 0) for k in range(4)] + [(0.02 + 0.225 * k, 1) for k in range(6)] + [(0.38, 0), (0.61, 0)]
     for k, (x, n) in enumerate(wagons):
         hopper(p, x, RAILS[n], 90, 1 if k in (2, 7) else 0)
@@ -149,7 +149,7 @@ def baths(p):
     """Pithead baths and offices in front: a long brick wing, a taller white block, the lamp room, cars."""
     L = p.level
     block(p, -1.24, -0.82, -0.44, -0.66, None, 0.170, "control", 2, edge=0.020)
-    block(p, -1.24, -1.22, -1.06, -0.82, None, 0.170, "control", 2, edge=0.020)
+    block(p, -1.24, -1.22, -1.06, -0.82, None, 0.164, "control", 2, edge=0.020)
     block(p, -0.44, -0.90, -0.26, -0.64, None, 0.320, "tower", 3, edge=0.022)
     if L == 2:
         return
@@ -168,7 +168,7 @@ def baths(p):
     pickup(p, -0.30, -1.075, 84)
     for x in (-1.05, -0.75):
         roof_vent(p, x, -0.74, 0.172, 0.022, 0.045, "box", 0)
-    roof_vent(p, -1.15, -1.02, 0.172, 0.022, 0.05, "fan", 0)
+    roof_vent(p, -1.15, -1.02, 0.166, 0.022, 0.05, "fan", 0)
     door(p, (-0.98, -0.82), (-0.90, -0.82), 0.080, 3)
 
 

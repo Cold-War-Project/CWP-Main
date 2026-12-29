@@ -181,7 +181,7 @@ def growth(p):
     """Trees, scrub and boulders on the hill and round the yard."""
     L = p.level
     for angle, row, size in ((66, 1.3, 0.070), (80, 0.7, 0.085), (88, 1.7, 0.060), (104, 1.1, 0.080), (122, 0.6, 0.070), (129, 1.5, 0.062),
-                             (150, 0.9, 0.075), (30, 0.8, 0.065))[::1 + L]:
+                             (150, 0.9, 0.075), (30, 0.8, 0.065))[::1 + 2 * L]:
         x, y, z = spot(angle, row)
         tree(p, x, y, size, z - 0.012)
     for x, y, size in ((-1.18, 0.86, 0.075), (-1.04, 1.08, 0.085), (-1.28, 0.62, 0.060), (-1.30, -1.24, 0.060), (1.24, -0.62, 0.065))[::1 + L]:
@@ -189,7 +189,7 @@ def growth(p):
     if L:
         return
     rng = np.random.default_rng(8)
-    for k in range(16):
+    for k in range(14):
         rock = k % 2
         angle, row = rng.uniform(5, 185), rng.uniform(0.3, 2.8)
         if k in (1, 3, 5):  # a few fell onto the benches

@@ -425,7 +425,7 @@ def lorry(p, x, y, turn=0.0, kind=0, long=0.20, ground=0.0, cab=None):
     crate(p, -0.030, nose, 0.030, seat, 0.020, 0.074, ("lorry", 0.052, c + 0.012, (0.0, 0.65)), tone, at=at, f=cf, b=dark(p), l=("lorry", -0.052, c + 0.064, (0.0, 0.65)))
     crate(p, -0.022, v0, 0.022, nose, 0.018, 0.048, tone, tone, "b", at=at, f=cell("lorry", front, 8, rows=(0.5, 1.0)))
     if L == 0:
-        crate(p, -0.022, v0 + 0.01, 0.022, v1 - 0.004, 0.012, 0.027, dark(p), at=at, skip="f")
+        crate(p, -0.017, v0 + 0.01, 0.017, v1 - 0.004, 0.012, 0.027, dark(p), at=at, skip="f")
         wheels(p, at, 0.034, (v0 + 0.022, v1 - 0.038), 0.015)
 
 

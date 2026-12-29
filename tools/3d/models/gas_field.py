@@ -32,7 +32,7 @@ def wells(p):
         well(p, x, y, k)
     if p.level < 2:
         for x, y in ((-0.18, -0.66), (-0.23, -0.34)):
-            duct(p, ((-0.88, y, 0.020), (x - 0.04, y, 0.020), (x, y + 0.04, 0.020), (x, -0.15, 0.020)), 0.013, (4, 3)[p.level], "tank" if y < -0.5 else "pipe", 0.3)
+            duct(p, cut(((-0.88, y, 0.020), (x - 0.04, y, 0.020), (x, y + 0.04, 0.020), (x, -0.15, 0.020)), 0.35), 0.013, (4, 3)[p.level], "tank" if y < -0.5 else "pipe", 0.3)
 
 
 def slug_catcher(p):
@@ -67,6 +67,8 @@ def rack(p):
     """Pipe rack that joins everything."""
     L, (x0, x1, y) = p.level, RACK
     if L == 2:
+        for x in (x0 + 0.03, (x0 + x1) / 2, x1 - 0.03):
+            crate(p, x - 0.014, y - 0.040, x + 0.014, y + 0.040, DEEP, 0.112, "steel")
         return crate(p, x0, y - 0.045, x1, y + 0.045, 0.110, 0.160, "pipe", ("tank", 1.5, 0))
     for off, r, strip in ((-0.036, 0.013, "pipe"), (-0.004, 0.016, "tank"), (0.032, 0.014, "column")):
         main_pipe(p, ((x0, y + off, 0.125 + r), (x1, y + off, 0.125 + r)), r, (5, 3)[L], strip)
@@ -88,7 +90,7 @@ def dehydration(p):
     if L == 2:
         return
     column(p, -0.16, 0.12, [(0.030, 0), (0.030, 0.360)], 0.050)
-    vessel(p, (-0.09, 0.10, 0.082), (0.06, 0.10, 0.082), 0.036, "tank", (8, 5)[L], 0.6, L == 0)
+    vessel(p, (-0.09, 0.10, 0.082), (0.06, 0.10, 0.082), 0.036, "tank", (8, 4)[L], 0.6, L == 0)
     if L == 0:
         for x in (-0.06, 0.03):
             crate(p, x - 0.010, 0.072, x + 0.010, 0.128, 0.014, 0.060, "concrete")
@@ -99,7 +101,7 @@ def dehydration(p):
 def spheres(p):
     """Two pressure spheres on legs, their crowns joined by a gangway."""
     L, r, z = p.level, 0.128, 0.190
-    n, rings = ((11, 6), (8, 4), (5, 3))[L]
+    n, rings = ((10, 6), (7, 4), (5, 3))[L]
     for x, y in SPHERES:
         profile = [(r * math.sin(math.pi * k / rings), z - r * math.cos(math.pi * k / rings)) for k in range(rings + 1)]
         profile[0], profile[-1] = (0, z - r), (0, z + r)
@@ -134,7 +136,7 @@ def compressors(p):
     n = (4, 2)[L]
     for k in range(n):
         x = x0 + 0.09 + (x1 - x0 - 0.18) * k / (n - 1)
-        lathe(p, x, y1 + 0.045, [(0.022, DEEP), (0.022, 0.150), (0.013, 0.170), (0.013, 0.330)][::1 + 2 * L], (7, 5)[L], "column", 0.2, cap="coal")
+        lathe(p, x, y1 + 0.045, [(0.022, DEEP), (0.022, 0.150), (0.013, 0.170), (0.013, 0.330)][::1 + 2 * L], (6, 5)[L], "column", 0.2, cap="coal")
     for k in range(2 if L == 0 else 1):  # coolers
         a, b = (x1 + 0.07 + 0.155 * k, x1 + 0.21 + 0.155 * k) if L == 0 else (x1 + 0.07, x1 + 0.365)
         crate(p, a, y0 + 0.08, b, y1 + 0.02, 0.050 if L == 0 else DEEP, 0.100, ("louvre", 0.12 * (1 + 2 * L), 0.005), "steel", under="steel" if L == 0 else None)
@@ -144,7 +146,7 @@ def compressors(p):
             for x in (a + 0.008, b - 0.008):
                 rod(p, (x, y, -0.03), (x, y, 0.052), 0.012, "steel")
     if L == 0:
-        for x in (x0 + 0.15, x0 + 0.30, x0 + 0.45):
+        for x in (x0 + 0.18, x0 + 0.42):
             roof_vent(p, x, (y0 + y1) / 2, 0.235, 0.024, 0.055, "box", 0.02)
         pipe(p, ((x0 + 0.30, y0, 0.060), (x0 + 0.30, 0.02, 0.060), (x0 + 0.30, -0.10, 0.140)), 0.015, 5, "column", BRIGHT)
 
@@ -182,8 +184,8 @@ def yard(p):
         rod(p, (x, -0.41, 0.0), (x, -0.41, 0.075), 0.015, "pipe")
         lathe(p, x, -0.41, [(0.018, 0.075), (0, 0.084)], 6, "signal", 0.05, rows=(0.1, 0.4))
     duct(p, ((-0.18, -0.41, 0.045), (0.02, -0.41, 0.045)), 0.012, 4, "pipe", 0.2)
-    wire(p, ((-0.30, -0.93), (0.93, -0.93), (0.93, 0.92), (0.30, 0.92)), 0.040, 0.45)
-    wire(p, ((-0.94, 0.00), (-0.94, 0.86), (-0.40, 0.86)), 0.040, 0.45)
+    wire(p, ((-0.30, -0.93), (0.93, -0.93), (0.93, 0.92), (0.30, 0.92)), 0.040)
+    wire(p, ((-0.94, 0.00), (-0.94, 0.86), (-0.40, 0.86)), 0.040)
     mast(p, 0.17, 0.10, 0.260, 30)
 
 

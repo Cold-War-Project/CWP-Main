@@ -69,13 +69,13 @@ def heaps(p):
 
 
 def sidings(p):
-    if p.level < 2:
-        for y in RAILS:
-            track(p, (-1.36, y), (1.36, y), 0.088, stop=False)
-    for x, y in ((0.18, 0), (0.41, 0), (0.64, 0), (0.87, 0), (1.10, 0), (-0.52, 1), (-0.75, 1), (-0.98, 1), (0.30, 1))[::1 + 4 * (p.level == 2)]:
+    if p.level == 2:
+        return
+    for y in RAILS:
+        track(p, (-1.36, y), (1.36, y), 0.088, stop=False)
+    for x, y in ((0.18, 0), (0.41, 0), (0.64, 0), (0.87, 0), (1.10, 0), (-0.52, 1), (-0.75, 1), (-0.98, 1), (0.30, 1)):
         hopper(p, x, RAILS[y], 90, 0 if (x * 100) % 3 else 1)
-    if p.level < 2:
-        shunter(p, -0.12, RAILS[0])
+    shunter(p, -0.12, RAILS[0])
 
 
 def boilers(p):

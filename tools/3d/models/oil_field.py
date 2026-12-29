@@ -76,8 +76,8 @@ def derrick(p):
         lattice(p, low, high, 10, strip="mast")
     crate(p, x - 0.036, y - 0.036, x + 0.036, y + 0.036, top - 0.008, top + 0.004, RED, "steel", under="steel")
     barn(p, corner_ring(x - 0.110, y + 0.135, x + 0.120, y + 0.290), 0.110, 0.150, "clad")
-    for k, u in enumerate((-0.40, -0.27)):  # mud tanks
-        crate(p, x + u, y - 0.06, x + u + 0.11, y + 0.16, DEEP, 0.058, "tank", "water")
+    for k, u in enumerate((-0.40, -0.27)[:2 - L]):  # mud tanks
+        crate(p, x + u, y - 0.06, x + u + (0.11, 0.24)[L], y + 0.16, DEEP, 0.058, "tank", "water")
     beam(p, (x, y - 0.360, 0.010), (x, y - 0.115, floor_ - 0.008), 0.040, 0.010, YELLOW, "steel", "steel")  # catwalk
     crate(p, x + 0.040, y - 0.360, x + 0.115, y - 0.150, 0.0, 0.026, ("pipe", 0.15, 0.02), ("track", 0.05, 0, (0.2, 0.8)))
     if L:
@@ -95,7 +95,7 @@ def derrick(p):
 
 def tanks(p):
     """Stock tanks in a bund, joined by a gangway."""
-    L, (x0, y0, x1, y1), n = p.level, BUND, (12, 9, 6)[p.level]
+    L, (x0, y0, x1, y1), n = p.level, BUND, (12, 8, 6)[p.level]
     if L < 2:
         basin(p, x0, y0, x1, y1, 0.050)
     else:
@@ -122,14 +122,14 @@ def separators(p):
         return
     crate(p, -0.44, 0.05, -0.06, 0.27, DEEP, 0.014, "concrete", "concrete")
     for y, k, r in ((0.105, "tank", 0.036), (0.205, "column", 0.032)):
-        vessel(p, (-0.36, y, 0.076), (-0.17, y, 0.076), r, k, (8, 5)[L], 0.6, L == 0)
+        vessel(p, (-0.36, y, 0.076), (-0.17, y, 0.076), r, k, (8, 4)[L], 0.6, L == 0)
         for x in (-0.325, -0.205) if L == 0 else ():
             crate(p, x - 0.010, y - 0.030, x + 0.010, y + 0.030, 0.012, 0.056, "concrete")
     column(p, -0.105, 0.155, [(0.024, 0), (0.024, 0.230)], 0.040)
     lines = (((-0.105, 0.120, 0.050), (0.02, 0.09, 0.050), (0.17, 0.09, 0.050)), ((-0.62, -0.46, 0.030), (-0.50, -0.12, 0.030), (-0.30, 0.03, 0.030)),
              ((0.02, -0.44, 0.030), (-0.14, -0.20, 0.030), (-0.24, 0.05, 0.030)), ((0.50, -0.42, 0.030), (0.02, -0.26, 0.030), (-0.18, 0.05, 0.030)))
     for k, q in enumerate(lines[:4 * (1 - L)]):
-        duct(p, q, 0.010, (4, 3)[L], ("pipe", "pipe", "steel", "tank")[k], 0.3)
+        duct(p, cut(q, 0.35), 0.010, (4, 3)[L], ("pipe", "pipe", "steel", "tank")[k], 0.3)
     if L:
         return
     duct(p, ((-0.17, 0.205, 0.112), (0.02, 0.36, 0.112), (0.76, 0.76, 0.112), (FLARE[0], FLARE[1], 0.112)), 0.009, 4, "steel", 0.3)
@@ -158,7 +158,7 @@ def tracks(p):
     if p.level == 2:
         return
     road(p, ((-0.96, -0.30), (-0.40, -0.36), (0.30, -0.32), (0.96, -0.36)), 0.095)
-    road(p, ((-0.56, -0.34), (-0.62, 0.20), (-0.44, 0.36), (0.96, 0.46)), 0.090)
+    road(p, ((-0.56, -0.34), (-0.62, 0.20), (-0.44, 0.36), (0.96, 0.46))[2 * p.level:], 0.090)
     lorry(p, 0.58, -0.34, 88, 0, 0.18)
     block(p, 0.62, 0.52, 0.84, 0.64, None, 0.080, "clad", 1, edge=0)
     if p.level:

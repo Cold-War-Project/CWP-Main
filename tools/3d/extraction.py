@@ -453,7 +453,7 @@ def block(p, x0, y0, x1, y1, z0, z1, walls, storeys=1, ends=None, edge=0.018, ro
         p.quad([(*q, foot) for q in o[::-1]], "steel", 0.3)
 
 
-def door(p, a, b, high, k, z=0.0, out=0.004):
+def door(p, a, b, high, k, z=0.0, out=0.005):
     """Picture k of the strip doors on a wall a-b, a on the left."""
     if p.level < 2:
         upright(p, *beside(a, b, out), z, high, cell("doors", k, 8))
@@ -506,7 +506,8 @@ def tree(p, x, y, size=0.06, z=0.0, pointed=False):
     else:
         crown = [(0.55, 0.42), (0.95, 0.95), (0.62, 1.65), (0, 1.95)]
     if L:
-        crown = [crown[0], crown[-1]] if pointed else [(0.75, 0.3), (0.85, 1.1), (0, 1.9)]
+        # without its trunk the crown starts in the ground
+        crown = [(0.62, -0.02 / size), crown[-1]] if pointed else [(0.50, -0.02 / size), (0.85, 1.1), (0, 1.9)]
     lathe(p, x, y, [(r * size, z + h * size) for r, h in crown], 5 - L, "leaves", 0.10, (x + y) % 1, turn=turn)
     if L == 0:
         rod(p, (x, y, z - 0.03), (x, y, z + size * 0.6), 0.014, "stack")
@@ -526,12 +527,22 @@ def wire(p, points, high=0.036, step=0.38):
             upright(p, *beside(d, c, 0.0008), -0.03, high, skin)
 
 
+def cut(points, step=0.25):
+    """The same way with a corner at least every step, so that long low pieces follow the terrain."""
+    out = [np.array(points[0], float)]
+    for b in points[1:]:
+        a, b = out[-1], np.array(b, float)
+        n = max(1, math.ceil(np.linalg.norm(b - a) / step - 1e-6))
+        out += [a + (b - a) * k / n for k in range(1, n + 1)]
+    return out
+
+
 def road(p, points, wide=0.11, z=0.004, strip="dirt"):
     """Track along points on the ground, mitred at the bends. It is highest in the middle; its edges and ends sink into the
-    ground decal, which hides them."""
+    ground decal, which hides them. It is cut here, as its sides are too steep for kit.split_ground."""
     if p.level == 2:
         return
-    q = [np.array(v, float) for v in points]
+    q = cut(points)
     first, last = (a + (b - a) * 0.06 / np.linalg.norm(b - a) for a, b in (q[:2], q[:-3:-1]))
     q = [q[0], first, *q[1:-1], last, q[-1]]
     ways = [(b - a) / np.linalg.norm(b - a) for a, b in zip(q, q[1:])]
@@ -574,7 +585,7 @@ def wheel(p, at, u, v, w, r, wide=0.011):
     for k in range(3):  # spokes, right across
         (c, d), t = ring[2 * k + 1], 0.09
         for s in (1, -1):
-            a = [at(u + s * 0.0012, v + r * (0.82 * e * c - f * t * d), w + r * (0.82 * e * d + f * t * c)) for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            a = [at(u + s * (0.0012 + 0.0008 * k), v + r * (0.82 * e * c - f * t * d), w + r * (0.82 * e * d + f * t * c)) for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
             skinned(p, a[::s], RED)
 
 

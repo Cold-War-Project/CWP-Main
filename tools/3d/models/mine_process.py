@@ -43,7 +43,7 @@ def mill(p):
             low = 0.022
         p.side((x, ya), (x1, ya), low, front, wall)
         for a, b, za, zb in (((x1, ya), (x1, yb), front, top), ((x, yb), (x, ya), top, front)):
-            foot = max(base - 0.10, DEEP)
+            foot = low if i == 0 else base - 0.10  # the first step stands on its plinth
             rep = p.fit("clad", STEP, TALL)
             t = (max(za, zb) - foot)
             p.face([(*a, foot), (*b, foot), (*b, zb), (*a, za)], [p.sheet.uv("clad", s, v) for s, v in ((0, 1), (rep, 1), (rep, 1 - (zb - foot) / t), (0, 1 - (za - foot) / t))])
@@ -64,7 +64,7 @@ def mill(p):
         for i in range(1, n):  # doors on the terraces
             door(p, (x1, y + STEP * i + 0.08), (x1, y + STEP * i + 0.16), CLIMB * i + 0.10, 3, CLIMB * i - 0.01)
     if L == 0:
-        stairs(p, (x1 + 0.040, y + 0.03, 0.0), (x1 + 0.040, y + STEP * n, CLIMB * n + 0.01), 0.032)
+        stairs(p, (x1 + 0.040, y + 0.03, 0.012), (x1 + 0.040, y + STEP * n, CLIMB * n + 0.024), 0.032)
 
 
 def shaft(p):
@@ -145,7 +145,7 @@ def stores(p):
     door(p, (-0.07, 0.18), (0.03, 0.18), 0.095, 1)
     for k, y in enumerate((0.25, 0.39)):
         lathe(p, 0.145, y, [(0.040, DEEP), (0.040, 0.175), (0, 0.200)], (9, 6)[L], ("tank", "column")[k], 0.4, 0.3 * k)
-    duct(p, ((-0.30, -0.10, 0.030), (0.16, -0.06, 0.030), (0.30, 0.30, 0.030), (0.33, 0.34, 0.120)), 0.013, (4, 3)[L], "steel", 0.3)
+    duct(p, cut(((-0.30, -0.10, 0.030), (0.16, -0.06, 0.030), (0.30, 0.30, 0.030), (0.33, 0.34, 0.120)), 0.35), 0.013, (4, 3)[L], "steel", 0.3)
     if L == 0:
         roof_vent(p, -0.02, 0.33, 0.175, 0.022, 0.05, "cowl", 0.02)
 
