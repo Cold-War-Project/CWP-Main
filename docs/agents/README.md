@@ -117,6 +117,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/nationalization.md` | Nationalization disputes worldwide: when foreign owners meet a demand, the answers on both sides, endings, hooks for coups and canal or oil crises |
 | `areas/opening-briefing.md` | The briefing popup (once per player country, opens again from a button), and the rules for help entries, one file pair per feature, with links from `help-links.tsv` |
 | `areas/army-weight.md` | How strong the Armed Forces are in politics: the +800 / +30 base, the negative terms on laws and institutions, the rule that they never add up to the base, the calculator, the amendment Subordination of the Military |
+| `areas/wages.md` | What sets pay: the points each labor law adds to the pay employers aim for, and why wages stayed low |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |
 | `areas/goods.md` | Goods and their consumers: the rule that every good has a consumer in the era it is first produced (P1-8), the scan, and the known gaps |
