@@ -322,6 +322,7 @@ def tie_cloth(tx, P, cloth):
     return np.asarray(base) * (1 - k[:, None]) + np.asarray(second) * k[:, None]
 
 
+SOFT = dict(sleeve=0.80)                                             # the simulated creases of the sleeves are crisper than worsted wool
 WOOL = dict(navy=0.50, charcoal=0.55, grey_pinstripe=0.40)           # how light the cloth is under the dye
 
 
@@ -342,7 +343,8 @@ def main(out, size, again=False):
     # the cloth is never quite flat
     P.h += np.where(kind == "wool", (0.010 * noise(tx, rng, 9 * px) + 0.012 * noise(tx, rng, 22 * px)) * (1 - P.button), 0)
     P.h += np.where(kind == "shirt", 0.006 * noise(tx, rng, 12 * px), 0)
-    N = tx.bend(tx.N, P.h)
+    calm = np.array([SOFT.get(p.name[:6], 1.0) for p in pieces])[tx.piece][:, None]
+    N = tx.bend(unit(tx.basis[:, 2] * (1 - calm) + tx.N * calm), P.h)
     n = tx.tangent(N)
     store = WORK + "/light.npy"
     ao = np.load(store) if again else shading(tx, pieces)
@@ -387,10 +389,10 @@ def write(out, tx, P, N, n, ao, kind):
         horn = (0.080 + 0.06 * ridge)[:, None] * np.array([1.06, 0.92, 0.82]) * (0.35 + 0.65 * near)[:, None] * dark[:, None]
         horn = horn + (0.16 - horn) * 0.7 * P.thread[:, None]
         col = np.where((wool & (sewn > 0))[:, None], col * (1 - sewn[:, None]) + horn * sewn[:, None], col)
-        w = np.clip((0.24 + 0.76 * far) * (0.40 + 0.60 * near) * (1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)
+        w = np.clip((0.36 + 0.64 * far) * (0.48 + 0.52 * near) * (1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)
         white = 0.70 * w[:, None] * (np.array([1.0, 0.975, 0.925]) - (1 - np.clip(w, 0, 1))[:, None] * np.array([0.0, 0.05, 0.13]))
         col = np.where(shirt[:, None], white, col)
-        t = np.clip((0.25 + 0.75 * far ** 0.9) * (0.40 + 0.60 * near) * (1 - 0.45 * valley) * (1 + 0.6 * lit) * dark, 0, 1.2) + 0.10 * ridge
+        t = np.clip((0.44 + 0.56 * far ** 0.9) * (0.58 + 0.42 * near) * (1 - 0.45 * valley) * (1 + 0.6 * lit) * dark, 0, 1.2) + 0.10 * ridge
         col = np.where(tie[:, None], t[:, None] * tie_cloth(tx, P, cloth), col)
         col = np.where(button[:, None], horn, col)
         im = tx.spread(tx.image(np.clip(col, 0, 1)))

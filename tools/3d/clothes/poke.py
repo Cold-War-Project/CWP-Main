@@ -1,14 +1,19 @@
-"""Looks for skin coming through: draws a dressed body from several sides and counts pixels of skin that cloth
-should cover, over all poses of the game and many body shapes.
+"""Looks for one layer coming through another: draws a dressed body from several sides, over all poses of the game
+and many body shapes, and counts
+  - pixels of skin that cloth should cover (some of it is a fair look into a neck opening or a sleeve),
+  - pixels where a lower layer lies in front of the one that belongs over it.
     python3 poke.py ENTITY [look ...]        looks: names from LOOKS, or "all"; default: plain
+The layers' names come from the last build (game.pkl), so run it on the garment that was built last.
 """
 import math
+import pickle
 import sys
 
 import numpy as np
+from scipy.ndimage import uniform_filter
 
 import gamerender as gr
-from body import ROOT
+from body import ROOT, WORK
 from gamefiles import every, first, read_mesh
 from gameview import BODY, HEAD, camera, cylindrical, find_asset, inverse_bind, look, nodes, pose_matrices
 from stand import BODY_W, BONES, HEAD_AT, JOINT
@@ -17,6 +22,10 @@ SHRUNK = ("shrink_arms", "shrink_chest", "shrink_belly")
 LOOKS = {"plain": {}, "fat": {"fat": 1}, "gaunt": {"gaunt": 1}, "thin": {"thin": 1}, "thick": {"thick": 1}, "old": {"old": 1}, "infant": {"infant": 1},
          "fat old": {"fat": 0.7, "old": 0.7}, "thick fat": {"thick": 0.8, "fat": 0.5}, "old gaunt": {"old": 1, "gaunt": 0.6}, "thin old": {"thin": 0.8, "old": 0.6},
          "half fat": {"fat": 0.5}, "infant thick": {"infant": 0.6, "thick": 0.6}}
+# what lies under what
+LAYERS = [("skin", "shirt stand tie front back sleeve lapel collar cuff trousers"), ("shirt_front stand", "shirt_collar tie front lapel collar"), ("tie", "front lapel"),
+          ("shirt_collar", "front lapel collar"), ("trousers", "front"), ("cuff_l", "sleeve_l"), ("cuff_r", "sleeve_r"), ("front_r lapel_r button_1", "front_l lapel_l"),
+          ("front_l", "lapel_l collar flap_l welt button_0"), ("front_r", "lapel_r collar flap_r button_1"), ("back", "collar"), ("welt", "lapel_l"), ("lapel", "collar")]
 VIEWS = (0, 40, -40, 90, -90, 180)
 SIZE = (380, 430)
 
@@ -52,6 +61,13 @@ class Dressed:
         self.tri = np.concatenate([m.tri + k for (m, _, _), k in zip(self.meshes, o)])
         b, n = covered()
         self.skin = np.concatenate([b, n, np.zeros(len(self.tri) - len(b) - len(n), bool)])
+        G = pickle.load(open(WORK + "/game.pkl", "rb"))
+        piece = np.array(G["names"])[G["piece"][G["tri"][:, 0]]]
+        if len(b) + len(n) + len(piece) != len(self.tri):
+            raise SystemExit("game.pkl is from another build than the garment's files")
+        piece = np.r_[np.full(len(b) + len(n), "skin"), piece]
+        pick = lambda names: np.any([np.char.startswith(piece, k) for k in names.split()], 0)
+        self.pairs = [(a + " > " + c, pick(a) & (self.skin if a == "skin" else True), pick(c)) for a, c in LAYERS]
 
     def shape(self, shapes):
         out = []
@@ -73,8 +89,8 @@ class Dressed:
             out.append(np.einsum("vij,vj->vi", B[:, :3, :3], p) + B[:, :3, 3])
         return np.concatenate(out)
 
-    def seen(self, P, turn, cam, size=SIZE, at=(0, 118, -6), zoom=1.05):
-        """Triangle numbers seen in every pixel."""
+    def seen(self, P, turn, cam, only=None, size=SIZE, at=(0, 118, -6), zoom=1.05):
+        """Triangle numbers seen in every pixel (of the triangles in `only`), and 1 / depth."""
         k, n = camera(cam) if isinstance(cam, str) else cam, self.nodes
         tgt = np.asarray(at, float)
         eye = cylindrical(k["pos"][0], k["pos"][1], k["pos"][2] + turn) + n.get(k["node"], 0) - (np.array(k["look"], float) + n.get(k["lnode"], 0)) + tgt
@@ -83,26 +99,34 @@ class Dressed:
         w, h = size
         q = P @ view[:3, :3].T + view[:3, 3]
         iw = 1 / q[:, 2]
-        z = np.zeros((1, 2))
-        return gr.raster((0.5 + 0.5 * f * q[:, 0] * iw * h / w) * w, (0.5 - 0.5 * f * q[:, 1] * iw) * h, iw, self.tri, np.zeros(len(self.tri), np.int64), np.array([-1]),
-                         np.zeros((len(P), 2)), np.zeros(4, np.float32), np.zeros((1, 14), np.int64), np.ones((1, 3), np.int64), w, h, 16, 0.0)[0]
+        tri = self.tri if only is None else self.tri[only]
+        i, z = gr.raster((0.5 + 0.5 * f * q[:, 0] * iw * h / w) * w, (0.5 - 0.5 * f * q[:, 1] * iw) * h, iw, tri, np.zeros(len(tri), np.int64), np.array([-1]),
+                         np.zeros((len(P), 2)), np.zeros(4, np.float32), np.zeros((1, 14), np.int64), np.ones((1, 3), np.int64), w, h, 16, 0.0)[:2]
+        return i, z
 
     def test(self, clip, shaped, frame=40, views=VIEWS, cam=camera("camera_body")):
-        """Skin pixels in each view, and where they are on the body: counts by body triangle."""
+        """Pixels of skin in each view, where they are on the body, and pixels of every wrong pair of layers."""
         mats = pose_matrices(clip, frame)
 
         class C:
             m, dx = mats, 0.0
         self.nodes = nodes(C)
         P = self.pose(shaped, mats)
-        counts, where = [], np.zeros(len(self.skin), int)
+        counts, where, wrong = [], np.zeros(len(self.skin), int), {}
         for t in views:
-            i = self.seen(P, t, cam)
-            i = i[i >= 0]
-            i = i[self.skin[i]]
-            counts.append(len(i))
-            np.add.at(where, i, 1)
-        return counts, where
+            i, z = self.seen(P, t, cam)
+            on = i >= 0
+            k = i[on & self.skin[np.maximum(i, 0)]]
+            counts.append(len(k))
+            np.add.at(where, k, 1)
+            for name, inner, outer in self.pairs:
+                m = on & inner[np.maximum(i, 0)]
+                if m.any():
+                    j, y = self.seen(P, t, cam, outer)
+                    behind = np.where(j >= 0, 1 / np.maximum(y, 1e-9), 1e9) - 1 / np.maximum(z, 1e-9)
+                    bad = m & (behind > 0) & (behind < 2.5)          # single lines are only edges that sink into the layer below
+                    wrong[name] = wrong.get(name, 0) + int((bad & (uniform_filter(bad.astype(np.float32), 3) > 0.7)).sum())
+        return counts, where, wrong
 
 
 def clips():
@@ -117,14 +141,18 @@ if __name__ == "__main__":
     total = np.zeros(len(d.skin), int)
     for name in LOOKS if wanted == ["all"] else wanted:
         shaped = d.shape(LOOKS[name])
-        bad, worst = 0, []
+        bad, worst, pairs = 0, [], {}
         for clip in clips():
-            c, where = d.test(clip, shaped)
+            c, where, wrong = d.test(clip, shaped)
             total += where
             bad += sum(c)
             worst.append((max(c), clip, c))
+            for k, v in wrong.items():
+                n, m, w = pairs.get(k, (0, 0, ""))
+                pairs[k] = n + v, max(m, v), clip if v > m else w
         worst.sort(reverse=True)
-        print("%-12s %3d poses, skin pixels in all views %6d; worst: %s" % (name, len(worst), bad, "; ".join("%s %s" % (k, "/".join(map(str, c))) for _, k, c in worst[:5])), flush=True)
+        print("%-12s %3d poses, skin pixels in all views %6d; worst: %s" % (name, len(worst), bad, "; ".join("%s %s" % (k, "/".join(map(str, c))) for _, k, c in worst[:4])), flush=True)
+        print("             wrong order: " + ("; ".join("%s %d (%s %d)" % (k, n, w, m) for k, (n, m, w) in sorted(pairs.items(), key=lambda x: -x[1][0]) if n > 20) or "none"), flush=True)
     nb = len(BODY.tri)
     p, h = BODY.p[BODY.tri].mean(1), (HEAD.p + HEAD_AT)[HEAD.tri].mean(1)
     mid = np.r_[p, h, np.zeros((len(total) - nb - len(h), 3))]

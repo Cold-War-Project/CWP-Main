@@ -203,12 +203,12 @@ def welt(d, skin):
     """Breast pocket on the wearer's left: rows downwards, columns towards the arm."""
     nr, nc = 9, 33
     U, V = np.meshgrid(np.linspace(0, 1, nc), np.linspace(0, 1, nr))
-    lo0, lo1 = np.array([8.6, 126.1]), np.array([16.3, 127.9])
+    lo0, lo1 = np.array([7.3, 125.8]), np.array([15.0, 127.6])
     high = 2.35
     q = lo0 + (lo1 - lo0) * U[..., None] + np.array([0.12, 1.0]) * (high * (1 - V))[..., None]
     P = skin.drop(q[..., 0].ravel(), q[..., 1].ravel())
     h, n = skin.height(P)
-    lift = 0.27 + 0.07 * (1 - V)
+    lift = (0.27 + 0.07 * (1 - V)) * (0.25 + 0.75 * step(U / 0.24))       # its inner end lies under the lapel
     return P.reshape(nr, nc, 3) + n.reshape(nr, nc, 3) * lift[..., None]
 
 
@@ -236,7 +236,7 @@ def shirt_front(d):
     """The front of the shirt, wide enough to vanish under the jacket on both sides."""
     from scipy.ndimage import gaussian_filter, gaussian_filter1d
     u, v = np.meshgrid(np.linspace(-1, 1, 97), np.linspace(0, 1, 118))
-    X = u * (11.2 + 6.4 * step((v * 39 - 18) / 9))                       # wider at the top, where one looks past it into the jacket
+    X = u * (11.2 + 4.2 * step((v * 39 - 22) / 9))                       # wider at the top, where one looks past it into the jacket
     Y = 106.0 + v * (39 - 0.55 * np.clip(np.abs(X) - 7, 0, None))
     Z = gaussian_filter1d(shirt_depth(X, Y), 5, axis=0, mode="nearest")
     # long soft folds hanging from the collar points towards the waist
@@ -251,7 +251,7 @@ def shirt_front(d):
         skin = jacket_skin(d, s)
         on = (X * s > roll_x(Y) + 0.8) & (X * s > 0)
         q = skin.drop(X[on], Y[on])
-        need[on] = np.maximum(q[:, 2] + 0.65 - Z[on], 0)
+        need[on] = np.maximum(q[:, 2] + 0.65 + 0.5 * step((np.abs(X[on]) - 9) / 4) - Z[on], 0)
     for _ in range(30):
         need = np.maximum(gaussian_filter(need, 1.5), need * (np.abs(X) > roll_x(Y) + 0.8))
     return np.stack([X, Y, Z + gaussian_filter(need, 1.5)], -1)
@@ -320,20 +320,20 @@ def tie_blade():
     v, u = np.linspace(0, 1, nr), np.linspace(-1, 1, nc)
     y = 141.2 - 34.0 * v
     dist = 141.2 - y
-    half = np.interp(dist, [0, 1.5, 4, 9, 16, 24, 33], [1.15, 1.30, 1.75, 2.30, 2.80, 3.30, 3.80])
+    half = np.interp(dist, [0, 1.0, 2.2, 4.5, 9, 16, 24, 33], [1.00, 1.12, 1.38, 1.80, 2.30, 2.80, 3.30, 3.80])
     from scipy.ndimage import gaussian_filter1d
     half = gaussian_filter1d(half, 4, mode="nearest")
     sway = 0.25 * np.sin(dist / 33 * np.pi) - 0.05                     # it never hangs dead straight
     X = sway[:, None] + half[:, None] * u[None]
     Y = np.repeat(y[:, None], nc, 1)
-    Z = np.interp(y, *zip(*[(106, -14.6), (110, -16.0), (113.5, -17.0), (119, -17.15), (125, -16.65), (131, -15.75), (136, -14.75), (139, -13.95), (141, -13.3)]))
-    Z = gaussian_filter1d(Z, 5, mode="nearest")[:, None] + 0.028 * X ** 2
+    Z = np.interp(y, *zip(*[(106, -14.6), (110, -16.0), (113.5, -17.0), (119, -17.15), (125, -16.65), (131, -15.75), (136, -14.75), (138.4, -14.15), (139.6, -13.70), (140.4, -13.30), (141.2, -12.80)]))
+    Z = gaussian_filter1d(Z, 3, mode="nearest")[:, None] + 0.028 * X ** 2      # its upper end is inside the knot
     e = np.clip((np.abs(u) - 0.82) / 0.18, 0, 1)
     Z = Z + 0.22 * e ** 2                                                # folded edges
     dim = np.exp(-(dist / 6.5) ** 1.5) * 0.62
     Z = Z + dim[:, None] * np.exp(-((X - sway[:, None] - 0.05) / (0.34 + 0.05 * dist[:, None])) ** 2)      # the dimple
     for k, amp, spread in ((0.52, 0.20, 0.16), (-0.55, 0.17, 0.15)):   # pleats running out of the knot
-        Z -= amp * np.exp(-(dist[:, None] / 8.5) ** 1.6) * np.exp(-((u[None] - k) / spread) ** 2)
+        Z -= amp * step((dist[:, None] - 0.5) / 1.8) * np.exp(-(dist[:, None] / 8.5) ** 1.6) * np.exp(-((u[None] - k) / spread) ** 2)
     return np.stack([X, Y, Z], -1)
 
 
@@ -342,8 +342,8 @@ def tie_knot():
     nr, nc = 41, 49
     v, u = np.linspace(0, 1, nr), np.linspace(-1, 1, nc)
     y = 144.9 - 4.7 * v
-    half = np.interp(v, [0, 0.12, 0.35, 0.7, 0.92, 1], [1.80, 2.05, 1.98, 1.62, 1.36, 1.22])
-    deep = np.interp(v, [0, 0.12, 0.4, 0.75, 1], [1.15, 1.55, 1.65, 1.50, 1.05])
+    half = np.interp(v, [0, 0.12, 0.35, 0.7, 0.92, 1], [1.80, 2.05, 1.98, 1.64, 1.42, 1.33])
+    deep = np.interp(v, [0, 0.12, 0.4, 0.75, 0.92, 1], [1.15, 1.55, 1.65, 1.56, 1.44, 1.32])
     from scipy.ndimage import gaussian_filter1d
     half, deep = gaussian_filter1d(half, 2.5, mode="nearest"), gaussian_filter1d(deep, 2.5, mode="nearest")
     a = u * np.pi / 2 * 1.12

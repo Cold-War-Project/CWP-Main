@@ -187,6 +187,11 @@ def weights(q, p):
     return W
 
 
+def tucked(p):
+    """How far points of the shirt front are covered by the jacket: 0 in the opening, 1 from a hand's breadth inside."""
+    return step((np.abs(p[:, 0]) - np.where(p[:, 1] > BREAK_Y, roll_x(p[:, 1]), 0) - 0.8) / 3.0)[:, None]
+
+
 def four(W):
     ix = np.argsort(-W, 1, kind="stable")[:, :4]
     w = np.take_along_axis(W, ix, 1)
@@ -303,6 +308,15 @@ def build(pieces, J, X):
              px=[d["px"] for d in parts], names=[p.name for p in pieces], flat=np.concatenate([d["flat"] for d in parts]), turns=[d["turns"] for d in parts])
     # weights, then back to the pose the file holds
     W = np.concatenate([weights(d["P"], p) for d, p in zip(parts, pieces)])
+    where = lambda *n: np.isin(G["piece"], [G["names"].index(k) for k in n])
+    for n, base in (("welt", "front_l"), ("flap_l", "front_l"), ("flap_r", "front_r")):      # pockets move with the cloth under them
+        m = where(n)
+        t, b, _ = onto(G["stand"][m], G["stand"], G["tri"][where(base)[G["tri"][:, 0]]])
+        W[m] = (W[t] * b[..., None]).sum(1)
+    m = where("shirt_front")                                         # and the shirt with the jacket over it, past the opening
+    t, b, _ = onto(G["stand"][m], G["stand"], G["tri"][where("front_l", "front_r")[G["tri"][:, 0]]])
+    k = tucked(G["stand"][m])
+    W[m] = W[m] * (1 - k) + (W[t] * b[..., None]).sum(1) * k
     for i, p in enumerate(pieces):
         if p.kind == "button":                                       # stiff: moves as one
             m = G["piece"] == i
@@ -383,7 +397,8 @@ def shapes(G, pieces):
     room = above(q, G["n"], skin())                                  # hems turned inwards look at the skin: leave them out
     hips = step((106 - G["stand"][:, 1]) / 8) * (shell & ~sleeve)
     upper = step((G["stand"][:, 1] - 112) / 6) * sleeve
-    least = np.where((shell | ring) & (room > 0), np.minimum(room, 0.60 + 1.5 * hips + 0.5 * upper), -9)
+    pit = np.exp(-((np.abs(G["stand"]) - [21.0, 126.0, 3.5]) ** 2 @ [1 / 9, 1 / 36, 1 / 16])) * (G["stand"][:, 2] > 0) * shell      # behind the armpit, for arms on the back
+    least = np.where((shell | ring) & (room > 0), np.minimum(room + 0.6 * pit, 0.60 + 1.5 * hips + 0.5 * upper + 1.0 * pit), -9)
     part = lambda m: tri[m[tri[:, 0]]]
     y = G["stand"][:, 1]
     edge = np.where(y > BREAK_Y, roll_x(y), edge_x(y))
@@ -395,6 +410,9 @@ def shapes(G, pieces):
     groups = [(m, onto(q[m], q, t)) for m, t in groups]
     neck = onto(q[lapels], q, part(of("shirt_collar")))
     wrist = onto(q[cuff], q, part(sleeve))
+    shirt = of("shirt_front")                                        # past the opening it stays behind the jacket
+    behind = onto(q[shirt], q, part(of("front", "lapel", "collar")))
+    under_it = tucked(G["stand"][shirt])
     ride = lambda at, d: (d[at[0]] * at[1][..., None]).sum(1)
     near_neck = (1 - step((neck[2] - 1.0) / 3.5))[:, None]
     F, U = follow(q, share, src), follow(q, share, src, 3.2, 0.2)
@@ -415,6 +433,7 @@ def shapes(G, pieces):
             d[m] = ride(at, d)
         d[lapels] += (ride(neck, d) - d[lapels]) * near_neck
         d[cuff] = ride(wrist, d)
+        d[shirt] += (ride(behind, d) - d[shirt]) * under_it
         for k, p in enumerate(pieces):
             if p.kind == "button":
                 m = G["piece"] == k

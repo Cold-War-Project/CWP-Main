@@ -317,7 +317,7 @@ def build(d, parts):
         row = lambda v: r0 + np.asarray(v, float) * (nr - 1)
         col = lambda v: c0 + np.asarray(v, float) * (nw - 1)
         if name == "welt":
-            R, C = lines([0], r0 - 1, row([0.08, 0.92]), row(1) + 1, row(1) + 5), lines([0], c0 - 1, col([0.05, 0.35, 0.65, 0.95]), col(1) + 1, col(1) + 5)
+            R, C = lines([0], r0 - 1, row([0.08, 0.92]), row(1) + 1, row(1) + 5), lines([0], c0 - 1, col([0.05, 0.13, 0.35, 0.65, 0.95]), col(1) + 1, col(1) + 5)
         else:
             R, C = lines([0], r0 - 1, row([0.0, 0.55, 0.72, 0.93]), row(1) + 1, row(1) + 5), lines([0], c0 - 1, col([0.0, 0.10, 0.30, 0.5, 0.7, 0.90, 1.0]), col(1) + 1, col(1) + 5)
         out.append(Piece(name, "wool", Q, m, use, R, C, side=-1 if name[-1] == "r" else 1, r0=r0, c0=c0, K=3, flip=flip, core=(nr, nw), dense=1.0))
@@ -455,6 +455,7 @@ def cover(pieces):
     for s in "lr":
         by["front_" + s].hide |= under(by["front_" + s], [by["lapel_" + s], by["collar"]], 1.7)
     by["back"].hide |= under(by["back"], [by["collar"]], 1.7)
+    by["welt"].hide |= under(by["welt"], [by["lapel_l"]], 0.6)
 
 
 def main():
