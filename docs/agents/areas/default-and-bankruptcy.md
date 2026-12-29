@@ -20,5 +20,6 @@ The reason for the softer version still matters: many states start in debt and A
 means less tax and more debt. If a run shows such spirals, look at the budgets that lead into default, not at the penalties.
 
 - Saves from 0.3.3 may hold the removed modifier `cwp_def_second_bankruptcy` and the variables `cwp_def_*`.
+- Saves from 0.3.3 keep a running bankruptcy; it probably still ends after its old 6 years, while the harsher values apply at once (not confirmed).
 - A launch must check: an 0.3.3 save with a country in its second bankruptcy loads without a crash; a country in default shows
   -50% throughput; the bankruptcy tooltip says 10 years; an observer run against 0.3.3 counts defaults and bankruptcies.
