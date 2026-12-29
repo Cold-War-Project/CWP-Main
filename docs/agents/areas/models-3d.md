@@ -58,6 +58,8 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 
 `rolling_stock.py` builds the freight wagons, the steam engine and the army train. One steam engine stands for vanilla's five. The goods train (box, tank and container wagons) is the mod's own route: it runs from states with a port, food, textile, motor or oil industry, tank wagons need oil in the state and container wagons need containerization. The army train appears twice, in `military_route_graphics` and as `military_mobilization_railroad` in `route_graphics`; change both. Vanilla's steam particle holds the lamp glow and the smoke together, so the engine's chimney is built at that distance from its lamp.
 
+`bridges.py` replaces vanilla's nine bridges. The map's own data places them by name, so the `.asset` files in `gfx/models/infrastructure/bridges` overwrite vanilla's files of the same name and keep its mesh and entity names, but point at `cwp_bridge_*` meshes. Length, width and the height of the deck match vanilla's to 0.01, because trains and lorries follow that height. No terrain-snap define: a bridge must not bend.
+
 ## Warships
 
 `warships.py` builds 26 hulls and seven mounts (three armoured turrets, gun, twin gun, twin-arm missile launcher, vertical launch cell) into `gfx/models/military/cwp_navy`. `gfx/map/fleet_entities/cwp_*_entities.txt` ties them to 27 ship types. Battleship, battlecruiser and gun cruiser first kept vanilla's modular ships, but on the map those read as ships of the 1890s: wooden decks, casemates and single turrets on the cruisers (first screenshots, 2026-12-23).
