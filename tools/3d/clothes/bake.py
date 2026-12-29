@@ -12,7 +12,8 @@ from scipy.spatial import cKDTree
 
 import gamemesh
 from body import WORK
-from export import NAME, PAINTED
+from dyes import LINEN, SILK, WOOL
+from export import NAME
 from occlusion import capsule, light
 from surface import unit
 from texels import Sheet, Texels
@@ -220,9 +221,7 @@ def tailor(P, J):
     P.h[s.m] -= 0.012 * bump(band - 1.25, 0.08) * (0.6 + 0.4 * np.cos(s.q[:, 1] * 2 * np.pi / 0.25))
     P.dark[s.m] += 0.25 * bump(np.clip(band - 1.74, 0, None), 0.10) * (band > 1.7)
     # trousers: fly
-    s = P.sheet["trousers"]
-    nr, nw = s.p.P.shape[:2]
-    P.groove(s, line([0, nr - 1], nw / 2), 0.09, 0.05, 0.35)
+    P.groove(P.sheet["trousers_l"], line([0, 30], 0.8), 0.09, 0.05, 0.35)
     for tag in "lr":
         s = P.sheet["shirt_collar_" + tag]
         e = edges(s)
@@ -298,31 +297,7 @@ def noise(tx, rng, sigma):
     return (im / im.std())[tx.y, tx.x]
 
 
-def tie_cloth(tx, P, cloth):
-    """Colour of the tie: woven silk, each suit with a pattern of its own."""
-    s = [P.sheet[k] for k in ("tie_blade", "tie_knot")]
-    n = len(tx.t)
-    base, second = {"navy": ((0.215, 0.038, 0.050), (0.42, 0.34, 0.25)), "charcoal": ((0.070, 0.100, 0.160), (0.095, 0.135, 0.205)),
-                    "grey_pinstripe": ((0.050, 0.065, 0.120), (0.42, 0.42, 0.42))}[cloth]
-    k = np.zeros(n)
-    for sheet, lean in zip(s, (0.72, -0.95)):
-        x, y = (sheet.q - sheet.place([[sheet.p.P.shape[0] / 2, sheet.p.P.shape[1] / 2]])[0]).T
-        u, v = x * np.cos(lean) + y * np.sin(lean), -x * np.sin(lean) + y * np.cos(lean)
-        if cloth == "navy":                                          # a club stripe: a pair of narrow lines
-            t = (v + 0.4) % 2.9
-            k[sheet.m] = np.maximum(smooth(0.16, 0.10, np.abs(t - 1.0)), smooth(0.09, 0.05, np.abs(t - 1.42)))
-        elif cloth == "charcoal":                                    # tone on tone rib
-            k[sheet.m] = 0.5 + 0.5 * np.cos(v * 2 * np.pi / 0.62)
-        else:                                                        # small dots, set like bricks
-            g = 1.05
-            row = np.round(y / (g / 2))
-            dx = (x + (row % 2) * g / 2 + g / 2) % g - g / 2
-            k[sheet.m] = smooth(0.135, 0.085, np.hypot(dx, y - row * g / 2)) * 0.8
-    return np.asarray(base) * (1 - k[:, None]) + np.asarray(second) * k[:, None]
-
-
 SOFT = dict(sleeve=0.80)                                             # the simulated creases of the sleeves are crisper than worsted wool
-WOOL = dict(navy=0.50, charcoal=0.55, grey_pinstripe=0.40)           # how light the cloth is under the dye
 
 
 def main(out, size, again=False):
@@ -365,7 +340,7 @@ def write(out, tx, P, N, n, ao, kind):
     spec = np.select([wool, shirt, tie, button], [0.04 * sewn, 0.0, 0.10, 0.04])
     im = tx.spread(tx.image(np.c_[0 * rough, spec, 0.70 * tie, rough]))      # silk shines in its own colour, as the game's
     dds.save(str(out / (NAME + "_properties.dds")), im * 255, "DXT5")
-    mask = np.c_[P.wool * (1 - P.button), np.zeros((len(n), 3))]
+    mask = np.c_[P.wool * (1 - P.button) * ~(shirt | tie | button), tie, shirt, np.zeros(len(n))]
     dds.save(str(out / (NAME + "_masks.dds")), tx.spread(tx.image(mask)) * 255, "DXT5")
     # painted shade: light from the sky, close shadows, folds lit from above, worn edges
     c1, c2, c3 = (curvature(tx, N, k * px) for k in (1.2, 6, 20))
@@ -375,27 +350,26 @@ def write(out, tx, P, N, n, ao, kind):
     relief = tx.blur(N, 2.5 * px) - tx.blur(N, 55 * px)
     lit = np.clip(relief @ unit(np.array([0, 0.80, -0.60])), -0.6, 0.6)
     far, near = ao
-    far = np.where(np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name == "trousers"]), 0.30 + 0.70 * far, far)
+    far = np.where(np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith("trousers")]), 0.30 + 0.70 * far, far)
     np.savez(WORK + "/shade.npz", ridge=ridge.astype(np.float32), valley=valley.astype(np.float32), lit=lit.astype(np.float32), crown=crown.astype(np.float32), far=far, near=near)
     dark = 1 - np.clip(P.dark, 0, 0.85)
     rng = np.random.default_rng(3)
     hand = 1 + 0.012 * noise(tx, rng, 28 * px) + 0.014 * noise(tx, rng, 7 * px)
     shade = (0.16 + 0.84 * far ** 1.25) * (0.42 + 0.58 * near ** 1.1) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.42 * lit) * dark * hand
-    for cloth in PAINTED:
-        v = np.clip(WOOL[cloth] * shade + (0.10 * ridge + P.lit) * (0.35 + 0.65 * near), 0.02, 0.92)
-        dusk = (1 - np.clip(v / WOOL[cloth], 0, 1))[:, None]
-        col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))
-        horn = (0.080 + 0.06 * ridge)[:, None] * np.array([1.06, 0.92, 0.82]) * (0.35 + 0.65 * near)[:, None] * dark[:, None]
-        horn = horn + (0.16 - horn) * 0.7 * P.thread[:, None]
-        col = np.where((wool & (sewn > 0))[:, None], col * (1 - sewn[:, None]) + horn * sewn[:, None], col)
-        w = np.clip((0.36 + 0.64 * far) * (0.48 + 0.52 * near) * (1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)
-        white = 0.70 * w[:, None] * (np.array([1.0, 0.975, 0.925]) - (1 - np.clip(w, 0, 1))[:, None] * np.array([0.0, 0.05, 0.13]))
-        col = np.where(shirt[:, None], white, col)
-        t = np.clip((0.44 + 0.56 * far ** 0.9) * (0.58 + 0.42 * near) * (1 - 0.45 * valley) * (1 + 0.6 * lit) * dark, 0, 1.2) + 0.10 * ridge
-        col = np.where(tie[:, None], t[:, None] * tie_cloth(tx, P, cloth), col)
-        col = np.where(button[:, None], horn, col)
-        im = tx.spread(tx.image(np.clip(col, 0, 1)))
-        dds.save(str(out / ("%s_%s_diffuse.dds" % (NAME, cloth))), im * 255, "DXT1")
+    # everything is painted undyed: colours come from the accessory variations (dyes.py)
+    v = np.clip(WOOL * shade + (0.16 * ridge + P.lit) * (0.35 + 0.65 * near), 0.02, 0.98)
+    dusk = (1 - np.clip(v / WOOL, 0, 1))[:, None]
+    col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))
+    horn = (0.080 + 0.06 * ridge)[:, None] * np.array([1.06, 0.92, 0.82]) * (0.35 + 0.65 * near)[:, None] * dark[:, None]
+    horn = horn + (0.16 - horn) * 0.7 * P.thread[:, None]
+    col = np.where((wool & (sewn > 0))[:, None], col * (1 - sewn[:, None]) + horn * sewn[:, None], col)
+    w = np.clip((0.46 + 0.54 * far) * (0.55 + 0.45 * near) * (1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)
+    white = LINEN * w[:, None] * (np.array([1.0, 0.99, 0.965]) - (1 - np.clip(w, 0, 1))[:, None] * np.array([0.0, 0.05, 0.13]))
+    col = np.where(shirt[:, None], white, col)
+    t = np.clip((0.44 + 0.56 * far ** 0.9) * (0.58 + 0.42 * near) * (1 - 0.45 * valley) * (1 + 0.6 * lit) * dark, 0, 1.2) + 0.15 * ridge
+    col = np.where(tie[:, None], SILK * t[:, None], col)
+    col = np.where(button[:, None], horn, col)
+    dds.save(str(out / (NAME + "_diffuse.dds")), tx.spread(tx.image(np.clip(col, 0, 1))) * 255, "DXT1")
 
 
 if __name__ == "__main__":

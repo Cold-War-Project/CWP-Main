@@ -278,7 +278,7 @@ def shade(ids, b0, b1, pos, nor, tan, bit, uv0, uv1, tri, mat, mtex, mkind, mpal
                         a0, a1 = a0 * co - a1 * si, a0 * si + a1 * co
                         a0, a1 = a0 / sc + 0.5 + pat[m, s_, 2], a1 / sc + 0.5 + pat[m, s_, 3]
                         t0, t1, t2 = int(pat[m, s_, 4]), int(pat[m, s_, 5]), int(pat[m, s_, 6])
-                        l1 = tlod1[t] - math.log2(abs(sc)) + 9.0          # patterns are 512 wide
+                        l1 = tlod1[t] - math.log2(abs(sc)) + math.log2(tdim[t0, 0])
                         _sample4(tex, toff, tdim, t0, a0, a1, l1, pcm)
                         _sample4(tex, toff, tdim, t1, a0, a1, l1, pno)
                         _sample4(tex, toff, tdim, t2, a0, a1, l1, ppr)

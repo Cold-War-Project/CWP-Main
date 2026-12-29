@@ -299,19 +299,12 @@ def stand_band():
     return np.concatenate([P, P[:, -2::-1] * [-1, 1, 1]], 1)
 
 
-def trousers(d):
-    """What shows between the parted fronts: a piece of the trousers' front, sinking away towards the thighs."""
-    from scipy.ndimage import gaussian_filter
-    from stand import figure
-    x, y = np.linspace(-6.5, 6.5, 27), np.linspace(98.0, 78.0, 41)
-    X, Y = np.meshgrid(x, y)
-    (v, _), _ = figure()
-    v = v[(np.abs(v[:, 0]) < 14) & (v[:, 2] < 0) & (v[:, 1] > 70) & (v[:, 1] < 106)]
-    dist = np.linalg.norm(v[None, :, :2] - np.stack([X, Y], -1).reshape(-1, 1, 2), axis=2)
-    body = np.array([v[k < k.min() + 1.6, 2].min() for k in dist]).reshape(X.shape)
-    front = np.max([jacket_skin(d, s).drop(np.clip(X.ravel() * s, 1.5, None) * s, Y.ravel())[:, 2].reshape(X.shape) for s in (1, -1)], 0)
-    Z = np.minimum(gaussian_filter(np.maximum(front + 1.3, body - 1.4), 3), 99)
-    return np.stack([X, Y, Z + 0.9 * np.clip((86 - Y) / 8, 0, 1) ** 2], -1)
+def trouser_legs(d):
+    """Both legs, behind the parted fronts of the jacket."""
+    import trousers
+    skins = {s: jacket_skin(d, s) for s in (1, -1)}
+    front = lambda x, y: np.max([skins[s].drop(np.clip(x.ravel(), 1.5, 14) * s, np.clip(y.ravel(), 78, 101))[:, 2].reshape(x.shape) for s in (1, -1)], 0)
+    return {t: trousers.leg(s, front) for s, t in ((1, "l"), (-1, "r"))}
 
 
 def tie_blade():
@@ -410,5 +403,6 @@ if __name__ == "__main__":
     parts["marks"] = (tuple(GORGE), float(k), tuple(POINT))
     parts["shirt_front"], parts["stand"] = shirt_front(d), stand_band()
     parts["tie_blade"], parts["tie_knot"] = tie_blade(), tie_knot()
-    parts["trousers"] = trousers(d)
+    for tag, leg in trouser_legs(d).items():
+        parts["trousers_" + tag] = leg
     pickle.dump(parts, open(WORK + "/parts.pkl", "wb"))

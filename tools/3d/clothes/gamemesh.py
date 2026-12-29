@@ -13,6 +13,7 @@ import scipy.sparse as sp
 import scipy.sparse.linalg                                          # noqa: F401
 from scipy.spatial import cKDTree
 
+import trousers
 from body import ROOT, WORK
 from form import BREAK_Y, edge_x, roll_x
 from gamefiles import read_mesh
@@ -189,6 +190,8 @@ def pull(q, s, on_arm):
 
 def weights(q, p):
     """Bone weights of points of piece p on the standing figure."""
+    if p.name.startswith("trousers"):
+        return trousers.weights(q, p.side)
     W = torso_weights(q)
     for s in (1, -1):
         if p.side == -s and (p.name.startswith("sleeve") or p.name.startswith("cuff")):
@@ -316,7 +319,7 @@ def build(pieces, J, X):
     uv, uv1 = [], []
     for d, p, k, (q, o) in zip(parts, pieces, dens, place):
         uv.append(turned(d["flat"] * k, q) * scale + o)
-        g = d["flat"][:, ::-1] * [1, -1] if p.name == "collar" else d["flat"]
+        g = d["flat"][:, ::-1] * [1, -1] if p.name == "collar" else d["flat"] * [-1, 1] if p.name == "tie_knot" else d["flat"]      # the stripes of a knot lean the other way
         uv1.append(g / CM_PER_REPEAT)
         d["turns"], d["px"] = q, scale * k * SIZE
     n0 = np.cumsum([0] + [len(d["P"]) for d in parts])
@@ -366,7 +369,7 @@ def back(n, W, M):
 def skin(shape=None):
     """Body and neck in the bind pose as they are under the suit, with one body shape."""
     move = lambda k: read_mesh(ROOT + "male_body/blendshapes/male_body_bs_%s.mesh" % k)[0].p - BODY.p
-    p = BODY.p + sum(move(k) for k in ("shrink_arms", "shrink_chest", "shrink_belly") + ((shape,) if shape else ()))
+    p = BODY.p + sum(move(k) for k in ("shrink_arms", "shrink_chest", "shrink_belly", "shrink_legs") + ((shape,) if shape else ()))
     h = HEAD.p
     if shape in ("fat", "gaunt", "infant"):
         h = read_mesh(ROOT + "male_head/blendshapes/male_head_bs_%s_body.mesh" % shape)[0].p
@@ -444,11 +447,22 @@ def shapes(G, pieces):
         n = np.tile([0, 0.3, -0.954], (len(p), 1))
         knot = knot + n[0] * np.clip(np.max(np.minimum(above(p, n, skin()), 0.5) - above(p + knot, n, skin(s))), 0, 3)
         d[under] += (knot - d[under]) * (1 - t)
+        blade = np.where(name == "tie_blade")[0]                     # a tie gets no wider on a wide chest
+        row = np.unique(G["rc"][blade, 0], return_inverse=True)[1].ravel()
+        n_ = np.bincount(row)
+        for i in (0, 1):
+            d[blade, i] = (np.bincount(row, d[blade, i]) / n_)[row]
         d = np.where((shell | ring)[:, None], keep_clear(q + d, tri, key, N0, G["n"], A, skin(s), least) - q, d)
         d[lies] += (ride(over, d) - d[lies]) * lies_t
         for m, at in groups:
             d[m] = ride(at, d)
         d[lapels] += (ride(neck, d) - d[lapels]) * near_neck
+        for k in ("flap_l", "flap_r"):                               # a pocket flap does not get shorter where the cloth under it does
+            m = name == k
+            r = np.clip((G["rc"][m, 0] - 5) / (np.ptp(G["rc"][m, 0]) - 10), 0, 1)
+            long = lambda a: a[r == 1].mean(0) - a[r == 0].mean(0)
+            was, now = long(q[m]), long((q + d)[m])
+            d[m] += unit(now) * (np.linalg.norm(was) - np.linalg.norm(now)) * r[:, None] + G["n"][m] * 0.35 * r[:, None] * abs(np.linalg.norm(was) - np.linalg.norm(now))
         d[cuff] = ride(wrist, d)
         d[shirt] += (ride(behind, d) - d[shirt]) * under_it
         for k, p in enumerate(pieces):

@@ -14,12 +14,8 @@ import pdxdata
 
 NAME = "cwp_male_suit_two_button_01"
 FOLDER = "gfx/models/portraits/cwp_clothes/male_suit_two_button_01"
-# cloth: the game's accessory variation (cloth pattern and dye) that goes on the wool, and the painted texture under it,
-# which also holds shirt and tie. A new cloth on a painted texture that exists costs nothing but its lines in the .asset.
-CLOTHS = dict(navy=("male_coat_vested_tailcoat_02_spanish", "navy"), charcoal=("male_civilian_coat_european_02_black", "charcoal"),
-              grey_pinstripe=("male_civilian_coat_european_grey_01", "grey_pinstripe"), mid_grey=("male_coat_german_military", "charcoal"),
-              brown=("male_coat_historical_mazzini_01", "grey_pinstripe"))
-PAINTED = list(dict.fromkeys(paint for _, paint in CLOTHS.values()))
+# the suits; each has a variation "cwp_suit_<name>" of its own (dyes.py) on the same mesh and textures
+CLOTHS = ("navy", "charcoal", "grey_pinstripe", "mid_grey", "brown")
 
 
 def tangents(p, n, uv, tri):
@@ -54,7 +50,7 @@ def write_mesh(path, shape, G, p, n, skinned):
     c = (lo + hi) / 2
     g.set("boundingsphere", "f", [*c.tolist(), float(np.linalg.norm(p - c, axis=1).max())])
     g.add("aabb").set("min", "f", lo.tolist()).set("max", "f", hi.tolist())
-    g.add("material").set("shader", "s", ["portrait_attachment_pattern"]).set("diff", "s", [NAME + "_navy_diffuse.dds"]).set("n", "s", [NAME + "_normal.dds"]).set("spec", "s", [NAME + "_properties.dds"])
+    g.add("material").set("shader", "s", ["portrait_attachment_pattern"]).set("diff", "s", [NAME + "_diffuse.dds"]).set("n", "s", [NAME + "_normal.dds"]).set("spec", "s", [NAME + "_properties.dds"])
     if skinned:
         g.add("skin").set("bones", "i", [4]).set("ix", "i", G["ix"].ravel().tolist()).set("w", "f", G["w"].ravel().tolist())
         sk = m.add("skeleton")
@@ -70,7 +66,7 @@ def write_mesh(path, shape, G, p, n, skinned):
 def asset(shapes):
     lines = lambda f: "\n".join(f(s) for s in shapes)
     text = "# Original model of the Cold War Project (tools/3d/clothes). One mesh, one entity for each cloth.\n"
-    for cloth, (variation, paint) in CLOTHS.items():
+    for cloth in CLOTHS:
         text += f'''
 pdxmesh = {{
 	name = "{NAME}_{cloth}_mesh"
@@ -81,7 +77,7 @@ pdxmesh = {{
 	meshsettings = {{
 		name = "{NAME}Shape"
 		index = 0
-		texture_diffuse = "{NAME}_{paint}_diffuse.dds"
+		texture_diffuse = "{NAME}_diffuse.dds"
 		texture_normal = "{NAME}_normal.dds"
 		texture_specular = "{NAME}_properties.dds"
 		shader = "portrait_attachment_pattern"
@@ -99,7 +95,7 @@ entity = {{
 		portrait_entity_user_data = {{
 			portrait_accessory = {{
 				pattern_mask = "{FOLDER}/{NAME}_masks.dds"
-				variation = "{variation}"
+				variation = "cwp_suit_{cloth}"
 			}}
 		}}
 	}}

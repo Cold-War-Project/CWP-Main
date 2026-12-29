@@ -18,13 +18,13 @@ from gamefiles import every, first, read_mesh
 from gameview import BODY, HEAD, camera, cylindrical, find_asset, inverse_bind, look, nodes, pose_matrices
 from stand import BODY_W, BONES, HEAD_AT, JOINT
 
-SHRUNK = ("shrink_arms", "shrink_chest", "shrink_belly")
+SHRUNK = ("shrink_arms", "shrink_chest", "shrink_belly", "shrink_legs")
 LOOKS = {"plain": {}, "fat": {"fat": 1}, "gaunt": {"gaunt": 1}, "thin": {"thin": 1}, "thick": {"thick": 1}, "old": {"old": 1}, "infant": {"infant": 1},
          "fat old": {"fat": 0.7, "old": 0.7}, "thick fat": {"thick": 0.8, "fat": 0.5}, "old gaunt": {"old": 1, "gaunt": 0.6}, "thin old": {"thin": 0.8, "old": 0.6},
          "half fat": {"fat": 0.5}, "infant thick": {"infant": 0.6, "thick": 0.6}}
 # what lies under what
 LAYERS = [("skin", "shirt stand tie front back sleeve lapel collar cuff trousers"), ("shirt_front stand", "shirt_collar tie front lapel collar"), ("tie", "front lapel"),
-          ("shirt_collar", "front lapel collar"), ("trousers", "front"), ("cuff_l", "sleeve_l"), ("cuff_r", "sleeve_r"), ("front_r lapel_r button_1", "front_l lapel_l"),
+          ("shirt_collar", "front lapel collar"), ("trousers", "front back"), ("cuff_l", "sleeve_l"), ("cuff_r", "sleeve_r"), ("front_r lapel_r button_1", "front_l lapel_l"),
           ("front_l", "lapel_l collar flap_l welt button_0"), ("front_r", "lapel_r collar flap_r button_1"), ("back", "collar"), ("welt", "lapel_l"), ("lapel", "collar")]
 VIEWS = (0, 40, -40, 90, -90, 180)
 SIZE = (380, 430)

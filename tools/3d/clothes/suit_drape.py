@@ -277,6 +277,44 @@ def tube_grid(R, C):
     return g, q, np.concatenate(E), kind, B
 
 
+# drawn folds of a sleeve: (cm round the arm from its front line, outwards positive; cm below the armhole). The elbow is at 35.
+SLEEVE = [
+    # from the front of the armhole down across the upper arm, and one that answers it from outside
+    dict(path=[(-8.0, 6.0), (-4.5, 10.0), (0.0, 15.0), (3.0, 21.0)], height=0.30, steep=0.9, soft=2.2, grow=0.30, die=0.7),
+    dict(path=[(-9.0, 13.0), (-5.0, 17.0), (-1.5, 21.0), (0.5, 26.0)], height=0.22, steep=0.8, soft=1.9, grow=0.35, die=0.6),
+    dict(path=[(13.0, 14.0), (9.5, 18.5), (6.0, 23.5), (4.0, 29.0)], height=0.24, steep=1.0, soft=2.3, grow=0.4, die=0.6),
+    # behind
+    dict(path=[(20.0, 9.0), (17.5, 15.0), (16.0, 21.0), (15.5, 27.0)], height=0.26, steep=1.0, soft=2.2, grow=0.4, die=0.6),
+    # lower arm: slack that zigzags down from the crook
+    dict(path=[(-9.0, 38.5), (-3.5, 41.0), (2.0, 41.6), (8.0, 39.6)], height=0.34, steep=0.8, soft=1.9, grow=0.35, die=0.6),
+    dict(path=[(10.0, 41.5), (5.0, 45.0), (-1.0, 46.6), (-7.0, 45.6)], height=0.32, steep=0.9, soft=2.0, grow=0.35, die=0.6),
+    dict(path=[(-8.0, 48.4), (-3.0, 50.6), (2.0, 51.0), (7.0, 49.4)], height=0.22, steep=0.9, soft=1.8, grow=0.4, die=0.6),
+    dict(path=[(17.0, 38.0), (13.0, 42.0), (11.0, 47.0), (10.0, 52.0)], height=0.26, steep=0.9, soft=2.0, grow=0.35, die=0.7),
+]
+
+
+def sleeve_folds(X, N, s, v, seed=21):
+    """Heights of those folds on a sleeve X (rows, columns running round, 3) with normals N; v: cm below the armhole per row."""
+    import folds
+    rng = np.random.default_rng(seed + (0 if s > 0 else 50))
+    front = (N[len(N) // 3:len(N) // 2, :, 2]).mean(0).argmin()
+    d = np.linalg.norm(np.roll(X, -1, 1) - X, axis=-1)
+    girth = d.sum(1, keepdims=True)
+    u = np.roll(np.c_[np.zeros(len(X)), np.cumsum(np.roll(d, -front, 1), 1)[:, :-1]], front, 1)
+    ahead = (np.roll(X, -1, 1) - X)[:, front, 0].mean() * s > 0
+    u = u if ahead else girth - u
+    h = np.zeros(u.shape)
+    for f in SLEEVE:
+        p = np.asarray(f["path"], float)
+        p = p + rng.normal(0, 0.9, 2) + np.outer(np.linspace(-0.5, 1, len(p)), rng.normal(0, 1.3, 2))
+        k = dict(f, path=p)
+        k["height"] = 2.3 * f["height"] * rng.uniform(0.8, 1.2)
+        for turn in (0, 1):
+            q = np.stack([u - turn * girth, np.broadcast_to(v[:, None], u.shape)], -1)
+            h += folds.fold(q.reshape(-1, 2), **k).reshape(u.shape)
+    return h
+
+
 def fine_sleeve(J, X, s, k=3, steps=2500, bend=200.0, give=0.08, shear=0.02, head=0.22, seed=2):
     """One sleeve bent once more, three times as fine, from thin cloth that gives way where it is bent sharply: its
     folds fan out from the crook of the arm and have edges. X: the first pass, which holds the armhole; head: how far
@@ -330,11 +368,13 @@ def fine_sleeve(J, X, s, k=3, steps=2500, bend=200.0, give=0.08, shear=0.02, hea
     ends = np.clip((last - r) / 9.0, 0, 1)[:, None, None]
     S = (round_(D, 0) * (1 - ends) + round_(D, 1) * ends) * step(r / 4)[:, None, None]
     d = (r - 0.57 * last) * 0.67
-    keep = np.where(d < 0, 0.15 + 0.85 * np.exp(-(d / 9.0) ** 2), 0.24 + 0.76 * np.exp(-(d / 6.5) ** 2)) * step((last - r) / 14.0)
-    P = S + (D - S) * keep[:, None, None]
+    keep = np.where(d < 0, 0.15 + 0.85 * np.exp(-(d / 9.0) ** 2), np.exp(-(d / 6.0) ** 2)) * step((last - r) / 14.0)
+    D = np.stack([gaussian_filter(D[..., i], 1.6, mode=("nearest", "wrap")) for i in range(3)], -1)      # and those are rounded
+    P = S + 0.62 * (D - S) * keep[:, None, None]
     N = gn[-1].reshape(R, C, 3)
     top = step((N @ [0.6 * s, 0.8, 0] - 0.15) / 0.6)
     P *= 1 - (0.9 * top * (1 - step((r - 5) / 11))[:, None])[..., None]
+    P += N * sleeve_folds(design, N, s, r * 0.67)[..., None]
     P += design + N * (head * top * (step(r / 2) * (1 - step((r - 2) / 6)))[:, None])[..., None]
     P = opened(P, s, fixed=k)
     # off the skin

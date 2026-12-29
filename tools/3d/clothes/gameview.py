@@ -2,6 +2,7 @@
 
 Used to judge our garments and to draw vanilla's beside them with the same light and camera.
     CWP_PORTRAITS   unpacked game/gfx/models/portraits (reference only)
+    CWP_GARMENTS    more folders with .asset files, if the garments are unpacked elsewhere (reference only)
     from gameview import *;  c = Character("idle1_1", 60, {"old": .4}); c.wear(asset, entity)
     picture([c], "camera_body", (700, 875)).save("x.png")
 """
@@ -23,6 +24,7 @@ from gamefiles import dds, every, first, numbers, read_mesh, script
 GAME = Path(ROOT).parents[2]                      # .../game
 MOD = Path(__file__).resolve().parents[3]
 PORTRAITS = GAME / "gfx/portraits"
+GARMENTS = [Path(p) for p in os.environ.get("CWP_GARMENTS", "").split(":") if p]
 
 
 def lin(c):
@@ -37,7 +39,7 @@ def find_asset(entity, roots=None):
     """(folder, parsed .asset, entity block) for an entity name."""
     if entity in _assets:
         return _assets[entity]
-    for root in roots or (MOD / "gfx/models/portraits/cwp_clothes", Path(ROOT)):
+    for root in roots or (MOD / "gfx/models/portraits/cwp_clothes", Path(ROOT), *GARMENTS):
         for path in sorted(Path(root).rglob("*.asset")):
             if '"%s"' % entity in path.read_text(encoding="utf-8-sig", errors="replace"):
                 return wear_file(path, entity)
@@ -70,7 +72,7 @@ def variation(name):
 
 
 def game_path(p):
-    for root in (MOD, GAME):
+    for root in (MOD, GAME, *(q for g in GARMENTS for q in g.parents)):
         if (root / p).exists():
             return root / p
     raise FileNotFoundError(p)
@@ -181,9 +183,9 @@ class Character:
             self.parts.append(("body", None))
             self.parts.append(("head", dict(diffuse=h + head + "_diffuse.dds", normal=h + "01_normal.dds", properties=h + "01_properties.dds", ssao=h + "01_ssao_color.dds")))
 
-    def wear(self, entity, tags=("shrink_arms", "shrink_chest", "shrink_belly"), row=0.0, palette=0, folder=None):
-        """row: 0..1, the random number that picks the palette row."""
-        self.parts.append(("entity", (entity, row, palette, folder)))
+    def wear(self, entity, tags=("shrink_arms", "shrink_chest", "shrink_belly", "shrink_legs"), row=0.0, palette=0, folder=None, pattern=0):
+        """row: 0..1, the random number that picks the palette row. pattern: which of the variation's patterns."""
+        self.parts.append(("entity", (entity, row, palette, folder, pattern)))
         self.tags |= set(tags)
         return self
 
@@ -267,10 +269,10 @@ def fill(batch, c):
             pal = dds(str(PORTRAITS / "hair_palette.dds"))[0][0]
             entity(batch, c, arg[0], 2, pal=lin(pal[int(arg[1][1] * (pal.shape[0] - 1)), int(arg[1][0] * (pal.shape[1] - 1)), :3]))
         else:
-            entity(batch, c, arg[0], 0, row=arg[1], palette=arg[2], folder=arg[3])
+            entity(batch, c, arg[0], 0, row=arg[1], palette=arg[2], folder=arg[3], pattern=arg[4])
 
 
-def entity(batch, c, name, kind, pal=None, row=0.0, palette=0, folder=None):
+def entity(batch, c, name, kind, pal=None, row=0.0, palette=0, folder=None, pattern=0):
     folder, tree, e = wear_file(folder, name) if folder else find_asset(name)
     px = next(p for p in every(tree, "pdxmesh") if first(p, "name") == first(e, "pdxmesh"))
     files = {first(b, "id"): folder / first(b, "type") for b in every(px, "blend_shape")}
@@ -292,7 +294,8 @@ def entity(batch, c, name, kind, pal=None, row=0.0, palette=0, folder=None):
             var, texs, lays = variation(first(acc, "variation"))
             tex[4] = batch.texture(game_path(first(acc, "pattern_mask")), False)
             mat["pat"] = np.zeros((4, 8))
-            pat = every(var, "pattern")[0]
+            pats = every(var, "pattern")
+            pat = pats[pattern % len(pats)]
             for i, ch in enumerate("rgba"):
                 slot = first(pat, ch)
                 if not slot:
@@ -329,7 +332,7 @@ def nodes(c):
 
 
 ENV = {}
-CURVE = (0.1, 0.5, 0.5, 1.0, 1.0, 0.4, 2.0)
+CURVE = (0.1, 0.5, 0.5, 1.0, 0.4, 1.0, 2.0)   # jomini_environment.txt; toe numerator and denominator act swapped, as pictures from the game show
 
 
 def picture(chars, cam="camera_body", size=(700, 875), env="environment_standard", ss=2, bg=(0.20, 0.26, 0.29), show=0,

@@ -20,6 +20,7 @@ from form import BREAK_Y
 from occlusion import cast
 from suit_parts import LOW_BUTTON_Y
 from surface import grid_normals, refine, unit
+from trousers import HEM, TOP
 
 STEPS = np.radians([30, 60, 90])          # rounding of an edge
 
@@ -371,10 +372,14 @@ def build(d, parts):
     flip = sign_out(P, spine(P))
     nr, nw = P.shape[:2]
     out.append(Piece("shirt_front", "shirt", P, grid_normals(P, flip), None, np.linspace(0, nr - 1, 11), np.array([0, 0.11, 0.22, 0.32, 0.41, 0.5, 0.59, 0.68, 0.78, 0.89, 1]) * (nw - 1), side=0, K=2, flip=flip, dense=0.8))
-    P = refine(parts["trousers"], 2)
-    flip = sign_out(P, spine(P))
-    nr, nw = P.shape[:2]
-    out.append(Piece("trousers", "wool", P, grid_normals(P, flip), None, np.linspace(0, nr - 1, 5), np.linspace(0, nw - 1, 5), side=0, K=2, flip=flip, dense=0.7))
+    for s, tag in ((1, "l"), (-1, "r")):
+        P = parts["trousers_" + tag]
+        c = np.broadcast_to(np.stack([np.full(len(P), 10.5 * s), P[:, 0, 1], np.full(len(P), 2.0)], -1)[:, None], P.shape)
+        flip = sign_out(P, c)
+        nr, nw = P.shape[:2]
+        rows = np.interp([97.5, 93, 88, 83.5, 80, 77, 74, 71, 64, 56, 50, 45, 38, 26, 14, 9, 4], np.linspace(HEM, TOP, nr), np.arange(nr)[::-1])
+        cols = np.array([0, 0.06, 0.12, 0.17, 0.21, 0.25, 0.30, 0.38, 0.46, 0.54, 0.62, 0.70, 0.755, 0.82, 0.88, 0.94, 1]) * (nw - 1)
+        out.append(Piece("trousers_" + tag, "wool", P, grid_normals(P, flip), None, rows, cols, side=s, K=1, flip=flip, dense=0.42))
     for s, tag in ((1, "l"), (-1, "r")):
         P = refine(parts["cuff_" + tag], 2)
         c = P.mean(1, keepdims=True)
