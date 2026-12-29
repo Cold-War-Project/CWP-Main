@@ -399,6 +399,14 @@ stay low because the run took them past SoL 17 early (Mexico 19 in 1965), where 
 births: Brazil has 21 births in 1970, really 34. Spain stayed at SoL 12 to 1991, so it keeps the growth of a poor country.
 France starts too large (54M in 1947, real 41M).
 
+**Full run to 1991 (29 Dec 2026, combined trial build e7a6b0dcc, one observer run): the curve holds.** World 2.44, 2.58, 3.01, 3.77, 4.53 and
+5.46 billion in 1947, 1950, 1958, 1970, 1980 and 1991, all within 5% of the forecast; the 1991 figure is 1% above the real one.
+In 1991 against history: India with Pakistan and Bangladesh +2%, Nigeria +3%, USA +7%, USSR +9%, China +21%, Indonesia -27%, Brazil and
+Mexico -37%, Philippines -44%, Britain +45%, Poland +50%, Spain +146%. No hunger in India or Pakistan, food prices as before. Living standards
+in 1991 were lower than in the run before the curve (world 15.2 against 18.7), in rich countries too; over 46 poor countries this does not
+go with how many more people they have (correlation 0.00). Replayed and left out: births that follow the living standard 10 to 20 years late.
+It mends Brazil and Mexico, but Japan, Poland and Spain grow too much and the world reaches 5.7 billion.
+
 **Is poverty keeping births high, and births keeping people poor? (Spain, 28 Dec 2026, from the saves; nothing built.)** The first
 half is real: Spain stays at SoL 11 to 13, so both curves give it about 40 births a year per 1,000 to 1980. Natural growth
 alone multiplies it by 2.6 from 1947 to 1991 (2.8 in the run), farmland per person falls to a third and the share of
