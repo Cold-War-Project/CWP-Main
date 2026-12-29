@@ -3,30 +3,34 @@
 # cwp_dam_patron, cwp_dam_backer_west|east, cwp_dam_refused_west|east, cwp_dam_rushed.
 # On a patron: cwp_dam_paying, the weekly sum over every country it is still funding.
 
-# Builder scope. Orders the dam as a government project (once) and tells the neighbours downstream.
+# Builder scope. Orders the dam as a government project (once) and tells the neighbours downstream. If another owner has
+# finished a dam in the region while the question was open, nothing is ordered and nobody pays; the monthly pulse then picks
+# another site and asks again, or the entry closes.
 cwp_dam_order = {
-	set_variable = cwp_dam_ordered
 	remove_variable = cwp_dam_asking
-	# Time for the queued dam to show up before the order counts as cancelled.
-	set_variable = { name = cwp_dam_grace days = 180 }
 	save_scope_as = cwp_dam_orderer
-	var:cwp_dam_state ?= {
-		if = {
-			limit = {
-				owner = scope:cwp_dam_orderer
-				NOT = { any_scope_building = { is_building_type = building_cwp_great_dam } }
-				cwp_dam_site_open = yes
-			}
-			start_building_construction = building_cwp_great_dam
-		}
-	}
-	# Another owner finished a dam in the region while the question was open: nothing was ordered, so the next monthly
-	# pulse clears the order at once.
 	if = {
-		limit = { var:cwp_dam_state ?= { cwp_dam_region_taken = yes } }
-		remove_variable = cwp_dam_grace
+		limit = {
+			var:cwp_dam_state ?= {
+				owner = scope:cwp_dam_orderer
+				cwp_dam_can_be_ordered = yes
+			}
+		}
+		set_variable = cwp_dam_ordered
+		# Time for the queued dam to show up before the order counts as cancelled.
+		set_variable = { name = cwp_dam_grace days = 180 }
+		var:cwp_dam_state = {
+			if = {
+				limit = { NOT = { any_scope_building = { is_building_type = building_cwp_great_dam } } }
+				start_building_construction = building_cwp_great_dam
+			}
+		}
+		cwp_dam_warn_downstream = yes
 	}
-	cwp_dam_warn_downstream = yes
+	else_if = {
+		limit = { has_modifier = cwp_dam_own_effort }
+		remove_modifier = cwp_dam_own_effort
+	}
 }
 
 # Builder scope, run once per project.
@@ -51,13 +55,17 @@ cwp_dam_warn_downstream = {
 }
 
 # Patron scope, scope:cwp_dam_asker is the builder; its cwp_dam_aid is the weekly sum.
-# Does nothing if another patron got there first or the builder chose to pay itself.
+# Does nothing if another patron got there first, the builder chose to pay itself or the site is lost.
 cwp_dam_finance = {
 	if = {
 		limit = {
 			scope:cwp_dam_asker = {
 				NOT = { has_variable = cwp_dam_patron }
 				NOT = { has_variable = cwp_dam_ordered }
+				var:cwp_dam_state ?= {
+					owner = scope:cwp_dam_asker
+					cwp_dam_can_be_ordered = yes
+				}
 			}
 		}
 		save_scope_as = cwp_dam_giver
