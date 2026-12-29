@@ -3,7 +3,7 @@
 # both rich and short of workers, the bonus lifts that target (building_minimum_wage_mult, 0.01 per point below).
 
 # Points a fully rich, fully employed country without wage laws gets. Level 5 pensions alone are worth 75, with worker protections 125.
-# TEST ONLY: cwp_labor_strength (cwp_labor_test_* in common/scripted_effects) changes it in a running game.
+# TEST ONLY: cwp_labor_strength (events cwp_labor_test.1 to .3) changes it in a running game.
 cwp_labor_shortage_strength = {
 	value = 0
 	if = {
@@ -73,7 +73,8 @@ cwp_labor_shortage_law_points = {
 }
 
 # The bonus in points: strength x how rich x how short of workers, less what the laws already add. So laws take the bonus's
-# place and never stack with it: law points plus bonus stay at the strength unless the laws alone are above it.
+# place and do not stack with it: together they stay at the strength, unless the laws alone are above it or the bonus is
+# still being phased out (cwp_labor_shortage_floor). Law points are rounded up to 25 for that reason.
 # Whole steps of 25, so that small moves in GDP or unemployment do not swap the modifier.
 cwp_labor_shortage_points = {
 	value = country_gdp_per_capita
@@ -89,11 +90,16 @@ cwp_labor_shortage_points = {
 		max = 1
 	}
 	multiply = cwp_labor_shortage_strength
-	subtract = cwp_labor_shortage_law_points
-	min = 0
 	divide = 25
 	round = yes
 	multiply = 25
+	subtract = {
+		value = cwp_labor_shortage_law_points
+		divide = 25
+		ceiling = yes
+		multiply = 25
+	}
+	min = 0
 }
 
 # The least a country that has the bonus keeps this year. It loses at most 25 points a year, because wages crash when the

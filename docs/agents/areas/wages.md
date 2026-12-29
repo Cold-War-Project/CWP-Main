@@ -19,13 +19,15 @@ Status: TEST BRANCH, five arms, one commit each; arm 5 is the current proposal. 
 | 4 | "Wage test, arm 4" | The same bonus, up to +200% |
 | 5 | "Wage test, arm 5" | The bonus reworked after the first test: up to +75%, laws count against it, slow fall |
 
-**The bonus in arm 5:** strength (75) x (GDP per head 8 to 15) x (unemployment 6% down to 2%), minus the points the laws already add, in steps of 25. So laws take its place and never stack with it. It may jump up in one year but falls at most 25 points a year, also when the country turns poor. Each country works it out once a year on its own yearly pulse; countries under 8 GDP per head without the bonus stop at the first check, and the modifier is swapped only when the step changes. No fading modifier. `cwp_labor_idle` keeps its last value in countries that stop at the first check, so don't read it there.
+**The bonus in arm 5:** strength (75) x (GDP per head 8 to 15) x (unemployment 6% down to 2%), minus the points the laws already add, in steps of 25 (law points rounded up). So laws take its place and stack with it only while it is being phased out. It may jump up in one year but falls at most 25 points a year, also when the country turns poor. Each country works it out once a year on its own yearly pulse; countries under 8 GDP per head without the bonus stop at the first check, and the modifier is swapped only when the step changes. No fading modifier. `cwp_labor_idle` keeps its last value in countries that stop at the first check, so don't read it there.
 
 Arms 3 and 4 had GDP per head 2.5 to 12.5, scaled the bonus by what the laws leave of 125%, and dropped it at once.
 
-**Strength in a running game (test only, remove before it ships):** the console effects `cwp_labor_test_strength_0`, `_75` and `_100` set the global variable `cwp_labor_strength`.
+**Strength in a running game (test only, remove before it ships):** the console has no `effect` command, so `events/cwp_labor_test_events.txt` does it. `tag MEX`, then `event cwp_labor_test.1` (off), `.2` (75), `.3` (100) or `.4` (update every country now). Each writes a line to debug.log.
 
 ## First test (1991 to January 1993, one run an arm, so small differences may be chance)
+
+Wages in the table are staging's averages; figures under it are the saves' `base_wage`, which differs a little.
 
 | | 0.3.3 | Arm 1 | Arm 2 | Arm 3 | Arm 4 |
 |---|---|---|---|---|---|
@@ -39,7 +41,7 @@ Arms 3 and 4 had GDP per head 2.5 to 12.5, scaled the bonus by what the laws lea
 - In both, countries with some wage law got the bonus on top: Canada (law +75) went from 1,999 to 4,024 in arm 3. In arm 4 the USA had 50 points in July 1946.
 - **Wage crashes.** Arm 3's save went on for a year without the bonus: all eight countries whose workers' wealth was over 2.2 times the target crashed, often below where they began (Argentina 1,363 to 183). Japan crashed with them (2,652 to 204) though it never had the bonus: its bankruptcy in August 1991 had cut its institutions from level 5 to 1. Greece did the same in plain 0.3.3. Whether loading a save sets it off is open. Hence the slow fall and the lower strength.
 
-By the countries' figures in the saves, arm 5 gives 75 points to Mexico, Argentina and Hong Kong in 1991, 25 to South Africa, none to Canada, and nobody anything in 1946 or 1962. Interpolated from arms 0 and 3, that should about double pay in the first three.
+By the countries' figures in the saves, arm 5 gives 75 points in 1991 to Mexico, Argentina, Hong Kong and three small countries (MTB, GNB, WPP), 50 to Ecuador, 25 to South Africa, none to Canada, and nobody anything in 1946 or 1962. Interpolated from arms 0 and 3, that should about double pay in the first three.
 
 ## Static forecast for arms 2 to 4 (from saves, before the first test)
 
@@ -63,4 +65,4 @@ Each worker group's wealth is raised to the new threshold with the spending curv
 
 ## Files (arms 3 to 5)
 
-`common/script_values/cwp_labor_shortage_values.txt` (all knobs), `common/scripted_effects/cwp_labor_shortage_effects.txt`, `common/on_actions/cwp_labor_shortage_on_actions.txt`, `common/static_modifiers/cwp_labor_shortage_modifiers.txt`, `localization/english/cwp/economy/cwp_labor_shortage_l_english.yml`. A change to the laws' wage bonus must be copied into `cwp_labor_shortage_law_points`.
+`common/script_values/cwp_labor_shortage_values.txt` (all knobs), `common/scripted_effects/cwp_labor_shortage_effects.txt`, `common/on_actions/cwp_labor_shortage_on_actions.txt`, `common/static_modifiers/cwp_labor_shortage_modifiers.txt`, `events/cwp_labor_test_events.txt` (arm 5, test only), `localization/english/cwp/economy/cwp_labor_shortage_l_english.yml`. A change to the laws' wage bonus must be copied into `cwp_labor_shortage_law_points`.
