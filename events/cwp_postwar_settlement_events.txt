@@ -10,6 +10,15 @@ cwp_occ.1 = {
 	desc = {
 		first_valid = {
 			triggered_desc = {
+				desc = cwp_occ.1.d.friendship_bloc
+				trigger = {
+					scope:cwp_occ_subject = {
+						var:cwp_occ_request_var ?= flag:friendship
+						cwp_occ_friendship_makes_satellite = yes
+					}
+				}
+			}
+			triggered_desc = {
 				desc = cwp_occ.1.d.friendship
 				trigger = { scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:friendship } }
 			}
@@ -23,6 +32,7 @@ cwp_occ.1 = {
 					scope:cwp_occ_subject = {
 						var:cwp_occ_request_var ?= flag:state_treaty
 						cwp_occ_meant_for_bloc = yes
+						cwp_occ_takeover_failed = yes
 					}
 				}
 			}
@@ -173,7 +183,7 @@ cwp_occ.1 = {
 					}
 					scope:cwp_occ_subject = { cwp_occ_meant_for_bloc = yes }
 				}
-				add = 8
+				add = 5
 			}
 			modifier = {
 				trigger = {
@@ -229,10 +239,17 @@ cwp_occ.1 = {
 			scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:friendship }
 		}
 		default_option = yes
-		# The 1948 treaties were between sovereign states: the occupation ends and a mutual-assistance pact
-		# follows a day later (cwp_occ.3). Satellite status is sovietization's path, not this one.
-		cwp_occ_release = yes
-		trigger_event = { id = cwp_occ.3 days = 1 }
+		# A country a communist occupier means to keep becomes its satellite, or this treaty would be an easy way out of the
+		# bloc. Otherwise the occupation ends and a mutual-assistance pact follows a day later (cwp_occ.3).
+		if = {
+			limit = { scope:cwp_occ_subject = { cwp_occ_friendship_makes_satellite = yes } }
+			scope:cwp_occ_subject = { change_subject_type = subject_type_puppet }
+			change_relations = { country = scope:cwp_occ_subject value = 20 }
+		}
+		else = {
+			cwp_occ_release = yes
+			trigger_event = { id = cwp_occ.3 days = 1 }
+		}
 		ai_chance = { base = 20 }
 	}
 
@@ -394,6 +411,22 @@ cwp_occ.4 = {
 		if = {
 			limit = { has_modifier = cwp_sov_democracy_survives }
 			remove_modifier = cwp_sov_democracy_survives
+		}
+		# A takeover that had failed starts again. An entry that has concluded never reopens by itself, so script adds it.
+		if = {
+			limit = {
+				has_variable = cwp_sov_settled_var
+				NOT = { has_law = law_type:law_single_party_state }
+				NOT = { has_journal_entry = je_cwp_peoples_democracy }
+				NOT = { has_inactive_journal_entry = je_cwp_peoples_democracy }
+			}
+			custom_tooltip = cwp_occ_takeover_reopens_tt
+			hidden_effect = {
+				remove_variable = cwp_sov_settled_var
+				remove_variable = cwp_sov_uprising_pending_var
+				set_variable = cwp_sov_reopened_var
+				add_journal_entry = { type = je_cwp_peoples_democracy }
+			}
 		}
 		ai_chance = { base = 10 }
 	}
