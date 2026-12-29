@@ -25,12 +25,12 @@ How to give characters Cold War clothes. One garment so far: a men's two-button 
   | `male_shirt_european_01` | 1,715 | 2,803 | 512 | 6.2 |
   | `male_legwear_european_01` | 2,362 | 3,648 | 512 | 4.2 |
   | coat 01, waistcoat 01 and legwear 01 together | 6,428 | 9,610 | 3 x 512 | |
-  | our suit, all in one mesh | 5,013 | 8,826 | 2048 | 9 to 24, trousers 6 |
+  | our suit, all in one mesh | 5,225 | 9,186 | 2048 | 9 to 24, trousers 6 |
 
 - Textures: vanilla's newer coats have 2048, most garments 512. Diffuse in DXT1 or DXT5, normal, properties and masks in DXT5, full mip chain. In the normal map x sits in green and y, negated, in alpha. Properties: green specular, blue metalness, alpha roughness.
 - Cloth variety: shader `portrait_attachment_pattern`. Each channel of the masks texture is one of four slots; the second texture layout (one repeat is 54 cm) carries the slot's pattern, and an accessory variation (`gfx/portraits/accessory_variations`) gives weave and dye, multiplied with the painted diffuse. A pattern's properties and shading replace the garment's own. A character draws **one** random number, which picks the row of the colour palette for all four slots, so a row is a combination that goes together.
 - Every pattern texture of the game is 512 x 512, DXT5, ten mip levels, and all share one texture array: ours have to be the same. Palettes are 16 wide, plain 32-bit.
-- Our suit is painted undyed: red is wool, green the tie, blue the shirt. `cwp_suit_<cloth>` in `accessory_variations/cwp_clothes.txt` has eight palette rows and six pattern sets (plain, club stripe, bands, dots; plain or striped shirt). Weaves of the wool are vanilla's textures, named by path.
+- Our suit is painted undyed: red is wool, green the tie, blue the shirt. `cwp_suit_<cloth>` in `accessory_variations/cwp_clothes.txt` has eight palette rows and six pattern sets (plain, club stripe, bands, dots; plain or striped shirt). The plain worsted is our own (coat 01's nap was the measure); stripe and herringbone are vanilla's textures, named by path. Patterns that share a colormask, normal or properties texture name the same file (`OWN` in `dyes.py`), so there are no copies.
 - A garment needs an accessory, a gene template that lists it, and an entry in `portrait_modifiers`. Our gene is in a file of its own (`common/genes/cwp_genes_clothes.txt`); vanilla spreads its accessory genes over several files in the same way. Template 0 of the gene is empty, because characters without a modifier get it.
 
 ## Making one
@@ -40,8 +40,8 @@ Needs Python with `numpy`, `scipy`, `numba`, `pillow` and `trimesh` with `rtree`
 | Step | Command | Does |
 |---|---|---|
 | 1 | `suit_drape.py` | Cuts the jacket (`form.py`) and lays it on the standing figure (`stand.py`) with a cloth simulation (`drape.py`); then the sleeves once more, three times as fine |
-| 2 | `suit_parts.py` | Lapels, collar, pockets, buttons, shirt, tie, trousers (`trousers.py`) |
-| 3 | `pieces.py` | Edges with thickness, folds and creases (`folds.py`), the grid of the game mesh (`thin.py` for the sleeves) |
+| 2 | `suit_parts.py` | Lapels, collar, pockets, buttons, shirt, cuffs, tie, trousers (`trousers.py`) |
+| 3 | `pieces.py` | Edges with thickness, the lining inside the skirt, folds and creases (`folds.py`), the grid of the game mesh (`thin.py` for the sleeves) |
 | 4 | `gamemesh.py` | Points, texture layout (`layout.py`), bone weights, body shapes |
 | 5 | `export.py OUT_DIR` | `.mesh` files and the `.asset` |
 | 6 | `bake.py OUT_DIR 2048` | Normal map, properties, masks, painted diffuse (`texels.py`, `occlusion.py`) |
@@ -50,7 +50,7 @@ Needs Python with `numpy`, `scipy`, `numba`, `pillow` and `trimesh` with `rtree`
 To look at the result:
 
 - `gameview.py` draws finished files with a port of the game's portrait shader, in the game's poses, body shapes and cameras. Checked against the shader's source, and its tone curve fitted to pictures of the trial suit in the game: colours of cloth agree closely, skin comes out redder than in the game. `CWP_GARMENTS` names further unpacked folders, to draw vanilla's clothes beside ours. An outfit of vanilla's is waistcoat (which has shirt front and neckwear in it), coat and legwear, without the separate shirt.
-- `poke.py ENTITY all` draws 78 poses on 13 builds from six sides and counts skin and lower layers that come through. Some counted pixels are a fair look into an opening, so draw the worst poses before changing anything. Run it after every change to shape, weights or body shapes.
+- `poke.py ENTITY all` (four minutes) draws 78 poses on 13 builds from six sides, and both wrists and the fork from close by (0, +30, -30 degrees), and counts skin and lower layers that come through. It first lists edges of trousers and cuffs that are open where they should be sewn: that line must say `none`. Skin at the fork must be 0; `wrist > cuff sleeve` is the hand cutting through the cuff and has to stay near 0. Skin close by at the wrists is mostly a fair look into the cuff (worst pose: `emotions_idleScheming`), and `cuff > sleeve` counts the cuff in front of the sleeve's turned hem; so draw the worst poses before changing anything. Run it after every change to shape, weights or body shapes.
 
 Do not pipe a step into `head`: the script dies before it has written its result.
 
@@ -58,12 +58,87 @@ Do not pipe a step into `head`: the script dies before it has written its result
 
 The garment's shape and textures are original. The file format needs the game's skeleton (69 bone names and rest positions), and the bone weights and body-shape offsets are computed from the game's body. No Paradox mesh or texture is copied.
 
+## The next garment
+
+Read this before a narrow 1960s suit, a wide 1970s one or a woman's suit. The way was tried once with a narrow suit (not in the repo): narrower lapels, a slim tie, tapered trousers and a jacket 2 cm shorter took changes in three files and went through all steps, bake included, without other edits. `poke.py` found no open edges, no skin at the fork and on the plain build nearly the same counts as for the first suit (705 against 662); the other builds were not run.
+
+**Own folder.** Make `tools/3d/clothes/<garment>/` and copy only the files whose numbers change (table below), always `export.py` (names, folder, list of cloths). Run every step through `run.py`, which takes a file from that folder if it is there and the common one if not: `python3 run.py <garment> suit_drape`, then `suit_parts`, `pieces`, `gamemesh`, `export OUT_DIR`, `bake OUT_DIR 2048`, `poke ENTITY all`. Set `CWP_CLOTHES_WORK` to a folder of its own for each garment. `dyes.py` stays common, because it writes one file for all suits: add the cloths to `SUITS` and `WORN` there.
+
+**Which numbers are the cut.** All in centimetres on the standing figure: x to the wearer's left, y up, z to the back.
+
+| To change | Where |
+|---|---|
+| Waist, chest, drape, length of the skirt | `form.py`: `SECTION` (half width, front, back, roundness at ten heights), `HEM_Y` |
+| Shoulders: width, slope, height of the armhole | `form.py`: `NECK`, `TIP`, `ARMHOLE_*`; chest and shoulder blades `CHEST_Z`, `BACK_Z` |
+| Button stance and how far the fronts part | `form.py`: `BREAK_Y`, `BUTTON_Y`, `EDGE_X`, `swing`, `edge_x` (rounding of the corner); second button `LOW_BUTTON_Y` in `suit_parts.py` |
+| Lapels and collar | `suit_parts.py`: `GORGE`, `NOTCH`, `POINT`, `TIP2`, `LAPEL_EDGE`; collar width behind: `side` in `lapel_and_collar`; roll line: `roll_x` in `form.py` |
+| Pockets | `suit_parts.py`: first lines of `flap` and `welt` |
+| Shirt collar, cuff, tie | `suit_parts.py`: `CREST`, `FALL`; `cuff(out=...)`; `half` in `tie_blade` and `tie_knot` |
+| Trousers: width, taper, break | `trousers.py`: `CUT`; folds `FOLDS`; flares are only the lower rows of `CUT`, which no portrait camera sees below 53 cm |
+| Folds of the trunk and sleeves | `folds.py`: `FRONT`, `BACK`; `suit_drape.py`: `SLEEVE`; how lively the crook of the arm is: the factor before `(D - S)` in `fine_sleeve` |
+| Seams, darts, stitching, buttonholes, cuff buttons, fly | `bake.py`: `tailor` |
+| Weave, colours, ties, shirts | `dyes.py` |
+
+**Two cuts as a start.**
+
+- Narrow 1960s (tried, values that worked): `HEM_Y` 72.8; `NOTCH` 8.0, 138.4; `POINT` 10.2, 137.4; `TIP2` 9.9, 140.6; in `LAPEL_EDGE` the third to fifth points 1.3 / 4.4 at the same heights and 7.4, 129.6; front of the collar (`front` in `lapel_and_collar`) 10.6, 142.6; `half` of the tie blade 0.85 to 2.5; in `CUT` from 60 cm down the inside 0.4 to 0.8 further out, the outside 0.8 to 1.6 further in, front and back 0.8 to 1.5 closer. Knot and shirt collar were left as they are and should become smaller too.
+- Wide 1970s (not tried, a direction only): lapel point 2 cm further out (the sleeve seam is the limit, see `ARMHOLE_*`), a wider collar with it, tie blade 5 to 5.5 half width with a larger knot, shirt collar points longer, waist in `SECTION` closer, skirt fuller, `CUT` close at the thigh and wide below the knee.
+
+**What has to move along.** These places repeat a position and do not follow by themselves:
+
+- `HEMS` in `pieces.py` are the rows of the game mesh along the front edge: spread them again when hem or button moves more than about 2 cm.
+- The lapel's buttonhole in `tailor` (`11.0, 133.2` to `9.05, 133.9`) has to lie on the lapel; on narrow lapels it drops off, so move it in. The dart (`8.6, 123.5` to `9.4, 93.5`) has to end in the flap.
+- The breast pocket's inner end lies under the lapel (`lo0` in `welt`). If lapels get so narrow that it shows, square it off.
+- The rest positions of folds in `folds.py` are cm from the front edge and heights: with another button height the folds that start at the button have to move with it.
+- A double-breasted front, a coat without lapels or with a centre-back seam of another kind is new code in `form.py`, `pieces.py` (`cover`, `line_up`) and `gamemesh.shapes` (`lies`), not a change of numbers.
+
+**What is tied to the man's body.** For a woman's garment these come first:
+
+- Paths and prefix: `male_body`, `male_head` in `gameview.py` (`BODY`, `HEAD`, `pose_matrices`, `Character`, `fill`), `gamemesh.py` (`body_moves`, `skin`), `suit_drape.py` (`body_under`), `suit_parts.py` (`skin_depth`), `poke.py`; the bone prefix `male_body_rig_01:` in `export.py`. The woman's body has the same points, triangles and 69 bone names, so everything that works through bone names and point numbers carries over. The order of the bones differs from the 27th on, so never carry a bone's number from one body to the other. Her prefix is `female_body_rig_01:`.
+- Every number of the cut: her shoulders lie about 10 cm lower and she is narrower. Take level sections of the body first and draw `SECTION`, `ARMHOLE_*`, `CHEST_Z`, `CUT` anew.
+- Heights and positions written into code: `SPINE_Y` and the ranges in `torso_weights` and `arm_weights` (`stand.py`), `ARM` and `room` in `suit_drape.py`, the `least`, `hips`, `pit`, `knot` and collar ranges in `gamemesh.shapes`, the stand-in body of `shading` in `bake.py`, `covered` and `CLOSE` in `poke.py`.
+- Body shapes: her body has two more, `bust_lift` and `bust_size_min`. Vanilla's women's coats list the usual ones and two for the bust in their entities, `body_bs_bustsizemin` and `body_bs_bustsizemax` (example: `female_coat_european_military_01.asset`); three of the outfits looked at have them.
+- A skirt has no fork: leave `trousers.py` out and hang it from the waist as a tube, with weights shared between both thighs.
+
+**Order of work.**
+
+1. Render the vanilla garments that it will be seen beside, same poses and cameras, and write down their points, triangles and px/cm.
+2. The cut without folds: change the numbers, run steps 1 to 5 and look at bare geometry (`picture(..., show=1)`) from the front, the side and behind. Do not go on before the silhouette is right.
+3. `poke.py ENTITY plain`, then `all`. Mend shape and weights now; later every change costs a new bake.
+4. Folds, seams, bake. Look at `show=3` (diffuse alone) and `show=1` (relief alone) apart from each other: faults hide in the sum.
+5. Cloths and ties. Then side by side with vanilla at portrait size, at three to four times that and in the poses with raised, crossed and back-held arms.
+6. Files of the mod: accessory, gene template line, `portrait_modifiers` entry with its period (trigger on the era), docs.
+
+**Traps already paid for.**
+
+- The hand moves with the wrist bone from about 3 cm before the wrist. Cuffs and sleeve ends need the same share (`with_hand`), and the cuff has to clear the ball of the thumb, not only the wrist.
+- The game draws no cloth from behind. Every opening one can look into (cuff, skirt between the legs, collar) needs an inside of its own.
+- Trousers: the crotch seam is a curve under the body. Both legs share it as the edge of their grids; two tubes that merely touch leave a hole.
+- The stand-in body in `bake.py` must lie wholly inside the clothes. Where it cuts the cloth, the shading shows a dotted dark line. The bake prints a warning; a few hundredths of a centimetre are harmless.
+- Body shapes stretch loose ends unevenly. Sleeve end and cuff therefore share one even stretch, the pocket flap keeps its length and the tie its width.
+- A drawn fold that starts at the outside of the arm and runs level looks like a tuck sewn round the sleeve: let them slant and start softly.
+- Pattern textures: 512 x 512, DXT5, ten mips, nothing else (they share one array).
+- Vanilla's outfit is waistcoat with shirt front, coat and legwear. The shirt accessory on top of it comes through the coat and makes vanilla look worse than it is.
+
 ## What is open
 
-- In game: do our variations load and do ties differ between characters; is the palette read as sRGB, as `gameview.py` assumes (if ties and wool look washed out, it is not); do the trousers show, now that the entry sets no legwear.
-- `cwp_modern_suit_clothes` has weight 1000, the same as the older lounge suit. A western politician wears it in one case of two (one of three in winter, with the overcoats), a business character in one of four (executives' coats 2000), a Chinese communist in one of seven (Zhongshan suit 5000).
+- In game: do our variations load and do ties differ between characters; is the palette read as sRGB, as `gameview.py` assumes (if ties and wool look washed out, it is not); do the trousers show, now that the entry sets no legwear; does the plain weave stay calm when the portrait moves.
+- How often it is worn. `cwp_modern_suit_clothes` has weight 1000 and competes with every other entry that is valid for the character:
+
+  | Character (civilian man, no regional dress) | Share |
+  |---|---|
+  | Western, not in business, and no working-class agitator | 1 in 2 |
+  | the same in winter with the overcoats (DLC) | 1 in 3 |
+  | Western agitator of the trade unions or the rural folk | 1 in 3, in winter 1 in 4 |
+  | African, not in business | 1 in 3 |
+  | in business, with the executives' coats (DLC, weight 2000) | 1 in 4, western in winter 1 in 5 |
+  | Chinese communist (Zhongshan suit, 5000) | 1 in 7 |
+
+  With regional dress it is not in the draw at all.
 - The trousers have no shoes and the figure then has bare feet. No portrait camera of the game sees lower than 53 cm above the ground; only the main menu's might.
-- On the heaviest build a patch of skin shows at the armpit when an arm lies on the back, seen from the side. Vanilla's coats open there too, and wider.
+- The trousers' front is quieter than vanilla's legwear, and their texture has 6 px/cm against 13 to 15 on jacket and sleeves.
+- On the heaviest build a patch of skin shows at the armpit when an arm lies on the back (`general_vs_*_caneback`), seen from the side. Vanilla's coats open there too, and wider.
+- With the wrist bent far back (`emotions_idleScheming`) the upper side of the cuff slips under the sleeve, and on the `infant` build the wrist touches it.
 
 ## Source and licence
 
