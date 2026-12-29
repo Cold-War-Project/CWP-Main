@@ -1,27 +1,24 @@
 # Default and bankruptcy at home
 
-Prefix `cwp_def_`. Static checks only, not run in game. Stands alone: it needs neither the currency tab nor foreign debts.
+**Rule (maintainer decision, 29 December 2026): the penalties for default and bankruptcy are vanilla's.** Don't soften
+`in_default`, `declared_bankruptcy` or `DECLARE_BANKRUPTCY_PENALTY_DURATION_YEARS`.
 
-Vanilla halves a country's output and army when it cannot pay. In a mod where many states start in debt and AI governments
-default often, one bad year became a spiral: less output, less tax, more debt. Real defaults of the period cost output,
-credit and reputation, but factories and armies went on.
+Version 0.3.3 had softer ones (commit `8fd8bd53f`, 24 December 2026), taken out again by this decision:
 
-| | Vanilla | Here |
+| | Vanilla, now | 0.3.3 |
 |---|---|---|
-| In default (grows over a year): throughput / army | -50% / -50% | -15% / -10% |
+| In default: throughput / army | -50% / -50% | -15% / -10% |
 | Bankruptcy: prestige | -75% | -25% |
 | army | -75% | -10% |
 | welfare payments | -100% | -50% |
 | institutions grow and shrink | -95% speed | -50% speed |
 | migration pull | -75% | -25% |
 | fades over | 10 years | 6 years |
+| second bankruptcy within 20 years | nothing extra | another +50% interest for 6 years |
 
-Unchanged: interest +50%, leverage -75%, forced privatization, the radicals of a bankruptcy, the stop to construction in
-default. New: a second bankruptcy within 20 years adds another +50% interest for 6 years (`cwp_def_second_bankruptcy`).
+The reason for the softer version still matters: many states start in debt and AI governments default often, and less output
+means less tax and more debt. If a run shows such spirals, look at the budgets that lead into default, not at the penalties.
 
-- Files: `common/static_modifiers/zz_vanilla_cwp_default_modifiers.txt`, `common/defines/cwp_default.txt`,
-  `common/on_actions/cwp_def_on_actions.txt`, `common/scripted_effects/cwp_def_effects.txt`, two text files.
-- There is no on_action for a bankruptcy. A monthly check sees the modifier appear, or, while it still runs, the debt of a
-  country in default shrink by half or more. It can miss a country that defaults and goes bankrupt again within one month.
-- A launch must check: the tooltips of default and bankruptcy show the values above and 6 years; the AI does not go bankrupt
-  on purpose now that it costs less (count bankruptcies in an observer run against a run without this).
+- The definition and texts of `cwp_def_second_bankruptcy` stay, because countries in saves from 0.3.3 can still carry it.
+- Saves from 0.3.3 keep a running bankruptcy; it probably still ends after its old 6 years, while the harsher values apply at
+  once (not confirmed). They may also hold unused variables `cwp_def_*`.
