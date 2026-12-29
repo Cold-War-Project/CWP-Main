@@ -1,19 +1,21 @@
 # The national grid (local goods)
 
-Jack, 28 Dec 2026: end "the endless clicking and doldrum of ensuring that local goods are balanced in every state" without "mega power plants on an island providing an entire empire's worth of electricity". Two plans and a judge; built for electricity only. **Untested in game.** Numbers, plans, scripts and the test plan: project files, `local-goods/`.
+Jack, 28 Dec 2026: end "the endless clicking and doldrum of ensuring that local goods are balanced in every state" without "mega power plants on an island providing an entire empire's worth of electricity". Two plans and a judge; built for electricity only. **First game test 29 Dec 2026: loads cleanly and lines open where they should, but most lines were half empty; fixed as below, retest due.** Numbers, plans, scripts and the test plan: project files, `local-goods/`.
 
 ## What it does
 Electricity stays a local good. Twice a year each country with `mass_electrification` evens it out between those of its states that are in one market area (connected by land or straits). France's mainland is one grid; Réunion is alone and gets no lines. The player builds plants anywhere on the landmass; there is no button and no window.
 
 - Own supply P = the state's production less what the lines brought; own demand D = its consumption less what the lines took. Ratio r = sum of P / sum of D over the landmass.
-- A state wants max(0, r x D - P) and can spare max(0, P - max(r, 0.65) x D). The smaller of the two sums moves; both sides are scaled to it. The 0.65 keeps healthy states out of the output penalty that starts at half of demand.
+- A state wants max(0, min(r, 1) x D - P) and can spare max(0, P - max(r, 0.65) x D). The smaller of the two sums moves; both sides are scaled to it. The 1 is there because moving cheap power between states that have enough only costs money. The 0.65 keeps healthy states out of the output penalty that starts at half of demand.
 - Nothing is rewritten unless some state's flow changes by more than 5% of its demand (at least 3 units), or sent and received no longer match; then the whole landmass is, so what is sent equals what is received.
 
 ## How the power moves
-Two buildings nobody can order, one level each, 100 laborers: `building_cwp_grid_export` turns electricity into `cwp_grid_power`, `building_cwp_grid_import` turns it back. Script sets the amount through their throughput (10 units for each 100%). `cwp_grid_power` is a national good with a fixed price of 35 and exists only to pay the sender with the receiver's money. Both lines are subsidized, renewed every pass. The treasury pays the losing end in full and gets only part of the other end's profit back as dividends, so moving power costs something whenever electricity is not at 1.17 times base.
+Two buildings nobody can order, one level each, 100 laborers: `building_cwp_grid_export` turns electricity into `cwp_grid_power`, `building_cwp_grid_import` turns it back. Script sets the amount through their throughput (10 units for each 100%). `cwp_grid_power` is a national good with a fixed price of 35 and exists only to pay the sender with the receiver's money. The treasury pays the losing end in full and gets only part of the other end's profit back as dividends, so moving power costs something whenever electricity is not at 1.17 times base.
 
-- Lines are never removed (saves keep a record of every removed building); an idle one stands at a throughput of 0.
-- `on_state_owner_change` and `on_state_created` idle a state's lines. Its old partners stay out of balance until their next pass.
+- The lines' group is `is_government_funded` with `ignores_productivity_when_hiring`: the state pays the crew and hiring doesn't wait for a profit. Subsidies did not work: AI countries drop one as soon as the building earns a little (in the test 73 of 396 lines under half staff still had theirs). Without it a building hires freely only at a 15% margin, which both ends of a line rarely have, and pays low wages (0.4 of the government wage in 1972), so few people come. Airports are the model: funded by the state, they sell a good and stay full at a loss (88 of 88 in the 1946 save, 142 of 155 in 1972). New construction sectors, also funded, were full after 12 to 30 weeks.
+- A crew is hired at 10% a week, so a new line needs ten weeks at best to carry its full amount, often twenty.
+- A line is removed as soon as the plan has no use for it, also when a state turns from sender to receiver. About 25 a year were left over worldwide in the 1962 to 1972 test.
+- `on_state_owner_change` and `on_state_created` remove a state's lines. Its old partners stay out of balance until their next pass.
 - The good has its own file, `common/goods/zz_cwp_grid_goods.txt`, because saves refer to goods by number.
 - Game rule "National Power Grids" keeps it out of a new campaign.
 
@@ -22,7 +24,7 @@ Two buildings nobody can order, one level each, 100 laborers: `building_cwp_grid
 | `common/on_actions/cwp_grid_on_actions.txt` | The half-yearly pass and the change of owner |
 | `common/scripted_effects/cwp_grid_effects.txt` | Landmasses, plan, lines |
 | `common/script_values/cwp_grid_values.txt` | Every formula |
-| `common/scripted_triggers/cwp_grid_triggers.txt` | A line no modifier sizes |
+| `common/scripted_triggers/cwp_grid_triggers.txt` | Whether a state has a line, and a line without a plan or a modifier |
 
 ## What it doesn't do
 - It doesn't cure a country that is short as a whole: in saves investors stop building plants at 1.4 to 1.6 times the base price. It turns many small shortages into one.

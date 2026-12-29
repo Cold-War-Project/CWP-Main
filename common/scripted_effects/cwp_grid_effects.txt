@@ -5,9 +5,17 @@
 # Root = country
 cwp_grid_update = {
 	every_scope_state = {
-		cwp_grid_check_lines = yes
 		set_variable = { name = cwp_grid_supply value = cwp_grid_own_supply }
 		set_variable = { name = cwp_grid_demand value = cwp_grid_own_demand }
+		# Only the adrift line goes; one that carries power keeps its crew and its flow
+		if = {
+			limit = { cwp_grid_line_adrift = { BUILDING = building_cwp_grid_export FLOW = cwp_grid_sent MODIFIER = cwp_grid_sending } }
+			cwp_grid_close_line = { BUILDING = building_cwp_grid_export FLOW = cwp_grid_sent MODIFIER = cwp_grid_sending }
+		}
+		if = {
+			limit = { cwp_grid_line_adrift = { BUILDING = building_cwp_grid_import FLOW = cwp_grid_received MODIFIER = cwp_grid_receiving } }
+			cwp_grid_close_line = { BUILDING = building_cwp_grid_import FLOW = cwp_grid_received MODIFIER = cwp_grid_receiving }
+		}
 		set_variable = cwp_grid_todo
 	}
 	# One landmass after the other
@@ -123,11 +131,11 @@ cwp_grid_plan_landmass = {
 	}
 }
 
-# Scope = state with a new plan, root = its owner
+# Scope = state with a new plan, root = its owner. A line that is still needed keeps its crew.
 cwp_grid_set_state = {
-	cwp_grid_idle_state = yes
 	if = {
 		limit = { var:cwp_grid_plan_out > 0 }
+		cwp_grid_close_line = { BUILDING = building_cwp_grid_import FLOW = cwp_grid_received MODIFIER = cwp_grid_receiving }
 		cwp_grid_open_line = { BUILDING = building_cwp_grid_export }
 		set_variable = { name = cwp_grid_sent value = var:cwp_grid_plan_out }
 		if = { limit = { has_modifier = cwp_grid_sending } remove_modifier = cwp_grid_sending }
@@ -138,6 +146,7 @@ cwp_grid_set_state = {
 	}
 	else_if = {
 		limit = { var:cwp_grid_plan_in > 0 }
+		cwp_grid_close_line = { BUILDING = building_cwp_grid_export FLOW = cwp_grid_sent MODIFIER = cwp_grid_sending }
 		cwp_grid_open_line = { BUILDING = building_cwp_grid_import }
 		set_variable = { name = cwp_grid_received value = var:cwp_grid_plan_in }
 		if = { limit = { has_modifier = cwp_grid_receiving } remove_modifier = cwp_grid_receiving }
@@ -146,9 +155,12 @@ cwp_grid_set_state = {
 			multiplier = cwp_grid_receiving_multiplier
 		}
 	}
+	else = {
+		cwp_grid_close_lines = yes
+	}
 }
 
-# Scope = state. The treasury covers a line that runs at a loss, or its crew would leave.
+# Scope = state, root = its owner
 cwp_grid_open_line = {
 	if = {
 		limit = {
@@ -156,8 +168,6 @@ cwp_grid_open_line = {
 		}
 		create_building = {
 			building = $BUILDING$
-			subsidized = yes
-			reserves = 1
 			add_ownership = {
 				country = {
 					country = root
@@ -166,45 +176,25 @@ cwp_grid_open_line = {
 			}
 		}
 	}
-	b:$BUILDING$ ?= { set_subsidized = yes }
 }
 
-# Scope = state. The AI and players may have ended a subsidy; a line without its modifier would run at a throughput of 1.
-cwp_grid_check_lines = {
-	b:building_cwp_grid_export ?= { set_subsidized = yes }
-	b:building_cwp_grid_import ?= { set_subsidized = yes }
-	if = {
-		limit = { cwp_grid_line_adrift = yes }
-		cwp_grid_idle_state = yes
-	}
+# Scope = state
+cwp_grid_close_line = {
+	if = { limit = { has_variable = $FLOW$ } remove_variable = $FLOW$ }
+	if = { limit = { has_modifier = $MODIFIER$ } remove_modifier = $MODIFIER$ }
+	if = { limit = { has_building = $BUILDING$ } remove_building = $BUILDING$ }
 }
 
-# Scope = state. Both lines at a throughput of 0; the buildings stay, because saves keep a record of every removed one.
-cwp_grid_idle_state = {
-	remove_variable = cwp_grid_sent
-	remove_variable = cwp_grid_received
-	if = { limit = { has_modifier = cwp_grid_sending } remove_modifier = cwp_grid_sending }
-	if = { limit = { has_modifier = cwp_grid_receiving } remove_modifier = cwp_grid_receiving }
-	if = {
-		limit = { has_building = building_cwp_grid_export }
-		add_modifier = { name = cwp_grid_sending multiplier = -1 }
-	}
-	if = {
-		limit = { has_building = building_cwp_grid_import }
-		add_modifier = { name = cwp_grid_receiving multiplier = -1 }
-	}
+# Scope = state
+cwp_grid_close_lines = {
+	cwp_grid_close_line = { BUILDING = building_cwp_grid_export FLOW = cwp_grid_sent MODIFIER = cwp_grid_sending }
+	cwp_grid_close_line = { BUILDING = building_cwp_grid_import FLOW = cwp_grid_received MODIFIER = cwp_grid_receiving }
 }
 
 # Root = country without a grid
 cwp_grid_switch_off = {
 	every_scope_state = {
-		limit = {
-			OR = {
-				has_variable = cwp_grid_sent
-				has_variable = cwp_grid_received
-				cwp_grid_line_adrift = yes
-			}
-		}
-		cwp_grid_idle_state = yes
+		limit = { cwp_grid_has_line = yes }
+		cwp_grid_close_lines = yes
 	}
 }
