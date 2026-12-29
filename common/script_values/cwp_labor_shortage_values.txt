@@ -2,11 +2,22 @@
 # The engine raises pay toward a living-standard target and hardly looks at how scarce workers are. In a country that is
 # both rich and short of workers, the bonus lifts that target (building_minimum_wage_mult, 0.01 per point below).
 
-# Points a fully rich, fully employed country without wage laws gets (arm 3 has 125: level 5 pensions plus worker protections).
-cwp_labor_shortage_strength = 200
+# Points a fully rich, fully employed country without wage laws gets. Level 5 pensions alone are worth 75, with worker protections 125.
+# TEST ONLY: cwp_labor_strength (cwp_labor_test_* in common/scripted_effects) changes it in a running game.
+cwp_labor_shortage_strength = {
+	value = 0
+	if = {
+		limit = { has_global_variable = cwp_labor_strength }
+		add = global_var:cwp_labor_strength
+	}
+	else = {
+		add = 75
+	}
+}
 # GDP per head (country_gdp_per_capita) where the bonus starts, and the range over which it reaches full strength.
-cwp_labor_shortage_gdp_start = 2.5
-cwp_labor_shortage_gdp_range = 10
+# The USA of 1946 is at about 7 to 8, so the start of the campaign gets no bonus.
+cwp_labor_shortage_gdp_start = 8
+cwp_labor_shortage_gdp_range = 7
 # Unemployment at and above which there is no bonus, and the range below it over which the bonus reaches full strength.
 cwp_labor_shortage_idle_end = 0.06
 cwp_labor_shortage_idle_range = 0.04
@@ -61,7 +72,8 @@ cwp_labor_shortage_law_points = {
 	}
 }
 
-# The bonus in points: strength x how rich x how short of workers x what the laws leave open (none at 125 points).
+# The bonus in points: strength x how rich x how short of workers, less what the laws already add. So laws take the bonus's
+# place and never stack with it: law points plus bonus stay at the strength unless the laws alone are above it.
 # Whole steps of 25, so that small moves in GDP or unemployment do not swap the modifier.
 cwp_labor_shortage_points = {
 	value = country_gdp_per_capita
@@ -76,15 +88,18 @@ cwp_labor_shortage_points = {
 		min = 0
 		max = 1
 	}
-	multiply = {
-		value = 125
-		subtract = cwp_labor_shortage_law_points
-		divide = 125
-		min = 0
-		max = 1
-	}
 	multiply = cwp_labor_shortage_strength
+	subtract = cwp_labor_shortage_law_points
+	min = 0
 	divide = 25
 	round = yes
 	multiply = 25
+}
+
+# The least a country that has the bonus keeps this year. It loses at most 25 points a year, because wages crash when the
+# target falls far below what workers already earn.
+cwp_labor_shortage_floor = {
+	value = var:cwp_labor_points
+	subtract = 25
+	min = 0
 }

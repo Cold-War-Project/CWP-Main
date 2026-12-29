@@ -1,12 +1,12 @@
 # Wages at full employment
 
-Status: TEST BRANCH, four arms, one commit each. Nothing lands until Jack has seen the result.
+Status: TEST BRANCH, five arms, one commit each; arm 5 is the current proposal. Nothing lands until Jack has seen the result.
 
 ## Why wages stay low
 
 - The engine hardly prices scarcity. By the comment in vanilla's defines, a building raises pay to win workers only while it is at most half staffed (`BUILDING_MAX_EMPLOYMENT_FRACTION_TO_RAISE_WAGES`). About 99% of private jobs in Japan in 1991 are above that. Untested: no save confirms the rule yet.
 - Otherwise a building raises pay when a worker group's wealth is under 0.9 x `BUILDING_WAGES_EXPECTED_SOL_TARGET_FACTOR` (0.85 here) x expected SoL x (1 + `building_minimum_wage_mult`). Expected SoL of a literate laborer is 10 in every year: vanilla's five society techs with `state_expected_sol_from_literacy` have no counterpart in our tree.
-- Pensions (+0.15 a level) and worker protections (+0.10) lift that target, by 125% together at level 5. Poor Laws add nothing.
+- Pensions (+0.15 a level), wage subsidies (+0.10) and worker protections (+0.10) lift that target; pensions and protections together by 125% at level 5. Poor Laws add nothing.
 - The step from there to wages ten times higher fits the pension payments (150% of the normal wage at level 5). They reach employed workers too, and the engine discounts wealth that comes from welfare (`BUILDING_WAGES_WELFARE_INCOME_FACTOR`), so employers aim higher still. Inferred, not proven.
 
 ## The arms
@@ -17,12 +17,33 @@ Status: TEST BRANCH, four arms, one commit each. Nothing lands until Jack has se
 | 2 | "Wage test, arm 2" | +1 `state_expected_sol_from_literacy` on five techs (eras 3, 4, 5, 7, 9), vanilla's way |
 | 3 | "Wage test, arm 3" | Labor shortage bonus, up to +125% on the wage target |
 | 4 | "Wage test, arm 4" | The same bonus, up to +200% |
+| 5 | "Wage test, arm 5" | The bonus reworked after the first test: up to +75%, laws count against it, slow fall |
 
-The bonus: strength x (GDP per head 2.5 to 12.5) x (unemployment 6% down to 2%) x (what the laws leave of 125%), in steps of 25. Each country works it out once a year on its own yearly pulse; countries under 2.5 GDP per head stop at the first check, and the modifier is swapped only when the step changes. No fading modifier.
+**The bonus in arm 5:** strength (75) x (GDP per head 8 to 15) x (unemployment 6% down to 2%), minus the points the laws already add, in steps of 25. So laws take its place and never stack with it. It may jump up in one year but falls at most 25 points a year, also when the country turns poor. Each country works it out once a year on its own yearly pulse; countries under 8 GDP per head without the bonus stop at the first check, and the modifier is swapped only when the step changes. No fading modifier. `cwp_labor_idle` keeps its last value in countries that stop at the first check, so don't read it there.
 
-Arm 4 only measures strength: above 125 points, scaling by what the laws leave means that passing pensions would lower the target. If a strength over 125 wins, subtract the law points instead before it ships, and decide then whether high-wage countries may climb too. Below 2.5 GDP per head `cwp_labor_idle` keeps its last value, so don't read it there.
+Arms 3 and 4 had GDP per head 2.5 to 12.5, scaled the bonus by what the laws leave of 125%, and dropped it at once.
 
-## Static forecast (from saves, no game run)
+**Strength in a running game (test only, remove before it ships):** the console effects `cwp_labor_test_strength_0`, `_75` and `_100` set the global variable `cwp_labor_strength`.
+
+## First test (1991 to January 1993, one run an arm, so small differences may be chance)
+
+| | 0.3.3 | Arm 1 | Arm 2 | Arm 3 | Arm 4 |
+|---|---|---|---|---|---|
+| Wage, Mexico | 403 | 415 | 512 | 1,366 | 2,294 |
+| Wage, Argentina | 340 | 359 | 545 | 1,305 | 2,063 |
+| Wage, Hong Kong | 430 | 444 | 722 | 2,426 | 3,335 |
+| Wage, USA | 2,276 | 2,238 | 3,739 | 2,239 | 2,247 |
+
+- Arm 1 does almost nothing. Arm 2 mostly raises countries that already pay well, and Japan's unemployment from 16% to 24%.
+- Arm 3 brings private wages from about 8% of value added in Mexico and Argentina to 30 to 33% (USA 34%), profits down 22 to 34%, unemployment still under 2.3%. Arm 4 goes past the American share.
+- In both, countries with some wage law got the bonus on top: Canada (law +75) went from 1,999 to 4,024 in arm 3. In arm 4 the USA had 50 points in July 1946.
+- **Wage crashes.** Arm 3's save went on for a year without the bonus: all eight countries whose workers' wealth was over 2.2 times the target crashed, often below where they began (Argentina 1,363 to 183). Japan crashed with them (2,652 to 204) though it never had the bonus: its bankruptcy in August 1991 had cut its institutions from level 5 to 1. Greece did the same in plain 0.3.3. Whether loading a save sets it off is open. Hence the slow fall and the lower strength.
+
+By the countries' figures in the saves, arm 5 gives 75 points to Mexico, Argentina and Hong Kong in 1991, 25 to South Africa, none to Canada, and nobody anything in 1946 or 1962. Interpolated from arms 0 and 3, that should about double pay in the first three.
+
+## Static forecast for arms 2 to 4 (from saves, before the first test)
+
+It proved too low for the bonus: pay in Mexico rose 3.4 times in arm 3, not 2.5, and profits fell about twice as much as forecast.
 
 Each worker group's wealth is raised to the new threshold with the spending curve of laborers in the 1991 save, and pay stops where the margin would fall under 20%. First round only: no price, demand or welfare feedback. Wage bill, then private profits, as a multiple of today:
 
@@ -40,6 +61,6 @@ Each worker group's wealth is raised to the new threshold with the spending curv
 - **Arm 1** can't be forecast this way: it depends on how the engine bids. In 1991 it reaches 17% of private jobs in Japan (smaller workforce run), but 21% in Germany and 47% in Britain (0.3.3), which already pay well.
 - **Investment** follows profits, since owners pay for most of the pool. **Prices** of consumer goods should rise first where pay rises. **Unemployment** may rise if thin-margin buildings lay people off; the bonus shrinks when it does.
 
-## Files (arms 3 and 4)
+## Files (arms 3 to 5)
 
 `common/script_values/cwp_labor_shortage_values.txt` (all knobs), `common/scripted_effects/cwp_labor_shortage_effects.txt`, `common/on_actions/cwp_labor_shortage_on_actions.txt`, `common/static_modifiers/cwp_labor_shortage_modifiers.txt`, `localization/english/cwp/economy/cwp_labor_shortage_l_english.yml`. A change to the laws' wage bonus must be copied into `cwp_labor_shortage_law_points`.

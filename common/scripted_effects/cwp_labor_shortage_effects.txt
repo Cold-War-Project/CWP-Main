@@ -2,10 +2,22 @@
 # cwp_labor_idle (unemployment as measured) and cwp_labor_points (the bonus in force) stay on the country, where a save shows them.
 cwp_labor_shortage_update = {
 	if = {
-		# Poor countries stop here, so their states are never counted.
-		limit = { country_gdp_per_capita > cwp_labor_shortage_gdp_start }
+		# Poor countries stop here, so their states are never counted. One that has the bonus and turns poor still loses it in steps.
+		limit = {
+			OR = {
+				country_gdp_per_capita > cwp_labor_shortage_gdp_start
+				has_modifier = cwp_labor_shortage
+			}
+		}
 		set_variable = { name = cwp_labor_idle value = cwp_labor_shortage_unemployment }
 		set_variable = { name = cwp_labor_points_new value = cwp_labor_shortage_points }
+		if = {
+			limit = {
+				has_modifier = cwp_labor_shortage
+				var:cwp_labor_points_new < cwp_labor_shortage_floor
+			}
+			set_variable = { name = cwp_labor_points_new value = cwp_labor_shortage_floor }
+		}
 		if = {
 			limit = {
 				has_modifier = cwp_labor_shortage
@@ -23,9 +35,15 @@ cwp_labor_shortage_update = {
 		set_variable = { name = cwp_labor_points value = var:cwp_labor_points_new }
 		remove_variable = cwp_labor_points_new
 	}
-	else_if = {
-		limit = { has_modifier = cwp_labor_shortage }
-		remove_modifier = cwp_labor_shortage
-		set_variable = { name = cwp_labor_points value = 0 }
-	}
+}
+
+# TEST ONLY, for the console; remove before this ships. Strength 0 switches the bonus off (25 points a year).
+cwp_labor_test_strength_0 = {
+	set_global_variable = { name = cwp_labor_strength value = 0 }
+}
+cwp_labor_test_strength_75 = {
+	set_global_variable = { name = cwp_labor_strength value = 75 }
+}
+cwp_labor_test_strength_100 = {
+	set_global_variable = { name = cwp_labor_strength value = 100 }
 }
