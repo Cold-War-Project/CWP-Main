@@ -1,9 +1,9 @@
 # The national grid (local goods)
 
-Jack, 28 Dec 2026: end "the endless clicking and doldrum of ensuring that local goods are balanced in every state" without "mega power plants on an island providing an entire empire's worth of electricity". Two plans and a judge; built for electricity only. **First game test 29 Dec 2026: loads cleanly and lines open where they should, but most lines were half empty. Second test, same day, with state funding: lines at least 20 weeks old carry what the plan asks (median 1.00, 81% within 15%). Money, prices, owner changes, screens and speed passed too (b03fe0eff); the run to 1991 is still due.** Numbers, plans, scripts and the test plan: project files, `local-goods/`.
+Jack, 28 Dec 2026: end "the endless clicking and doldrum of ensuring that local goods are balanced in every state" without "mega power plants on an island providing an entire empire's worth of electricity". Two plans and a judge; built for electricity only. **First game test 29 Dec 2026: loads cleanly and lines open where they should, but most lines were half empty. Second test, same day, with state funding: lines at least 20 weeks old carry what the plan asks (median 1.00, 81% within 15%). Money, prices, owner changes, screens and speed passed too (b03fe0eff); a run to 1991 led to the players-only rule below.** Numbers, plans, scripts and the test plan: project files, `local-goods/`.
 
 ## What it does
-Electricity stays a local good. Twice a year each country with `mass_electrification` evens it out between those of its states that are in one market area (connected by land or straits). France's mainland is one grid; Réunion is alone and gets no lines. The player builds plants anywhere on the landmass; there is no button and no window.
+Electricity stays a local good. Twice a year each country a player leads, with `mass_electrification`, evens it out between those of its states that are in one market area (connected by land or straits). France's mainland is one grid; Réunion is alone and gets no lines. The player builds plants anywhere on the landmass; there is no button and no window.
 
 - Own supply P = the state's production less what the lines brought; own demand D = its consumption less what the lines took. Ratio r = sum of P / sum of D over the landmass.
 - A state wants max(0, min(r, 1) x D - P) and can spare max(0, P - max(r, 0.65) x D). The smaller of the two sums moves; both sides are scaled to it. The 1 is there because moving cheap power between states that have enough only costs money. The 0.65 keeps healthy states out of the output penalty that starts at half of demand.
@@ -30,6 +30,15 @@ Two buildings nobody can order, one level each, 100 laborers: `building_cwp_grid
 - It doesn't cure a country that is short as a whole: in saves investors stop building plants at 1.4 to 1.6 times the base price. It turns many small shortages into one.
 - No trade across borders, no losses, no technology steps. Subjects and customs partners are left out.
 - Telecommunications would work the same way, with a good and two buildings of its own. Transportation has too much supply almost everywhere, and services are bought by households, so both stay local.
+
+## Why players only
+Two observer runs from 1946 (29 Dec 2026, 1d973c4a9, one each) with the grid for everyone and for no one:
+- Countries' own plants covered 56% of the need in 1991 with the grid, against 63 to 64% in three runs without (59% against 63 to 65% leaving out the USSR). Power missing below half of need: 2.1% of the need against 0.3 to 0.7%, mostly in the USSR. States under half their need: 98 against 52, 70 and 96, so that count alone proves nothing.
+- Likely cause, not shown: even prices take away the peaks that make investors build. It is one run with the grid; in 1960 it was no worse, and two of the three runs without are other builds.
+- AI investors didn't gather their plants: 567 state regions had one with the grid, 543 without.
+- 5 to 12% slower from the 1960s, level in 1946 to 1950. Pops were equal or up to 3% more, lines are about 2% of buildings, and the world had 139 to 143 countries against 127 to 128, so how much is the grid's is unknown.
+
+An AI country's lines are removed at its next pass. An observer game has no grid, so test it by playing a country. If the cause is right, a player's own investors build less too: the player builds in fewer places, but may have to build more of the country's power.
 
 ## Known and accepted
 - After a year (January 1947, one game each) 14 states with the grid and 16 without had under half the power they need, 32 against 62 paid over 1.25 times base, with the same number of plants. Taking the lines out of a save on paper overstates the difference (36), because countries adapt.
