@@ -8,7 +8,7 @@ import pickle
 import numpy as np
 
 from body import WORK
-from form import BREAK_Y, BUTTON_Y, EDGE_X, NECK, roll_x, swing
+from form import BREAK_Y, BUTTON_Y, EDGE_X, roll_x, swing
 from stand import step
 from surface import Fair, Skin, grid_normals, refine, spline
 
@@ -371,7 +371,7 @@ def tie_knot():
 
 def cuff(d, s, out=1.45, inside=3.2, less=0.62):
     """Shirt cuff: rows towards the hand, columns round the wrist; sits inside the sleeve's end."""
-    S = d["laid"][d["jacket"].g[s]["sleeve"]]
+    S = d["sleeves"][s][::3, ::3]
     end = S[-1]
     c = end.mean(0)
     ax = S[-1].mean(0) - S[-9].mean(0)

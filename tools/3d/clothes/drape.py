@@ -12,11 +12,12 @@ FAST = dict(cache=True, fastmath=True)
 
 
 @nb.njit(**FAST)
-def run(x, im, e, rest, ke, b, kb, bw, goal, gn, lo, hi, kt, caps, capv, rows, side, sy0, sz0, sd, steps, dt, drag, grip, g):
+def run(x, im, e, rest, ke, b, kb, bw, goal, gn, lo, hi, kt, caps, capv, rows, side, sy0, sz0, sd, steps, dt, drag, grip, g, give):
     """x: points; im: inverse mass; e, rest, ke: springs; b, bw, kb: bending triples and weights;
     goal, gn: keyframes (k, n, 3) of the design and its normals; lo, hi: allowed distance off it; kt: pull along it;
     caps: keyframes (k, c, 8) of rounded cones a, b, ra, rb; capv: which cones a point meets (first, last);
-    side: +1 / -1 for sleeve points that must stay outside the body table rows[y, z], else 0."""
+    side: +1 / -1 for sleeve points that must stay outside the body table rows[y, z], else 0;
+    give: angle (radians) from which a bending triple gives way, so that folds get an edge; 0 = never."""
     n = len(x)
     v = np.zeros_like(x)
     old = np.empty_like(x)
@@ -60,7 +61,13 @@ def run(x, im, e, rest, ke, b, kb, bw, goal, gn, lo, hi, kt, caps, capv, rows, s
             S = im[i] * wa * wa + im[j] * wb * wb + im[k] * wc * wc
             if S == 0:
                 continue
-            q_ = 1.0 / (S + i2 / kb[q])
+            soft = i2 / kb[q]
+            if give[q] > 0:
+                a2 = 0.0
+                for c in range(3):
+                    a2 += (wa * x[i, c] + wb * x[j, c] + wc * x[k, c]) ** 2
+                soft *= 1.0 + a2 / (give[q] * give[q])
+            q_ = 1.0 / (S + soft)
             for c in range(3):
                 la = -(wa * x[i, c] + wb * x[j, c] + wc * x[k, c]) * q_
                 x[i, c] += im[i] * wa * la

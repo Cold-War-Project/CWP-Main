@@ -213,7 +213,7 @@ class Character:
         P, N, T, B = (np.zeros_like(pos) for _ in range(4))
         for k in range(4):
             M = mats[ix[:, k]]
-            sq = (M[:, :3, :3] ** 2).sum(1)
+            sq = np.maximum((M[:, :3, :3] ** 2).sum(1), 1e-12)
             P += w[:, k:k + 1] * (np.einsum("vij,vj->vi", M[:, :3, :3], pos) + M[:, :3, 3])
             n = np.einsum("vij,vj->vi", M[:, :3, :3], nor / sq)
             t = np.einsum("vij,vj->vi", M[:, :3, :3], tan / sq)

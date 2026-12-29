@@ -7,7 +7,6 @@ Step 4: writes game.pkl.
     ix, w       four bones and weights                        shapes           {name: (points, normals)} in the bind pose
 """
 import pickle
-import sys
 
 import numpy as np
 import scipy.sparse as sp
@@ -21,7 +20,7 @@ from gameview import BODY, HEAD, SHAPES
 from layout import cross2, flatten, pack, stretch, turned
 from occlusion import cast
 from surface import unit
-from stand import BODY_W, BONES, HEAD_AT, NB, arm_weights, arms, blend, matrices, step, torso_weights
+from stand import BODY_W, BONES, HEAD_AT, arm_weights, blend, matrices, step, torso_weights
 from suit_drape import FLEX
 
 SIZE = 2048
@@ -29,11 +28,20 @@ CM_PER_REPEAT = 54.0                     # one repeat of the cloth pattern, as o
 
 
 # ---------------------------------------------------------------- points and triangles
+def cloth(p):
+    """Points and normals of the fine surface that the game mesh is laid on."""
+    P, n = getattr(p, "mesh", (p.P, p.n))
+    return np.where(p.use[..., None], P, 0), np.where(np.isfinite(n), n, 0)
+
+
 def points(p):
     """A piece's part of the game mesh, its doubled points welded."""
+    P, N = cloth(p)
+    if hasattr(p, "free"):                                           # thinned out: no grid any more
+        rc, tri = p.free
+        V, M = p.at(P, *rc.T), unit(p.at(N, *rc.T))
+        return dict(P=V, N=M, tri=tri if p.flip > 0 else tri[:, ::-1], rc=rc.astype(float), start=unrolled(p, rc))
     R, C, q = p.game()
-    P = np.where(p.use[..., None], p.P, 0)
-    N = np.where(np.isfinite(p.n), p.n, 0)
     V, M = p.at(P, R, C).reshape(-1, 3), unit(p.at(N, R, C)).reshape(-1, 3)
     # cut each quad along the diagonal that lies closer to the cloth
     r, c = R.ravel(), C.ravel()
@@ -59,22 +67,31 @@ def points(p):
     return dict(P=V[keep], N=M[keep], tri=inv.reshape(-1, 3), rc=np.c_[r, c][keep], start=start(p, V.reshape(*R.shape, 3), R, C)[keep])
 
 
+def lengths(V):
+    """Mean way along the columns and down the rows of a grid; points at the origin do not count."""
+    import warnings
+    ok = np.linalg.norm(V, axis=-1) > 0
+    du = np.where(ok[:, 1:] & ok[:, :-1], np.linalg.norm(np.diff(V, axis=1), axis=-1), np.nan)
+    dv = np.where(ok[1:] & ok[:-1], np.linalg.norm(np.diff(V, axis=0), axis=-1), np.nan)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return (np.r_[0, np.cumsum(np.nan_to_num(np.nanmean(d, i), nan=0.5))] for i, d in ((0, du), (1, dv)))
+
+
 def start(p, V, R, C):
     """First guess of the flat layout: lengths along the grid lines (or a disc)."""
     if hasattr(p, "disc"):
         rad = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V[:, 0], axis=0), axis=1))]
         a = np.linspace(0, 2 * np.pi, V.shape[1])
         return np.stack([rad[:, None] * np.cos(a), rad[:, None] * np.sin(a)], -1).reshape(-1, 2)
-    ok = np.linalg.norm(V, axis=-1) > 0
-    du = np.where(ok[:, 1:] & ok[:, :-1], np.linalg.norm(np.diff(V, axis=1), axis=-1), np.nan)
-    dv = np.where(ok[1:] & ok[:-1], np.linalg.norm(np.diff(V, axis=0), axis=-1), np.nan)
-    with np.errstate(all="ignore"):
-        import warnings
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            u = np.r_[0, np.cumsum(np.nan_to_num(np.nanmean(du, 0), nan=0.5))]
-            v = np.r_[0, np.cumsum(np.nan_to_num(np.nanmean(dv, 1), nan=0.5))]
+    u, v = lengths(V)
     return np.stack(np.broadcast_arrays(u[None, :], v[:, None]), -1).reshape(-1, 2).astype(float)
+
+
+def unrolled(p, rc):
+    """The same for a thinned piece, from its fine grid."""
+    u, v = lengths(np.where(p.use[..., None], p.P, 0))
+    return np.stack([np.interp(rc[:, 1], np.arange(len(u)), u), np.interp(rc[:, 0], np.arange(len(v)), v)], 1)
 
 
 def join(parts, pieces, reach=0.30):
@@ -100,7 +117,7 @@ def settle(parts, pieces, hold=0.04, k=7):
     for d, p, o in zip(parts, pieces, n0):
         t = d["tri"]
         rc = np.einsum("kj,tjc->tkc", W, d["rc"][t])
-        fine, sure = np.where(p.use[..., None], p.P, 0), p.at(p.use[..., None].astype(float), rc[..., 0], rc[..., 1])[..., 0] > 0.999
+        fine, sure = cloth(p)[0], p.at(p.use[..., None].astype(float), rc[..., 0], rc[..., 1])[..., 0] > 0.999
         S = p.at(fine, rc[..., 0], rc[..., 1])
         a = np.linalg.norm(np.cross(d["P"][t[:, 1]] - d["P"][t[:, 0]], d["P"][t[:, 2]] - d["P"][t[:, 0]]), axis=1) / 2
         w = (a[:, None] / len(W) * sure).ravel()

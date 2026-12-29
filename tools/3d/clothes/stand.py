@@ -9,7 +9,6 @@ import math
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
-from body import ROOT
 from gameview import BODY, HEAD, inverse_bind, pose_matrices
 
 BONES = BODY.bones
@@ -121,8 +120,8 @@ def torso_weights(p, clavicle=0.85, legs=1.0):
     r, l, t = (np.interp(y, SPINE_Y, SPINE[:, i]) for i in range(3))
     k = r + l + t
     c = clavicle * step((y - 130) / 11) * step((np.abs(x) - 4.5) / 8.5)
-    b = step((z + 7) / 10)                                           # the seat goes with the legs, the front only at the thighs
-    g = legs * (0.85 * b * step((99 - y) / 17) + 0.60 * (1 - b) * step((89 - y) / 17)) * step(np.abs(x) / 9 + 0.35)
+    b = step((z + 7) / 10)                                           # the skirt goes with the thigh under it, in front from a little lower down
+    g = legs * (0.95 * b * step((99 - y) / 16) + 0.94 * (1 - b) * step((96 - y) / 14)) * step(np.abs(x) / 9 + 0.35)
     left = step(x / 8 + 0.5)
     W[:, BONES.index("body_root")] = r / k * (1 - g)
     W[:, BONES.index("bn_sp_lumbar")] = l / k

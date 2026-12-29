@@ -1,6 +1,5 @@
 """Lays the jacket on the standing figure and lets it fold. Writes jacket.npz to the work folder. Step 1."""
 import pickle
-import sys
 import time
 
 import numpy as np
@@ -37,17 +36,26 @@ def cut():
     return Jacket(h, h.fair(h.X, w))
 
 
-def lift(J, X, M, gap, reach=1.2):
-    """Raise cloth points wherever the body (as the game shrinks it under clothes) comes closer than `gap`.
-    M: the pose of the body; sleeves are held off the arms, the rest off the trunk."""
+def body_under(M):
+    """The body as the game shrinks it under clothes, in pose M: points, triangles, the arms' share in each triangle."""
     from body import ROOT
     from gamefiles import read_mesh
-    from occlusion import cast
     from stand import BODY, HEAD, HEAD_AT, posed
     p = BODY.p + sum(read_mesh(ROOT + "male_body/blendshapes/male_body_bs_shrink_%s.mesh" % k)[0].p - BODY.p for k in ("arms", "chest", "belly"))
     V = np.r_[posed(p, BODY_W, M), HEAD.p + HEAD_AT]                 # the head's mesh reaches down to the shoulders
-    T = np.r_[BODY.tri, HEAD.tri + len(p)]
-    arm = np.r_[BODY_W[:, ARMS].sum(1)[BODY.tri].mean(1), np.zeros(len(HEAD.tri))]
+    return V, np.r_[BODY.tri, HEAD.tri + len(p)], np.r_[BODY_W[:, ARMS].sum(1)[BODY.tri].mean(1), np.zeros(len(HEAD.tri))]
+
+
+def too_close(q, n, V, T, gap, reach=1.2):
+    """How far points q have to move along n to lie `gap` above the skin."""
+    from occlusion import cast
+    over, under = cast(q - n * 0.02, n, V, T, 2.5), cast(q + n * 0.02, -n, V, T, 2.5)
+    return np.where(over < reach, over + gap, np.clip(gap - under, 0, None))
+
+
+def lift(J, X, M, gap):
+    """Raise cloth points wherever the body comes closer than `gap`; sleeves are held off the arms, the rest off the trunk."""
+    V, T, arm = body_under(M)
     slv = np.zeros(J.count, bool)
     for s in (1, -1):
         slv[J.g[s]["sleeve"][1:]] = True
@@ -59,9 +67,7 @@ def lift(J, X, M, gap, reach=1.2):
         n = normals(X, tri)
         need = np.zeros(J.count)
         for part, t in ((slv, T[arm > 0.3]), (~slv, T[arm < 0.9])):
-            q, m = X[part], n[part]
-            over, under = cast(q - m * 0.02, m, V, t, 2.5), cast(q + m * 0.02, -m, V, t, 2.5)
-            need[part] = np.where(over < reach, over + gap[part], np.clip(gap[part] - under, 0, None))
+            need[part] = too_close(X[part], n[part], V, t, gap[part])
         soft = need.copy()
         for _ in range(60):                                          # spread the lift, keep its height
             soft = np.maximum(A @ soft, need)
@@ -90,6 +96,32 @@ def room(p, n, which):
     return out
 
 
+def cones(D):
+    """The arms inside the sleeves as rounded cones, three for each side; D: how the elbow has turned."""
+    c = np.array([a for a, _ in ARM])
+    c[2:] = c[2:] @ D[:3, :3].T + D[:3, 3]
+    return [np.r_[c[i] * [s, 1, 1], c[i + 1] * [s, 1, 1], ARM[i][1], ARM[i + 1][1]] for s in (1, -1) for i in range(3)]
+
+
+def room_in_sleeve(row, last, out):
+    """How far a sleeve's cloth may leave its cut (inwards, outwards), the pull back to it, and the share of the cuff.
+    row: rows from the armhole, last: the cuff's; out: how much the cloth faces away from the body."""
+    c = np.clip(row / 5, 0, 1)
+    outer = 0.5 + 0.5 * out                                          # the padded crown of the sleeve stays full
+    head = np.clip((row - 18) / 22, 0, 1) * outer + (1 - outer)
+    cuff = np.clip((row - last + 4) / 4, 0, 1)
+    lo = np.maximum(-0.15 - 3.8 * c * np.clip(head, 0.12, 1), np.where(cuff > 0, -4 + 3.7 * cuff, -9))
+    hi = np.minimum(0.15 + 1.5 * c, np.where(cuff > 0, 1.8 - 1.5 * cuff, 9))
+    return lo, hi, np.maximum(6 + 3000 * (1 - c) + 60 * (1 - np.clip(head, 0, 1)), 400 * cuff), cuff
+
+
+def side_table(J):
+    """The body's side, for the sleeve to rest against: x at (y, z)."""
+    P = J.X[J.g[1]["low"]].reshape(-1, 3)
+    gy, gz = np.mgrid[80.0:128, -16.0:12]
+    return griddata(P[:, 1:], P[:, 0], (gy, gz), method="linear", fill_value=0.0) + 0.5
+
+
 def lay(J, seed=5, steps=3000, verbose=True):
     X0, n = J.X, J.count
     tri = triangles(J.quads())
@@ -105,7 +137,6 @@ def lay(J, seed=5, steps=3000, verbose=True):
     # the design bends its elbow while the cloth follows
     goal, gn, caps = [], [], []
     back = np.linalg.inv(blend(arm[slv], matrices()))
-    c0 = np.array([a for a, _ in ARM])
     e0 = np.linalg.inv(arms()[0]["elbow"])
     for k in np.linspace(0, 1, KEYS):
         f = {a: b * k for a, b in FLEX.items()}
@@ -114,10 +145,7 @@ def lay(J, seed=5, steps=3000, verbose=True):
         p[slv] = np.einsum("vij,vj->vi", B[:, :3, :3], X0[slv]) + B[:, :3, 3]
         goal.append(p)
         gn.append(normals(p, tri))
-        D = arms(**f)[0]["elbow"] @ e0
-        c = c0.copy()
-        c[2:] = c[2:] @ D[:3, :3].T + D[:3, 3]
-        caps.append([np.r_[c[i] * [s, 1, 1], c[i + 1] * [s, 1, 1], ARM[i][1], ARM[i + 1][1]] for s in (1, -1) for i in range(3)])
+        caps.append(cones(arms(**f)[0]["elbow"] @ e0))
     goal, gn, caps = np.array(goal), np.array(gn), np.array(caps)
 
     # springs: the design's lengths, longer or shorter where a worn suit gives or pulls
@@ -153,15 +181,7 @@ def lay(J, seed=5, steps=3000, verbose=True):
     lo, hi, kt = -(1.7 * soft + 0.10), 0.35 * soft + 0.10, 8 + 4000 * canvas ** 2
     lo = np.maximum(lo, -np.maximum(room(X0, gn[0], ~slv) - 0.45, 0.1))
     kt += 220 * step((97 - py) / 8) * (1 - canvas)                    # the hips hold the skirt up
-    t = row / 1.0
-    c = np.clip(t / 5, 0, 1)
-    outer = 0.5 + 0.5 * gn[0][:, 0] * J.side                          # the padded crown of the sleeve stays full
-    head = np.clip((t - 18) / 22, 0, 1) * outer + (1 - outer)
-    lo = np.where(slv, -0.15 - 3.8 * c * np.clip(head, 0.12, 1), lo)
-    hi = np.where(slv, 0.15 + 1.5 * c, hi)
-    kt = np.where(slv, 6 + 3000 * (1 - c) + 60 * (1 - np.clip(head, 0, 1)), kt)
-    cu = np.clip((t - (nrow - 5)) / 4, 0, 1) * slv
-    lo, hi, kt = np.maximum(lo, np.where(cu > 0, -4 + 3.7 * cu, -9)), np.minimum(hi, np.where(cu > 0, 1.8 - 1.5 * cu, 9)), np.maximum(kt, 400 * cu)
+    lo, hi, kt = (np.where(slv, a, b) for a, b in zip(room_in_sleeve(row, nrow - 1, gn[0][:, 0] * J.side), (lo, hi, kt)))
     for s in (1, -1):
         e = J.g[s]["low"][:, :4]
         q = bump(X0[e][..., 1], BUTTON_Y, 1.2)
@@ -170,10 +190,7 @@ def lay(J, seed=5, steps=3000, verbose=True):
     capv = np.zeros((n, 2), int)
     for s, a in ((1, 0), (-1, 3)):
         capv[J.g[s]["sleeve"][3:]] = (a, a + 3)
-    # the body's side, for the sleeve to rest against
-    P = X0[J.g[1]["low"]].reshape(-1, 3)
-    gy, gz = np.mgrid[80.0:128, -16.0:12]
-    rows = griddata(P[:, 1:], P[:, 0], (gy, gz), method="linear", fill_value=0.0) + 0.5
+    rows = side_table(J)
 
     rng = np.random.default_rng(seed)
     nz = rng.normal(size=n)
@@ -184,7 +201,7 @@ def lay(J, seed=5, steps=3000, verbose=True):
     p = goal[0] + gn[0] * (nz / nz.std() * 0.08 * np.clip(hi, 0, 1))[:, None]
     t0 = time.time()
     p = drape.run(p, 1 / np.maximum(m, 1e-4), E.astype(np.int64), L0 * sc, ke, b.astype(np.int64), kb, np.stack([1 / h1, 1 / h2], 1),
-                  goal, gn, lo, hi, kt, caps, capv, rows, np.where(slv, J.side, 0), 80.0, -16.0, 1.0, steps, 1 / 1200, 8.0, 0.25, 981.0)
+                  goal, gn, lo, hi, kt, caps, capv, rows, np.where(slv, J.side, 0), 80.0, -16.0, 1.0, steps, 1 / 1200, 8.0, 0.25, 981.0, np.zeros(len(b)))
     if verbose:
         d = np.linalg.norm(p - goal[-1], axis=1)
         print("cloth: %d points, %.0f s, moved %.1f cm at most" % (n, time.time() - t0, d.max()))
@@ -216,32 +233,122 @@ def round_the_arm(q, s):
     return out / np.maximum(np.linalg.norm(out, axis=-1, keepdims=True), 1e-9) * [s, 1, 1]
 
 
-def open_folds(J, X, least=0.42, rounds=400):
-    """Creases must not fold over themselves: the game draws only one side of the cloth, and few triangles."""
+def opened(P, s, least=0.42, rounds=400, fixed=1):
+    """Creases of a sleeve (rows, columns running round, 3) must not fold over themselves: the game draws only one side
+    of the cloth, and few triangles. least: smallest cosine between the cloth and the way out from the arm."""
     from scipy.ndimage import gaussian_filter
     from surface import unit
+    P = P.copy()
+    for k in range(rounds):
+        du = np.roll(P, -1, 1) - np.roll(P, 1, 1)
+        dv = np.gradient(P, axis=0)
+        n = unit(np.cross(dv, du)) * s
+        r = round_the_arm(P, s)
+        if k == 0:
+            sign = np.sign((n * r).sum(-1).mean())
+        bad = np.clip((least - sign * (n * r).sum(-1)) / 0.3, 0, 1)
+        bad[:3 * fixed] = 0
+        if k % 20 == 0 and bad.max() < 0.35:
+            break
+        w = np.clip(gaussian_filter(bad, 1.5, mode=("nearest", "wrap")) * 2.0, 0, 1)[1:-1, :, None]
+        mean = (np.roll(P, -1, 1)[1:-1] + np.roll(P, 1, 1)[1:-1] + P[:-2] + P[2:]) / 4
+        P[1:-1] += 0.8 * w * (mean - P[1:-1])
+    print("sleeve folds opened in %d rounds, steepest %.2f" % (k, (sign * (n * r).sum(-1))[3 * fixed:].min()))
+    return P
+
+
+def open_folds(J, X):
     X = X.copy()
     for s in (1, -1):
         g = J.g[s]["sleeve"]
-        for k in range(rounds):
-            P = X[g]
-            du = np.roll(P, -1, 1) - np.roll(P, 1, 1)
-            dv = np.gradient(P, axis=0)
-            n = unit(np.cross(dv, du)) * s
-            r = round_the_arm(P, s)
-            if k == 0:
-                sign = np.sign((n * r).sum(-1).mean())
-            bad = np.clip((least - sign * (n * r).sum(-1)) / 0.3, 0, 1)
-            bad[:3] = 0
-            if k % 20 == 0 and bad.max() < 0.35:
-                break
-            w = np.clip(gaussian_filter(bad, 1.5, mode=("nearest", "wrap")) * 2.0, 0, 1)[1:-1, :, None]
-            mean = (np.roll(P, -1, 1)[1:-1] + np.roll(P, 1, 1)[1:-1] + P[:-2] + P[2:]) / 4
-            Q = P.copy()
-            Q[1:-1] += 0.8 * w * (mean - P[1:-1])
-            X[g[1:]] = Q[1:]
-        print("sleeve folds opened in %d rounds, steepest %.2f" % (k, (sign * (n * r).sum(-1))[3:].min()))
+        X[g[1:]] = opened(X[g], s)[1:]
     return X
+
+
+# ---------------------------------------------------------------- second pass: the sleeves again, finer
+def tube_grid(R, C):
+    """Quads, springs (and their kind) and bending triples of a grid whose columns run round."""
+    g = np.arange(R * C).reshape(R, C)
+    a, b = np.c_[g, g[:, :1]], np.c_[g, g[:, :2]]
+    q = np.stack([a[:-1, :-1], a[1:, :-1], a[1:, 1:], a[:-1, 1:]], -1).reshape(-1, 4)
+    E = [np.stack(p, -1).reshape(-1, 2) for p in ((a[:, :-1], a[:, 1:]), (a[:-1], a[1:]), (a[:-1, :-1], a[1:, 1:]), (a[:-1, 1:], a[1:, :-1]))]
+    kind = np.repeat([0, 1, 2, 3], [len(e) for e in E])
+    B = np.r_[np.stack([g[:-2], g[1:-1], g[2:]], -1).reshape(-1, 3), np.stack([b[:, :-2], b[:, 1:-1], b[:, 2:]], -1)[1:].reshape(-1, 3)]
+    return g, q, np.concatenate(E), kind, B
+
+
+def fine_sleeve(J, X, s, k=3, steps=2500, bend=200.0, give=0.08, shear=0.02, head=0.22, seed=2):
+    """One sleeve bent once more, three times as fine, from thin cloth that gives way where it is bent sharply: its
+    folds fan out from the crook of the arm and have edges. X: the first pass, which holds the armhole; head: how far
+    the sleeve swells over the armhole's seam (cm).
+    Returns (rows, columns, 3), columns running round."""
+    from scipy.ndimage import gaussian_filter, maximum_filter
+    from surface import refine, unit
+    g0 = J.g[s]["sleeve"]
+    X0, L = (refine(a[g0], k, True)[:, :-1] for a in (J.X, X))
+    R, C = X0.shape[:2]
+    g, q, E, kind, b = tube_grid(R, C)
+    tri = triangles(q if s > 0 else q[:, ::-1])
+    x0 = X0.reshape(-1, 3)
+    w = arm_weights(x0, s)
+    back, e0 = np.linalg.inv(blend(w, matrices())), np.linalg.inv(arms()[0]["elbow"])
+    held = (1 - step(np.arange(R) / (4.0 * k)))[:, None, None]
+    goal, gn, caps = [], [], []
+    for t in np.linspace(0, 1, KEYS):
+        f = {a: d * t for a, d in FLEX.items()}
+        B = blend(w, matrices(**f)) @ back
+        p = (np.einsum("vij,vj->vi", B[:, :3, :3], x0) + B[:, :3, 3]).reshape(R, C, 3)
+        goal.append((p + (L[0] - p[0]) * held).reshape(-1, 3))
+        gn.append(normals(goal[-1], tri))
+        caps.append([c for i, c in enumerate(cones(arms(**f)[0]["elbow"] @ e0)) if i // 3 == (0 if s > 0 else 1)])
+    goal, gn, caps = np.array(goal), np.array(gn), np.array(caps)
+    n, row, last = len(x0), np.repeat(np.arange(R) / k, C), len(g0) - 1
+    L0 = np.linalg.norm(x0[E[:, 0]] - x0[E[:, 1]], axis=1)
+    r = row[E].mean(1) / last
+    rest = 1 + (kind == 1) * (0.004 + 0.036 * bump(r, 0.60, 0.18))
+    rest += s * shear * ((kind == 2) * 1.0 - (kind == 3)) * (0.35 + 0.65 * bump(r, 0.55, 0.20))      # arms never sit straight in their sleeves
+    ke = np.where(kind > 1, 2e4, 6e4) * L0.mean() / L0
+    h1, h2 = (np.linalg.norm(x0[b[:, i]] - x0[b[:, 1]], axis=1) for i in (0, 2))
+    kb = bend + 2600.0 * np.clip(1 - row[b].mean(1) / 26, 0, 1)                                      # the crown is padded
+    f = x0[tri]
+    im = np.bincount(tri.ravel(), np.repeat(np.linalg.norm(np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]), axis=1) / 6 * 0.030, 3), n)
+    im = 1 / np.maximum(im, 1e-5)
+    im[g[0]] = 0
+    lo, hi, kt, cuff = room_in_sleeve(row, last, gn[0][:, 0] * s)
+    capv = np.zeros((n, 2), int)
+    capv[g[3 * k:]] = (0, 3)
+    nz = gaussian_filter(np.random.default_rng(seed + (0 if s > 0 else 50)).standard_normal((R, C)), 6 * k, mode=("nearest", "wrap")).ravel()
+    P = goal[0] + gn[0] * (nz / nz.std() * 0.08 * np.clip(hi, 0, 1))[:, None]
+    P = drape.run(P, im, E.astype(np.int64), L0 * rest, ke, b.astype(np.int64), kb, np.stack([1 / h1, 1 / h2], 1), goal, gn, lo, hi, kt, caps, capv,
+                  side_table(J), np.full(n, s), 80.0, -16.0, 1.0, steps, 1 / 1200, 8.0, 0.25, 981.0, np.full(len(b), give)).reshape(R, C, 3)
+    # suiting is thicker than that: only the crook of the arm keeps all its creases, the pressed cuff none, and the
+    # wadded head of the sleeve stays as it was cut, a little proud of the seam
+    design = goal[-1].reshape(R, C, 3)
+    D = P - design
+    round_ = lambda a, both: np.stack([gaussian_filter(a[..., i], (7.0 * both, 7.0), mode=("nearest", "wrap")) for i in range(3)], -1)
+    r = np.arange(R) / k
+    ends = np.clip((last - r) / 9.0, 0, 1)[:, None, None]
+    S = (round_(D, 0) * (1 - ends) + round_(D, 1) * ends) * step(r / 4)[:, None, None]
+    d = (r - 0.57 * last) * 0.67
+    keep = np.where(d < 0, 0.15 + 0.85 * np.exp(-(d / 9.0) ** 2), 0.24 + 0.76 * np.exp(-(d / 6.5) ** 2)) * step((last - r) / 14.0)
+    P = S + (D - S) * keep[:, None, None]
+    N = gn[-1].reshape(R, C, 3)
+    top = step((N @ [0.6 * s, 0.8, 0] - 0.15) / 0.6)
+    P *= 1 - (0.9 * top * (1 - step((r - 5) / 11))[:, None])[..., None]
+    P += design + N * (head * top * (step(r / 2) * (1 - step((r - 2) / 6)))[:, None])[..., None]
+    P = opened(P, s, fixed=k)
+    # off the skin
+    V, T, arm = body_under(matrices(**FLEX))
+    y = P[..., 1]
+    gap = 0.45 + 0.35 * step((y - 112) / 6) * step((132 - y) / 4) * (np.abs(P[..., 0]) > 19)
+    for _ in range(3):
+        m = unit(normals(P.reshape(-1, 3), tri))
+        need = too_close(P.reshape(-1, 3), m, V, T[arm > 0.3], gap.ravel()).reshape(R, C)
+        need[:2 * k] *= np.linspace(0, 1, 2 * k)[:, None]
+        soft = gaussian_filter(maximum_filter(need, 9, mode=("nearest", "wrap")), 3.0, mode=("nearest", "wrap"))
+        soft[0] = 0
+        P += m.reshape(P.shape) * soft[..., None]
+    return P
 
 
 if __name__ == "__main__":
@@ -249,5 +356,7 @@ if __name__ == "__main__":
     p, g = lay(J)
     p = overlap(J, open_folds(J, p))
     y = p[:, 1]
-    p = lift(J, p, matrices(**FLEX), 0.45 + 0.40 * step((y - 128) / 8) + 0.35 * step((y - 112) / 6) * step((132 - y) / 4) * (np.abs(p[:, 0]) > 19))
-    pickle.dump(dict(jacket=J, laid=p, design=g), open(WORK + "/jacket.pkl", "wb"))
+    ball = np.exp(-(((np.abs(p[:, 0]) - 18) / 4) ** 2 + ((y - 139.8) / 4) ** 2 + ((p[:, 2] + 7) / 4) ** 2))      # the shoulder comes forward here when the arms do
+    p = lift(J, p, matrices(**FLEX), 0.45 + 0.40 * step((y - 128) / 8) + 0.95 * ball + 0.35 * step((y - 112) / 6) * step((132 - y) / 4) * (np.abs(p[:, 0]) > 19))
+    sleeves = {s: fine_sleeve(J, p, s) for s in (1, -1)}
+    pickle.dump(dict(jacket=J, laid=p, design=g, sleeves=sleeves), open(WORK + "/jacket.pkl", "wb"))

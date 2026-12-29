@@ -39,7 +39,8 @@ def covered():
     q = np.abs(p[:, 0:1]) * [1, 0, 0] + p * [0, 1, 1]
     along = (q - E) @ u / np.linalg.norm(W - E)
     limb = BODY_W[:, arm].sum(1) > 0.5
-    ok = np.where(limb, along < 0.90, (p[:, 1] > 91) & (p[:, 1] < 146))
+    skirt = (p[:, 1] > 77) & ((np.abs(p[:, 0]) > 9) | (p[:, 2] > 0))   # the thighs beside the opening
+    ok = np.where(limb, along < 0.90, ((p[:, 1] > 91) | skirt) & (p[:, 1] < 146))
     h = HEAD.p + HEAD_AT
     return ok[BODY.tri].all(1), (h[:, 1] < 145)[HEAD.tri].all(1)
 

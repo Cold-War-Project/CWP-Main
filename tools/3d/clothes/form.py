@@ -4,7 +4,7 @@ All numbers are the tailor's: centimetres, x to the wearer's left, y up, z to th
 game's body in stand.py's pose. Grids are (row, column); rows run upwards.
 """
 import numpy as np
-from scipy.interpolate import CubicSpline, PchipInterpolator
+from scipy.interpolate import CubicSpline
 import scipy.sparse as sp
 from scipy.sparse.linalg import factorized
 

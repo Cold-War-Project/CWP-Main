@@ -180,7 +180,7 @@ class Sheet:
         rc = np.atleast_2d(np.asarray(rc, float))
         best = np.full(len(rc), -1e9)
         out = np.zeros((len(rc), 2))
-        _, near = self._mid.query(rc, min(24, len(self._t)))
+        _, near = self._mid.query(rc, min(80, len(self._t)))
         for j in range(near.shape[1]):
             T = self._t[near[:, j]]
             a, b, c = (G["rc"][T[:, i]] for i in range(3))

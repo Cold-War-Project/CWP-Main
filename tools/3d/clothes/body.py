@@ -3,15 +3,15 @@
 CWP_PORTRAITS points at the unpacked game/gfx/models/portraits folder.
 """
 import os
+import struct
 import sys
 from pathlib import Path
+
+import numpy as np
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
 WORK = os.environ.get("CWP_CLOTHES_WORK", "/tmp/cwp_clothes")
 os.makedirs(WORK, exist_ok=True)
-import struct
-
-import numpy as np
 
 ROOT = os.environ.get("CWP_PORTRAITS", "game/gfx/models/portraits").rstrip("/") + "/"
 
@@ -20,9 +20,6 @@ class N:
     def __init__(s,name): s.name=name; s.p={}; s.c=[]
     def find(s,n):
         return next((x for x in s.c if x.name==n),None)
-    def show(s,d=0,mx=5):
-        print('  '*d+s.name,{k:(v if not hasattr(v,'shape') or v.size<8 else v.shape) for k,v in s.p.items()})
-        if d<mx: [x.show(d+1,mx) for x in s.c]
 def load(path):
     b=open(path,'rb').read(); assert b[:4]==b'@@b@',b[:8]
     i=4; root=N('root'); st=[root]
@@ -50,14 +47,6 @@ def load(path):
 def q2m(q):
     q=q/np.linalg.norm(q,axis=-1,keepdims=True); x,y,z,w=np.moveaxis(q,-1,0)
     return np.stack([np.stack([1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],-1),np.stack([2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],-1),np.stack([2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)],-1)],-2)
-def mesh(path):
-    r=load(path); o=r.find('object'); out=[]
-    for sh in o.c:
-        for m in [c for c in sh.c if c.name=='mesh']:
-            sk=m.find('skin'); s=sh.find('skeleton')
-            out.append(dict(name=sh.name,p=m.p['p'].reshape(-1,3).astype(float),n=m.p['n'].reshape(-1,3),uv=m.p['u0'].reshape(-1,2),tri=m.p['tri'].reshape(-1,3),
-              ix=sk.p['ix'].reshape(-1,4) if sk else None,w=sk.p['w'].reshape(-1,4) if sk else None,bones=[b.name for b in s.c] if s else None,skel=s))
-    return out
 def anim(path):
     r=load(path); inf=r.find('info'); n=int(inf.p['sa'][0]); J=[c for c in inf.c]; s=r.find('samples')
     T=[];Q=[];S=[]; it=iq=is_=0

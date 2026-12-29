@@ -6,6 +6,7 @@ Step 3: writes pieces.pkl.
     use     (rows, columns) True where the piece exists
     r, c    positions (in fine rows / columns, fractions allowed) of the game mesh's grid lines
     kind    wool, shirt, tie, button
+    mesh    (points, normals) the game mesh follows instead, if the piece has creases too small for it
 """
 import pickle
 
@@ -13,14 +14,13 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt
 
 import folds
+import thin
 from body import WORK
 from form import BREAK_Y
 from occlusion import cast
-from stand import arms
-from suit_drape import FLEX
-from surface import grid_normals, refine, spline, unit
+from suit_parts import LOW_BUTTON_Y
+from surface import grid_normals, refine, unit
 
-ELBOW = arms(**FLEX)[1][1]
 STEPS = np.radians([30, 60, 90])          # rounding of an edge
 
 
@@ -116,7 +116,7 @@ class Piece:
         self.__dict__.update(more)
 
     def game(self):
-        """The game mesh's part: (rows, columns) of its points, which points are used, its cells (four corners each)."""
+        """The game mesh's part: rows and columns of its points, its cells (four corners each)."""
         R, C = np.meshgrid(self.r, self.c, indexing="ij")
         on = lambda m: self.at(m[..., None].astype(float), R, C)[..., 0]
         u = on(self.use) > 0.999
@@ -165,6 +165,16 @@ def extended(P, flip, sides, r=0.15, drop=0.40, n=None):
     return Q, m, use, r0, c0
 
 
+def folded(P, n, big, small, flip, sides, drop, use=None):
+    """extended() for a part of the trunk with its folds, and the calmer cloth that the game mesh follows: its cells are
+    as wide as the small creases, which are left to the normal map."""
+    out = []
+    for h in (big + small, big):
+        Q, m = folds.press(P, n, h, flip)
+        out.append(extended(Q if use is None else np.where(use[..., None], Q, np.nan), flip, sides, 0.14, drop, n=m))
+    return (*out[0], out[1][:2])
+
+
 def sign_out(P, centre):
     """+1 or -1: which sign makes grid_normals point away from `centre` (a point, or one for each grid point)."""
     n = grid_normals(P)
@@ -192,7 +202,23 @@ UP_FRONT = np.array([0, 5, 10, 15, 20, 25, 29, 33, 36])         # rows from the 
 UP_BACK = np.array([0, 6, 12, 18, 24, 29, 33, 36])              # and back
 SIDE = np.array([26, 32, 39, 46])                           # columns under the arm
 FRONT = np.array([0, 5, 9, 13, 17, 21, 26])                 # columns of the chest, up to the shoulder seam
-HEMS = np.array([73.2, 77.0, 81.0, 85.0, 88.8, 92.2, 95.4, 98.6, 101.6, 104.2, 106.6, BREAK_Y - 0.5, 111.9, 114.8, 117.8, 120.6, 123.2])
+HEMS = np.array([71.4, 72.4, 73.7, 75.5, 78.1, 81.4, 85.0, 88.8, 92.2, 95.4, 98.6, 101.6, 104.2, 106.6, BREAK_Y - 0.5, 111.9, 114.8, 117.8, 120.6, 123.2])      # heights at the front edge
+
+
+SLEEVE_TRIANGLES = 1500
+
+
+def hemmed(rc, tri, end, columns, rows):
+    """Adds the turned edge below row `end` to a thinned grid: strips between the given columns."""
+    at = {(int(r), int(c)): i for i, (r, c) in enumerate(rc)}
+    above = [at[end, c] for c in columns]
+    for r in rows:
+        below = np.arange(len(columns)) + len(rc)
+        rc = np.r_[rc, np.c_[np.full(len(columns), end + r), columns]]
+        q = np.stack([above[:-1], below[:-1], below[1:], above[1:]], -1)
+        tri = np.r_[tri, q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
+        above = below
+    return rc, tri
 
 
 def loop_columns(h):
@@ -208,9 +234,11 @@ def build(d, parts):
     Ns = cloth_normals(J, X, ("sleeve",))
     K = 3
     S = folds.round_the_body(J, X)
+    # what lies on the jacket keeps the cloth under it calm
     on_top = [parts[k] for k in ("lapel_l", "lapel_r", "collar_l", "collar_r", "flap_l", "flap_r", "welt", "button_0", "button_1")]
+    edge = J.g[1]["low"]
+    on_top.append(X[edge[np.abs(X[edge[:, 0], 1] - LOW_BUTTON_Y).argmin(), :5]])      # so does the open buttonhole
     nf, ns, nl, nu, nn, na = h.nf, h.ns, h.nl, h.nu, h.nn, h.na
-    y_of = lambda g: X[g][:, :].mean(1)[:, 1]
     # ------------------------------------------------ jacket fronts
     for s, tag in ((1, "l"), (-1, "r")):
         low, fr = J.g[s]["low"], J.g[s]["front"]
@@ -225,17 +253,17 @@ def build(d, parts):
         P[nl * K:, :nf * K + 1], n[nl * K:, :nf * K + 1] = a[9:], m[9:]
         flip = sign_out(P[:nl * K, :], spine(P[:nl * K, :]))
         at = refine(S[g][..., None], K)[..., 0]
-        P, n = folds.press(P, n, folds.trunk(np.stack([at, P[..., 1]], -1), s) * folds.calm(P, on_top), flip)
-        yb = np.interp(np.arange(nl * K + 1), np.arange(nl + 1) * K, X[low[:, 0], 1])
+        at, quiet = np.stack([at, P[..., 1]], -1), folds.calm(P, on_top)
+        big, small = folds.trunk(at, s, waist=0.6) * quiet, folds.creases(at, use, quiet, s)
         depth = 0.42 if s > 0 else 0.36
-        Q, m, use2, r0, c0 = extended(np.where(use[..., None], P, np.nan), flip, ("r0", "c0"), 0.14, depth, n=n)
+        Q, m, use2, r0, c0, mesh = folded(P, n, big, small, flip, ("r0", "c0"), depth, use)
         rb = int(np.round(np.interp(BREAK_Y - 0.5, X[J.g[1]["low"][:, 0], 1], np.arange(nl + 1)))) * K      # above the break the edge is the lapel's fold
         use2[r0 + rb + 1:, :c0] = False
         up = r0 + nl * K
-        hems = np.round(np.interp(HEMS, X[J.g[1]["low"][:, 0], 1], np.arange(nl + 1)))
+        hems = np.round(np.interp(HEMS, X[J.g[1]["low"][:, 0], 1], np.arange(nl + 1)) * K) / K
         R = lines([0, 3.5], r0 + hems * K, up + UP_FRONT * K)
         C = lines([0, 3.5], c0 + np.r_[FRONT, SIDE] * K)
-        out.append(Piece("front_" + tag, "wool", Q, m, use2, R, C, side=s, r0=r0, c0=c0, K=K, up=up, flip=flip))
+        out.append(Piece("front_" + tag, "wool", Q, m, use2, R, C, side=s, r0=r0, c0=c0, K=K, up=up, flip=flip, mesh=mesh))
     # ------------------------------------------------ back, both halves
     a, b = J.g[1], J.g[-1]
     j0 = nf + ns
@@ -244,39 +272,35 @@ def build(d, parts):
     flip = sign_out(P, spine(P))
     q = np.stack([refine(S[g][..., None], K)[..., 0], P[..., 1]], -1)
     half = P.shape[1] // 2
-    H = np.c_[folds.trunk(q[:, :half + 1], 1), folds.trunk(q[:, half + 1:], -1)]
-    P, n = folds.press(P, n, H, flip)
-    Q, m, use, r0, c0 = extended(P, flip, ("r0",), 0.14, 0.40, n=n)
+    big = np.c_[folds.trunk(q[:, :half + 1], 1, waist=0.7), folds.trunk(q[:, half + 1:], -1, waist=0.7)]
+    q[:, half + 1:, 0] = 2 * q[:, half, :1] - q[:, half + 1:, 0]        # from side seam to side seam
+    q[..., 0] += 51 - q[:, half, :1]
+    small = folds.creases(q, np.ones(big.shape, bool), folds.calm(P, on_top), 0, back=True)
+    Q, m, use, r0, c0, mesh = folded(P, n, big, small, flip, ("r0",), 0.40)
     up = r0 + nl * K
-    hems = np.round(np.interp(HEMS, X[a["low"][:, 0], 1], np.arange(nl + 1)))
+    hems = np.round(np.interp(HEMS, X[a["low"][:, 0], 1], np.arange(nl + 1)) * K) / K
     R = lines([0, 3.5], r0 + hems * K, up + UP_BACK * K)
     half = np.r_[nf - FRONT[::-1], 33, 40]
     C = lines(half * K, (80 - half) * K)
-    out.append(Piece("back", "wool", Q, m, use, R, C, side=0, r0=r0, c0=0, K=K, up=up, flip=flip, dense=0.62))
+    out.append(Piece("back", "wool", Q, m, use, R, C, side=0, r0=r0, c0=0, K=K, up=up, flip=flip, dense=0.62, mesh=mesh))
     # ------------------------------------------------ sleeves
     for s, tag in ((1, "l"), (-1, "r")):
-        g = J.g[s]["sleeve"]
-        P, n = fine(J, X, Ns, g, K, closed=True)
+        P = d["sleeves"][s]
         cut = (nu + ns) * K                                          # the seam at the back of the arm
-        P = np.concatenate([P[:, cut:-1], P[:, :cut + 1]], 1)
-        n = np.concatenate([n[:, cut:-1], n[:, :cut + 1]], 1)
-        flip = 1 if ((grid_normals(P) * n).sum(-1)).mean() > 0 else -1
-        turn = ((np.arange(P.shape[1]) + cut) / (P.shape[1] - 1)) % 1.0
-        turn[-1] = turn[0]
-        mid = P[:, :-1].mean(1)
-        down = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]
-        down -= down[np.argmin(np.linalg.norm(mid - ELBOW * [s, 1, 1], axis=1))]
-        T, D = np.meshgrid(turn, down)
-        fade = np.clip((np.arange(len(P)) - 24) / 40.0, 0, 1) * np.clip((len(P) - 6 - np.arange(len(P))) / 14.0, 0, 1)
-        P, n = folds.press(P, n, 0.0 * folds.sleeve(T, D, None, s) * fade[:, None], flip)
-        n[:, 0] = n[:, -1] = unit(n[:, 0] + n[:, -1])
+        P = np.concatenate([P[:, cut:], P[:, :cut + 1]], 1)
+        flip = sign_out(P, np.broadcast_to(P[:, :-1].mean(1, keepdims=True), P.shape))
+        n = grid_normals(np.concatenate([P[:, -4:-1], P, P[:, 1:4]], 1), flip)[:, 3:-3]
+        n[0] = refine(Ns[J.g[s]["sleeve"][:4]], K, closed=True)[0][np.r_[cut:P.shape[1] - 1, :cut + 1]]      # one normal along the armhole
+        n[0] = unit(n[0])
         Q, m, use, r0, c0 = extended(P, flip, ("r1",), 0.16, 1.0, n=n)
-        f = lambda v: np.round(np.asarray(v, float) * na) * K
-        R = lines(f([0, 0.022, 0.06, 0.105, 0.155, 0.205, 0.255, 0.305, 0.35, 0.395, 0.435, 0.475, 0.515, 0.55, 0.59, 0.63, 0.675, 0.72, 0.77, 0.825, 0.88, 0.94, 1.0]), na * K + 2, na * K + 5)
-        C = lines((loop_columns(h) * K - cut) % (P.shape[1] - 1), P.shape[1] - 1)
-        out.append(Piece("sleeve_" + tag, "wool", Q, m, use, R, C, side=s, r0=0, c0=0, K=K, flip=flip, cut=cut, wrap=True, dense=0.86))
+        run = P.shape[1] - 1
+        head = (loop_columns(h) * K - cut) % run
+        wrist = np.round(np.linspace(0, run, 20)[:-1]).astype(int)
+        seen = 0.45 + 0.55 * np.clip(0.5 + 1.2 * n[..., 0] * s - 0.9 * n[..., 2], 0, 1)      # fewer triangles between arm and body
+        rc, tri = thin.tube(P, SLEEVE_TRIANGLES, head, wrist, weight=seen)
+        out.append(Piece("sleeve_" + tag, "wool", Q, m, use, side=s, r0=0, c0=0, K=K, flip=flip, cut=cut, wrap=True, dense=0.86,
+                         free=hemmed(rc, tri, na * K, np.r_[wrist, run], (2, 5))))
     # ------------------------------------------------ lapels and collar
-    kn = 1.0
     for s, tag in ((1, "l"), (-1, "r")):
         L = refine(parts["lapel_" + tag], 3)
         flip = sign_out(L, spine(L))
@@ -447,7 +471,8 @@ def cover(pieces):
             on = (y < y1) & (y > 82) & (p.P[..., 2] < -10)
             t = np.where(on, np.clip((x - left_edge(y) - 0.25) / 2.2, 0, 1), 0) * np.clip((y1 - y) / 3, 0, 1) * np.clip((y - 82) / 8, 0, 1)
             t = np.nan_to_num(t)
-            p.P[..., 2] += 1.0 * t * t * (3 - 2 * t)
+            for q in (p.P, *getattr(p, "mesh", ())[:1]):
+                q[..., 2] += 1.0 * t * t * (3 - 2 * t)
     left = [by[k] for k in ("front_l", "lapel_l")]
     low = by["front_r"].P[..., 1] > 88                               # the skirts part when he walks
     by["front_r"].hide |= under(by["front_r"], left, 0.9) & low

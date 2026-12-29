@@ -188,7 +188,7 @@ def tailor(P, J):
     P.stitches(s, e["first"], 0.22, 0.3)
     P.stitches(s, e["last"], 0.22, 0.3)
     # buttonholes: the closed button sits at the front end of its hole, the lower hole is empty; one in the lapel
-    from form import BUTTON_Y, edge_x, swing
+    from form import BUTTON_Y, swing
     from suit_parts import LOW_BUTTON_Y
     f = P.sheet["front_l"]
     buttonhole(P, f, f.at_xyz(-0.2, BUTTON_Y), f.at_xyz(2.15, BUTTON_Y - 0.05))
@@ -238,8 +238,7 @@ def shading(tx, pieces):
     V, T, kind = [], [], []
     n = 0
     for i, p in enumerate(pieces):
-        st = 2 if p.name.startswith(("front", "back", "sleeve")) else 1
-        P, u = p.P[::st, ::st], p.use[::st, ::st]
+        P, u = p.P, p.use
         g = np.arange(u.size).reshape(u.shape) + n
         ok = u[:-1, :-1] & u[1:, :-1] & u[1:, 1:] & u[:-1, 1:]
         q = np.stack([g[:-1, :-1], g[1:, :-1], g[1:, 1:], g[:-1, 1:]], -1)[ok]
