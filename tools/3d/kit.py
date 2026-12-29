@@ -237,13 +237,22 @@ def split_ground(mesh, step=GROUND_STEP, height=0.08, lift=GROUND_LIFT):
     bm.free()
 
 
+GROUND_CELL = None  # widest cell of a decal; for footprints over two cells, where one square would cut through a hill
+
+
 def ground(name, half, z):
     """Flat square for a decal, with the whole texture on it."""
+    n = max(round(2 * half / GROUND_CELL), 1) if GROUND_CELL else 1
+    line = [-half + 2 * half * k / n for k in range(n + 1)]
+    rows = [line if j % 2 == 0 else line[::-1] for j in range(n + 1)]  # back and forth, so one cell keeps its old corners
+    at = lambda i, j: j * (n + 1) + (i if j % 2 == 0 else n - i)
     mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata([(-half, -half, z), (half, -half, z), (half, half, z), (-half, half, z)], [], [(0, 1, 2, 3)])
+    mesh.from_pydata([(x, y, z) for y, row in zip(line, rows) for x in row], [],
+                     [(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)) for j in range(n) for i in range(n)])
     layer = mesh.uv_layers.new(name="u0")
-    for loop, uv in zip(layer.data, ((0, 0), (1, 0), (1, 1), (0, 1))):
-        loop.uv = uv
+    for loop, uv in zip(mesh.loops, layer.data):
+        x, y, _ = mesh.vertices[loop.vertex_index].co
+        uv.uv = round((x / half + 1) / 2, 6), round((y / half + 1) / 2, 6)
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     return obj

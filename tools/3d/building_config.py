@@ -31,12 +31,14 @@ for f in sorted((ROOT / "gfx/models/buildings").glob("cwp_*/*.mesh")):
             low, high = np.minimum(low, p.min(0)), np.maximum(high, p.max(0))
     reach = max(abs(low[0]), abs(high[0]), abs(low[2]), abs(high[2]))
     print(f.stem, "x %.2f..%.2f  z %.2f..%.2f  top %.2f" % (low[0], high[0], low[2], high[2], high[1]))
-    size = 1 if reach <= 0.56 else 2
+    size = 1 if reach <= 0.56 else 2 if reach <= 1 else 3 if reach <= 1.6 else 4
     parts = []
     for name in ("locator_chimney_2", "locator_chimney", "locator"):
         if "{ %s = " % name in text:
             parts.append('\t\t"%s" = "%s"' % (name, "particle_skyscraper_light" if name == "locator" else "infrastructure/factory_smoke"))
-    build = "skyscraper" if "centre_tower" in f.name else ("2x2" if size == 1 else "4x4")
+    build = "skyscraper" if "centre_tower" in f.name else {1: "2x2", 2: "4x4", 3: "6x6", 4: "6x6"}[size]
+    if "farm_" in f.name:
+        build = "3x3"  # as vanilla: scaffolding round the farmyard, not over the fields
     out.append("%s_mesh = {\n\tsize = %d" % (f.stem, size))
     if parts:
         out.append("\tparticles = {\n" + "\n".join(sorted(parts)) + "\n\t}")
