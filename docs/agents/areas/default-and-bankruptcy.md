@@ -41,7 +41,15 @@ using the old level's effects until a save is loaded or a law changes.
   it left Japan with two Corporate Affairs institutions, so **never do this with a law that has an institution**.
 
 `cwp_def_recount_institutions` does it in the month a bankruptcy is noticed, with the country's Children's Rights law, which has
-no institution and no script of its own. **Untested:** the recount may come from the new institution and not from the law, and then
-this does nothing. The law stays the same, but its activation date changes, and so may its `was_enacted` and `replace` entries in
-the save; no script reads those. If the fix works, the drop comes with the bankruptcy, in every bankrupt country, and not with
-the next load. It does not make it smaller.
+no institution and no script of its own. The drop comes with the bankruptcy, in every bankrupt country, and not with the next
+load. It is no smaller.
+
+Test launch of the fix (29 December 2026, August 1991 to January 1993):
+
+- Japan's barracks went from 110% to 102% in the month after its bankruptcy, and stayed there after a load. That swap was the only
+  change to Japan's laws, and no institution was made, so a law change alone makes the engine recount.
+- Twelve countries went bankrupt, and only their Children's Rights law was swapped. All kept the same law. The other eleven were
+  at level 1 or close to it already, so Japan alone shows the recount.
+- The law's activation date changes, and its `was_enacted` mark is lost (Rwanda). No script reads either.
+- Japan's pay fell from 4,309 to 125 and its GDP from 2.86B to 1.99B. Without the fix and without a load they were 2,459 and
+  3.08B in January 1993.
