@@ -27,9 +27,7 @@ def boiler(p, level):
         revolve(p, 0, CHIMNEY, ((0.056, top - 0.020), (0.040, top + 0.012), (0.037, 0.584), (0.046, 0.588), (0.046, 0.600), (0.034, 0.600), (0.034, 0.580)), sides, "dark", "black")
     else:
         revolve(p, 0, CHIMNEY, ((0.044, top - 0.020), (0.044, 0.600)), sides, "dark", "black")
-    for y, wide, high in ((-0.545, 0.050, 0.056), (-0.330, 0.056, 0.068)):  # sand and steam domes
-        rings = ((wide * 1.15, top - 0.016), (wide, top + high * 0.45), (wide * 0.86, top + high * 0.80), (wide * 0.45, top + high))
-        revolve(p, 0, y, rings if level == 0 else rings[::2] if level == 1 else rings[:2], sides, "enamel")
+    casing(p, level, top)
     if level == 2:
         return
     x, y, z = STEAM_LAMP[1]
@@ -48,20 +46,32 @@ def boiler(p, level):
         rod(p, (way * 0.090, -0.760, 0.420), (way * 0.155, -0.740, BOARD), 0.034, "enamel")  # steam pipe to the cylinder
     if level:
         return
-    revolve(p, 0, -0.18, ((0.026, top - 0.010), (0.026, top + 0.020), (0.018, top + 0.024)), 8, "enamel")
     for x in (-0.024, 0.024):  # safety valves and whistle
         revolve(p, x, 0.035, ((0.011, top), (0.011, top + 0.036)), 6, "chrome")
     rod(p, (0.05, 0.105, top - 0.02), (0.05, 0.105, top + 0.045), 0.009, "chrome")
     for way in (-1, 1):
-        rod(p, (way * 0.050, -0.330, top + 0.010), (way * 0.116, -0.450, 0.415), 0.012, "enamel")  # steam and sand pipes
+        rod(p, (way * 0.056, -0.330, top + 0.004), (way * 0.116, -0.450, 0.415), 0.012, "enamel")  # steam and sand pipes
         rod(p, (way * 0.116, -0.450, 0.415), (way * 0.120, -0.70, 0.415), 0.012, "enamel")
         for y in (-0.545,):
-            rod(p, (way * 0.046, y, top + 0.020), (way * 0.133, y + 0.02, AXIS + 0.02), 0.007, "dark")
-            rod(p, (way * 0.133, y + 0.02, AXIS + 0.02), (way * 0.140, y + 0.02, BOARD), 0.007, "dark")
+            rod(p, (way * 0.054, y, top + 0.012), (way * 0.105, y + 0.01, AXIS + 0.099), 0.007, "dark")
+            rod(p, (way * 0.105, y + 0.01, AXIS + 0.099), (way * 0.138, y + 0.02, AXIS + 0.02), 0.007, "dark")
+            rod(p, (way * 0.138, y + 0.02, AXIS + 0.02), (way * 0.140, y + 0.02, BOARD), 0.007, "dark")
         rod(p, (way * 0.148, -0.03, 0.258), (way * 0.148, 0.11, 0.258), 0.034, "tank")
     # pump on the left, air pump on the right
     for x, y in ((-0.152, -0.44), (0.152, -0.60)):
         revolve(p, x, y, ((0.020, BOARD), (0.020, BOARD + 0.034), (0.012, BOARD + 0.038), (0.019, BOARD + 0.054), (0.019, BOARD + 0.088)), 6, "tank")
+
+
+def casing(p, level, top):
+    """One long cover over the domes and the pipes between them, sloped at both ends."""
+    foot = top - 0.024
+    shape = ((0.062, 0), (0.056, 0.60), (0.036, 0.92), (0, 1)) if level == 0 else ((0.062, 0), (0.050, 0.75), (0, 1))
+    stations = ((-0.725, 0.45), (-0.670, 1), (-0.170, 1), (-0.110, 0.45))
+    rings = [[(x, y, foot + 0.080 * high * z) for x, z in shape] for y, high in stations]
+    skin(p, [(0.3 + ring[0][1], ring) for ring in rings], [("enamel", 0.95, 0.6), ("enamel", 0.6, 0.3), ("enamel", 0.3, 0.1)][:len(shape) - 1])
+    for ring, way in ((rings[0], -1), (rings[-1], 1)):
+        points = [(-way * x, y, z) for x, y, z in ring] + [(way * x, y, z) for x, y, z in ring[-2::-1]]
+        p.face(points, [p.sheet.uv("enamel", 0.5 + x, 0.9 - (z - foot) * 8) for x, _, z in points])
 
 
 def head_lamp(p, x, y, z, sides):
@@ -77,7 +87,7 @@ def gear(p, level):
         a, b = sorted((way * 0.100, way * 0.180))
         p.box(a, -0.93, b, CAB, BOARD - 0.012, BOARD, "enamel", "louvres")
         if level == 0:
-            p.box(min(way * 0.178, way * 0.182), -0.93, max(way * 0.178, way * 0.182), CAB, BOARD - 0.024, BOARD + 0.002, "chrome")
+            p.box(min(way * 0.178, way * 0.182), -0.934, max(way * 0.178, way * 0.182), CAB + 0.004, BOARD - 0.024, BOARD + 0.002, "chrome")
     outer, r = 0.140, WHEEL
     sides = (12, 9, 6)[level]
     for way in (-1, 1):
@@ -113,14 +123,14 @@ def gear(p, level):
 
 def front(p, level):
     """Platform, plough, buffers and lamps at the front."""
-    p.box(-0.160, -0.972, 0.160, -0.880, 0.110, 0.128, "dark", "louvres")
+    p.box(-0.160, -0.966, 0.160, -0.880, 0.110, 0.128, "dark", "louvres")
     ends(p, level, REACH, "oxide", (180,))
     if level == 2:
         return
     prism(p, -0.130, 0.130, [(-0.968, 0.030), (-0.900, 0.030), (-0.900, 0.080), (-0.945, 0.080)], "dark")
     for way in (-1, 1):  # sloping plates from the platform up to the running boards
         a, b = sorted((way * 0.100, way * 0.178))
-        p.panel([(a, -0.972, 0.126), (b, -0.972, 0.126), (b, -0.930, BOARD), (a, -0.930, BOARD)], "enamel")
+        p.panel([(a, -0.965, 0.127), (b, -0.965, 0.127), (b, -0.930, BOARD), (a, -0.930, BOARD)], "enamel")
         if level == 0:
             turned(p, (way * 0.140, -0.968, 0.146), 1, -1, ((0.013, -0.022, "chrome"), (0.013, 0, None)), 6, 6)
             grab_iron(p, (way * 0.090, -0.955, 0.128), (way * 0.090, -0.955, 0.190), (0, -0.006, 0))

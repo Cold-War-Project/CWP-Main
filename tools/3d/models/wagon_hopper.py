@@ -50,10 +50,10 @@ def body(p, level, kind):
 def frame(p, level):
     """Centre sill, end platforms with their posts, outlets and door gear."""
     end = REACH - 0.030
-    p.box(-0.045, -end, 0.045, end, 0.084, 0.128, "dark")
+    p.box(-0.045, -end + 0.008, 0.045, end - 0.008, 0.084, 0.118, "dark")
     ends(p, level, REACH, "dark")
     if level:
-        p.box(-0.140, -end, 0.140, end, 0.104, 0.112, "dark")
+        p.box(-0.140, -end + 0.004, 0.140, end - 0.004, 0.104, 0.112, "dark")
     for way in (-1, 1):  # outlets
         a, b = sorted((way * 0.018, way * 0.165))
         ring = [(a + 0.030, 0.046), (b - 0.030, 0.046), (b, LOW + 0.002), (a, LOW + 0.002)]
@@ -62,7 +62,7 @@ def frame(p, level):
         return
     for turn in (0, 180):
         p.at(turn=turn)
-        p.box(-0.150, 0.400, 0.150, end, 0.112, 0.126, "dark", "louvres")
+        p.box(-0.155, 0.400, 0.155, end, 0.112, 0.126, "dark", "louvres")
         for x in (-0.146, 0.146):
             rod(p, (x, END + 0.010, 0.120), (x, END - 0.004, KNEE + 0.01), 0.014, "dark")
         if level:

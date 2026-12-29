@@ -18,7 +18,11 @@ def tower(p):
     """Curtain wall of bronze and brown glass between two split stone ends."""
     L, o = p.level, lens()
     if L == 2:
-        p.ring(o, 0.10, TOP, "bronze", FLOORS, skip=(2, 6), group=6)
+        for k in (0, 1, 3, 4, 5, 7):  # four storeys to a course
+            a, b = o[k], o[(k + 1) % 8]
+            for j in range(4):
+                z0, z1 = (0.10 + (TOP - 0.10) * f / 4 for f in (j, j + 1))
+                p.quad([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], "far", round(math.dist(a, b) / 0.0145) / 64, 0.37 * j + 0.2 * k)
     else:
         p.ring(o, FOOT, TOP, "bronze", FLOORS, skip=(2, 6), group=1 + L)
     for s in (-1, 1):  # stone ends that stand out, a slit of glass between them
@@ -59,8 +63,8 @@ def tower(p):
             a, b = o[k], o[(k + 1) % 8]
             n = 5 if k in (0, 4) else 3
             for j in range(n + (k in (0, 4))):
-                q = along(*beside(a, b, 0.004), j / n)
-                bar(p, (*q, FOOT), (*q, TOP), 0.011, BRONZE)
+                q = along(a, b, j / n)
+                bar(p, (*q, FOOT), (*q, TOP), 0.016, BRONZE)
 
 
 def roof(p):
@@ -110,8 +114,9 @@ def terrace(p):
     a, b, c, d = -0.80, -0.36, -0.68, -0.16  # the sunken garden
     top = lambda *q, **more: floor(p, *q, "plaza", PLAZA, step=0.125 if L < 2 else 0.25, **more)
     if L == 2:
-        top(x0, y0, x1, y1)
-        skinned(p, [(a, c, PLAZA + 0.004), (b, c, PLAZA + 0.004), (b, d, PLAZA + 0.004), (a, d, PLAZA + 0.004)], ("grass", 0.3, 0))
+        top(x0, y0, x1, -0.25)  # split on the grid of kit.split_ground, which saves a row
+        top(x0, -0.25, x1, y1)
+        skinned(p, [(a, c, PLAZA + 0.005), (b, c, PLAZA + 0.005), (b, d, PLAZA + 0.005), (a, d, PLAZA + 0.005)], ("grass", 0.3, 0))
     else:
         for q in ((x0, y0, x1, c), (x0, c, a, d), (b, c, x1, d), (x0, d, x1, y1)):
             top(*q)
@@ -134,7 +139,7 @@ def terrace(p):
         crate(p, -0.32, y0 - 0.030, 0.16, y0, -0.02, 0.032, "marble", "marble", "b")
     # Mirror of water around the sculpture.
     crate(p, x - 0.155, y - 0.125, x + 0.155, y + 0.125, PLAZA - 0.01, PLAZA + 0.012, "marble", "marble")
-    skinned(p, [(x - 0.140, y - 0.110, PLAZA + 0.0145), (x + 0.140, y - 0.110, PLAZA + 0.0145), (x + 0.140, y + 0.110, PLAZA + 0.0145), (x - 0.140, y + 0.110, PLAZA + 0.0145)], ("water", 0.3, 0))
+    skinned(p, [(x - 0.140, y - 0.110, PLAZA + 0.0170), (x + 0.140, y - 0.110, PLAZA + 0.0170), (x + 0.140, y + 0.110, PLAZA + 0.0170), (x - 0.140, y + 0.110, PLAZA + 0.0170)], ("water", 0.3, 0))
     ring_sculpture(p, x, y)
     if L == 0:
         for u, v in ((-0.27, -0.66), (-0.12, -0.66), (0.20, -0.66), (0.20, -0.12), (-0.27, -0.10)):  # planters
@@ -188,7 +193,7 @@ def pavilion(p):
         y = y0 - 0.028 + (y1 - y0 + 0.056) * k / (n - 1)
         for x in (x0 - 0.028, x1 + 0.028):
             bar(p, (x, y, 0), (x, y, z), 0.012, tone("dark"), (4, 3)[L])
-    crate(p, x0 - 0.003, 0.13, x0 + 0.02, 0.27, 0, 0.082, ("lobby", 1 / 8, 2 / 8), l=("lobby", 1 / 8, 2 / 8), skip="fbr")
+    crate(p, x0 - 0.006, 0.13, x0 + 0.02, 0.27, 0, 0.082, ("lobby", 1 / 8, 2 / 8), l=("lobby", 1 / 8, 2 / 8), skip="fbr")
     if L == 0:  # covered way to the podium
         crate(p, 0.41, 0.15, 0.475, 0.25, 0.086, 0.095, tone("white"), "canopy", under=tone("white"))
         for a in (0.42, 0.465):
@@ -227,11 +232,13 @@ def build(sheet, level):
     p = Part(sheet, level)
     plot(p)
     floor(p, 0.34, -0.86, 0.90, -0.70, "asphalt", MID, (0.5, 0.04), 0.16)
-    floor(p, 0.34, -0.57, 0.90, -0.42, "asphalt", MID, (0.04, 0.5), 0.15) if level == 0 else None
-    floor(p, 0.34, -0.70, 0.90, -0.15, "asphalt", MID - 0.002, (0.52, 0.72), 0.14)
+    if level == 0:
+        floor(p, 0.34, -0.57, 0.90, -0.42, "asphalt", MID, (0.04, 0.5), 0.15)
+    for a, b in ((-0.70, -0.57), (-0.42, -0.15)) if level == 0 else ((-0.70, -0.15),):
+        floor(p, 0.34, a, 0.90, b, "asphalt", MID, (0.52, 0.72), 0.14)
     floor(p, -0.60, 0.72, EDGE, 0.86, "asphalt", MID, (0.52, 1.0), 0.14)
     if level < 2:
-        floor(p, -0.90, 0.13, -0.58, 0.90, "grass", MID)
+        floor(p, -0.90, 0.13, -0.60, 0.90, "grass", MID)
     terrace(p)
     podium(p)
     tower(p)

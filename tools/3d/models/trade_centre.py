@@ -27,6 +27,15 @@ def hall(p):
             u, v = (-u, v) if c == 0 else (u, -v)
         return u, v
 
+    # The glass stands back from the edge. Its head follows the roof as drawn, which at the feet is lower than shell():
+    # else it would stick out there. Seen from afar the glass is flush, as nothing closes the eaves from below.
+    back = 0.88 if L < 2 else 1.0
+
+    def head(side, b):
+        u, v = sector(side, back, b)
+        below = [shell(*sector(side, a, b)) for a in rows]
+        return x + w * u, y + h * v, min(shell(u, v), float(np.interp(back, rows, below)))
+
     for side in range(4):
         for k in range(n):
             b0, b1 = 2 * k / n - 1, 2 * (k + 1) / n - 1
@@ -41,8 +50,7 @@ def hall(p):
             # Edge, underside of the eaves, and the glass set back below them.
             q = [sector(side, 1.0, b) for b in (b0, b1)]
             q = [(x + w * u, y + h * v, shell(u, v)) for u, v in q]
-            i = [sector(side, 0.88, b) for b in (b0, b1)]
-            i = [(x + w * u, y + h * v, shell(u, v)) for u, v in i]
+            i = [head(side, b) for b in (b0, b1)]
             skinned(p, [(*q[0][:2], q[0][2] - 0.004), (*q[1][:2], q[1][2] - 0.004), (*q[1][:2], q[1][2] + thick), (*q[0][:2], q[0][2] + thick)], tone("white"))
             if L < 2:
                 skinned(p, [i[0], i[1], (*q[1][:2], q[1][2] - 0.004), (*q[0][:2], q[0][2] - 0.004)], tone("stone"))
@@ -76,10 +84,19 @@ def tower(p):
     L, x, y, r, top, n = p.level, 0.63, 0.63, 0.135, 0.70, 11
     c = 0.045
     o = [(x - r + c, y - r), (x + r - c, y - r), (x + r, y - r + c), (x + r, y + r - c), (x + r - c, y + r), (x - r + c, y + r), (x - r, y + r - c), (x - r, y - r + c)]
+    if L < 2:
+        p.ring(o, 0.10, top, "ribs", n, group=1 + L)
+    for k, a in enumerate(o if L == 2 else ()):  # taller windows between as many ribs, up to the crown
+        b = o[(k + 1) % 8]
+        for j in range(3):
+            z0, z1 = (0.10 + (top - 0.02) * f / 3 for f in (j, j + 1))
+            p.quad([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], "ribs", (4, 2)[k % 2] / 16, 0.25 * j + k / 8)
+        for f in (0.10, 0.90) if k % 2 == 0 else ():  # and the outer ribs of the wide sides
+            d = beside(a, b, 0.006)
+            upright(p, along(*d, f - 0.045), along(*d, f + 0.045), 0.10, top + 0.08, tone("white"))
+    p.lid(o, top if L < 2 else top + 0.08, "roof")
     if L == 2:
-        o = [(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)]
-    p.ring(o, 0.10 if L < 2 else -0.03, top, "ribs", n, group=(1, 2, 4)[L])
-    p.lid(o, top)
+        bar(p, (x, y, top + 0.08), (x, y, top + 0.31), 0.018, tone("red"), 3, 0.006)
     if L < 2:
         for k, a in enumerate(o):  # open crown
             b = o[(k + 1) % 8]
@@ -112,7 +129,7 @@ def tower(p):
 # ---------------------------------------------------------------- goods side and forecourt
 
 def market(p):
-    """Wholesale market with a loading platform, lorries at its doors, containers opposite."""
+    """Wholesale market with a loading platform, lorries at its doors, crates and pallets opposite."""
     L, x0, x1, y0, y1, z = p.level, 0.33, 0.90, 0.03, 0.27, 0.115
     for k in range(3 if L < 2 else 1):
         a, b = (x0 + (x1 - x0) * f / 3 for f in ((k, k + 1) if L < 2 else (0, 3)))
@@ -124,13 +141,19 @@ def market(p):
     slab(p, x0 - 0.01, y0 - 0.085, x1 + 0.01, y0, 0.092, 0.102, tone("white"), "canopy", L == 0)
     for k in range(6):
         a = x0 + 0.012 + 0.0935 * k
-        upright(p, (a, y0 - 0.003), (a + 0.078, y0 - 0.003), 0.026, 0.088, cell("doors", (6, 1, 6, 1, 1, 6)[k], 8))
+        upright(p, (a, y0 - 0.005), (a + 0.078, y0 - 0.005), 0.026, 0.088, cell("doors", (6, 1, 6, 1, 1, 6)[k], 8))
     for k, (load, cab) in enumerate(((0, 0), (1, 1), (0, 3), (2, 1))):
         lorry(p, 0.385 + 0.0935 * (k + (k > 1)), -0.145, 0, load, cab, 0.17)
-    for k, n in enumerate((2, 3, 1, 2)):
-        boxes(p, 0.57 + 0.062 * k, -0.395, 2 * k + 1, 0, LOW, n if L == 0 else min(n, 2), 0.15)
-    boxes(p, 0.855, -0.37, 4, 90, LOW, 2, 0.15) if L == 0 else None
-    lorry(p, 0.42, -0.375, 90, 1, 0)
+    lorry(p, 0.42, -0.375, 90, 2, 0)
+    for k, cab in enumerate((3, 1)):
+        lorry(p, 0.575 + 0.075 * k, -0.385, 180, 2, cab, 0.16)
+    for i in range(3):  # stacks on pallets, lower to the front
+        for j in range(3 if L == 0 else 1):
+            k = (0, 4, 8, 2, 12, 6, 9, 1, 5)[3 * i + j]
+            y, deep, high = (-0.345 - 0.055 * j, 0.046, (0.062, 0.046, 0.034)[(i + j) % 3]) if L == 0 else (-0.40, 0.150, 0.046)
+            stock(p, 0.725 + 0.068 * i, y, k, wide=0.056, deep=deep, high=high)
+            if L == 0 and (i + j) % 3 == 0:
+                stock(p, 0.725 + 0.068 * i, y, k + 1, LOW + high, 0.046, 0.038, 0.026)
     if L == 0:
         for k in range(5):
             stock(p, 0.36 + 0.11 * k, y0 - 0.028, (8, 5, 9, 1, 10)[k], 0.028, 0.045, 0.030, 0.028)

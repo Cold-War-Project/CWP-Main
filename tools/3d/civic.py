@@ -504,12 +504,12 @@ def paint_trade():
       clad      8 bays of pale sheeting with a blue band and a strip of glazing
       shell     pale mosaic-covered concrete for bold roofs, a rib every 1/16, stains at the foot
       marble    travertine slabs;   plaza   two-tone granite in squares
-      container 8 cells of ribbed steel: red, blue, green, ochre, grey, brown, teal, white
+      far       four storeys of the strip bronze, for the level seen from afar
       canopy    glass roof in white bars, 32 panes, lit
       water, fountain, flowers;   sculpture   polished and patinated bronze
       goods     16 cells: 0..3 crates, 4..7 sacks and bales, 8..11 fruit boxes, 12..15 drums
     """
-    BAYS.update(bronze=8, ribs=16, breaker=8, hall=16, lobby=8, back=8, clad=8, container=8, canopy=32, goods=16)
+    BAYS.update(bronze=8, ribs=16, breaker=8, hall=16, lobby=8, back=8, clad=8, canopy=32, goods=16)
     sheet = Canvas(1024, seed=72)
     rng, size = sheet.rng, sheet.size
     pale = np.array((160, 156, 143))
@@ -654,16 +654,11 @@ def paint_trade():
         s.dim(k * 32, 16, 32, 1, 0.75)
     s.weather(0.05, 60, 20)
 
-    s = sheet.strip("container", 24, (120, 120, 120), rough=130, spec=115, grain=0.015)
-    for k, colour in enumerate(((140, 58, 44), (60, 88, 116), (68, 98, 76), (164, 122, 58), (124, 126, 122), (106, 72, 54), (78, 116, 118), (162, 160, 150))):
-        s.box(k * 128, 0, 128, 24, colour)
-        s.box(k * 128, 0, 4, 24, np.array(colour) * 0.8, height=2)
-        s.box(k * 128 + 124, 0, 4, 24, np.array(colour) * 0.8, height=2)
-    s.colour[2:22] *= (1 + 0.16 * np.sign(np.sin(s.across * 2 * np.pi / 8)))[None, :, None]
-    s.dim(0, 0, size, 2, 1.15)
-    s.dim(0, 21, size, 3, 0.66)
-    s.blots(s.RUST, 1.5, 0.6, 16, 8)
-    s.runs(60, s.RUST, 0, 0.5, 0.4, 3, 0.6)
+    s = sheet.strip("far", 24, (112, 90, 60), rough=100, spec=125, metal=60, grain=0.02)
+    for j in range(4):
+        for k in range(64):
+            lit = rng.random() < 0.18
+            s.box(k * 16 + 3, j * 6 + 1, 13, 4, np.array((150, 104, 52) if lit else (50, 46, 38)) * rng.uniform(0.75, 1.15), 70, 130, 0)
 
     s = sheet.strip("canopy", 16, (112, 134, 140), rough=50, spec=138, grain=0.01)
     s.light[:] = 70
@@ -758,11 +753,12 @@ def floor(p, x0, y0, x1, y1, strip, z=LOW, rows=(0.0, 1.0), step=0.25, turn=Fals
 
 def plot(p, strip="paving", half=EDGE, edge="concrete", **more):
     """The ground under everything, with a kerb that reaches below the terrain."""
-    if strip == "earth":  # wheel tracks in two courses only
-        more["rows"] = (0.02, 0.66)
-        for a, b in ((-0.75, -0.60), (0.0, 0.16)) if p.level == 0 else ():
-            floor(p, -half, a, half, b, strip, LOW + 0.0015, (0.66, 0.98), 0.16)
-    floor(p, -half, -half, half, half, strip, **more)
+    if strip == "earth":  # wheel tracks in two courses only, let into the ground: laid on top they would flicker
+        cuts = (-half, -0.75, -0.60, 0.0, 0.16, half) if p.level == 0 else (-half, half)
+        for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            floor(p, -half, a, half, b, strip, rows=(0.66, 0.98) if k % 2 else (0.02, 0.66), **more)
+    else:
+        floor(p, -half, -half, half, half, strip, **more)
     o = [(-half, -half), (half, -half), (half, half), (-half, half)]
     n = (8, 4, 2)[p.level]
     for i, a in enumerate(o):
@@ -885,7 +881,7 @@ def hut(p, x, y, turn, long, wide, high, strip="corr", end="timber", door=3, sid
         p.face([at(u, a, b) for a, b in line], [p.sheet.uv(end, 0.02 + 0.125 * (0.5 + a / wide), 0.98 - 0.9 * max(b, 0) / high) for a, b in line])
     if p.level < 2:
         w = min(wide * 0.36, 0.075)
-        skinned(p, [at(-long / 2 - 0.003, w / 2, 0), at(-long / 2 - 0.003, -w / 2, 0), at(-long / 2 - 0.003, -w / 2, high * 0.70), at(-long / 2 - 0.003, w / 2, high * 0.70)], cell("doors", door, 8))
+        skinned(p, [at(-long / 2 - 0.005, w / 2, 0), at(-long / 2 - 0.005, -w / 2, 0), at(-long / 2 - 0.005, -w / 2, high * 0.70), at(-long / 2 - 0.005, w / 2, high * 0.70)], cell("doors", door, 8))
 
 
 def shed(p, x, y, turn, long, wide, eave, ridge, bays, strip="clad", roof="corr", door=0, gable="corr"):
@@ -896,7 +892,7 @@ def shed(p, x, y, turn, long, wide, eave, ridge, bays, strip="clad", roof="corr"
         a, b = walls_of(at, long, wide)[:2]
         for k in range(bays):
             c, d = along(a, b, (k + 0.10) / bays), along(a, b, (k + 0.90) / bays)
-            upright(p, *beside(c, d, 0.004), 0.0, eave * 0.80, cell("doors", door if isinstance(door, int) else door[k % len(door)], 8))
+            upright(p, *beside(c, d, 0.005), 0.0, eave * 0.80, cell("doors", door if isinstance(door, int) else door[k % len(door)], 8))
 
 
 def vault(p, x0, y0, x1, y1, eave, rise, strip="shell", ends="hall", lip=0.012, n=None):
@@ -915,8 +911,8 @@ def tree(p, x, y, size=0.05, ground=LOW, tall=1.0):
         return
     turn = (x * 7 + y * 13) % 6
     if p.level:
-        z = ground + size * 0.4
-        return lathe(p, x, y, [(size * 0.92, z), (size * 0.80, z + size * tall), (0, z + size * 1.7 * tall)], 3, "leaves", 0.10, x, turn=turn)
+        z = ground + size * 0.4  # no trunk from afar, so the crown reaches into the ground
+        return lathe(p, x, y, [(size * 0.70, -0.02), (size * 0.80, z + size * tall), (0, z + size * 1.7 * tall)], 3, "leaves", 0.10, x, turn=turn)
     bar(p, (x, y, ground - 0.01), (x, y, ground + size * 0.8), 0.010, tone("brown"))
     for sides, away, low, r, high in ((5, 0.22, 0.45, 0.92, 1.30 * tall), (4, 0.42, 1.0 * tall, 0.66, 1.05 * tall)):
         a, z, r, high = turn + sides * 2.9, ground + size * low, r * size, high * size
@@ -925,7 +921,7 @@ def tree(p, x, y, size=0.05, ground=LOW, tall=1.0):
 
 def poplar(p, x, y, size=0.034, ground=LOW):
     if p.level < 2:
-        lathe(p, x, y, [(size * 0.55, ground - 0.005), (size * 0.8, ground + size * 1.4), (0, ground + size * 4)][:: 1 + p.level], (5, 3)[p.level], "leaves", 0.10, x, turn=y * 9)
+        lathe(p, x, y, [(size * 0.55, -0.02), (size * 0.8, ground + size * 1.4), (0, ground + size * 4)][:: 1 + p.level], (5, 3)[p.level], "leaves", 0.10, x, turn=y * 9)
 
 
 def hedge(p, x0, y0, x1, y1, high=0.026, ground=LOW):
@@ -1030,16 +1026,6 @@ def motor(p, x, y, k, turn=0, ground=LOW):
         car(p, x, y, k, turn, ground, 0.98)
 
 
-def boxes(p, x, y, k, turn=0.0, z=LOW, n=1, long=0.15, wide=0.050, high=0.050):
-    """Freight containers on each other, their colours from k on. 10 triangles each."""
-    if p.level == 2:
-        return
-    for i in range(n):
-        skin = cell("container", (k + 3 * i) % 8, 8)
-        end = ("container", 0.04, ((k + 3 * i) % 8 + 0.02) / 8)
-        crate(p, -wide / 2, -long / 2, wide / 2, long / 2, z + high * i, z + high * (i + 1), skin, skin if i == n - 1 else None, at=stand(x, y, turn), f=end, b=end)
-
-
 def mound(p, x, y, rx, ry, high, strip, sides=8, ground=0.002, seed=1):
     """heap() of factory_sawtooth without its streaks: the texture is as fine across as it is upwards."""
     n = len(p.uvs)
@@ -1062,7 +1048,7 @@ def gatehouse(p, x, y, turn, reach=0.13, strip="plaster"):
     crate(p, -0.037, -0.044, 0.037, 0.044, 0.062, 0.070, "concrete", "roof", at=at, under="concrete" if p.level == 0 else None)
     if p.level:
         return
-    crate(p, -0.031, -0.036, 0.031, 0.036, 0.030, 0.052, tone("glass"), at=at)
+    crate(p, -0.035, -0.040, 0.035, 0.040, 0.030, 0.052, tone("glass"), at=at)
     crate(p, 0.036, -0.008, 0.050, 0.008, 0, 0.040, tone("white"), tone("white"), at=at)
     for k in range(5):
         a, b = (0.045 + reach * f / 5 for f in (k, k + 1))
@@ -1086,6 +1072,7 @@ def main():
     out = Path(extra[0]) if extra else HERE.parent.parent / "gfx/models/buildings/cwp_civic"
     out.mkdir(parents=True, exist_ok=True)
     kit.start()
+    kit.GROUND_CELL = 0.7
     sheets = {"cwp_civic_01": paint_works(), "cwp_civic_02": paint_trade()}
     for name, sheet in sheets.items():
         sheet.save(out, name)

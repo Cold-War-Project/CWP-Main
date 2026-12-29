@@ -54,11 +54,11 @@ def tank(p, level):
 
 def frame(p, level):
     """Sills, saddles under the barrel, end platforms, outlet valve."""
-    end = REACH - 0.027
+    end = REACH - 0.030
     p.box(-0.070, -end + 0.02, 0.070, end - 0.02, 0.084, 0.146, "dark")
     for way in (-1, 1):
         a, b = sorted((way * 0.176, way * 0.154))
-        p.box(a, -end, b, end, 0.108, 0.138, "oxide")
+        p.box(a, -end + 0.004, b, end - 0.004, 0.108, 0.136, "oxide")
     ends(p, level, REACH, "oxide")
     for y in (-0.545, 0.545):
         p.box(-0.150, y - 0.030, 0.150, y + 0.030, 0.110, 0.225, "oxide")
@@ -66,7 +66,7 @@ def frame(p, level):
         return
     for turn in (0, 180):
         p.at(turn=turn)
-        p.box(-0.176, end - 0.070, 0.176, end, 0.124, 0.140, "oxide", "louvres")
+        p.box(-0.180, end - 0.070, 0.180, end, 0.124, 0.140, "oxide", "louvres")
         if level == 0:
             path = [(-0.168, end - 0.008, 0.140), (-0.060, end - 0.008, 0.140), (0.060, end - 0.008, 0.140), (0.168, end - 0.008, 0.140)]
             railing(p, path[:2], 0.110)

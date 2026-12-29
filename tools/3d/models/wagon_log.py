@@ -24,11 +24,16 @@ def build(sheet, level):
     rng = np.random.default_rng(8)
     for n, (y0, y1) in enumerate(STACKS):
         if level == 2:  # one ridged body with a bark skin
-            ring = [(-0.150, FOOT), (0.150, FOOT), (SPREAD, 0.205), (0.150, 0.246), (0.152, 0.310), (0.096, 0.375), (0.082, 0.430), (-0.082, 0.430), (-0.096, 0.375), (-0.152, 0.310), (-0.150, 0.246), (-SPREAD, 0.205)]
+            steps = [(0.154, FOOT), (0.152, 0.246), (0.150, 0.310), (0.096, 0.375), (0.082, 0.430)]
+            ring = [(-steps[0][0], FOOT)] + steps + [(-x, z) for x, z in steps[:0:-1]]
             for (a, b), (c, d) in list(zip(ring, ring[1:] + ring[:1]))[1:]:
                 p.quad([(a, y0, b), (a, y1, b), (c, y1, d), (c, y0, d)], "bark", 0.7, 0.1 * n + c * 3, (0, 1))
             for y, way in ((y0, 1), (y1, -1)):
-                p.face([(way * x, y, z) for x, z in ring], [sheet.uv("timber", 0.62 + x * 0.36, 0.02 + (0.430 - z) * 3.5) for x, z in ring])
+                for i, ((a, b), (c, d), count) in enumerate(zip(steps, steps[1:], (4, 4, 3, 2))):  # a log end in every field
+                    for k in range(count):
+                        u, v, cell = 2 * k / count - 1, 2 * (k + 1) / count - 1, 4.5 + (i + k) % 2
+                        p.face([(way * u * a, y, b), (way * v * a, y, b), (way * v * c, y, d), (way * u * c, y, d)],
+                               [sheet.uv("big", (cell + s) / 8, t) for s, t in ((-0.34, 0.95), (0.34, 0.95), (0.34, 0.05), (-0.34, 0.05))])
             continue
         for i, (x, z, r) in enumerate(pile(n + 1)):
             if level == 1 and i in (1, 2, 5, 8, 9):

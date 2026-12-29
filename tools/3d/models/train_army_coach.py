@@ -73,9 +73,9 @@ def fittings(p, level, wall):
     for turn in (0, 180):
         p.at(turn=turn)
         for x in (-0.062, 0.062):  # frame of the gangway with its canvas
-            p.box(x - 0.010, END - 0.002, x + 0.010, REACH - 0.008, FOOT + 0.006, 0.410, "black", open_sides="f")
+            p.box(x - 0.010, END - 0.002, x + 0.010, REACH - 0.008, FOOT + 0.006, 0.400, "black", open_sides="f")
         p.box(-0.072, END - 0.002, 0.072, REACH - 0.008, 0.400, 0.418, "black", open_sides="f")
-        p.box(-0.055, END - 0.002, 0.055, REACH - 0.006, FOOT + 0.002, FOOT + 0.010, "dark", "louvres", open_sides="f")
+        p.box(-0.055, END - 0.002, 0.055, REACH - 0.006, FOOT + 0.004, FOOT + 0.014, "dark", "louvres", open_sides="f")
         for way in (-1, 1):
             turned(p, (way * 0.150, END, 0.200), 1, 1, ((0.0135, -0.002, "chrome"), (0.0115, 0.008, None)), 7, 6)
             grab_iron(p, (way * 0.110, END, 0.200), (way * 0.110, END, 0.350), (0, 0.010, 0))

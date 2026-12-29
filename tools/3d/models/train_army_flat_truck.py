@@ -69,7 +69,7 @@ def load(p, level):
                 y = y0 + 0.012 + (y1 - y0 - 0.024) * k / 4
                 p.box(way * 0.125 - 0.004, y - 0.005, way * 0.125 + 0.004, y + 0.005, 0.086, 0.158, "dark", open_sides="l" if way > 0 else "r")
         for way in (-1, 1):
-            turned(p, (way * 0.095, y1 + 0.001, 0.078), 1, 1, ((0.009, 0.004, None),), 7, 6)
+            turned(p, (way * 0.095, y1 + 0.001, 0.100), 1, 1, ((0.009, 0.004, None),), 7, 6)
 
 
 def lorry(p, level):

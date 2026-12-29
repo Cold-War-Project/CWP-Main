@@ -27,8 +27,8 @@ BORROWED = (("dark", 16), ("bogie", 24), ("discs", 48), ("ends", 48), ("tank", 1
 HOPPER = {"coal": (86, 92, 98), "iron": (124, 74, 58), "sulfur": (138, 136, 118)}
 LOAD = {"coal": (50, 49, 49), "iron": (126, 84, 64), "sulfur": (208, 190, 104)}
 CONTAINER = ((134, 72, 56), (76, 98, 116), (172, 148, 94), (90, 112, 96))
-OLIVE, ENAMEL, OXIDE = (92, 96, 68), (52, 66, 54), (112, 68, 54)
-LINING = (172, 156, 104)
+OLIVE, ENAMEL, OXIDE = (92, 96, 68), (40, 46, 41), (112, 68, 54)
+LINING = (104, 100, 84)  # worn, on a plain engine
 RIBS = 8  # posts on the side of a hopper, painted here and modelled on top
 
 
@@ -221,8 +221,8 @@ def paint():
             s.height[s._box(x, 0.10, x + 4 / size, 0.86)] = 1
         s.rect(a, 0.05, a + 5 / size, 0.90, [c * 0.72 for c in (164, 164, 154)], height=2)
         s.shade(a + 5 / size, 0.05, a + 7 / size, 0.90, 0.6)
-        s.rect(a + 0.116, 0.56, a + 0.119, 0.88, (72, 72, 70), height=2)  # locking bar
-        s.rect(a + 0.103, 0.68, a + 0.132, 0.72, (72, 72, 70), height=2)
+        s.rect(a + 0.1205, 0.56, a + 0.1235, 0.88, (72, 72, 70), height=2)  # locking bar with its handle at the foot
+        s.rect(a + 0.1235, 0.82, a + 0.139, 0.86, (72, 72, 70), height=2)
         s.rect(a + 0.030, 0.62, a + 0.060, 0.78, (200, 198, 186), height=0)
     s.rect(0, 0.36, 1, 0.45, (74, 102, 124))  # a plain band
     for k in range(4):
@@ -332,13 +332,12 @@ def paint():
     s.colour[:, :int(0.12 * size)] *= np.interp(down(s)[:, 0], (0, 0.15, 0.4, 1), (1.05, 1.25, 1.0, 0.65))[:, None, None]
     for k in range(7):  # boiler bands
         x = 0.12 + k * 0.066
-        s.rect(x, 0, x + 4 / size, 1, (112, 118, 104), 70, metal=80, height=2)
+        s.rect(x, 0, x + 4 / size, 1, (58, 62, 57), 80, metal=60, height=2)
         s.shade(x, 0.5, x + 4 / size, 1, 0.75)
         s.shade(x + 4 / size, 0, x + 6 / size, 1, 0.6)
     for x0, x1 in ((0.55, 0.80), (0.80, 0.90)):
         s.colour[:, int(x0 * size):int(x1 * size)] *= np.interp(down(s)[:, 0], (0, 0.1, 1), (1.25, 1.08, 0.88))[:, None, None]
-        for a, b, c, d in ((x0 + 0.010, 0.14, x1 - 0.010, 0.17), (x0 + 0.010, 0.80, x1 - 0.010, 0.83), (x0 + 0.010, 0.14, x0 + 0.012, 0.83), (x1 - 0.012, 0.14, x1 - 0.010, 0.83)):
-            s.rect(a, b, c, d, LINING)
+        s.rect(x0 + 0.010, 0.80, x1 - 0.010, 0.82, LINING)
         s.rect(x0, 0.90, x1, 1, (58, 56, 54), 180, height=1)
     for k in range(1, 5):
         for i in range(16):

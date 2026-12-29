@@ -18,7 +18,7 @@ def tower_crane(p, x, y, high, turn, jib=0.62, tail=0.20, hook=0.7, load=0.25, b
         girder(p, (x, y, high * k / n), (x, y, high * (k + 1) / n), w, body)
     peak = high + 0.135
     girder(p, at(-tail, 0, high + 0.018), at(jib, 0, high + 0.018), 0.034, body, wide=0.026)
-    crate(p, -tail - 0.030, -0.022, -tail + 0.034, 0.022, high - 0.040, high + 0.036, "concrete", "concrete", at=at, under="concrete")
+    crate(p, -tail - 0.030, -0.022, -tail + 0.034, 0.022, high - 0.040, high + 0.041, "concrete", "concrete", at=at, under="concrete")
     if L == 2:
         return bar(p, at(0, 0, high), at(0, 0, peak), 0.030, YELLOW, 3, 0.008)
     girder(p, at(0, 0, high + 0.034), at(0, 0, peak), 0.022, body)
@@ -211,7 +211,7 @@ def plant(p):
     q, r = (0.60, -0.29, 0.030), (0.64, 0.27, 0.335)
     girder(p, q, r, 0.040, "lattice" if L else "truss", wide=0.044)
     if L < 2:
-        u, v = np.array(q) + (0, 0, 0.022), np.array(r) + (0, 0, 0.022)
+        u, v = np.array(q) + (0, 0, 0.028), np.array(r) + (0, 0, 0.028)
         side = np.array((0.017, 0, 0))
         skinned(p, [u - side, u + side, v + side, v - side], ("gravel", 0.5, 0.1))
         for f in (0.35, 0.7)[L:]:
@@ -245,8 +245,8 @@ def cabin(p, x, y, z, skin, long=0.17, wide=0.070, high=0.066, turn=0):
     if p.level:
         return
     for u, w in ((-0.050, 0.034), (0.045, 0.050)):
-        skinned(p, [at(u - w / 2, -wide / 2 - 0.002, 0.026), at(u + w / 2, -wide / 2 - 0.002, 0.026), at(u + w / 2, -wide / 2 - 0.002, 0.050), at(u - w / 2, -wide / 2 - 0.002, 0.050)], ("naval", 0.05, 0.10, (0.24, 0.62)))
-    skinned(p, [at(-0.016, -wide / 2 - 0.002, 0.004), at(0.010, -wide / 2 - 0.002, 0.004), at(0.010, -wide / 2 - 0.002, 0.052), at(-0.016, -wide / 2 - 0.002, 0.052)], tone("white"))
+        skinned(p, [at(u - w / 2, -wide / 2 - 0.005, 0.026), at(u + w / 2, -wide / 2 - 0.005, 0.026), at(u + w / 2, -wide / 2 - 0.005, 0.050), at(u - w / 2, -wide / 2 - 0.005, 0.050)], ("naval", 0.05, 0.10, (0.24, 0.62)))
+    skinned(p, [at(-0.016, -wide / 2 - 0.005, 0.004), at(0.010, -wide / 2 - 0.005, 0.004), at(0.010, -wide / 2 - 0.005, 0.052), at(-0.016, -wide / 2 - 0.005, 0.052)], tone("white"))
 
 
 def stacks(p):

@@ -11,8 +11,16 @@ def office(p):
     """Seven storeys on columns behind a deep concrete grid that keeps the sun out."""
     L, d = p.level, 0.042
     if L == 2:
-        p.storeys((X0, Y0 - d), (X1, Y0 - d), 0.0, TOP, "breaker", FLOORS, group=4)
-        p.storeys((X1, Y1), (X0, Y1), 0.0, TOP, "back", FLOORS, group=4)
+        for k in range(FLOORS + 1):  # the glass of the strip without its coloured panels, which shout from afar
+            z0, z1 = (TOP * f / (FLOORS + 1) for f in (k, k + 1))
+            p.quad([(X0, Y0 - d, z0), (X1, Y0 - d, z0), (X1, Y0 - d, z1), (X0, Y0 - d, z1)], "breaker", 5 / 8, (k * 5 % 8) / 8, (0.0, 0.68))
+        p.storeys((X1, Y1), (X0, Y1), 0.0, TOP, "back", FLOORS + 1, group=1)
+        for k in range(1, FLOORS + 1):  # the shelves of the sunbreaker, as pale bands
+            z = TOP * k / (FLOORS + 1)
+            upright(p, (X0, Y0 - d - 0.006), (X1, Y0 - d - 0.006), z - 0.012, z + 0.012, tone("stone"))
+        for k in range(6):
+            x = X0 + (X1 - X0) * k / 5
+            crate(p, x - 0.008, Y0 - d - 0.014, x + 0.008, Y0 - d, 0.0, TOP + 0.02, tone("white"), tone("white"), "b")
         upright(p, (X1, Y0 - d), (X1, Y1), 0, TOP, PALE)
         upright(p, (X0, Y1), (X0, Y0 - d), 0, TOP, "brick")
         return skinned(p, [(X0, Y0 - d, TOP), (X1, Y0 - d, TOP), (X1, Y1, TOP), (X0, Y1, TOP)], "roof")
@@ -33,7 +41,7 @@ def office(p):
         crate(p, x - 0.006, Y0 - d - 0.004, x + 0.006, Y0, FOOT - 0.006, TOP + 0.030, tone("white"), tone("white"), "b")
     for x, s in ((X0, -1), (X1, 1)):
         for y in (Y0, Y1):
-            u, v = sorted((x, x + 0.016 * s))
+            u, v = sorted((x, x + 0.018 * s))
             crate(p, u, y - 0.015, v, y + 0.015, 0.0, TOP + 0.034, tone("stone"), tone("white"))
     flat_roof(p, X0 - 0.012, Y0 - 0.006, X1 + 0.012, Y1 + 0.010, TOP, PALE, 0.028)
     # Lobby set back behind columns.
@@ -126,7 +134,7 @@ def warehouse(p):
         return
     for k in range(5):
         a = x0 + 0.030 + 0.125 * k
-        upright(p, (a, y0 - 0.003), (a + 0.105, y0 - 0.003), 0.0, 0.100, cell("doors", (1, 6, 1, 5, 1)[k], 8))
+        upright(p, (a, y0 - 0.005), (a + 0.105, y0 - 0.005), 0.0, 0.100, cell("doors", (1, 6, 1, 5, 1)[k], 8))
     slab(p, x0 - 0.005, y0 - 0.075, x1 + 0.005, y0, 0.108, 0.120, tone("white"), "canopy", L == 0)
     if L == 0:
         for k in range(4):

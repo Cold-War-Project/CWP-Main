@@ -43,7 +43,7 @@ def container(p, level, y0, y1, k, front):
 def build(sheet, level):
     """Skeleton wagon with two containers."""
     p = docks.Part(sheet)
-    end = REACH - 0.027
+    end = REACH - 0.030
     p.box(-0.060, -end, 0.060, end, 0.084, LOW - 0.012, "dark", "louvres")
     for way in (-1, 1):
         x0, x1 = sorted((way * 0.178, way * 0.150))

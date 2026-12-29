@@ -27,7 +27,7 @@ def build(sheet, level):
             p.box(-0.176, END - 0.002, 0.176, END + 0.012, 0.268, 0.282, "oxide", open_sides="f")
             for z in (0.200, 0.340) if level == 0 else ():
                 grab_iron(p, (0.150, END, z), (0.090, END, z), (0, 0.014, 0))
-            p.box(-0.150, END - 0.004, 0.150, END + 0.010, 0.116, 0.126, "dark", "louvres", open_sides="f")
+            p.box(-0.146, END - 0.004, 0.146, END + 0.016, 0.116, 0.126, "dark", "louvres", open_sides="f")
     p.at()
     ends(p, level, REACH, "oxide")
     p.box(-0.070, -0.72, 0.070, 0.72, 0.070, LOW + 0.004, "dark")
@@ -36,7 +36,7 @@ def build(sheet, level):
             y = -END + 0.018 + (2 * END - 0.036) * k / 4
             for way in (-1, 1):
                 a, b = sorted((way * HALF, way * (HALF + 0.008)))
-                p.box(a, y - 0.009, b, y + 0.009, LOW - 0.004, EAVE + 0.004, "oxide" if k in (0, 4) else "equip", open_sides="l" if way > 0 else "r")
+                p.box(a, y - 0.009, b, y + 0.009, LOW - 0.004, EAVE, "oxide" if k in (0, 4) else "equip", open_sides="l" if way > 0 else "r")
         belly = [(-0.32, 0.066), (0.32, 0.066), (0.41, LOW + 0.002), (-0.41, LOW + 0.002)]
         both(p, [(HALF - 0.010, y, z) for y, z in belly], [uv("oxide", y, 0.9 - 0.8 * (z - 0.066) / 0.048) for y, z in belly])
     if level < 2:
@@ -44,10 +44,10 @@ def build(sheet, level):
             x0, x1 = sorted((way * HALF, way * (HALF + 0.014)))
             p.box(x0, -END + 0.01, x1, END - 0.01, LOW + 0.018, LOW + 0.026, "chrome", open_sides="l" if way > 0 else "r")  # rails the walls slide on
             p.box(x0, -END + 0.01, x1, END - 0.01, EAVE - 0.006, EAVE + 0.004, "equip", open_sides="l" if way > 0 else "r")
-            for k in range(4):  # handles
+            for k in range(4):  # locking bars with a short handle at the foot
                 y = -END + 2 * END * (0.012 + (k + 0.5) * 0.244)
                 rod(p, (way * (HALF + 0.008), y, LOW + 0.030), (way * (HALF + 0.008), y, LOW + 0.150), 0.008, "dark")
-                rod(p, (way * (HALF + 0.010), y - 0.030, LOW + 0.092), (way * (HALF + 0.010), y + 0.030, LOW + 0.092), 0.010, "dark")
+                rod(p, (way * (HALF + 0.010), y, LOW + 0.049), (way * (HALF + 0.010), y + 0.030, LOW + 0.049), 0.010, "dark")
             if level:
                 continue
             rod(p, (way * 0.130, -0.24, 0.080), (way * 0.130, -0.04, 0.080), 0.040, "tank")

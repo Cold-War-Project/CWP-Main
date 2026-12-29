@@ -57,7 +57,7 @@ def net(p, x0, y0, x1, y1, high, seed=1):
     for i in range(n + 1):
         for j in range(m + 1):
             rim = i in (0, n) or j in (0, m)
-            z = 0.016 if rim else high * (1.0 if (i + j) % 2 else 0.74)
+            z = 0.023 if rim else high * (1.0 if (i + j) % 2 else 0.74)
             pull = 0.012 * rng.uniform(-1, 1)
             spots[i, j] = (x0 + (x1 - x0) * i / n + pull, y0 + (y1 - y0) * j / m - pull, z)
     for i in range(n):
@@ -146,7 +146,7 @@ def camp(p):
         slab(p, -0.115, 0.225, 0.015, 0.285, 0.078, 0.092, "plaster", "plaster", L == 0)
         for x in (-0.105, 0.005):
             bar(p, (x, 0.235, 0), (x, 0.235, 0.080), 0.012, tone("white"), 4)
-        upright(p, (-0.10, 0.281), (0.0, 0.281), 0.0, 0.066, cell("doors", 2, 8))
+        upright(p, (-0.10, 0.280), (0.0, 0.280), 0.0, 0.066, cell("doors", 2, 8))
         lathe(p, -0.05, 0.38, [(0.045, 0.275), (0.045, 0.315), (0, 0.345)], 6, "plaster", 0.3)
         if L == 0:
             fan(p, -0.115, 0.45, 0.258, 0.04)
