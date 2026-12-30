@@ -606,6 +606,9 @@ STRIPS = {
     "rows": (56, (128, 100, 72), rows, dict(rough=210, grain=0.05)),
     "drying": (28, (164, 158, 142), drying, {}),
 }
+# Fields and yards beside the game's own fields, which are much darker than ours came out in the first Forge pictures.
+TONE = {"ripe": 0.64, "stubble": 0.64, "green": 0.62, "pasture": 0.68, "plough": 0.80, "earth": 0.74, "bush": 0.72, "rows": 0.72,
+        "drying": 0.82}
 SHEETS = {
     "cwp_rural_01": (61, ("boards", "sheet", "render", "brick", "office", "shop", "tile", "roof", "pale", "concrete", "silo", "staves",
                           "steel", "coats", "doors", "wood", "goods", "vehicles", "hide", "leaves", "conifer", "bark", "ends", "chips",
@@ -623,7 +626,9 @@ def paint(name):
     sheet = Canvas(1024, seed=seed)
     for strip in names:
         pixels, colour, painter, more = STRIPS[strip]
-        painter(sheet.strip(strip, pixels, colour, **more))
+        painted = sheet.strip(strip, pixels, colour, **more)
+        painter(painted)
+        painted.colour *= TONE.get(strip, 1.0)
     return sheet.done()
 
 
