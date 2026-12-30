@@ -34,6 +34,8 @@ It works like naval construction: buildings with staff give capacity, a project 
 
 **The window** is built from the shared pieces in `gui/00_cwp_ui_parts.gui` (`cwp_ui_*`), merged here from the screens branch. `tools/gui_preview` draws it. It opens with the interface variable `cwp_window` = `intel`. It asks no script while it is open, except two short questions per flag shown (24 at most) and one for the sidebar button: `cwp_spy_look` (`cwp_spy_window_effects.txt`) works all answers out and stores them as `cwp_spy_w_*`, when the window opens, after each click in it, after our events, and once a month for a player who has opened it within a year or has a busy desk. The AI never runs it. A stored answer can be up to a month old, so every button asks its condition again when clicked. A new lamp or button needs its line in `cwp_spy_look`.
 
+**The help screen** (`gui/cwp_spy_help.gui`, the question mark in the head): [screens.md](screens.md), "The help screen of a window". It repeats rules of the table above in words, so it changes with them.
+
 **Red Scare:** a public trial during `je_cwp_red_scare` raises fear by 8 if the spy worked for the Eastern camp. The combined build changes this call to `cwp_rs_move_fear` with `TT`.
 
 ## Unproven, check in the first launch

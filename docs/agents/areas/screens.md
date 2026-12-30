@@ -8,6 +8,8 @@ The parts that all windows of the mod share, the places in the main interface th
 |---|---|
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_ui_drawer.gui` | The drawer: the frame of a wide window under a second name, for the intelligence window and Mission Control, which each create a panel of their own |
+| `gui/00_cwp_ui_help.gui`, `gui/cwp_spy_help.gui`, `gui/cwp_sp_help.gui` | The help screen of a wide window: its pieces, and the pages of the intelligence window and Mission Control. Texts: `localization/english/cwp/help/cwp_help_windows_l_english.yml` |
+| `gui/cwp_ui_sidebar_names.gui` | The names of the sidebar's buttons above our wide windows |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
 | `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, keys on the heads of the game's own panels) |
 | `gui/zz_cwp_ui_defaults.gui` | What stands in a place while its window is not in the build: nothing |
@@ -58,6 +60,17 @@ A wide window comes out of the side of the screen, like the game's own panels an
 **Map lenses.** An open lens pushes its bar up by 200, under the window. So the panel closes an open lens when it appears, and `cwp_ui_rules` closes the window when a lens opens. The organizations panel is as narrow as the game's own and stays.
 
 **What it covers.** The place of the clock below the date, unless it is one of the narrow ones, 1240 wide: `cwp_ui_hud_coldwar` is away while a window lies there. A new narrow window is added to its condition. Escape or the button in the head closes every window.
+
+**The names of the sidebar's buttons.** The game shows them right of the sidebar while the mouse is on it. They belong to the interface, so a wide window, which lies above the interface, covers them (a player's report, 30 Dec 2026). `gui/cwp_ui_sidebar_names.gui` shows them a second time above the windows, on `layer_ingame_menu_load`. The copies listen to the same two animations as the originals (`show_sidebar_labels`, `hide_sidebar_labels`) and are transparent (`alpha`) unless a wide window is open; the mouse goes through them, so the names disappear when it leaves the icons. **A button that is added to `gui/00_cwp_sidebar.gui`, moved or renamed needs the same change there.** Not yet seen in the game.
+
+## The help screen of a window
+
+A key with a question mark in the head, left of the cross, lays a page over the content; the key, or closing the window, takes it away. The intelligence window and Mission Control have one, because players could not tell how to begin and what to aim for (a player's report, 30 Dec 2026). The windows themselves got no new words. Not yet seen in the game.
+
+- The page has three parts: the steps in order, with a tick on what is done and a bright frame on the next one; what to aim for and when, with the pictures of the keys that lead there; and the one rule that is easy to get wrong, drawn as the bar it belongs to.
+- For another window: put a `cwp_ui_help_key` into the block `board_help` and a page made from `cwp_ui_help_page` last into `board_content`, both with a new value of the interface variable `cwp_help`. `cwp_ui_board` clears that variable whenever a window opens.
+- A page only reads variables and lists that the feature's script has stored already. It needs no variables of its own.
+- The texts repeat rules of the feature. Whoever changes such a rule (the 60% of the stores, the marks of suspicion, what a landing needs first, the ways to complete the program) changes the text too.
 
 ## Engine facts (checked in the game or in the vanilla files)
 
