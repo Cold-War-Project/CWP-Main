@@ -83,6 +83,12 @@ def recipe(strands=None, **change):
     return [dict(name=n, **k) for n, k in kinds.items()], rows
 
 
+# fine soft hair: long narrow locks that lie flush, hardly lighter or darker than their neighbours
+SOFT = dict(round=0.14, tilt=0.03, level=(0.86, 1.02))
+SOFT_SIDES = dict(SOFT, wide=1.15, long=2.1, seg=6, thin=0.5, tuck=0.25, roots=[lambda f, r: scatter(f, 1.42, sides, r)])
+SOFT_STRANDS = dict(tail=0.10, root=0.08, gap=0.08, clump=0.35, bend=0.03)
+
+
 def shade(f):
     """Brightness of the cap: dark under thick hair, as light as the locks where hair is short."""
     return lambda d: np.clip(1.08 - getattr(f.cut, "DEPTH", 0.33) * f.high(d), 0.42, 1.0)

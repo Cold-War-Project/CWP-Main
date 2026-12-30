@@ -21,6 +21,6 @@ LONG = c.both([(0, 48, 4.6), (0, 88, 4.6), (35, 50, 4.4), (45, 35, 4.0)]) + [(a,
 GLOSS = dict(spec=0.20, rough=0.50)
 SEED = 6
 curl = dict(bend=0.10, clump=0.7)
-LOCKS, STRANDS = recipe(part=None, over=dict(wide=1.8, level=(0.88, 1.08), tilt=0.10, seg=7, cols=1), under=dict(level=(0.7, 0.9), seg=6), sides=dict(tilt=0.10, level=(0.7, 1.06), seg=5),
+LOCKS, STRANDS = recipe(part=None, over=dict(wide=1.8, level=(0.88, 1.08), tilt=0.10, seg=7, cols=1), under=dict(level=(0.7, 0.9), seg=6), sides=dict(tilt=0.10, level=(0.7, 1.06), seg=4),
                         front=dict(row="long", wide=1.3, level=(0.88, 1.06), seg=7, roots=[edge(0.55, -42, 42, 26)]), loose=dict(level=(1.0, 1.1), free=0.12, stray=0.4, roots=[crown(2.6, -60, 60)]),
                         temples=dict(roots=[edge(0.8, 40, 68, -20, high=33), edge(0.8, -68, -40, -20, high=33)]), strands=dict(long=curl, mid=curl, big=curl))

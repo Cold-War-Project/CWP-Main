@@ -1,13 +1,13 @@
 """Slicked straight back and flat: a blunt middle, bare corners, tight sides (1930s to 1970s)."""
 from cuts import common as c
-from kinds import crown, edge, recipe
+from kinds import SOFT, SOFT_SIDES, SOFT_STRANDS, edge, recipe
 
 NAME = "cwp_male_hair_receding_low_01"
-LINE = [(0, 38.5), (7, 38.5), (13, 40), (19, 44), (25, 49.5), (31, 52), (37, 48), (41, 39), (44, 28), (46, 18), (49, 9)] + c.EAR
+LINE = [(0, 38), (9, 38.2), (17, 39.2), (24, 42), (30, 45.5), (35, 46), (39, 41), (42, 33), (44.5, 25), (47, 16), (49.5, 8.5)] + c.EAR
 RIGHT = None
 UNEVEN = 0.10
-TONES = (1.05, 0.93, 1.0)
-DEPTH = 0.24
+TONES = (1.03, 0.95, 1.0)
+DEPTH = 0.16
 FRINGE = 0.6
 PART = None
 THICK = 0.75
@@ -19,5 +19,5 @@ OVER = c.both([(0, 40, 0, .75, .66), (14, 44, .04, .65, .75), (0, 55, 0, .42, .9
 LONG = c.both([(0, 42, 8.5), (0, 60, 8.0), (30, 56, 7.0), (0, 88, 7.0), (45, 35, 4.5)]) + c.LONG
 GLOSS = dict(spec=0.27, rough=0.42)
 SEED = 8
-LOCKS, STRANDS = recipe(part=None, over=dict(level=(0.92, 1.05), tilt=0.05), front=dict(row="long", wide=1.3, level=(0.9, 1.05), roots=[edge(0.5, -35, 35, 36)]), loose=None,
-                        temples=dict(roots=[edge(0.8, 36, 68, -20, high=50), edge(0.8, -68, -36, -20, high=50)]), strands=dict(big=dict(bend=0.02), long=dict(bend=0.02)))
+LOCKS, STRANDS = recipe(part=None, sides=SOFT_SIDES, over=dict(SOFT, wide=1.15, thin=0.65, cols=1, seg=6, level=(0.92, 1.05)), under=dict(SOFT, wide=1.3, thin=0.6, level=(0.75, 0.88)), front=dict(row="long", wide=1.3, level=(0.9, 1.05), roots=[edge(0.5, -35, 35, 36)]), loose=None,
+                        temples=dict(roots=[edge(0.8, 36, 68, -20, high=50), edge(0.8, -68, -36, -20, high=50)]), strands={r: SOFT_STRANDS for r in ("long", "mid", "short", "big")})

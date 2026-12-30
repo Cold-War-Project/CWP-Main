@@ -89,13 +89,13 @@ class Sheet:
                 shine = 1 + style.get("shine", 0.16) * np.exp(-((t - style.get("at", 0.36)) / 0.17) ** 2)
                 root = 1 - style.get("root", 0.42) * np.exp(-t / 0.13)
                 side = 1 - 0.12 * a * a
-                lum.append(base * tone * gap * rng.normal(1, 0.085) * shine * root * side * (1 - 0.36 * v ** 2.5))
+                lum.append(base * tone * gap * rng.normal(1, 0.085) * shine * root * side * (1 - style.get("tail", 0.36) * v ** 2.5))
                 deep.append(z + rng.uniform(0, 5))
         self.strands(pts, wide, lum, deep, box)
 
     def comb(self, f, place, scale, box, shade, rng, count=12000):
         """The cap: strands along the combing direction. place: plane to final pixels. shade: function of directions."""
-        q = rng.uniform(f.edge.min(0), f.edge.max(0), (count * 2, 2))
+        q = rng.uniform(f.edge.min(0), f.edge.max(0), (count * 3, 2))
         d = f.round(q)
         ins = f.inside(d)
         ok = ins > 0.02
@@ -109,7 +109,8 @@ class Sheet:
         n = len(d)
         steps = 16
         way = f.walk(d, steps)
-        L = np.clip(f.long(d) * 0.62, 1.5, 4.0) * rng.uniform(.7, 1.2, n)
+        fine = getattr(f.cut, "FINE", 1.0)            # width of the cap's hairs
+        L = np.clip(f.long(d) * 0.62, 1.5 * fine, 4.0) * rng.uniform(.7, 1.2, n)
         xy = place(f.flat(way))
         layer = rng.random(n)
         pts, wide, lum, deep = [], [], [], []
@@ -123,7 +124,7 @@ class Sheet:
             p = xy[i, :m + 1]
             v = np.linspace(0, 1, len(p))
             pts.append(p)
-            wide.append((1.55 - 0.70 * layer[i]) * rng.uniform(.8, 1.2) * np.clip((1.02 - v) / 0.4, 0.2, 1) ** 0.6)
+            wide.append((1.55 - 0.70 * layer[i]) * fine * rng.uniform(.8, 1.2) * np.clip((1.02 - v) / 0.4, 0.2, 1) ** 0.6)
             lum.append((0.50 + 0.26 * layer[i] ** 1.5) * rng.normal(1, .09) * s[i] * (0.82 + 0.18 * np.clip(v / .3, 0, 1)))
             deep.append(layer[i] * 9 + rng.uniform(0, 2))
         self.strands(pts, wide, lum, deep, box)

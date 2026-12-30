@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 
-from skull import HEAD, C, radius, surface, unit
+from skull import HEAD, C, angles, normal, radius, surface, unit
 from cap import SHARE, cap
 from hairform import Form
 from kinds import shade as shade_of
@@ -19,7 +19,7 @@ MOD = Path(__file__).resolve().parents[3]
 FOLDER = "gfx/models/portraits/cwp_hair"
 
 # places on the texture, final pixels
-CAP = (174, 0, 512, 338)
+CAPS = (174, 0, 512, 338)
 ROWS = dict(long=[(1 + 43 * i, 1, 43 + 43 * i, 213) for i in range(4)],
             mid=[(1 + 43 * i, 217, 43 + 43 * i, 363) for i in range(4)],
             short=[(1 + 43 * i, 367, 43 + 43 * i, 511) for i in range(3)],
@@ -45,7 +45,7 @@ def weights(d):
     return np.where(v > 0, top, -1), v / v.sum(1, keepdims=True)
 
 
-def write_mesh(path, shape, G, base=None):
+def write_mesh(path, shape, G, base=None, textures=None):
     """base: name of the mesh whose textures a shape file (no bones of its own) names"""
     root = pdxdata.Node("").set("pdxasset", "i", [1, 0])
     m = root.add("object").add(shape)
@@ -56,7 +56,7 @@ def write_mesh(path, shape, G, base=None):
     c = (lo + hi) / 2
     g.set("boundingsphere", "f", [*c.tolist(), float(np.linalg.norm(G["p"] - c, axis=1).max())])
     g.add("aabb").set("min", "f", lo.tolist()).set("max", "f", hi.tolist())
-    n = base or shape[:-5]
+    n = base or textures or shape[:-5]
     g.add("material").set("shader", "s", ["portrait_hair"]).set("diff", "s", [n + "_diffuse.dds"]).set("n", "s", [n + "_normal.dds"]).set("spec", "s", [n + "_properties.dds"])
     if base:
         root.add("locator")
@@ -70,6 +70,33 @@ def write_mesh(path, shape, G, base=None):
         q.set("tx", "f", np.asarray(b.p["tx"]).ravel().tolist())
     root.add("locator")
     Path(path).write_bytes(pdxdata.serialise(root))
+
+
+def under_hat(G, first):
+    """The same hair pressed flat above the ears, for low hats (tag cap1). Locks right under the crown go; triangles before
+    `first` are the closed cap and stay. Textures and bones as before."""
+    d = unit(G["p"] - C)
+    el = angles(d)[1]
+    most = np.interp(el, [-20, -8, 0, 10, 22, 90], [9, 0.8, 0.42, 0.26, 0.17, 0.10])
+    lock = np.arange(len(el)) >= G["tri"][:first].max() + 1
+    most = most + 0.04 * lock                                 # locks stay above the cap
+    h = np.linalg.norm(G["p"] - C, axis=1) - radius(d)
+    new = np.minimum(h, most * (1 - 0.35 * np.exp(-np.maximum(h, 0) / most)))
+    flat = np.clip((h - new) / 0.5, 0, 1)[:, None]
+    p, n = G["p"] + d * (new - h)[:, None], unit(G["n"] * (1 - flat) + normal(d) * flat)
+    t = G["tri"]
+    keep = (np.arange(len(t)) < first) | (el[t].min(1) < 36)
+    t = t[keep]
+    used = np.unique(t)
+    at = np.full(len(p), -1)
+    at[used] = np.arange(len(used))
+    t = at[t]
+    a = {**{k: v[used] for k, v in G.items() if k != "tri"}, "p": p[used], "n": n[used]}
+    face = np.cross(a["p"][t[:, 1]] - a["p"][t[:, 0]], a["p"][t[:, 2]] - a["p"][t[:, 0]])
+    turned = (face * a["n"][t].mean(1)).sum(1) < 0            # a lock folded over by the pressing
+    a["n"] = a["n"].copy()
+    t[turned] = t[turned][:, ::-1]
+    return {**a, "tri": t}
 
 
 ASSET = '''# Original model of the Cold War Project (tools/3d/hair).
@@ -112,6 +139,8 @@ def build(cut, mod=MOD):
     f._unroll(SHARE)
     e = f.unroll(q)
     lo, hi = e.min(0), e.max(0)
+    own = getattr(k, "ROWS", {})                             # a cut with few locks gives the cap more of the texture
+    CAP = getattr(k, "CAP", CAPS)
     x0, y0, x1, y1 = CAP
     scale = min((x1 - x0 - 4) / (hi[0] - lo[0]), (y1 - y0 - 4) / (hi[1] - lo[1]))
     mid = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
@@ -124,7 +153,7 @@ def build(cut, mod=MOD):
         r = np.concatenate([w(f, rng) for w in kind["roots"]])
         r = r[f.inside(r) > (-99 if kind["row"] == "wisp" else 0.03)]
         s = strips(f, r, kind, rng)
-        cells = np.array(ROWS[kind["row"]], float)
+        cells = np.array(own.get(kind["row"]) or ROWS[kind["row"]], float)
         c = cells[rng.integers(len(cells), size=s["count"])][s["lock"]]
         uv = np.stack([c[:, 0] + s["x"] * (c[:, 2] - c[:, 0]), c[:, 1] + s["y"] * (c[:, 3] - c[:, 1])], 1) / SIZE
         parts.append(dict(p=s["p"], n=s["n"], tri=s["tri"], uv=uv, d=s["d"]))
@@ -148,7 +177,8 @@ def build(cut, mod=MOD):
     assert wrong < 0.02, "%.1f %% of the triangles are wound against their normals" % (100 * wrong)
     # ---- textures
     s = Sheet()
-    for row, cells in ROWS.items():
+    for row in {a["row"] for a in k.LOCKS} if own else ROWS:
+        cells = own.get(row) or ROWS[row]
         for i, c in enumerate(cells):                        # light and dark locks lie side by side
             s.lock(c, k.STRANDS[row], rng, 1 if row == "wisp" else getattr(k, "TONES", (1.10, 0.84, 1.0))[i % 3])
     s.comb(f, place, scale, CAP, shade_of(f), rng, getattr(k, "HAIRS", 12000))
@@ -177,7 +207,13 @@ def build(cut, mod=MOD):
     write_mesh(out / (f.name + ".mesh"), f.name + "Shape", G)
     for key, im in (("diffuse", dif), ("normal", nor), ("properties", pro)):
         ddsfile.save(out / ("%s_%s.dds" % (f.name, key)), im, "DXT5")
-    (out / (f.name + ".asset")).write_text(ASSET % dict(n=f.name), encoding="utf-8-sig", newline="\n")
+    H = under_hat(G, len(tri))
+    write_mesh(out / (f.name + "_cap1.mesh"), f.name + "_cap1Shape", H, textures=f.name)
+    low = (ASSET % dict(n=f.name + "_cap1")).split("\n", 1)[1]
+    for key in ("diffuse", "normal", "properties"):
+        low = low.replace("_cap1_%s.dds" % key, "_%s.dds" % key)
+    print("under low hats: %d triangles" % len(H["tri"]))
+    (out / (f.name + ".asset")).write_text(ASSET % dict(n=f.name) + "\n" + low, encoding="utf-8-sig", newline="\n")
     print("%d points, %d triangles: %s" % (len(G["p"]), len(G["tri"]), ", ".join(told)))
     return G
 

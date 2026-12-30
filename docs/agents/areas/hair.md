@@ -1,0 +1,43 @@
+# Hair for characters
+
+Original men's haircuts, moustaches and eyebrows of the Cold War, made by code in `tools/3d/hair/`. **Untested in game**: everything below was compared with vanilla's hair in `gameview.py` (`tools/3d/clothes`) only, same head, light and camera.
+
+| Piece | What it is | About when |
+|---|---|---|
+| `cwp_male_hair_side_part_ivy_01` | full side parting on his left, front swept over | 1955 to 1968 |
+| `cwp_male_hair_swept_back_peak_01` | combed back from a strong peak, deep temples | 1940s to 1970s |
+| `cwp_male_hair_side_part_medium_01` | longer, glossy, low parting on his right | 1940s to 1960s |
+| `cwp_male_hair_receding_high_01` | bare to the crown, fine hair, fuller sides | any |
+| `cwp_male_hair_wavy_short_01` | short tight waves, high forehead | 1950s to 1980s |
+| `cwp_male_hair_receding_low_01` | slicked back flat, bare corners | 1930s to 1970s |
+| `cwp_male_hair_bald_fringe_short_01` | bald crown, very short thin sides | any |
+| `cwp_male_mustache_pyramid_01`, `_pencil_01`, `_thick_01`, `_late_stalin_01` | moustaches | see the names |
+| `cwp_male_eyebrows_bushy_01` | thick dark brows, a decal on the skin | any |
+
+## How it works in the game
+
+- Models: `gfx/models/portraits/cwp_hair/`, one folder each. A haircut is a closed cap on the skull and loose locks over it, 960 to 4,750 triangles, one 512 texture set, shader `portrait_hair`, skinned to the head's 61 bones with the weights of the skin below. The diffuse is painted light and nearly colourless, because the game multiplies it with the character's hair colour.
+- Every haircut has a second mesh `_cap1`, pressed flat above the ears, for hats that set the tag `cap1`. It uses the same textures. `no_hair` removes the hair, `no_beard` the moustache.
+- Moustaches have a shape file `_bs_fat` for the head's fat slider.
+- Triangles must be wound so that their cross product points along the normals: the shader turns the normal of a back face round. `build.py` checks it.
+- Eyebrows: decal in `gfx/models/portraits/decals/cwp_eyebrows/`. It multiplies the skin colour, so it stays dark under grey hair.
+- Accessories: `gfx/portraits/accessories/cwp_hair.txt`. Genes: `common/genes/cwp_genes_hair.txt`, three own ones (`cwp_hairstyles`, `cwp_mustaches`, `cwp_eyebrows`) with an empty template 0 each and one template for each piece.
+- Nobody wears them yet. An entry in `gfx/portraits/portrait_modifiers` that picks one must also set vanilla's gene to its empty template, or both are worn: `hairstyles` to `no_hairstyles`, `mustaches` to `no_mustache`, and for the brows `gene_eyebrows_shape` and `gene_eyebrows_fullness` to `no_eyebrows`.
+
+## What a launch must check
+
+Whether error.log names any of the new files; whether an own morph gene with a decal works under `special_genes` (vanilla does the same for `decals`); whether the empty vanilla template really leaves the head bare; the `cap1` versions under the mod's caps; the moustaches' fat shape.
+
+## Making and changing
+
+Python with numpy, scipy, numba and pillow; `CWP_PORTRAITS` points to the game's `gfx/models/portraits` (read only). In `tools/3d/hair`:
+
+- `python build.py CUT` builds a haircut from `cuts/CUT.py`: outline, height, combing direction and length as lists of (angle round the head, elevation, value). `cuts/common.py` holds what the cuts share, `kinds.py` the kinds of locks.
+- `python tash.py all` builds the moustaches (`cuts/moustaches.py`), `python brows.py` the eyebrows.
+- Looking: `view.py` (sides, colours, beside vanilla), `heads.py` (13 heads and expressions, counts scalp that shows through), `faces.py` (mouths), `hats.py` (low hats), `measure.py` (contrast and brightness in numbers).
+
+## Known weaknesses
+
+- On the fattest heads the neck roll covers the lowest hair at the nape (about 20 per mille of the hair; vanilla's 05 has 12).
+- Grey temples alone are not possible: greying comes from the hair colour as a whole.
+- The strands over the crown of `bald_fringe_short_01` are hardly visible from the front.

@@ -63,7 +63,9 @@ class Form:
         self._tables()
 
     # ------------------------------------------------ tables, so that long walks are quick
-    def _tables(self, n=281, reach=2.2):
+    def _tables(self):
+        far = np.linalg.norm(self.edge, axis=1).max() + 0.2         # a fringe that comes forward to the temples lies far out
+        n, reach = (281, 2.2) if far < 2.2 else (341, far)
         g = np.linspace(-reach, reach, n)
         q = np.stack(np.meshgrid(g, g), -1).reshape(-1, 2)
         d = self.round(q)
@@ -107,7 +109,8 @@ class Form:
         return np.cos(a) * self.pole + np.sin(a) * (q[..., :1] / a * self.side + q[..., 1:] / a * self.ahead)
 
     # ------------------------------------------------ plane of the texture: distances as on the cap itself
-    def _unroll(self, share, n=240, m=180, reach=2.15):
+    def _unroll(self, share, n=240, m=180):
+        reach = max(2.15, self._grid[1])
         t, r = np.linspace(-np.pi, np.pi, n + 1), np.linspace(0, reach, m)
         q = np.stack([np.cos(t)[:, None] * r, np.sin(t)[:, None] * r], -1)
         d = self.round(q)
