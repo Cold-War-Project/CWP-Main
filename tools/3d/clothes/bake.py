@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
 import gamemesh
@@ -221,29 +221,6 @@ def tailor(P, J):
     P.h[s.m] += 0.06 * smooth(1.78, 1.70, band)
     P.h[s.m] -= 0.012 * bump(band - 1.25, 0.08) * (0.6 + 0.4 * np.cos(s.q[:, 1] * 2 * np.pi / 0.25))
     P.dark[s.m] += 0.25 * bump(np.clip(band - 1.74, 0, None), 0.10) * (band > 1.7)
-    # trousers: crotch and inside seam, outside seam, the edge of the pressed creases worn a little lighter
-    for tag in "lr":
-        s = P.sheet["trousers_" + tag]
-        y, w = trousers.heights(len(s.p.P)), s.p.P.shape[1] - 1
-        for side in (0, w):
-            P.groove(s, line([0, len(y) - 1], side, 240), 0.10, 0.06, 0.50)
-        k = smooth(trousers.CURVE + 2, trousers.FORK - 3, y)
-        crease = np.stack([np.arange(len(y)), trousers.fore(k) * w], 1)[y < 86]
-        d, u, _ = s.line(crease)
-        P.h[s.m] += 0.03 * bump(d, 0.16) * smooth(0, 9, u)
-        P.lit[s.m] += 0.26 * bump(d, 0.15) * smooth(0, 9, u)
-    # the fly: a flap whose stitching runs down beside the seam and turns into it above the fork
-    s = P.sheet["trousers_l"]
-    cm = np.c_[np.zeros(len(y)), np.cumsum(np.linalg.norm(np.diff(s.p.P, axis=1), axis=2), 1)]
-    at = lambda h, a: (float(np.interp(-h, -y, np.arange(len(y)))), float(np.interp(a, cm[np.abs(y - h).argmin()], np.arange(w + 1))))
-    t = np.radians(np.linspace(0, 90, 12))
-    turn = [at(85.5 - 4.2 * np.sin(a), trousers.FLY * np.cos(a)) for a in t]
-    flap = np.array([at(h, trousers.FLY) for h in np.linspace(trousers.TOP, 86, 10)] + turn)
-    P.groove(s, flap, 0.09, 0.05, 0.34)
-    P.stitches(s, flap, 0.28, 0.35, 0.02)
-    d, u, _ = s.line(line([0, at(82, 0)[0]], 0))
-    P.h[s.m] += 0.07 * smooth(0.0, 0.08, d) * smooth(1.6, 0.3, d) * smooth(u.max(), u.max() - 1.5, u)      # its edge lies on the other leg
-    P.dark[P.sheet["trousers_r"].m] += 0.30 * bump(P.sheet["trousers_r"].line(line([0, at(82, 0)[0]], 0))[0], 0.30)
     for tag in "lr":
         s = P.sheet["shirt_collar_" + tag]
         e = edges(s)
@@ -251,6 +228,64 @@ def tailor(P, J):
         c = P.sheet["cuff_" + tag]
         nr, nw = c.p.P.shape[0] - 5, c.p.P.shape[1] - 1
         P.stitches(c, line(nr - 1, [0, nw]), 0.5, 0.22, 0.012)
+
+
+def legwork(P):
+    """Seams, pressed creases, fly, waistband and pockets of the trousers. The parts of a leg share its grid, so every line is
+    given on that and drawn on each part it runs over."""
+    m, end = trousers.PANEL * trousers.FINE, 4 * trousers.PANEL * trousers.FINE
+    for tag in "lr":
+        sheets = [P.sheet["trousers_%s_%s" % (n, tag)] for n in ("front", "back", "top", "low")]
+        L = sheets[0].p.P
+        y, cm = L[..., 1], trousers.along(L)
+        at = lambda h, c: float(np.interp(-h, -y[:, int(round(c))], np.arange(len(y))))      # row at height h
+        beside = lambda h, c, d: (at(h, c), float(np.interp(np.interp(c, np.arange(end + 1), cm[int(at(h, c))]) + d, cm[int(at(h, c))], np.arange(end + 1))))
+
+        def draw(what, pts, *a, **k):
+            pts = np.asarray(pts, float)
+            for s in sheets:
+                r, c = np.round(pts).astype(int).T
+                on = np.nonzero(s.p.use[r, c])[0]
+                if len(on) > 1:
+                    what(s, pts[on[0]:on[-1] + 1], *a, **k)
+        down = lambda c, a, b, n=200: np.c_[np.linspace(a, b, n), np.full(n, float(c))]
+        last = len(y) - 1
+        for c in (0, end):                                           # crotch seam and inside seam
+            draw(P.groove, down(c, 0, last), 0.10, 0.06, 0.34)
+        draw(P.groove, down(2 * m, 0, last), 0.10, 0.06, 0.32)
+        # waistband, a pleat that runs out into the crease, side pockets, jetted pockets behind
+        band = np.array([(at(93.6, c), c) for c in np.linspace(0, end, 113)])
+        draw(P.groove, band, 0.10, 0.07, 0.26)
+        draw(P.groove, down(m, at(93.4, m), at(87.5, m), 40), 0.12, 0.08, 0.28)
+        mouth = np.array([beside(h, 2 * m, -d) for h, d in zip(np.linspace(93.2, 77.5, 40), np.linspace(3.4, 0.1, 40))])
+        draw(P.groove, mouth, 0.10, 0.08, 0.36)
+        draw(P.stitches, mouth, 0.55)
+        back = [beside(h, 2 * m, d) for h, d in zip(np.linspace(87.0, 86.4, 30), np.linspace(5.0, 18.0, 30))]
+        draw(P.groove, back, 0.09, 0.07, 0.55)
+        draw(P.stitches, back, 0.50, 0.42, 0.03)
+
+        def edge(s, pts, much):
+            """The pressed edge: a fine ridge, worn a little lighter, more in some places than in others."""
+            d, u, _ = s.line(pts)
+            k = much * smooth(0, 7, u) * (0.75 + 0.35 * np.sin(u / 3.1) * np.sin(u / 7.3 + 1))
+            P.h[s.m] += 0.035 * k * bump(d, 0.17)
+            P.lit[s.m] += 0.42 * k * bump(d, 0.16)
+        draw(edge, down(m, at(88, m), last), 1.0)
+        draw(edge, down(3 * m, at(86, 3 * m), last), 0.8)
+    # the fly: a flap whose stitching runs down beside the seam and turns into it above the fork
+    s = P.sheet["trousers_front_l"]
+    L = s.p.P
+    y, cm = L[..., 1], trousers.along(L)
+    at = lambda h, a: (float(np.interp(-h, -y[:, 0], np.arange(len(y)))), float(np.interp(a, cm[np.abs(y[:, 0] - h).argmin()], np.arange(end + 1))))
+    turn = [at(84.5 - 4.4 * np.sin(a), trousers.FLY * np.cos(a)) for a in np.radians(np.linspace(0, 90, 12))]
+    flap = np.array([at(h, trousers.FLY) for h in np.linspace(93.4, 85, 14)] + turn)
+    P.groove(s, flap, 0.09, 0.05, 0.22)
+    P.stitches(s, flap, 0.28, 0.35, 0.02)
+    front = np.c_[np.linspace(0, at(80.6, 0)[0], 60), np.zeros(60)]
+    d, u, _ = s.line(front)
+    P.h[s.m] += 0.07 * smooth(0.0, 0.08, d) * smooth(1.6, 0.3, d) * smooth(u.max(), u.max() - 1.5, u)      # its edge lies on the other leg
+    r = P.sheet["trousers_front_r"]
+    P.dark[r.m] += 0.30 * bump(r.line(front)[0], 0.30)
 
 
 def shading(tx, pieces):
@@ -297,6 +332,12 @@ def shading(tx, pieces):
         few = pts & coarse
         out[0, few] = light(tx.P[few], tx.N[few], V, T[use])
         out[1, pts] = light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04)
+    # the trousers: a hard black edge under the jacket would stay where it is while both move, so its shadow is only faint
+    legs = np.char.startswith(names, "trousers")
+    pts, use = legs[tx.piece], (kind < 0) | legs[np.maximum(kind, 0)]
+    few = pts & coarse
+    out[0, few] = 0.25 * out[0, few] + 0.75 * light(tx.P[few], tx.N[few], V, T[use])
+    out[1, pts] = light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04)
     im = tx.image(np.where(coarse, out[0], np.nan), np.nan)
     at = distance_transform_edt(np.isnan(im), return_indices=True)[1]
     out[0] = im[tuple(at)][tx.y, tx.x]
@@ -311,6 +352,39 @@ def curvature(tx, N, sigma):
     return (gu * tx.Pu).sum(1) + (gv * tx.Pv).sum(1)
 
 
+def bends(P, N, n=30):
+    """How a grid of cloth folds, on the grid itself (its first and last n columns are only there for the smoothing): bend
+    at 0.35 and at 1.3 cm (out +, in -, per cm), and the normal without the limb's own roundness."""
+    P, N = (np.where(np.isfinite(a), a, 0) for a in (P, N))
+    Pu, Pv = np.gradient(P, axis=1), np.gradient(P, axis=0)
+    u, v = (np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 0.02) for a in (Pu, Pv))
+    blur = lambda cm: unit(gaussian_filter(N, (cm / np.median(v), cm / np.median(u), 0), mode="nearest"))
+    out = []
+    for cm in (0.35, 1.3):
+        q = blur(cm)
+        out.append((np.gradient(q, axis=1) * Pu / u ** 2 + np.gradient(q, axis=0) * Pv / v ** 2).sum(-1))
+    return np.dstack([*out, blur(0.17) - blur(3.6)])[:, n:-n]
+
+
+def limbs(tx):
+    """The folds of sleeves and trousers for each of their texels, and which texels those are. Taken from the grids: there a
+    leg is whole, while on the texture its parts have borders and scales of their own."""
+    out, on, n = np.zeros((len(tx.t), 5), np.float32), np.zeros(len(tx.t), bool), 30
+    by = {p.name: p for p in tx.pieces}
+    for tag, o in ("lr", "rl"):
+        s, a, b = by["sleeve_" + tag], by["trousers_front_" + tag], by["trousers_front_" + o]
+        F = dict(sleeve=bends(*(np.concatenate([x[:, -n - 1:-1], x, x[:, 1:n + 1]], 1) for x in (s.P, s.n))),
+                 trousers=bends(*(trousers.around(x, trousers.FINE, y, n) for x, y in ((a.P, b.P), (a.n, b.n)))))
+        for i, p in enumerate(tx.pieces):
+            for limb, f in F.items():
+                if p.name.startswith(limb) and p.name.endswith("_" + tag):
+                    m = tx.piece == i
+                    at = [np.clip(x, 0, k - 1) for x, k in zip(tx.rc[m].T, f.shape)]
+                    out[m] = np.stack([map_coordinates(f[..., c], at, order=1) for c in range(5)], 1)
+                    on |= m
+    return out, on
+
+
 def srgb(a):
     a = np.clip(a, 0, 1)
     return np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
@@ -323,7 +397,6 @@ def noise(tx, rng, sigma):
 
 
 SATIN = np.array([0.245, 0.245, 0.255])                              # the jacket's lining, the same in every cloth
-SOFT = dict(sleeve=0.80)                                             # the simulated creases of the sleeves are crisper than worsted wool
 
 
 def main(out, size, again=False):
@@ -337,14 +410,14 @@ def main(out, size, again=False):
     print("texels %d, skinning off by %.3f cm, %.2f degrees" % (len(tx.t), *tx.off))
     P = Paint(tx)
     tailor(P, J)
+    legwork(P)
     rng = np.random.default_rng(7)
     px = size / 2048
     kind = np.array([p.kind for p in pieces])[tx.piece]
     # the cloth is never quite flat
     P.h += np.where(kind == "wool", (0.010 * noise(tx, rng, 9 * px) + 0.012 * noise(tx, rng, 22 * px)) * (1 - P.button), 0)
     P.h += np.where(kind == "shirt", 0.006 * noise(tx, rng, 12 * px), 0)
-    calm = np.array([SOFT.get(p.name[:6], 1.0) for p in pieces])[tx.piece][:, None]
-    N = tx.bend(unit(tx.basis[:, 2] * (1 - calm) + tx.N * calm), P.h)
+    N = tx.bend(tx.N, P.h)
     n = tx.tangent(N)
     store = WORK + "/light.npy"
     ao = np.load(store) if again else shading(tx, pieces)
@@ -376,14 +449,26 @@ def write(out, tx, P, N, n, ao, kind):
     relief = tx.blur(N, 2.5 * px) - tx.blur(N, 55 * px)
     lit = np.clip(relief @ unit(np.array([0, 0.80, -0.60])), -0.6, 0.6)
     far, near = ao
+    # sleeves and trousers fold more and hang in the shade: their folds are painted as the game's are, a thin light line on
+    # each ridge and a dark hollow beside it
+    f, limb = limbs(tx)
     legs = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith("trousers")])
     far = np.where(legs, 0.30 + 0.70 * far, far)
-    ridge, lit, valley = ridge * (1 + 1.2 * legs), lit * (1 + 0.8 * legs), valley * (1 + 0.4 * legs)      # they lie in the jacket's shadow: folds need paint to show
+    up = lambda k: np.clip(f[:, 0] / k, 0, 1)
+    k = np.where(legs, 0.42, 0.65)                                   # the pressed legs quieter than the sleeves
+    ridge = np.where(limb, 0.30 * np.clip(c1 / 3.0, 0, 1) + 1.5 * k * up(0.9) ** 1.3, ridge)
+    valley = np.where(limb, 0.40 * np.clip(-c1 / 3.0, 0, 1) + 0.55 * k * up(-0.8) + 0.50 * k * np.clip(-f[:, 1] / 0.30, 0, 1), valley)
+    crown = np.where(limb, np.clip(f[:, 1] / 0.35, 0, 1), crown)
+    lit = np.where(limb, np.clip(1.2 * k * (f[:, 2:] @ unit(np.array([0, 0.80, -0.60]))), -0.8, 0.8), lit)
+    # the inside of the legs: dark towards the seam, from the pressed crease on
+    v = tx.rc[:, 1] / (trousers.PANEL * trousers.FINE)
+    v = np.minimum(v, 4 - v)
+    inner = legs * (0.08 * (v < 1) + 0.36 * smooth(1.0, 0.15, v)) * smooth(80, 70, tx.P[:, 1]) * (0.55 + 0.45 * smooth(25, 60, tx.P[:, 1]))
     np.savez(WORK + "/shade.npz", ridge=ridge.astype(np.float32), valley=valley.astype(np.float32), lit=lit.astype(np.float32), crown=crown.astype(np.float32), far=far, near=near)
     dark = 1 - np.clip(P.dark, 0, 0.85)
     rng = np.random.default_rng(3)
     hand = 1 + 0.012 * noise(tx, rng, 28 * px) + 0.014 * noise(tx, rng, 7 * px)
-    shade = (0.16 + 0.84 * far ** 1.25) * (0.42 + 0.58 * near ** 1.1) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.42 * lit) * dark * hand
+    shade = (0.16 + 0.84 * far ** 1.25) * (0.42 + 0.58 * near ** 1.1) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.42 * lit) * (1 - inner) * dark * hand
     # everything is painted undyed: colours come from the accessory variations (dyes.py)
     v = np.clip(WOOL * shade + (0.16 * ridge + P.lit) * (0.35 + 0.65 * near), 0.02, 0.98)
     dusk = (1 - np.clip(v / WOOL, 0, 1))[:, None]

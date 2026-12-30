@@ -138,7 +138,14 @@ def _run(V, rc, period, tri, mask, fixed, weight, target, slim):
                             if not fixed[a] and (mask[a] & mask[b]) == mask[a]:
                                 heapq.heappush(heap, (cost(a, b), a, b, stamp[a], stamp[b]))
             c = nxt[c]
-    return tri[alive]
+    return tri, alive
+
+
+def net(V, rc, period, tri, mask, fixed, weight, target, slim=2e-4):
+    """Thin out any net of points V. rc: a flat place for each, on which no triangle may turn over; its columns repeat after
+    `period`. mask: bits of the lines a point lies on (2 and 4: ends that nothing joins); it goes only along all of them.
+    Returns the triangles, changed in place, and which of them are left."""
+    return _run(np.ascontiguousarray(V, float), np.ascontiguousarray(rc, float), float(period), np.array(tri), mask, fixed, weight, int(target), float(slim))
 
 
 def tube(P, target, top, bottom, seam=True, weight=None, slim=2e-4):
@@ -161,7 +168,8 @@ def tube(P, target, top, bottom, seam=True, weight=None, slim=2e-4):
     fixed[[0, -1], 0] = True
     rc = np.stack(np.meshgrid(np.arange(R), np.arange(C), indexing="ij"), -1).reshape(-1, 2).astype(float)
     w = np.ones(R * C) if weight is None else np.asarray(weight, float)[:, :C].ravel()
-    T = _run(V, rc, float(C), tri.copy(), mask.ravel(), fixed.ravel(), w, int(target), float(slim))
+    T, left = net(V, rc, C, tri, mask.ravel(), fixed.ravel(), w, target, slim)
+    T = T[left]
     # cut the tube open along its seam: triangles that reach it from the other side get the last column
     c = rc[T][:, :, 1]
     far = (c.max(1) > C / 2)[:, None] & (c == 0)

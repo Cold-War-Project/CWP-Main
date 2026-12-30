@@ -1,6 +1,9 @@
 """Texture layout: lays each piece flat with as little stretching as possible and packs the pieces on a square."""
+from multiprocessing import Pool
+
 import numpy as np
 import scipy.sparse as sp
+from numba import njit
 from scipy.sparse.linalg import factorized
 
 
@@ -71,34 +74,38 @@ def stretch(V, tri, uv):
     return v[:, 0], v[:, 1], A / 2
 
 
+@njit(cache=True)
 def fill(mask, tris):
     """Draw triangles (n, 3, 2) given in cells into a mask, generously: every touched cell counts."""
     H, W = mask.shape
     for t in tris:
-        x0, y0 = np.floor(t.min(0)).astype(int) - 1
-        x1, y1 = np.ceil(t.max(0)).astype(int) + 1
-        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
-        if x1 <= x0 or y1 <= y0:
-            continue
-        gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
-        hit = np.ones(gx.shape, bool)
-        d = cross2(t[1] - t[0], t[2] - t[0])
+        d = (t[1, 0] - t[0, 0]) * (t[2, 1] - t[0, 1]) - (t[1, 1] - t[0, 1]) * (t[2, 0] - t[0, 0])
         if abs(d) < 1e-9:
             continue
-        for k in range(3):
-            p, q = t[k], t[(k + 1) % 3]
-            e = (q - p) * np.sign(d)
-            L = np.linalg.norm(e)
-            hit &= (e[0] * (gy - p[1]) - e[1] * (gx - p[0])) / max(L, 1e-9) > -0.75
-        mask[y0:y1, x0:x1] |= hit
+        for y in range(max(int(np.floor(t[:, 1].min())) - 1, 0), min(int(np.ceil(t[:, 1].max())) + 1, H)):
+            for x in range(max(int(np.floor(t[:, 0].min())) - 1, 0), min(int(np.ceil(t[:, 0].max())) + 1, W)):
+                hit = True
+                for k in range(3):
+                    p, q = t[k], t[(k + 1) % 3]
+                    ex, ey = (q[0] - p[0]) * np.sign(d), (q[1] - p[1]) * np.sign(d)
+                    if (ex * (y + 0.5 - p[1]) - ey * (x + 0.5 - p[0])) / max(np.hypot(ex, ey), 1e-9) <= -0.75:
+                        hit = False
+                        break
+                if hit:
+                    mask[y, x] = True
     return mask
 
 
-def pack(charts, tris, cells=512, gap=1, turns=None):
-    """Place charts (lists of points, true size) on a unit square; returns scale and (quarter turns, offset) of each."""
-    order = np.argsort([-np.ptp(c, 0).max() * np.sqrt(np.ptp(c, 0).prod()) for c in charts])
+def pack(charts, tris, seeds=range(8)):
+    """The best of several searches, side by side: each gets stuck somewhere else."""
+    with Pool() as pool:
+        return max(pool.starmap(packed, [(charts, tris, s) for s in seeds], 1), key=lambda a: a[0])
 
-    def attempt(scale):
+
+def packed(charts, tris, seed, cells=512, gap=1, tries=900):
+    """Place charts (lists of points, true size) on a unit square; returns scale and (quarter turns, offset) of each.
+    tries: that many other orders and turns are tried on a coarser square first (fixed seed)."""
+    def attempt(scale, order, turns, cells=cells, gap=gap):
         size = 2 * cells
         taken = np.zeros((size, size), np.float32)
         taken[cells - 1:, :] = 1
@@ -107,7 +114,7 @@ def pack(charts, tris, cells=512, gap=1, turns=None):
         F = np.fft.rfft2(taken)
         for i in order:
             best = None
-            for k in (turns[i] if turns else (0, 1, 2, 3)):
+            for k in turns[i]:
                 p = turned(charts[i], k)
                 lo = p.min(0)
                 q = (p - lo) * scale * cells + 1 + gap
@@ -142,15 +149,31 @@ def pack(charts, tris, cells=512, gap=1, turns=None):
 
     area = sum(0.5 * abs(cross2(c[t[:, 1]] - c[t[:, 0]], c[t[:, 2]] - c[t[:, 0]])).sum() for c, t in zip(charts, tris))
     hi = 1 / np.sqrt(area)
+    order = np.argsort([-np.ptp(c, 0).max() * np.sqrt(np.ptp(c, 0).prod()) for c in charts])
+    turns = [(0, 1, 2, 3)] * len(charts)
+    rng, rough = np.random.default_rng(seed), (cells // 3, 0)
+    s = 0.6 * hi
+    while attempt(s * 1.004, order, turns, *rough):
+        s *= 1.004
+    for _ in range(tries):
+        a, t = list(order), list(turns)
+        i = a.pop(int(rng.random() ** 1.5 * len(a)))
+        a.insert(int(rng.random() * (len(a) + 1)), i)
+        if rng.random() < 0.6:                                       # one laid as it would not choose itself, or freed again
+            t[a[int(rng.random() ** 1.5 * len(a))]] = [(0, 1, 2, 3), (0,), (1,), (2,), (3,)][rng.integers(5)]
+        if attempt(s, a, t, *rough):                                 # as good will do: it leads on
+            order, turns = a, t
+            while attempt(s * 1.002, a, t, *rough):
+                s *= 1.002
     lo, best = 0.6 * hi, None
     while best is None:
-        best = attempt(lo)
+        best = attempt(lo, order, turns)
         if best is None:
             lo *= 0.92
     good = lo
     for _ in range(7):
         mid = (good + hi) / 2
-        a = attempt(mid)
+        a = attempt(mid, order, turns)
         if a is None:
             hi = mid
         else:

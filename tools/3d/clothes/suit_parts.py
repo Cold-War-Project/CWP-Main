@@ -300,11 +300,18 @@ def stand_band():
 
 
 def trouser_legs(d):
-    """Both legs, behind the parted fronts of the jacket."""
+    """Both legs under the jacket: they may not swell into it."""
     import trousers
-    skins = {s: jacket_skin(d, s) for s in (1, -1)}
-    front = lambda x, y: np.max([skins[s].drop(np.clip(x.ravel(), 1.5, 14) * s, np.clip(y.ravel(), 78, 101))[:, 2].reshape(x.shape) for s in (1, -1)], 0)
-    return {t: trousers.leg(s, front) for s, t in ((1, "l"), (-1, "r"))}
+    from form import triangles
+    from occlusion import cast
+    J, X = d["jacket"], d["laid"]
+    T = triangles(J.quads(("low", "front", "back")))
+
+    def room(P, n, gap=0.55, deep=5.0):
+        """How far each point may go outwards until it comes near the jacket."""
+        far = cast((P - n * deep).reshape(-1, 3), n.reshape(-1, 3), X, T, 9.0).reshape(P.shape[:2]) - deep
+        return np.where(far > 9, 9.0, np.maximum(far - gap, 0.05))
+    return {t: L for t, L in zip("lr", trousers.legs(room).values())}
 
 
 def tie_blade():

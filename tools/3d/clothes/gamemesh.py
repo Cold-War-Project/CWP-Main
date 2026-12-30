@@ -318,6 +318,24 @@ def vertex_normals(P, tri, key):
     return unit(N)[key]
 
 
+def grain(parts, pieces):
+    """Where each point lies on the cloth, in cm. The parts of a trouser leg are one piece of cloth: their stripes go on."""
+    out = {p.name: d["flat"][:, ::-1] * [1, -1] if p.name == "collar" else d["flat"] * [-1, 1] if p.name == "tie_knot" else d["flat"]      # the stripes of a knot lean the other way
+           for d, p in zip(parts, pieces)}
+    rc = {p.name: [tuple(a) for a in d["rc"]] for d, p in zip(parts, pieces) if p.name.startswith("trousers")}
+    for t in "lr":
+        for a, b in (("front", "low"), ("back", "low"), ("top", "front")):
+            a, b = "trousers_%s_%s" % (a, t), "trousers_%s_%s" % (b, t)
+            at = {k: i for i, k in enumerate(rc[b])}
+            both = np.array([(i, at[k]) for i, k in enumerate(rc[a]) if k in at])
+            A, B = out[a][both[:, 0]], out[b][both[:, 1]]
+            U, _, V = np.linalg.svd((A - A.mean(0)).T @ (B - B.mean(0)))
+            R = U @ np.diag([1, np.sign(np.linalg.det(U @ V))]) @ V      # turned and shifted, never stretched
+            out[a] = (out[a] - A.mean(0)) @ R + B.mean(0)
+            print("  %s follows %s to %.2f cm" % (a, b, np.linalg.norm(out[a][both[:, 0]] - B, axis=1).mean()))
+    return out
+
+
 # ---------------------------------------------------------------- everything together
 def build(pieces, J, X):
     armhole(J, X)
@@ -328,11 +346,10 @@ def build(pieces, J, X):
     # texture: more room where the camera looks
     dens = [p.dense for p in pieces]
     scale, place = pack([d["flat"] * k for d, k in zip(parts, dens)], [d["tri"] for d in parts])
-    uv, uv1 = [], []
+    uv, uv1, cloth_cm = [], [], grain(parts, pieces)
     for d, p, k, (q, o) in zip(parts, pieces, dens, place):
         uv.append(turned(d["flat"] * k, q) * scale + o)
-        g = d["flat"][:, ::-1] * [1, -1] if p.name == "collar" else d["flat"] * [-1, 1] if p.name == "tie_knot" else d["flat"]      # the stripes of a knot lean the other way
-        uv1.append(g / CM_PER_REPEAT)
+        uv1.append(cloth_cm[p.name] / CM_PER_REPEAT)
         d["turns"], d["px"] = q, scale * k * SIZE
     n0 = np.cumsum([0] + [len(d["P"]) for d in parts])
     G = dict(stand=np.concatenate([d["P"] for d in parts]), stand_n=np.concatenate([d["N"] for d in parts]), uv=np.concatenate(uv), uv1=np.concatenate(uv1),

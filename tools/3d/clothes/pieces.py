@@ -21,7 +21,6 @@ from form import BREAK_Y
 from occlusion import cast
 from suit_parts import LOW_BUTTON_Y
 from surface import grid_normals, refine, unit
-from trousers import FORK, HEM, TOP
 
 STEPS = np.radians([30, 60, 90])          # rounding of an edge
 
@@ -208,6 +207,8 @@ HEMS = np.array([71.4, 72.4, 73.7, 75.5, 78.1, 81.4, 85.0, 88.8, 92.2, 95.4, 98.
 
 
 SLEEVE_TRIANGLES = 1500
+TROUSER_TRIANGLES = 2400                                    # both legs
+TROUSER_DENSITY = dict(front=0.80, back=0.50, top=0.22, low=0.22)     # of the texture; no camera comes near the last two
 
 
 def hemmed(rc, tri, end, columns, rows):
@@ -373,15 +374,12 @@ def build(d, parts):
     flip = sign_out(P, spine(P))
     nr, nw = P.shape[:2]
     out.append(Piece("shirt_front", "shirt", P, grid_normals(P, flip), None, np.linspace(0, nr - 1, 11), np.array([0, 0.11, 0.22, 0.32, 0.41, 0.5, 0.59, 0.68, 0.78, 0.89, 1]) * (nw - 1), side=0, K=2, flip=flip, dense=0.8))
+    # ------------------------------------------------ trousers: every part of a leg is a piece on the leg's one grid
+    game = trousers.thinned({s: parts["trousers_" + t] for s, t in ((1, "l"), (-1, "r"))}, TROUSER_TRIANGLES)
     for s, tag in ((1, "l"), (-1, "r")):
-        P = parts["trousers_" + tag]
-        c = np.broadcast_to(np.stack([np.full(len(P), 10.5 * s), P[:, 0, 1], np.full(len(P), 2.0)], -1)[:, None], P.shape)
-        flip = sign_out(P, c)
-        nr, nw = P.shape[:2]
-        rows = np.interp([97.5, 93, 88.5, 84, 82, 80, 78, FORK, 74, 71, 67.5, 63, 56, 50, 45, 38, 26, 14, 9, 4], np.linspace(HEM, TOP, nr), np.arange(nr)[::-1])
-        rows[7] = np.ceil(rows[7])                                   # the fork point: from here down the edges are one seam
-        cols = np.array([0, 0.06, 0.12, 0.17, 0.21, 0.25, 0.30, 0.38, 0.46, 0.54, 0.62, 0.70, 0.755, 0.82, 0.88, 0.94, 1]) * (nw - 1)
-        out.append(Piece("trousers_" + tag, "wool", P, trousers.normals(P, trousers.heights(nr), flip), None, rows, cols, side=s, K=1, flip=flip, dense=0.42))
+        P, n = parts["trousers_" + tag]
+        for name, use in trousers.parts(P.shape[:2]).items():
+            out.append(Piece("trousers_%s_%s" % (name, tag), "wool", P, n, use, side=s, K=1, flip=-s, dense=TROUSER_DENSITY[name], free=game[s, name]))
     for s, tag in ((1, "l"), (-1, "r")):
         P = refine(parts["cuff_" + tag], 2)
         c = P.mean(1, keepdims=True)
