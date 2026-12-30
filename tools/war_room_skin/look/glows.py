@@ -31,10 +31,14 @@ def plain(w, h, name):
 @tex(ANIM + "rotate_glow_mask.dds", ANIM + "rotate_glow_mask2.dds", ANIM + "rotate_glow_mask3.dds")
 def rotate_glow_mask(w, h, name):
     """Multiplied with itself while both turn: a tight halo with broad beams that swell and fade. The rim
-    lies where the things end that the game puts on top: 0.65 for keys, 0.42 for flags."""
+    lies where the things end that the game puts on top, 0.65 for keys. Mask 3 lies behind flags, icons and rows of
+    many sizes, so it has no rim (behind a flag that was a tilted ring): it fades from the middle to the edge."""
     t = Tex(w, h, ss=2)
     r, a = polar(t, w, h)
-    rim, soft, beams = (0.42, 0.085, 3) if "mask3" in name else (0.65, 0.09, 2)
+    if "mask3" in name:
+        light = 0.40 * np.exp(-np.power(r / 0.5, 3)) * (1 - 0.4 * smooth(0.3, 0.05, r))
+        return t.over("#FFFFFF", np.sqrt(light * smooth(1.0, 0.8, r)) * (0.92 + 0.08 * np.cos(2 * a) * smooth(0, 0.45, r)))
+    rim, soft, beams = 0.65, 0.09, 2
     far = np.maximum(r - rim, 0)
     light = 0.42 * np.exp(-np.square(far / soft)) + 0.08 * np.exp(-np.square(far / 0.26))
     light *= 1 - 0.78 * smooth(rim, rim - 0.22, r)

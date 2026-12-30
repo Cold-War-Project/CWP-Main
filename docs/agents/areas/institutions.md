@@ -27,6 +27,8 @@ Audit of `CWP2` @ 067047b1, 2026-11-19. Read-only: nothing below is implemented 
 | Social Security | welfare | welfare payments +0.18, food security +2% |
 | Border Control | migration | migration restrictiveness +2 |
 
+**Pictures.** `background_texture` is a strip about 1575 x 103 on the screen; the name covers its left third, the level lamps its right quarter. Eleven institutions have a strip cut from our own event paintings: `tools/icon_art/institution_strips.py` holds the table and draws them. Schools and Church and State still share the library shelves of `schools.dds`, and Social Security shows vanilla's soup kitchen: a welfare office or a pension counter is art we still need, and so is a church beside a town hall. `conscription.dds` in that folder is not named by anything.
+
 Each law adds a further `institution_modifier`, also per level. Examples: public schools +12.5% education access per level, public health insurance -5% mortality and SoL +0.5, universal suffrage voting power +10, multicultural acceptance bonuses.
 
 **Authority.** Every level gives +5 (Judiciary +10), so the intent "authority from each level" holds. The per-level law modifiers make it lopsided, though. State religion, state atheism, ethnostate and outlawed dissent give +40 per level, single-party state +50, politicized bureaucrats +35. Multicultural, protected speech, universal suffrage, total separation and independent judiciary give 0. At 1946 start levels, institution authority comes to:

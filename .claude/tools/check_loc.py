@@ -32,7 +32,8 @@ Where a text may come from
   .claude/tools/loc_allow.txt lists the keys that need no text, each with its reason. A stale line there fails.
 
 It cannot see text built at run time by the engine, it does not report a hub without a name in a second language
-(set_hub_names; vanilla leaves many of those out too), and it does not judge the wording.
+(set_hub_names; vanilla leaves many of those out too), and it does not judge the wording. Only a note, never a failure:
+a journal entry's status line that takes more than one line in the outliner.
 """
 import argparse
 import hashlib
@@ -687,6 +688,38 @@ def check(root, vanilla, allow):
     return findings, gaps, u
 
 
+# How wide each sign from space to ~ is in the outliner's font, in hundredths of the font size (fonts/cwe/Cabin-Regular.ttf)
+WIDTHS = [22, 24, 40, 70, 51, 84, 61, 18, 26, 26, 43, 46, 22, 42, 20, 53, 71, 36, 52, 55, 56, 54, 57, 50, 61, 57, 20,
+          22, 40, 50, 40, 44, 72, 62, 60, 62, 73, 55, 52, 67, 75, 26, 26, 58, 50, 81, 70, 77, 57, 77, 60, 58, 53, 72,
+          64, 97, 60, 57, 55, 33, 52, 33, 51, 57, 30, 48, 56, 45, 56, 51, 33, 50, 54, 21, 21, 45, 24, 88, 56, 55, 56,
+          56, 32, 41, 34, 52, 49, 72, 47, 50, 47, 30, 23, 30, 46]
+OUTLINER = 280 * 100 / 14  # 275 pixels, and some for kerning
+
+
+def long_status(root, loc):
+    """Status lines of journal entries that surely wrap in the outliner: numbers count as two digits, names as five signs"""
+    def shown(text, depth=0):
+        text = re.sub(r'\$([\w.]+)(?:\|\w+)?\$', lambda m: shown(loc.get(m[1], ('',))[0], depth + 1) if depth < 5 else '', text)
+        text = re.sub(r'#tooltippable;\S*\[[^\]]*\]\S* |#!|#\w+ ', '', text)
+        text = re.sub(r'\[[^\]]*(?:GetValue|ScriptValue)[^\]]*\]', '00', text)
+        return re.sub(r'\[[^\]]*\]', 'China', text)
+
+    seen = set()
+    for p in files(root, 'common/journal_entries', '.txt'):
+        text = re.sub(r'#[^\n]*', '', read(p))
+        for start in re.finditer(r'\bstatus_desc\s*=\s*\{', text):
+            end, depth = start.end(), 1
+            while depth and end < len(text):
+                depth += {'{': 1, '}': -1}.get(text[end], 0)
+                end += 1
+            for key in re.findall(r'\bdesc\s*=\s*"?([\w.]+)', text[start.end():end]):
+                if key in loc and key not in seen:
+                    seen.add(key)
+                    line = shown(loc[key][0])
+                    if sum(WIDTHS[ord(c) - 32] if ' ' <= c <= '~' else 24 if c == '·' else 50 for c in line) > OUTLINER:
+                        yield f'{os.path.relpath(loc[key][1], root)}:{loc[key][2]}', key, line
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--gaps', action='store_true', help='also list keys vanilla itself uses without a text')
@@ -701,6 +734,8 @@ def main():
             print(f"{where}: note: vanilla has no text for '{key}' either [{why}]")
     for where, msg in sorted(findings):
         print(f'{where}: {msg}')
+    for where, key, line in long_status(MOD, u.loc):
+        print(f"{where}: note: status line '{key}' takes two lines in the outliner: {line}")
     print(f'check_loc: {len(u.need)} keys used, {len(u.loc)} English texts in the mod, {len(findings)} problem(s)')
     if findings:
         print('Add the text under localization/english/cwp/ (docs/agents/loc-style.md), or fix the name.')

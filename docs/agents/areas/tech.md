@@ -206,6 +206,7 @@ Use the table in `git show 083fd12af:_proposed_fixes/_notes/00_mapping.md` (sect
 
 ## Open items
 
+- The first view of the three trees (zoom 0.45, positions) is set in `common/defines/cwp_interface.txt`, worked out from pictures and not yet seen in the game. A tree whose first row moves needs a new position there.
 - Tech balance beyond the cap and spread line is untested in observer runs (paused). Watch: whether leaders finish eras on their decade, laggard lag, the 866 start step-downs (trade capacity, mine output, plantation labor), and whether the military +0.05 stack (eras 6-12: +0.30 offense, +0.40 defense at most) is too strong.
 - The reusable-launch question above, and late military unit types.
 - `modern_multinational_structure` only gives company slots; `terrestrial_broadcasting` keeps its PM only because start history uses it.

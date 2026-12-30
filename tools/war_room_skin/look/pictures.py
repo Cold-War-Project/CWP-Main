@@ -403,12 +403,13 @@ EASTERN = "DDR POL CZH HUN ROM BUL ALB RUS MGL"
 def army(w, h, name):
     """Central Europe: armies on both sides of the line."""
     t = Slice(w, h, 11.5, 51.2, 34, borders=0.17)
-    front(t, EASTERN)
+    # Pale: the text of a battle or a conscription lies on it
+    front(t, EASTERN, power=0.40)
     place = lambda marks: [(*t.at([m[:2]])[0], *m[2:]) for m in marks]
     units(t, place([(8.7, 53.0, "a", 3), (8.2, 51.6, "ia", 3), (8.6, 50.2, "a", 3), (10.1, 48.9, "ia", 3), (5.0, 52.3, "i", 3),
-                    (4.6, 50.2, "a", 3), (6.3, 48.8, "i", 3)]), BLUE)
+                    (4.6, 50.2, "a", 3), (6.3, 48.8, "i", 3)]), BLUE, 0.34)
     units(t, place([(13.3, 53.3, "ia", 4), (13.6, 51.9, "a", 4), (13.9, 50.6, "ia", 4), (15.4, 49.4, "a", 4), (17.2, 52.7, "a", 4),
-                    (18.0, 51.0, "i", 4), (21.4, 52.4, "a", 4), (21.6, 50.4, "i", 4)]), RED)
+                    (18.0, 51.0, "i", 4), (21.4, 52.4, "a", 4), (21.6, 50.4, "i", 4)]), RED, 0.34)
     return ends(t)
 
 
@@ -595,7 +596,7 @@ def famine(w, h, name):
 
 @tex(TOP + "political_movement.dds")
 def political_movement(w, h, name):
-    """The seats of a parliament; one block has risen, where the window has no lines of text."""
+    """The seats of a parliament; one block has risen. All of it pale, for the window's text lies on it."""
     t = Tex(w, h, "#0B0B0B")
     seats, block = [], []
     for row in range(8):
@@ -609,8 +610,8 @@ def political_movement(w, h, name):
             if min(part % 1, 1 - part % 1) * (rx + ry) / 2 * np.pi / 7 < 9 and 0.4 < part < 6.6:
                 continue  # an aisle
             (block if 2 <= part < 3 else seats).append((w / 2 - rx * np.cos(q), 262 - ry * np.sin(q)))
-    lit(t, seats, 4.0, LINE, 0.26, 0.0)
-    lit(t, block, 5.0, AMBER, 0.85, 0.25, 10)
+    lit(t, seats, 4.0, LINE, 0.14, 0.0)
+    lit(t, block, 5.0, AMBER, 0.35, 0.08, 10)
     return ends(t)
 
 
@@ -695,7 +696,7 @@ SOUTH = [(-17.4, 14.7), (-7.6, 33.6), (3, 36.8), (10.2, 36.8), (13.2, 32.9), CAI
          (-66.9, 10.5), (-74.1, 4.6), (-79.5, 9), HAVANA, (-13.7, 9.5), (45.3, 2), (112.7, -7.3)]
 
 
-@tex(JE + "international_situations.dds", both=True)
+@tex(JE + "decolonization.dds", size=(1108, 200), both=True)
 def international(w, h, name):
     """The countries that became states after 1945, from Africa to the Indies."""
     t = Slice(w, h, 47, 15, 168, borders=0.20)

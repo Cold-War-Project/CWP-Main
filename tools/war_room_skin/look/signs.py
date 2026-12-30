@@ -1721,8 +1721,22 @@ def dial(p, n):
     return join(needle, *[d if i < n else np.abs(d + 3) - 2.2 for i, d in enumerate(part)])
 
 
+def stores(p, n):
+    """What a ship carries: one, two or three crates."""
+    places = {1: ((50, 50, 0.62),), 2: ((25, 50, 0.54), (75, 50, 0.54)), 3: ((50, 26, 0.50), (26, 74, 0.50), (74, 74, 0.50))}[n]
+    return join(*[SIGNS["crate"](p.at(x, y, s)) * s for x, y, s in places])
+
+
+def scope(p, n):
+    """How well a ship sees: a radar screen with one, two or three echoes."""
+    a = np.degrees(np.arctan2(p.x - 50, 50 - p.y))
+    beam = meet(p.disc(50, 50, 33), np.radians(np.abs(a - 38) - 27) * np.maximum(np.hypot(p.x - 50, p.y - 50), 1))
+    echoes = [p.disc(x, y, 7.5) for x, y in ((31, 59), (56, 74), (31, 34))[:n]]
+    return [("a", join(p.ring(50, 50, 43, 9), beam)), ("c", join(*echoes))]
+
+
 def reach(p, n):
-    """How far a ship's stores, radio and radar go: a mast that sends one, two or three waves."""
+    """How well a ship commands and is commanded: a mast that sends one, two or three waves."""
     beside = 0.75 * np.abs(p.y - 36) - 0.66 * np.abs(p.x - 50)
     wave = [meet(p.ring(50, 36, 18 + 15.5 * i, 9 if i < n else 3), beside) for i in range(3)]
     mast = join(p.disc(50, 36, 8), p.line((50, 40), (31, 96), w=7), p.line((50, 40), (69, 96), w=7),
@@ -1762,6 +1776,8 @@ def plate(p, n):
 
 
 SIGNS.update({f"dial{n}": functools.partial(dial, n=n) for n in (1, 2, 3)})
+SIGNS.update({f"stores{n}": functools.partial(stores, n=n) for n in (1, 2, 3)})
+SIGNS.update({f"scope{n}": functools.partial(scope, n=n) for n in (1, 2, 3)})
 SIGNS.update({f"reach{n}": functools.partial(reach, n=n) for n in (1, 2, 3)})
 SIGNS.update({f"pips{n}": functools.partial(pips, n=n) for n in (1, 2, 3)})
 SIGNS.update({f"strata{n}": functools.partial(strata, n=n) for n in (1, 2, 3)})

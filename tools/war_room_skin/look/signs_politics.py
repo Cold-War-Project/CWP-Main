@@ -5,7 +5,7 @@ from signs import INKS, Pen, SIGNS, join, less, meet, over, picture, register, s
 
 # Players know the interest groups by their colours (common/interest_groups), here as bright as lamps.
 INKS.update(army="#C4AA84", faith="#6FBDBB", business="#E68F5B", learned="#F0C552", estate="#A79BE8", office="#6F9FE0",
-            fields="#7CC26F", labour="#EA6A63")
+            fields="#7CC26F", labour="#EA6A63", files="#D989C4")
 
 
 def rays(p, x, y, a, b, turns, w):
@@ -40,6 +40,14 @@ def white_collar(p):
     knot = p.poly((40, 27), (60, 27), (57, 43), (43, 43), r=1)
     blade = p.poly((43, 48), (57, 48), (68, 82), (50, 99), (32, 82), r=1)
     return over(join(knot, blade), join(flap(-1), flap(1)), 5)
+
+
+@sign
+def filing_cabinet(p):
+    """The apparatus: a filing cabinet with three drawers, each with a label and a handle."""
+    drawers = [less(p.rect(25, y, 75, y + 24, 1.5), p.rect(42, y + 5, 58, y + 9.5), p.rect(37, y + 14, 63, y + 18.5))
+               for y in (8, 36, 64)]
+    return join(less(p.rect(18, 1, 82, 95, 3), p.rect(22.5, 5.5, 77.5, 90.5, 1)), *drawers, p.rect(22, 94, 33, 100), p.rect(67, 94, 78, 100))
 
 
 @sign

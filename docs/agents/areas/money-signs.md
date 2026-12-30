@@ -29,6 +29,8 @@ and every country showed the dollar.
   writes the other 450 or so vanilla texts and copies of 23 vanilla windows in which only the sign differs, and replaces
   `@money!` in the mod's own texts. It is a commit of its own. After a game update run it again; it names any new window
   that shows money. Merging a branch that adds texts with `@money!`: run it once more.
+  `states_panel.gui` and `world_market_panel.gui` have further changes of ours (marked "CWP:"), so the script no longer takes
+  them from vanilla; compare those two with vanilla by hand after a game update.
 - **Not covered, on purpose**: GDP keeps the general dollar, because its figures are in dollars for every country. Texts that
   mention GDP keep it whole, so the market's balance and a state's tax revenue in two mixed tooltips, and the goods
   dependence texts, still show the dollar; so do the breakdowns of a building's income and poll tax. The

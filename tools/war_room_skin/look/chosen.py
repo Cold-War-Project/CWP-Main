@@ -1,6 +1,7 @@
 """The sign of a chosen field, and the slider of a scrollbar.
 
-A chosen field carries the same sign as a chosen key: a lamp strip on its top edge, at the same height.
+A chosen field carries the same sign as a chosen key, a lamp strip on its top edge at the same height, and its whole
+edge is lit: on a dark key among dark keys the strip alone did not say which one is chosen.
 """
 import numpy as np
 
@@ -35,10 +36,12 @@ def scrollbar_slider(w, h, name):
 @tex("selections/highlighted_square_selection.dds", "selections/selected_square_selection.dds",
      "selections/active_square_selection.dds")
 def square_selection(w, h, name):
-    """The lamp strip of a chosen key, at the same place as on the key itself."""
+    """The lamp strip of a chosen key, at the same place as on the key itself, and a lit edge with a soft glow inside.
+    Two pixels here are one on the screen."""
     t = Tex(w, h, ss=4)
-    d = round_box(t.x, t.y, 4, 4, w - 4, h - 4, 4)
-    t.over(LAMP, line(t, d, 1.8) * (0.34 - 0.16 * smooth(0, 22, t.y) * smooth(h - 22, h, t.y)))
+    d = round_box(t.x, t.y, 5.5, 5.5, w - 5.5, h - 5.5, 4)
+    t.over(LAMP, 0.30 * np.exp(np.minimum(d, 0) / 5) * (d < 0) + 0.25 * np.exp(-np.square(np.maximum(d, 0) / 2.5)) * (d >= 0))
+    t.over(CORE, line(t, d, 4.0) * 0.80)
     ends = np.minimum(t.x, w - t.x)
     t.over(LAMP, 0.34 * np.exp(-np.maximum(t.y - 8, 0) / 5) * (t.y > 7) * smooth(21, 14, t.y) * smooth(5, 14, ends))
     strip = round_box(t.x, t.y, 7, 4.8, w - 7, 8, 1.4)

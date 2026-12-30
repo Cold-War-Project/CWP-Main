@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The journal icons of the strategic forces and of the nuclear balance, in the flat style of event_military and event_scales.
+"""The journal icons of the strategic forces, the nuclear balance, the atomic monopoly and the nuclear programme, in the flat style of event_military and event_scales.
 
     python3 -B tools/icon_art/nuclear_icons.py [output folder, default gfx/interface/icons/event_icons]
 
@@ -88,8 +88,44 @@ def balance():
     return icon
 
 
+def ellipse(x, y, rx, ry, start=0, end=360):
+    return [(x + rx * math.cos(math.radians(a)), y + ry * math.sin(math.radians(a))) for a in range(start, end + 1, 3)]
+
+
+def cloud():
+    """The mushroom cloud of a test."""
+    icon = Icon()
+    stem = [(62, 66), (65, 92), (60, 114), (46, 130), (106, 130), (92, 114), (87, 92), (90, 66)]
+    icon.poly(stem, DARK)
+    for x, y, rx, ry in ((34, 132, 20, 9), (118, 132, 20, 9), (76, 134, 34, 11)):
+        icon.poly(ellipse(x, y, rx, ry))
+    icon.poly(ellipse(76, 97, 34, 9), None)
+    icon.poly(ellipse(76, 95, 31, 7))
+    icon.poly(stem[:2] + [(65, 100), (87, 100)] + stem[-2:], DARK)
+    icon.poly(ellipse(76, 70, 42, 10), DARK)
+    for x, y, r in ((36, 50, 21), (116, 50, 21), (54, 32, 21), (98, 32, 21), (76, 25, 20), (76, 48, 26)):
+        icon.poly(ellipse(x, y, r, r * 0.92))
+    for x, y, r in ((52, 47, 17), (103, 43, 14)):
+        for d in range(3):
+            icon.poly(ellipse(x, y, r, r * 0.9, 20, 160) + list(reversed(ellipse(x, y - 3.2, r, r * 0.9, 20, 160))), DARK)
+    return icon
+
+
+def trefoil():
+    """The sign for radiation, in a ring."""
+    icon = Icon()
+    icon.poly(ellipse(76, 76, 68, 68), DARK)
+    icon.poly(ellipse(76, 76, 60, 60), None)
+    for a in (30, 150, 270):
+        icon.poly(ellipse(76, 76, 53, 53, a + 30, a + 90) + list(reversed(ellipse(76, 76, 18, 18, a + 30, a + 90))))
+    icon.poly(ellipse(76, 76, 11, 11))
+    return icon
+
+
 if __name__ == '__main__':
     root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, 'gfx/interface/icons/event_icons')
     forces().save(os.path.join(folder, 'cwp_nw_forces.dds'))
     balance().save(os.path.join(folder, 'cwp_nw_balance.dds'))
+    cloud().save(os.path.join(folder, 'cwp_atomic_monopoly.dds'))
+    trefoil().save(os.path.join(folder, 'cwp_nuclear_programme.dds'))

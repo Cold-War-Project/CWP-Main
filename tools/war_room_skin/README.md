@@ -35,7 +35,7 @@ The currency desk (`cwp_currency_desk/`) has a painter of its own, `tools/curren
 | `stage.py`, `look/parts.py` | A small photo studio: builds a piece from outlines and heights in Blender (`pip install bpy numpy scipy pillow etcpak`, no program to install) and photographs it under the ring of lamps. Only painting such a piece needs Blender, not listing or painting the others |
 | `look/dials.py`, `look/chosen.py` | Built that way: steel bezels round charts, signs, faces and goods; the lamp strip on a chosen field and the slider of a scrollbar |
 | `look/gauges.py`, `glows.py`, `markers.py`, `war.py` | Instruments, glows, what stands on the map, war screens |
-| `look/pictures.py` | Maps under window titles and above journal entries |
+| `look/pictures.py`, `look/pictures_journal.py` | Maps under window titles and above journal entries |
 | `look/signs*.py`, `signs/*.tsv` | The ivory signs, the same in both looks: one row in a table for each picture, one short function for each word |
 | `look/windows.py` | Shared pictures of the mod's own windows |
 | `places.py`, `named_by.tsv` | Who names each picture of the game: a `.gui` file, so that the theme can swap it, or a database or text icon, so that it can't |

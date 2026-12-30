@@ -39,7 +39,7 @@ Modifiers on the generals of the front, changed only when the situation changes,
 
 ## To check in game
 
-1. Air Base panel: the three numbers and their hover texts fit; the airport icon.
+1. Air Base panel: the three numbers and their hover texts fit; the icon (the airfield with a jet, `cwp_air_base.dds`; the strategic air base has the airfield with the radiation sign).
 2. The numbers scale with levels and staffing, and read back on the state (`cwp_air_rw`, `_wg`, `_ad`).
 3. The modifier on a general reaches the troops, and `multiplier` halves it.
 4. The conditions appear in long battles.

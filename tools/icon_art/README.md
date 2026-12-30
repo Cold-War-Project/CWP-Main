@@ -10,7 +10,7 @@
 - `sources.py`: rewrites the icon block of `credits.txt` from `icon_sources.csv`. The tools above call it.
 - `python3 .claude/tools/check_icons.py` (repo root) lists every building, company, law and institution that has no picture of its own.
 - `unit_picture.py <photo> <out.png> [options]`: repaints a photo with brush strokes for the land and air unit pictures (`gfx/unit_illustrations/cwp/`, 512x512). Options per unit are under "unit pictures" in `photo_options.json`.
-- `nuclear_icons.py`: draws the journal icons `cwp_nw_forces` and `cwp_nw_balance` in the flat style of the game's `event_military`
+- `nuclear_icons.py`: draws the journal icons `cwp_nw_forces`, `cwp_nw_balance`, `cwp_atomic_monopoly` and `cwp_nuclear_programme` in the flat style of the game's `event_military`
 - `to_dds.py in.png out.dds`: DXT5 with full mipmaps. Pads the sides to a multiple of 4, which the game wants.
 
 Journal entry icons (`event_icons/cwp_*.dds`) are the cut-outs at 152x152 (150 plus a clear edge); some reuse a technology's picture. `feature-icons.md` lists which icon belongs to which key of a feature, including features still on their own branches.

@@ -35,6 +35,8 @@ Icons already in the mod for features built on their own branches. A feature bra
 | `je_cwp_nw_crisis` | `event_icons/cwp_nw_crisis.dds` |
 | `je_cwp_nw_balance` | `event_icons/cwp_nw_balance.dds` |
 | `je_cwp_nw_reductions` | `event_icons/cwp_nw_reductions.dds` |
+| `je_cwp_atomic_monopoly` | `event_icons/cwp_atomic_monopoly.dds` |
+| `je_cwp_nuclear_programme` | `event_icons/cwp_nuclear_programme.dds` |
 
 ## Army and spying
 
