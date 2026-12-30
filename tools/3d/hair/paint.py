@@ -102,6 +102,9 @@ class Sheet:
         if f.part is not None:                      # the bare line
             r, _, past = f.parting(d)
             ok &= (r > f.cut.PART_WIDE * rng.uniform(.6, 1.5, len(r))) | (past > 0)
+        thin = getattr(f.cut, "FRINGE", 0)
+        if thin > 0.5:                              # fewer and fewer hairs towards the edge
+            ok &= rng.random(len(d)) < 0.05 + np.clip(ins / thin, 0, 1) ** 2.2
         d = d[ok][:count]
         n = len(d)
         steps = 16

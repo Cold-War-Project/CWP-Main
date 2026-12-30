@@ -96,9 +96,10 @@ def through(c, scalp):
 
 if __name__ == "__main__":
     out, cut, entity = sys.argv[1:4]
+    entity = entity if entity.endswith("_entity") else entity + "_entity"
     part, parts = (int(x) for x in sys.argv[4:6]) if len(sys.argv) > 5 else (0, 1)
     f = Form(cut)
-    d = unit(HEAD.p - C)
+    d = unit(HEAD.p - C) * [-1 if getattr(f.cut, "MIRROR", False) else 1, 1, 1]
     ok = (f.inside(d) > 0.7) & (np.linalg.norm(HEAD.p - C, axis=1) < f.high(d) + 12)
     if f.part is not None:
         ok &= f.parting(d)[0] > 0.8

@@ -15,11 +15,11 @@ def top(f, d):
 
 
 def sides(f, d):
-    return ~top(f, d) & (f.inside(d) > 0.5) & (f.high(d) > 0.55)
+    return ~top(f, d) & (f.inside(d) > max(0.5, getattr(f.cut, "FRINGE", 0) * 0.6)) & (f.high(d) > 0.55)
 
 
 def short(f, d):
-    return (f.high(d) <= 0.62) & (f.inside(d) > 0.15)
+    return (f.high(d) <= 0.62) & (f.inside(d) > getattr(f.cut, "FRINGE", 0.3) / 2)
 
 
 def _towards(f, d, by):
@@ -31,13 +31,12 @@ def _towards(f, d, by):
     return f.round(q + g * np.reshape(by, (-1, 1)) / 10)
 
 
-def edge(gap, lo, hi, low=-90, inwards=(0.1, 0.5)):
+def edge(gap, lo, hi, low=-90, inwards=(0.1, 0.5), high=95):
     """Roots along the edge between the angles lo and hi from the front (his left +), `inwards` cm from it."""
     def roots(f, rng):
-        az, el = angles(f.line)
-        keep = (az > lo) & (az < hi) & (el > low)
-        line = f.line[keep]
-        line = line[np.argsort(-angles(line)[0 if lo < 0 < hi else 1])]
+        line = np.roll(f.line, len(f.line) // 2, 0)          # from the nape round his right to the front and on
+        az, el = angles(line)
+        line = line[(az > lo) & (az < hi) & (el > low) & (el < high)]
         d = along(line, f, gap, lambda d: d, rng)
         return _towards(f, d, rng.uniform(*inwards, len(d)))
     return roots
@@ -86,4 +85,4 @@ def recipe(strands=None, **change):
 
 def shade(f):
     """Brightness of the cap: dark under thick hair, as light as the locks where hair is short."""
-    return lambda d: np.clip(1.08 - 0.33 * f.high(d), 0.42, 1.0)
+    return lambda d: np.clip(1.08 - getattr(f.cut, "DEPTH", 0.33) * f.high(d), 0.42, 1.0)

@@ -3,7 +3,7 @@
     LOCKS of the cut: one line for each kind,
       name, row of the texture, wide cm, long (share of the cut's length), level (lowest, highest share of the hair's height),
       seg and cols, roots (functions), and how it lies: bury and early (root), tuck, thin and slim (ends), tilt, arch, round,
-      stray and free (cm it leaves the others sideways and upwards)
+      stray and free (cm it leaves the others sideways and upwards), lift (cm above them all along)
 """
 import numpy as np
 from scipy.spatial import cKDTree
@@ -71,7 +71,7 @@ def strips(f, roots, kind, rng):
     x = np.linspace(-1, 1, cols)
     tilt = rng.normal(0, kind.get("tilt", 0.05), n)
     slim = 1 - kind.get("slim", 0.25) * (1 - rise) - kind.get("thin", 0.12) * np.clip((u - 0.45) / 0.55, 0, 1) ** 1.6
-    M = f.shell(mid, f.high(mid) * share + 0.03)
+    M = f.shell(mid, f.high(mid) * share + 0.03 + kind.get("lift", 0) * rise)
     S = f.shell_normal(mid, 0.9)
     if kind.get("stray"):                                    # leaves the combing direction, to and fro
         side = unit(np.cross(S, unit(np.gradient(M, axis=1))))
@@ -93,7 +93,7 @@ def strips(f, roots, kind, rng):
     P, N = np.stack(P, 2), np.stack(N, 2)                    # lock, row, column, xyz
     # no end stands off: what is higher than the hair's outside comes back to it
     d = unit(P - C)
-    most = np.maximum(f.high(d), 0.12) + 0.10 + kind.get("free", 0) - 0.22 * np.clip((u - 0.5) / 0.5, 0, 1)[None, :, None]
+    most = np.maximum(f.high(d), 0.12) + 0.10 + kind.get("free", 0) + kind.get("lift", 0) - 0.22 * np.clip((u - 0.5) / 0.5, 0, 1)[None, :, None]
     away = np.linalg.norm(P - C, axis=-1) - radius(d) - most
     P = P - d * (np.clip(away, 0, None) * np.clip((u - 0.3) / 0.3, 0, 1)[None, :, None])[..., None]
     v = np.broadcast_to(u[None, :, None], P.shape[:3])

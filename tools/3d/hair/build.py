@@ -118,7 +118,7 @@ def build(cut, mod=MOD):
     covered = []
     for kind in k.LOCKS:
         r = np.concatenate([w(f, rng) for w in kind["roots"]])
-        r = r[f.inside(r) > (-0.4 if kind["row"] == "wisp" else 0.03)]
+        r = r[f.inside(r) > (-99 if kind["row"] == "wisp" else 0.03)]
         s = strips(f, r, kind, rng)
         cells = np.array(ROWS[kind["row"]], float)
         c = cells[rng.integers(len(cells), size=s["count"])][s["lock"]]
@@ -132,6 +132,10 @@ def build(cut, mod=MOD):
         o += len(a["p"])
     G = {n: np.concatenate([a[n] for a in parts]) for n in ("p", "n", "uv", "d")}
     G["tri"] = np.concatenate(T)
+    if getattr(k, "MIRROR", False):                          # drawn with the parting on his left, worn on his right
+        for n in "pnd":
+            G[n] = G[n] * [-1, 1, 1]
+        G["tri"] = G["tri"][:, ::-1]
     G["ix"], G["w"] = weights(G["d"])
     # the shader turns the normal of a back face round: the wrong winding lights the hair from inside
     t = G["tri"]
@@ -142,8 +146,8 @@ def build(cut, mod=MOD):
     s = Sheet()
     for row, cells in ROWS.items():
         for i, c in enumerate(cells):                        # light and dark locks lie side by side
-            s.lock(c, k.STRANDS[row], rng, 1 if row == "wisp" else (1.10, 0.84, 1.0)[i % 3])
-    s.comb(f, place, scale, CAP, shade_of(f), rng)
+            s.lock(c, k.STRANDS[row], rng, 1 if row == "wisp" else getattr(k, "TONES", (1.10, 0.84, 1.0))[i % 3])
+    s.comb(f, place, scale, CAP, shade_of(f), rng, getattr(k, "HAIRS", 12000))
     n = SIZE * BIG
     gy, gx = np.mgrid[CAP[1] * BIG:CAP[3] * BIG:2, CAP[0] * BIG:CAP[2] * BIG:2]
     plane = (np.stack([gx, gy], -1) / BIG - mid) * [1 / scale, -1 / scale] + (lo + hi) / 2

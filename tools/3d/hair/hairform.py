@@ -48,6 +48,8 @@ class Form:
             self.line = unit(self.line + n * (a * rough / 9)[:, None])
         # map plane: angle from the middle of the cap, so that front edge and nape are equally far
         front, nape = k.LINE[0][1], k.LINE[-1][1]
+        if k.LINE[0][0] == 180:                              # bald over the crown: the edge begins behind it
+            front = 180 - front
         self.pole = direction(180.0, 180 - front - (180 - front - nape) / 2)
         self.side = np.array([1.0, 0, 0])
         self.ahead = np.cross(self.side, self.pole)
@@ -175,7 +177,7 @@ class Form:
         x = np.clip(self._inside(d) / rise, 0, 1)
         h = h * (1 - (1 - x) ** 2) ** 0.62
         q = self.flat(d) * 10
-        thick = np.clip((h - 1.3) / 1.2, 0, 1)
+        thick = np.clip((h - getattr(k, "WAVES_FROM", 1.3)) / 1.2, 0, 1)
         for turn, far, much, phase in getattr(k, "WAVES", ()):
             a = np.radians(turn)
             h = h * (1 + much * thick * np.sin((q[..., 0] * np.sin(a) + q[..., 1] * np.cos(a)) * 2 * np.pi / far + phase))
@@ -195,6 +197,12 @@ class Form:
         w = self.parting(d)[1][..., None]
         v = side[0] * (1 - w) + side[1] * w
         n = normal(d)
+        q = self.flat(d) * 10
+        for turn, far, much, phase in getattr(k, "CURL", ()):    # waves to and fro: as WAVES, but degrees sideways
+            a = np.radians(turn)
+            a = np.radians(much) * np.sin((q[..., 0] * np.sin(a) + q[..., 1] * np.cos(a)) * 2 * np.pi / far + phase)
+            v = unit(v - n * (v * n).sum(-1, keepdims=True))
+            v = v * np.cos(a)[..., None] + np.cross(n, v) * np.sin(a)[..., None]
         return unit(v - n * (v * n).sum(-1, keepdims=True))
 
     def long(self, d):
