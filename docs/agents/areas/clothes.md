@@ -60,6 +60,8 @@ To look at the result:
 
 Do not pipe a step into `head`: the script dies before it has written its result.
 
+**On Windows** the tools run as they are, and `CWP_PORTRAITS` may point at the installed game (read only) instead of an unpacked copy. Blender's own `python.exe` makes a virtual environment for the packages (`-m venv FOLDER`), if no other 64-bit Python is there. Between folders in `CWP_GARMENTS` stands `;`, because `:` is part of a path; on Linux it stays `:`. A script of your own that calls `gamemesh.py` or `layout.pack` needs its `if __name__ == "__main__":`, since Windows starts every worker process anew.
+
 **A new cloth** costs no texture memory: add a line to `SUITS` and `WORN` in `dyes.py` and the name to `CLOTHS` in the garment's `export.py`, run steps 5 and 7, and add the accessory and its line in the gene. New ties and shirts go into `OUTFITS` and `SETS` (narrow suit: `NARROW`).
 
 The garment's shape and textures are original. The file format needs the game's skeleton (69 bone names and rest positions), and the bone weights and body-shape offsets are computed from the game's body. No Paradox mesh or texture is copied.
