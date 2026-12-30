@@ -5,10 +5,10 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 
-from skull import EAR, HEAD, C, angles, radius, surface, unit
+from skull import HEAD, C, radius, surface, unit
 from cap import SHARE, cap
 from hairform import Form
-from locks import along, scatter, strips
+from locks import strips
 from paint import BIG, SIZE, Sheet
 from export import tangents
 import dds as ddsfile
@@ -39,8 +39,8 @@ def weights(d):
     W = (full[near] * k[..., None]).sum(1)
     top = np.argsort(-W, 1)[:, :4]
     v = np.take_along_axis(W, top, 1)
-    v /= v.sum(1, keepdims=True)
-    return np.where(v > 1e-4, top, -1), np.where(v > 1e-4, v, 0)
+    v = np.where(v > 1e-4, v, 0)
+    return np.where(v > 0, top, -1), v / v.sum(1, keepdims=True)
 
 
 def write_mesh(path, shape, G):
@@ -102,8 +102,7 @@ def build(cut, mod=MOD):
     k = f.cut
     rng = np.random.default_rng(getattr(k, "SEED", 1))
     # ---- cap
-    d, p, tri, q, flip = cap(f)
-    tri = np.where(flip[:, None], tri[:, ::-1], tri)
+    d, p, tri, q = cap(f)
     f._unroll(SHARE)
     e = f.unroll(q)
     lo, hi = e.min(0), e.max(0)
@@ -122,7 +121,7 @@ def build(cut, mod=MOD):
         cells = np.array(ROWS[kind["row"]], float)
         c = cells[rng.integers(len(cells), size=s["count"])][s["lock"]]
         uv = np.stack([c[:, 0] + s["x"] * (c[:, 2] - c[:, 0]), c[:, 1] + s["y"] * (c[:, 3] - c[:, 1])], 1) / SIZE
-        parts.append(dict(p=s["p"], n=s["n"], tri=s["tri"][:, ::-1], uv=uv, d=s["d"]))
+        parts.append(dict(p=s["p"], n=s["n"], tri=s["tri"], uv=uv, d=s["d"]))
         told.append("%s %d (%d)" % (kind["name"], len(s["tri"]), s["count"]))
         covered.append(s["p"])
     o, T = 0, []
@@ -132,6 +131,11 @@ def build(cut, mod=MOD):
     G = {n: np.concatenate([a[n] for a in parts]) for n in ("p", "n", "uv", "d")}
     G["tri"] = np.concatenate(T)
     G["ix"], G["w"] = weights(G["d"])
+    # the shader turns the normal of a back face round: the wrong winding lights the hair from inside
+    t = G["tri"]
+    face = np.cross(G["p"][t[:, 1]] - G["p"][t[:, 0]], G["p"][t[:, 2]] - G["p"][t[:, 0]])
+    wrong = ((face * G["n"][t].mean(1)).sum(1) < 0).mean()
+    assert wrong < 0.02, "%.1f %% of the triangles are wound against their normals" % (100 * wrong)
     # ---- textures
     s = Sheet()
     for row, cells in ROWS.items():

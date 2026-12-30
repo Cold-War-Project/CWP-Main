@@ -63,11 +63,10 @@ def short(f, d):
 
 def front(f, rng):
     """Along the front edge, from the parting to his right temple."""
-    n = len(f.line)
     az, el = angles(f.line)
     keep = f.line[(np.abs(az) < 46) & (az < 33) & (el > 14)]
     keep = keep[np.argsort(-angles(keep)[0])]
-    return along(keep, f, 0.5, lambda d: unit(d + (np.array([0, .92, .39]) - d) * 0.018), rng)
+    return along(keep, f, 0.45, lambda d: unit(d + (np.array([0, .92, .39]) - d) * 0.018), rng)
 
 
 def temples(f, rng):
@@ -92,16 +91,16 @@ def parting(side, back):
 
 
 LOCKS = [
-    dict(name="short", row="short", wide=1.25, long=1.35, level=(0.70, 1.0), seg=3, bury=0.45, roots=[lambda f, r: scatter(f, 1.15, short, r)]),
-    dict(name="sides", row="mid", wide=1.7, long=1.4, level=(0.70, 1.0), seg=4, tuck=0.3, roots=[lambda f, r: scatter(f, 1.4, sides, r)]),
+    dict(name="short", row="short", wide=1.25, long=1.5, level=(0.70, 1.0), seg=3, bury=0.45, roots=[lambda f, r: scatter(f, 1.15, short, r)]),
+    dict(name="sides", row="mid", wide=1.7, long=1.4, level=(0.70, 1.0), seg=4, tuck=0.3, roots=[lambda f, r: scatter(f, 1.27, sides, r)]),
     dict(name="under", row="long", wide=1.9, tuck=0.28, level=(0.74, 0.88), seg=5, roots=[lambda f, r: scatter(f, 1.75, top, r)]),
-    dict(name="over", row="big", wide=2.3, level=(0.92, 1.08), seg=6, cols=2, tuck=0.28, tilt=0.07, roots=[lambda f, r: scatter(f, 2.1, top, r)]),
-    dict(name="front", row="big", wide=1.7, level=(0.86, 1.10), seg=7, early=1.7, bury=1.0, roots=[front]),
+    dict(name="over", row="big", wide=2.3, level=(0.92, 1.04), seg=6, cols=2, tuck=0.28, tilt=0.07, roots=[lambda f, r: scatter(f, 2.1, top, r)]),
+    dict(name="front", row="big", wide=1.6, slim=0.0, calm=4, level=(0.88, 1.06), seg=8, early=1.6, bury=1.0, roots=[front]),
     dict(name="temples", row="mid", wide=1.35, long=1.2, level=(0.85, 1.08), seg=4, early=1.4, bury=0.9, roots=[temples]),
     dict(name="part", row="long", wide=1.3, level=(0.9, 1.04), seg=5, early=1.5, bury=0.9, roots=[parting(-1, 0.012), parting(1, 0.012)]),
 ]
 STRANDS = dict(long=dict(count=110, bend=0.05, root=0.25, point=0.5, ends=0.42, clump=0.6, shine=0.12), mid=dict(count=100, bend=0.05, root=0.16, point=0.5, ends=0.5, clump=0.62, shine=0.06),
-               short=dict(count=80, bend=0.04, point=0.4, ends=0.5, clump=0.5, shine=0.0, root=0.10), big=dict(count=170, bend=0.06, open=0.035, tufts=6, clump=0.6, shine=0.20, at=0.30, root=0.12, point=0.4, ends=0.35))
+               short=dict(count=80, bend=0.04, point=0.4, ends=0.5, clump=0.5, shine=0.0, root=0.10), big=dict(count=170, bend=0.06, open=0.02, tufts=6, clump=0.6, shine=0.20, at=0.30, root=0.12, point=0.4, ends=0.35))
 
 
 def shade(f):

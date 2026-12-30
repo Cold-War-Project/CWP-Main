@@ -68,7 +68,7 @@ def strips(f, roots, kind, rng):
     cols = kind.get("cols", 1) + 1
     x = np.linspace(-1, 1, cols)
     tilt = rng.normal(0, kind.get("tilt", 0.05), n)
-    slim = 1 - 0.25 * (1 - rise) - 0.12 * tail
+    slim = 1 - kind.get("slim", 0.25) * (1 - rise) - 0.12 * tail
     M = f.shell(mid, f.high(mid) * share + 0.03)
     S = f.shell_normal(mid, 0.9)
     for _ in range(kind.get("calm", 2)):                     # over the crest in a bow, not with a kink
@@ -101,6 +101,6 @@ def strips(f, roots, kind, rng):
     P, N = P.reshape(-1, 3), N.reshape(-1, 3)
     face = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     turn = (face * N[T].mean(1)).sum(1) < 0
-    T[turn] = T[turn][:, ::-1]                               # all one way round; build.py turns the lot
+    T[turn] = T[turn][:, ::-1]                               # all one way round: the cross product points outwards
     return dict(p=P, n=N, tri=T, x=q.reshape(-1), y=v.reshape(-1), lock=np.repeat(np.arange(n), size), count=n,
                 d=np.stack([mid] * cols, 2).reshape(-1, 3), length=L, width=W)

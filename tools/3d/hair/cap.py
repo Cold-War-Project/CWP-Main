@@ -2,7 +2,6 @@
 import numpy as np
 from scipy.spatial import Delaunay, cKDTree
 
-from hairform import Form
 
 SHARE = 0.62         # height of the cap, share of the hair's height
 OUT = 0.35           # cm the sheet reaches past the drawn edge; the painted hairs end within
@@ -26,7 +25,7 @@ def _offset(line, by):
 
 
 def cap(f):
-    """(directions, points, triangles, plane positions)"""
+    """Directions, points, triangles, plane positions. The rim lies OUT past the edge of the form f."""
     rim = _even(_offset(f.edge, OUT / 10), MESH * 0.52)
     ring = _even(_offset(f.edge, -0.045), MESH * 0.85)
     ring2 = _even(_offset(f.edge, -0.13), MESH * 0.95)
@@ -65,5 +64,6 @@ def cap(f):
     d = f.round(q)
     p = f.shell(d, np.maximum(f.high(d) * SHARE, 0.06))
     a = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
-    flip = (a * d[tri].mean(1)).sum(1) > 0
-    return d, p, tri, q, flip
+    turn = (a * d[tri].mean(1)).sum(1) < 0
+    tri[turn] = tri[turn][:, ::-1]                           # one way round, as vanilla's: the cross product points outwards
+    return d, p, tri, q

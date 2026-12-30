@@ -200,7 +200,7 @@ class Form:
     def long(self, d):
         return blend(self.cut.LONG, unit(d)) @ np.array([p[2] for p in self.cut.LONG], float)
 
-    def walk(self, d, n, high=1.0):
+    def walk(self, d, n):
         """Directions along n + 1 points of hairs combed from d (m x 3): m x (n + 1) x 3."""
         d = unit(np.atleast_2d(d))
         out = [d]

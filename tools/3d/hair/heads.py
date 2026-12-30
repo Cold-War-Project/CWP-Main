@@ -1,5 +1,5 @@
 """Hair on other heads: the game's face sliders at both ends, age, ears, fat, expressions. Counts pixels of scalp that
-show through the hair from five sides (per mille of the hair's own pixels) and draws every case.
+show through the hair from seven sides (per mille of the hair's own pixels) and draws every case.
     python heads.py OUT.png CUT ENTITY [PART PARTS [CASE,CASE]]        PART of PARTS: a share of the cases, to run shares side by side
 The scalp is what lies well inside the drawn edge of CUT; for vanilla's hair give the cut whose edge is nearest."""
 import sys
@@ -82,7 +82,7 @@ def character(case, entity, colour="brown"):
 
 
 def through(c, scalp):
-    """Pixels of scalp in front of the hair, per mille of the hair's pixels, from five sides."""
+    """Pixels of scalp in front of the hair, per mille of the hair's pixels, from seven sides."""
     seen = hair = 0
     first = len(BODY.tri)
     for turn, lift in ((0, 20), (60, 20), (-60, 20), (120, 20), (-120, 20), (180, 20), (0, 130)):

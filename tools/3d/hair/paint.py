@@ -6,6 +6,8 @@ import numba as nb
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates, uniform_filter1d
 
+from hairform import PACE
+
 BIG = 4
 SIZE = 512
 
@@ -63,14 +65,14 @@ class Sheet:
         bend = style.get("bend", 0.05)
         sway = bend * np.sin(v * rng.uniform(2.2, 4.2) + rng.uniform(0, 6))
         pts, wide, lum, deep = [], [], [], []
-        n = style.get("count", 90)
-        tone = rng.normal(1, 0.06)
+        n = int(style.get("count", 90) * 1.5)
+        tone = rng.normal(1, 0.04)
         tufts = rng.uniform(-0.75, 0.75, style.get("tufts", 4))
-        for layer, (share, thick, base, z) in enumerate(((0.45, 2.3, 0.46, 0), (0.35, 1.45, 0.63, 5), (0.20, 1.0, 0.80, 9))):
+        for layer, (share, thick, base, z) in enumerate(((0.36, 2.0, 0.55, 0), (0.38, 1.05, 0.65, 5), (0.26, 0.75, 0.76, 9))):
             for _ in range(int(n * share)):
                 a = rng.uniform(-1, 1) * (0.86 if layer else 0.80)
                 goal = tufts[np.abs(tufts - a).argmin()]
-                gap = 1 - style.get("gap", 0.30) * min(1.0, abs(goal - a) * len(tufts) * 0.8) ** 2     # dark between the tufts
+                gap = 1 - style.get("gap", 0.20) * min(1.0, abs(goal - a) * len(tufts) * 0.8) ** 2     # dark between the tufts
                 pull = clump * v ** 1.7
                 x = a * (1 - pull) + goal * pull + sway * 2 + rng.normal(0, 0.05) * np.sin(v * rng.uniform(3, 8) + rng.uniform(0, 6))
                 narrow = 1 - 0.10 * np.exp(-v / 0.06) - style.get("point", 0.25) * v ** 3
@@ -86,12 +88,12 @@ class Sheet:
                 wide.append(th * np.clip((1 - v) / 0.35, 0.25, 1) ** 0.6)
                 shine = 1 + style.get("shine", 0.16) * np.exp(-((t - style.get("at", 0.36)) / 0.17) ** 2)
                 root = 1 - style.get("root", 0.42) * np.exp(-t / 0.13)
-                side = 1 - 0.20 * a * a
-                lum.append(base * tone * gap * rng.normal(1, 0.13) * shine * root * side * (1 - 0.36 * v ** 2.5))
+                side = 1 - 0.12 * a * a
+                lum.append(base * tone * gap * rng.normal(1, 0.085) * shine * root * side * (1 - 0.36 * v ** 2.5))
                 deep.append(z + rng.uniform(0, 5))
         self.strands(pts, wide, lum, deep, box)
 
-    def comb(self, f, place, scale, box, shade, rng, count=9000):
+    def comb(self, f, place, scale, box, shade, rng, count=12000):
         """The cap: strands along the combing direction. place: plane to final pixels. shade: function of directions."""
         q = rng.uniform(f.edge.min(0), f.edge.max(0), (count * 2, 2))
         d = f.round(q)
@@ -102,9 +104,9 @@ class Sheet:
             ok &= (r > f.cut.PART_WIDE * rng.uniform(.6, 1.5, len(r))) | (past > 0)
         d = d[ok][:count]
         n = len(d)
-        steps = 12
+        steps = 16
         way = f.walk(d, steps)
-        L = np.clip(f.long(d) * 0.42, 0.9, 3.0) * rng.uniform(.7, 1.2, n)
+        L = np.clip(f.long(d) * 0.62, 1.5, 4.0) * rng.uniform(.7, 1.2, n)
         xy = place(f.flat(way))
         layer = rng.random(n)
         pts, wide, lum, deep = [], [], [], []
@@ -118,8 +120,8 @@ class Sheet:
             p = xy[i, :m + 1]
             v = np.linspace(0, 1, len(p))
             pts.append(p)
-            wide.append((1.75 - 0.75 * layer[i]) * rng.uniform(.8, 1.2) * np.clip((1.02 - v) / 0.4, 0.2, 1) ** 0.6)
-            lum.append((0.44 + 0.34 * layer[i] ** 1.5) * rng.normal(1, .15) * s[i] * (0.82 + 0.18 * np.clip(v / .3, 0, 1)))
+            wide.append((1.55 - 0.70 * layer[i]) * rng.uniform(.8, 1.2) * np.clip((1.02 - v) / 0.4, 0.2, 1) ** 0.6)
+            lum.append((0.50 + 0.26 * layer[i] ** 1.5) * rng.normal(1, .09) * s[i] * (0.82 + 0.18 * np.clip(v / .3, 0, 1)))
             deep.append(layer[i] * 9 + rng.uniform(0, 2))
         self.strands(pts, wide, lum, deep, box)
 
@@ -129,7 +131,7 @@ class Sheet:
         self.L[k], self.A[k], self.H[k] = lum[k], 1.0, -1.0
 
     # ------------------------------------------------
-    def finish(self, tint=(1.0, 0.905, 0.825), bump=0.5, light=1.30):
+    def finish(self, tint=(1.0, 0.905, 0.825), bump=0.5, light=1.24):
         """(diffuse with mask, normal, properties), 0..255, final size"""
         n = self.size
         down = lambda a: a.reshape(n, BIG, n, BIG, *a.shape[2:]).mean((1, 3))
@@ -160,5 +162,3 @@ class Sheet:
         pro = np.stack([np.zeros_like(a), np.full_like(a, 0.14), np.zeros_like(a), rough], -1) * 255
         return dif, nor, pro
 
-
-PACE = 0.25

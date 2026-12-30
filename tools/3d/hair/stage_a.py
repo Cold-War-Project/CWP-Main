@@ -10,8 +10,7 @@ from gameview import sheet
 
 if __name__ == "__main__":
     f = Form(sys.argv[1])
-    d, p, tri, q, flip = cap(f)
-    tri = np.where(flip[:, None], tri[:, ::-1], tri)       # clockwise seen from outside, as the game wants it
+    d, p, tri, q = cap(f)
     print("cap: %d points, %d triangles" % (len(p), len(tri)))
     skin = (HEAD.p, HEAD.tri, (0.8, 0.62, 0.5))
     hull = f.shell(d)
