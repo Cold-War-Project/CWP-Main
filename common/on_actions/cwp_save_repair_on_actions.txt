@@ -2,7 +2,10 @@
 # shared file changes. Each repair does nothing in a game that does not need it.
 
 on_monthly_pulse = {
-	on_actions = { cwp_save_repair_monthly }
+	on_actions = {
+		cwp_save_repair_monthly
+		cwp_save_repair_south_georgia
+	}
 }
 
 # Up to 0.3.0 Saint Basil's Cathedral had no production method under the default monument rule, and the engine does not
@@ -26,6 +29,56 @@ cwp_save_repair_monthly = {
 					production_method = pm_default_building_saint_basils_cathedral
 				}
 			}
+		}
+	}
+}
+
+# Up to 0.3.3 the United States owned half of South Georgia, and so got the territorial dispute with Argentina. Hands
+# that piece to Britain once, in peacetime. A dispute entry the United States already has over it ends first, without a
+# result (its hidden ending). A game with no such split is marked as done in its first month.
+cwp_save_repair_south_georgia = {
+	trigger = {
+		NOT = { has_global_variable = cwp_save_repair_south_georgia_done }
+	}
+	effect = {
+		if = {
+			limit = {
+				exists = s:STATE_SOUTH_ATLANTIC_ISLANDS.region_state:USA
+				exists = s:STATE_SOUTH_ATLANTIC_ISLANDS.region_state:GBR
+			}
+			if = {
+				limit = {
+					c:USA = {
+						has_journal_entry = je_cwp_tmpl_disputed_territory
+						var:cwp_tmpl_dt_region ?= s:STATE_SOUTH_ATLANTIC_ISLANDS
+					}
+				}
+				c:USA = { set_variable = cwp_tmpl_dt_void }
+			}
+			else_if = {
+				limit = {
+					c:USA = {
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						# Not in the moment between the opening of a dispute and its entry
+						NOT = {
+							AND = {
+								has_variable = cwp_tmpl_dt_opened
+								var:cwp_tmpl_dt_region ?= s:STATE_SOUTH_ATLANTIC_ISLANDS
+							}
+						}
+					}
+					c:GBR = {
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+					}
+				}
+				s:STATE_SOUTH_ATLANTIC_ISLANDS.region_state:USA = { set_state_owner = c:GBR }
+				set_global_variable = cwp_save_repair_south_georgia_done
+			}
+		}
+		else = {
+			set_global_variable = cwp_save_repair_south_georgia_done
 		}
 	}
 }
