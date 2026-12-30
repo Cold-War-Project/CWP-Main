@@ -332,6 +332,11 @@ def shading(tx, pieces):
         few = pts & coarse
         out[0, few] = light(tx.P[few], tx.N[few], V, T[use])
         out[1, pts] = light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04)
+        if not arm:                                                  # where the hanging sleeve touches the back it leaves a black spot, seen when the arm moves away
+            touch = pts & (np.minimum(*(cKDTree(gamemesh.LOOP[s]).query(tx.P)[0] for s in (1, -1))) < 8)
+            few, use = touch & coarse, use & ~of_limb
+            out[0, few] = 0.3 * out[0, few] + 0.7 * light(tx.P[few], tx.N[few], V, T[use])
+            out[1, touch] = 0.3 * out[1, touch] + 0.7 * light(tx.P[touch], tx.N[touch], V, T[use], 40, 0.25, 2.6, 0.04)
     # the trousers: a hard black edge under the jacket would stay where it is while both move, so its shadow is only faint
     legs = np.char.startswith(names, "trousers")
     pts, use = legs[tx.piece], (kind < 0) | legs[np.maximum(kind, 0)]
@@ -455,7 +460,7 @@ def write(out, tx, P, N, n, ao, kind):
     legs = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith("trousers")])
     far = np.where(legs, 0.30 + 0.70 * far, far)
     up = lambda k: np.clip(f[:, 0] / k, 0, 1)
-    k = np.where(legs, 0.34, 0.65)                                   # the pressed legs quieter than the sleeves
+    k = np.where(legs, 0.48, 1.05)                                   # the pressed legs quieter than the sleeves
     ridge = np.where(limb, 0.30 * np.clip(c1 / 3.0, 0, 1) + 1.5 * k * up(0.9) ** 1.3, ridge)
     valley = np.where(limb, 0.40 * np.clip(-c1 / 3.0, 0, 1) + 0.55 * k * up(-0.8) + 0.50 * k * np.clip(-f[:, 1] / 0.30, 0, 1), valley)
     crown = np.where(limb, np.clip(f[:, 1] / 0.35, 0, 1), crown)

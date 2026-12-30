@@ -11,7 +11,7 @@ Step 3: writes pieces.pkl.
 import pickle
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.ndimage import distance_transform_edt
 
 import folds
 import thin
@@ -207,6 +207,7 @@ HEMS = np.array([71.4, 72.4, 73.7, 75.5, 78.1, 81.4, 85.0, 88.8, 92.2, 95.4, 98.
 
 
 SLEEVE_TRIANGLES = 2000
+SLEEVE_RELIEF = 0.55                                        # how much of a fold's height the mesh has; its light comes from the normal map
 TROUSER_TRIANGLES = 2400                                    # both legs
 TROUSER_DENSITY = dict(front=0.80, back=0.50, top=0.22, low=0.22)     # of the texture; no camera comes near the last two
 
@@ -234,7 +235,6 @@ def build(d, parts):
     h = J.h
     out = []
     Nb = cloth_normals(J, X, ("low", "front", "back"))
-    Ns = cloth_normals(J, X, ("sleeve",))
     K = 3
     S = folds.round_the_body(J, X)
     # what lies on the jacket keeps the cloth under it calm
@@ -288,23 +288,23 @@ def build(d, parts):
     out.append(Piece("back", "wool", Q, m, use, R, C, side=0, r0=r0, c0=0, K=K, up=up, flip=flip, dense=0.62, mesh=mesh))
     # ------------------------------------------------ sleeves
     for s, tag in ((1, "l"), (-1, "r")):
-        P = d["sleeves"][s]
         cut = (nu + ns) * K                                          # the seam at the back of the arm
-        P = np.concatenate([P[:, cut:], P[:, :cut + 1]], 1)
+        P, plain = (np.concatenate([a[:, cut:], a[:, :cut + 1]], 1) for a in (d["sleeves"][s], d["plain"][s]))
         flip = sign_out(P, np.broadcast_to(P[:, :-1].mean(1, keepdims=True), P.shape))
-        n = grid_normals(np.concatenate([P[:, -4:-1], P, P[:, 1:4]], 1), flip)[:, 3:-3]
-        n[0] = refine(Ns[J.g[s]["sleeve"][:4]], K, closed=True)[0][np.r_[cut:P.shape[1] - 1, :cut + 1]]      # one normal along the armhole
-        n[0] = unit(n[0])
-        Q, m, use, r0, c0 = extended(P, flip, ("r1",), 0.16, 1.0, n=n)
+        out_ = lambda a: grid_normals(np.concatenate([a[:, -4:-1], a, a[:, 1:4]], 1), flip)[:, 3:-3]
+        n, low, both = out_(plain), plain + SLEEVE_RELIEF * (P - plain), []
+        for a in (P, low):                                           # the cloth, and what the game mesh follows
+            m = out_(a)
+            m[0] = n[0]                                              # one normal along the armhole
+            both.append(extended(a, flip, ("r1",), 0.16, 1.0, n=m))
+        (Q, m, use, r0, c0), mesh = both[0], both[1][:2]
         run = P.shape[1] - 1
         head = (loop_columns(h) * K - cut) % run
         wrist = np.round(np.linspace(0, run, 20)[:-1]).astype(int)
         seen = 0.45 + 0.55 * np.clip(0.5 + 1.2 * n[..., 0] * s - 0.9 * n[..., 2], 0, 1)      # fewer triangles between arm and body
-        # The finest creases are the normal map's business. Triangles must stay short: a sleeve bends far from the pose it is
-        # thinned in, and a long edge then cuts through the arm.
-        soft = gaussian_filter(P[:, :-1], (0.4 * K, 0.4 * K, 0), mode=("nearest", "wrap", "nearest"))
-        rc, tri = thin.tube(np.concatenate([soft, soft[:, :1]], 1), SLEEVE_TRIANGLES, head, wrist, weight=seen, slim=1e-2)
-        out.append(Piece("sleeve_" + tag, "wool", Q, m, use, side=s, r0=0, c0=0, K=K, flip=flip, cut=cut, wrap=True, dense=0.86,
+        # Triangles must stay short: a sleeve bends far from the pose it is thinned in, and a long edge then cuts through the arm.
+        rc, tri = thin.tube(low, SLEEVE_TRIANGLES, head, wrist, weight=seen, slim=1e-2)
+        out.append(Piece("sleeve_" + tag, "wool", Q, m, use, side=s, r0=0, c0=0, K=K, flip=flip, cut=cut, wrap=True, dense=0.86, mesh=mesh,
                          free=hemmed(rc, tri, na * K, np.r_[wrist, run], (2, 5))))
     # ------------------------------------------------ lapels and collar
     for s, tag in ((1, "l"), (-1, "r")):
@@ -380,9 +380,9 @@ def build(d, parts):
     # ------------------------------------------------ trousers: every part of a leg is a piece on the leg's one grid
     game = trousers.thinned({s: parts["trousers_" + t] for s, t in ((1, "l"), (-1, "r"))}, TROUSER_TRIANGLES)
     for s, tag in ((1, "l"), (-1, "r")):
-        P, n = parts["trousers_" + tag]
+        P, n, *calm = parts["trousers_" + tag]
         for name, use in trousers.parts(P.shape[:2]).items():
-            out.append(Piece("trousers_%s_%s" % (name, tag), "wool", P, n, use, side=s, K=1, flip=-s, dense=TROUSER_DENSITY[name], free=game[s, name]))
+            out.append(Piece("trousers_%s_%s" % (name, tag), "wool", P, n, use, side=s, K=1, flip=-s, dense=TROUSER_DENSITY[name], mesh=calm, free=game[s, name]))
     for s, tag in ((1, "l"), (-1, "r")):
         P = refine(parts["cuff_" + tag], 2)
         c = P.mean(1, keepdims=True)

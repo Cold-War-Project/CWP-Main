@@ -10,32 +10,53 @@ import numpy as np
 from surface import grid_normals, spline, unit
 
 
+def beside(q, p):
+    """Where points q (n, 2) lie beside the line through points p: distance, side (1 or -1), share of its length up to there."""
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    a, d = p[:-1], np.diff(p, axis=0)
+    t = np.clip(((q[:, None] - a[None]) * d[None]).sum(-1) / np.maximum((d * d).sum(-1), 1e-12)[None], 0, 1)
+    e = q[:, None] - a[None] - t[..., None] * d[None]
+    r2 = (e * e).sum(-1)
+    k, i = r2.argmin(1), np.arange(len(q))
+    return np.sqrt(r2[i, k]), np.sign(d[k, 0] * e[i, k, 1] - d[k, 1] * e[i, k, 0]), (L[k] + t[i, k] * (L[k + 1] - L[k])) / L[-1]
+
+
 def fold(q, path, height, steep=0.6, soft=1.6, grow=0.35, die=0.6):
     """Height of one fold at points q (n, 2). steep, soft: widths (cm) on the left and right of the line's direction."""
     p = spline(np.asarray(path, float), 60)
-    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
-    a, b = p[:-1], p[1:]
     out = np.zeros(len(q))
     wide = 6 * max(steep, soft)                                      # beyond that nothing is left of it
     lo, hi = p.min(0) - wide, p.max(0) + wide
     m = ((q > lo) & (q < hi)).all(1)
     if not m.any():
         return out
-    x = q[m]
-    d = b - a
-    t = np.clip(((x[:, None] - a[None]) * d[None]).sum(-1) / np.maximum((d * d).sum(-1), 1e-12)[None], 0, 1)
-    e = x[:, None] - a[None] - t[..., None] * d[None]
-    r2 = (e * e).sum(-1)
-    k = r2.argmin(1)
-    i = np.arange(len(x))
-    dist = np.sqrt(r2[i, k])
-    side = np.sign(d[k, 0] * e[i, k, 1] - d[k, 1] * e[i, k, 0])
-    s = (L[k] + t[i, k] * (L[k + 1] - L[k])) / L[-1]
+    dist, side, s = beside(q[m], p)
     w = np.where(side > 0, steep, soft) * (0.55 + 0.9 * s)
     env = np.clip(s / grow, 0, 1) ** 0.8 * np.clip((1 - s) / die, 0, 1) ** 1.3
     z = dist / w
     out[m] = height * env * (np.exp(-z ** 2) - 0.35 * np.exp(-((z - 1.7) / 0.9) ** 2))
     return out
+
+
+def ledge(x, y, line, high, flat=3.0, steep=0.9, dip=0.5, out=2.2):
+    """Height of a fold as sleeves and trousers have them, at places x cm round and y cm down (rows, columns): from above a
+    flat slope up to a bowed line through three points (in the order of rising x), an edge, a steep fall into a hollow
+    and the way out of it. flat, steep, out: their widths (cm); dip: the hollow's depth as a share. Both ends die away."""
+    a, b, c = np.asarray(line, float)
+    s = np.linspace(0, 1, 49)[:, None]
+    p = a * (2 * s - 1) * (s - 1) + b * 4 * s * (1 - s) + c * s * (2 * s - 1)
+    lo, hi = p.min(0) - flat - 2.5, p.max(0) + flat + 2.5
+    near = (x > lo[0]) & (x < hi[0]) & (y > lo[1]) & (y < hi[1])
+    h = np.zeros(x.shape)
+    if not near.any():
+        return h
+    dist, side, s = beside(np.stack([x[near], y[near]], 1), p)
+    z = np.abs(2 * s - 1)                                            # 0 in the middle, 1 at the ends
+    high = high * (1 - z * z) ** 0.9
+    flat, steep, below = flat * (1 - 0.25 * z), steep * (1 + 0.8 * z), np.where(side < 0, -dist, dist)
+    form = np.where(below < 0, np.clip(1 + below / flat, 0, 1), np.where(below < steep, 1 - (1 + dip) * below / steep, np.clip(-dip * (1 - (below - steep) / out), -dip, 0)))
+    h[near] = high * form
+    return h
 
 
 # trunk: front edge at 0, side seam to the back at about 27, centre back at about 51 (cm round the body)

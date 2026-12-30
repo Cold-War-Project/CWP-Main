@@ -25,7 +25,7 @@ How to give characters Cold War clothes. One garment so far: a men's two-button 
   | `male_shirt_european_01` | 1,715 | 2,803 | 512 | 6.2 |
   | `male_legwear_european_01` | 2,362 | 3,648 | 512 | 4.2 |
   | coat 01, waistcoat 01 and legwear 01 together | 6,428 | 9,610 | 3 x 512 | |
-  | our suit, all in one mesh | 6,473 | 11,370 | 2048 | jacket 15, sleeves 13, back 9, tie 19; trousers 12 in front, 7.5 behind, 3 where no camera looks |
+  | our suit, all in one mesh | 6,464 | 11,364 | 2048 | jacket 15, sleeves 13, back 9, tie 19; trousers 12 in front, 7.5 behind, 3 where no camera looks |
 
 - Textures: vanilla's newer coats have 2048, most garments 512. Diffuse in DXT1 or DXT5, normal, properties and masks in DXT5, full mip chain. In the normal map x sits in green and y, negated, in alpha. Properties: green specular, blue metalness, alpha roughness.
 - Cloth variety: shader `portrait_attachment_pattern`. Each channel of the masks texture is one of four slots; the second texture layout (one repeat is 54 cm) carries the slot's pattern, and an accessory variation (`gfx/portraits/accessory_variations`) gives weave and dye, multiplied with the painted diffuse. A pattern's properties and shading replace the garment's own. A character draws **one** random number, which picks the row of the colour palette for all four slots, so a row is a combination that goes together.
@@ -39,8 +39,8 @@ Needs Python with `numpy`, `scipy`, `numba`, `pillow` and `trimesh` with `rtree`
 
 | Step | Command | Does |
 |---|---|---|
-| 1 | `suit_drape.py` | Cuts the jacket (`form.py`) and lays it on the standing figure (`stand.py`) with a cloth simulation (`drape.py`); then the sleeves once more, three times as fine, settled on a bent arm that reaches forward (`slack.py`) |
-| 2 | `suit_parts.py` | Lapels, collar, pockets, buttons, shirt, cuffs, tie, trousers (`trousers.py`, folds by `slack.py`) |
+| 1 | `suit_drape.py` | Cuts the jacket (`form.py`) and lays it on the standing figure (`stand.py`) with a cloth simulation (`drape.py`); then the sleeves once more, three times as fine, with their form and folds (`sleeves.py`, folds settled by `slack.py`) |
+| 2 | `suit_parts.py` | Lapels, collar, pockets, buttons, shirt, cuffs, tie, trousers (`trousers.py`, folds settled by `slack.py`) |
 | 3 | `pieces.py` | Edges with thickness, the lining inside the skirt, folds and creases (`folds.py`), the grid of the game mesh (`thin.py` for sleeves and trousers) |
 | 4 | `gamemesh.py` | Points, texture layout (`layout.py`), bone weights, body shapes |
 | 5 | `export.py OUT_DIR` | `.mesh` files and the `.asset` |
@@ -76,10 +76,11 @@ Read this before a narrow 1960s suit, a wide 1970s one or a woman's suit. The wa
 | Shirt collar, cuff, tie | `suit_parts.py`: `CREST`, `FALL`; `cuff(out=...)`; `half` in `tie_blade` and `tie_knot` |
 | Trousers: width, taper, break | `trousers.py`: `CUT`; pressed creases `PRESS`, `SHARP`; flares are only the lower rows of `CUT`, which no portrait camera sees below 53 cm |
 | Folds of the trunk | `folds.py`: `FRONT`, `BACK` |
-| Sleeve: width and head | `form.py`: `SLEEVE`, `CAP` |
-| Folds of the sleeves | `suit_drape.py`: `RAISED` (the pose they settle in), `SLACK`, `GRIP`, `DEEP`, `WAVER`, `SEED` (upper arm and lower arm apart) |
+| Sleeve: width and head | `form.py`: `SLEEVE`, `CAP`; the final section and head `sleeves.py`: `FORM`, `HEAD`; shoulder pad `padded` in `suit_drape.py` |
+| Folds of the sleeves | `sleeves.py`: `NET` (how the hollows lie), `DEEP`, `LEAN`, `LESS`, `RIDGES` (the drags on the head), `SEED` |
 | How cloth round the shoulder follows the arm | `stand.py`: `SHARE` |
-| Folds of the trousers | `trousers.py`: `SLACK` (where the cloth is too long, in panels and heights, so it follows the cut), `GRIP`, `DEEP`, `EDGE`, `PRESSED`, `WILD`, `seed` of `legs` |
+| Folds of the trousers | `trousers.py`: `FOLDS` (every fold by hand, for each leg) |
+| How much of the folds the mesh has | `SLEEVE_RELIEF` in `pieces.py`, `RELIEF` in `trousers.py` |
 | How strongly folds of sleeves and trousers are painted | `bake.py`: `k` and `inner` in `write` |
 | Seams, darts, stitching, buttonholes, cuff buttons; fly and pockets of the trousers | `bake.py`: `tailor`; `legwork` |
 | Weave, colours, ties, shirts | `dyes.py` |
@@ -89,18 +90,21 @@ Read this before a narrow 1960s suit, a wide 1970s one or a woman's suit. The wa
 - Narrow 1960s (tried, values that worked): `HEM_Y` 72.8; `NOTCH` 8.0, 138.4; `POINT` 10.2, 137.4; `TIP2` 9.9, 140.6; in `LAPEL_EDGE` the third to fifth points 1.3 / 4.4 at the same heights and 7.4, 129.6; front of the collar (`front` in `lapel_and_collar`) 10.6, 142.6; `half` of the tie blade 0.85 to 2.5; in `CUT` from 60 cm down the inside 0.4 to 0.8 further out, the outside 0.8 to 1.6 further in, front and back 0.8 to 1.5 closer. Knot and shirt collar were left as they are and should become smaller too.
 - Wide 1970s (not tried, a direction only): lapel point 2 cm further out (the sleeve seam is the limit, see `ARMHOLE_*`), a wider collar with it, tie blade 5 to 5.5 half width with a larger knot, shirt collar points longer, waist in `SECTION` closer, skirt fuller, `CUT` close at the thigh and wide below the knee.
 
-**Folds from slack.** Folds of sleeves and trousers are not drawn: a table says where the worn cloth is too long and in which direction, and `slack.py` lets it settle within depth limits, coarse net first. What was learnt:
+**Folds of sleeves and trousers: drawn, then settled.** The folds are laid out first (`sleeves.py`, `trousers.py`), the cloth gets just the length they need, and `slack.py` lets it settle over them with a pull towards the drawn heights. Slack alone, tried twice, gave a smooth balloon with parallel ribs in the crook of the arm. What was learnt:
 
-- 0.13 at the fork and 0.01 to 0.08 elsewhere look like pressed worsted; 0.2 all over looks slept in. `lean` gives the drag lines (negative on the trousers: from the fork down and outwards).
-- Seams are stiffer than cloth and must stay so (`seams` in `legs`), or the outline of the leg ripples.
-- The result hangs on the seed. Try four and look at bare geometry. A warning about cloth folded over is harmless in the crotch seam (about 45 points on `x = 0`), anywhere else it is a knot.
-- A narrow (as below) and a flared cut were laid with the same table and look right in bare geometry; they were not taken through the later steps. Folds stay 0.7 cm off the shrunken body (`depth` in `trouser_legs`).
-- `GRIP` sets how many folds there are: at 400 even slack becomes ribs side by side, at 40 it runs into a few big folds.
-- **A sleeve must settle in the pose it is seen in.** Cut for the hanging arm and settled there, it is a smooth balloon as soon as the arm rises. So it is cut on the hanging arm and settled on one bent by 69 degrees and lifted by 18; what is left over at armpit and crook makes the folds. Lifted by 33 it kept a band of folds under the shoulder when hanging.
+- Unroll vanilla's sleeves (angle round the arm, cm down it) and the pattern is plain: a staggered net of hollows, as a tube makes that is pushed together. Each has a steep side above (35 to 40 degrees, about 1 cm wide), a crease and a long flat side below, is 7 to 9 cm long, runs out in points, and comes again every 4 to 6 cm down the arm. Front and back have them up to the armhole; outside the first 8 cm stay smooth.
+- Draw hollows, not ridges, and let the deeper one count where two overlap: that leaves edges and flat facets. A sum of soft ridges looks like rubber, long level ones like stacked rings, and steeply slanting ones over the crook bring the swirl back (`LESS`).
+- The upper arm looks like a ball if its section is an ellipse. Vanilla's is flat outside and behind (`FORM`, the exponent), its shoulder line runs on to a corner (`HEAD`), and a long drag starts at the shoulder point (`RIDGES`).
+- The mesh follows only about half of the folds' height, the normal map has all of it (`mesh` of a `Piece`). That keeps outlines calm and takes away the teeth at raised elbows and the slots that opened when the arm lay on the back.
+- Pressed trousers have few folds: two or three from the fork over the thigh, a soft one at the hip, one or two at the knee.
+- The result hangs on the seed. Try eight for each arm, hanging and crossed, from the front and both three-quarter sides. A warning about cloth folded over is harmless in the crotch seam, anywhere else it is a knot.
+- The sleeve settles on the standing figure with slightly bent arms (`FLEX`); drawn folds need no raised arm to appear. Folds of the trousers stay 0.7 cm off the shrunken body (`depth` in `trouser_legs`).
+- Where the hanging sleeve touches the back, the baked shadow is a black spot that shows as soon as the arm moves away: `shading` in `bake.py` counts the sleeve there only for a third.
 - The balloon had two more causes. The weights went from trunk to arm within 6 cm, so the sleeve head turned as one stiff ball; vanilla takes about 20 cm (`SHARE`, measured on the body and its coats). And the sleeve narrowed too early: vanilla's upper arms are 43 to 37 cm round, ours were 40 to 30, now 42 to 37 and 29 at the end.
 - Thin a sleeve with a real price on long edges (`slim=1e-2`). With 2e-4 the steep folds jammed and the smooth cloth was eaten away: edges of 31 cm, 2 cm off the fine cloth, skin on the lower arm. Previews of the fine cloth do not show this; look at the finished mesh.
 - Vanilla's folds look lively because they are in the relief **and** in the diffuse: thin light ridges, dark hollows, the inside of the legs a third as bright as the front. Log contrast of the diffuse at 0.5 to 2 cm on thigh and knee: vanilla 0.04 to 0.13, ours 0.06 to 0.11 (first version 0.02 to 0.06).
 - A leg is one grid and one net, but four pieces on the texture (`parts`), each with its own density (`TROUSER_DENSITY` in `pieces.py`). Anything measured in texels jumps at their borders, so `limbs` in `bake.py` measures folds on the grid, and `grain` in `gamemesh.py` makes the stripes run on.
+- A point of the sleeve's edge that has no partner on the jacket opens a slit when the arm moves. `thin.tube` therefore joins every point it could not take out of the edge to its neighbour.
 - The jacket's shadow is only faintly painted on the trousers: a hard edge would stay put while both move.
 
 **What has to move along.** These places repeat a position and do not follow by themselves:
@@ -151,12 +155,14 @@ Read this before a narrow 1960s suit, a wide 1970s one or a woman's suit. The wa
   | Western agitator of the trade unions or the rural folk | 1 in 2, in winter 4 in 9 |
   | African, not in business | 2 in 3 |
   | Chinese communist (Zhongshan suit, 20000) | 1 in 6 |
+  | South Asian from 1980, not in business (Nehru coat, DLC, 4000) | 4 in 9 |
 
   With regional dress it is not in the draw at all.
 - The trousers have no shoes and the figure then has bare feet. No portrait camera of the game sees lower than 53 cm above the ground; only the main menu's might.
 - The sleeves are livelier than coat 01's and `ceo_02`'s, but the fine bright network of `male_civilian_coat_european_02` (shiny cloth) is not reached and hardly fits worsted.
-- With crossed arms the outer side of the upper arm is smoother and rounder than on `male_civilian_coat_european_02`.
-- `poke.py` counts 1,064 pixels of skin on the plain build and 1,446 on the fat one (650 and 1,447 before the wider sleeves). The growth is the look into the cuffs, which are still narrower than coat 02's.
+- From three-quarter with crossed arms the sleeve's head is still a little rounder and smoother than on `male_civilian_coat_european_02`, whose fine short creases (under 1.5 cm) in front and behind the upper arm are about twice as steep as ours.
+- On the `fat` build the right pocket flap sinks into the skirt in `general_vs_left_saber`, and in `hatmonocle_idle` the thumb goes through the skirt.
+- `poke.py` counts 1,019 pixels of skin on the plain build and 1,426 on the fat one, most of it the look into the cuffs, which are still narrower than coat 02's.
 - On the heaviest build a patch of skin shows at the armpit when an arm lies on the back (`general_vs_*_caneback`), seen from the side. Vanilla's coats open there too, and wider.
 - With the wrist bent far back (`emotions_idleScheming`) the upper side of the cuff slips under the sleeve, and on the `infant` build the wrist touches it.
 

@@ -91,7 +91,7 @@ def start(p, V, R, C):
 
 def unrolled(p, rc):
     """The same for a thinned piece, from its fine grid."""
-    u, v = lengths(np.where(p.use[..., None], p.P, 0))
+    u, v = lengths(cloth(p)[0])
     return np.stack([np.interp(rc[:, 1], np.arange(len(u)), u), np.interp(rc[:, 0], np.arange(len(v)), v)], 1)
 
 

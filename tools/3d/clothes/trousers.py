@@ -4,14 +4,15 @@ seam to the fork point under it; the back edge comes the same way from behind; f
 the inside seam. So the two legs share the whole crotch seam and nothing is open but waist and hem.
 Four panels lie side by side: front seam, pressed crease, side seam, pressed crease behind, back seam. Those lines are
 always the same columns of the grid (0, 1, 2, 3 and 4 times PANEL), whatever the cut.
-The folds are not drawn. The table SLACK says where worn trousers have too much length, and the cloth is left to settle
-(slack.py), both legs in one net, so that it hangs over the fork as one piece.
+Their few folds are drawn (FOLDS); then the cloth gets the length they need and settles over them (slack.py), both legs in one
+net, so that it hangs over the fork as one piece.
 The game never shows feet (its lowest camera sees 53 cm above the ground), so there are no shoes.
 """
 import numpy as np
-from scipy.ndimage import gaussian_filter1d, map_coordinates
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
 
+import folds
 import slack
 import thin
 from stand import BODY_W, BONES, figure, step
@@ -28,26 +29,20 @@ CUT = np.array([(102, 0, 12.4, -14.0, 3.6), (97, 0, 13.4, -14.4, 5.6), (93.5, 0,
                 (30, 6.6, 18.2, -4.4, 11.1), (15, 7.0, 17.9, -3.8, 11.3), (4, 7.2, 17.7, -4.6, 11.0)], float)[::-1]
 PRESS = 1.35, 4.0                                          # how far the pressed creases stand out, and how far beside them it shows
 SHARP = 0.65                                               # how pointed the leg's section is at them below the fork: 0 = round
-# Where the cloth is too long, and by what share. at: panel (0 front seam, 1 crease, 2 side seam, 3 crease behind, 4 back
-# seam) and height; size: cm along the row and down the leg; down: along the leg, so that folds run across it; round: so
-# that they run down it; lean: askew, so that they run slanting (negative: from the fork down to the side seam).
-SLACK = [
-    dict(at=(0.25, 72.5), size=(9, 5), down=0.13, lean=-0.05),                      # the fork: the cloth has to go round the thigh
-    dict(at=(0.80, 64), size=(10, 11), down=0.01, lean=-0.02),                      # and is dragged from there over it
-    dict(at=(2.00, 87), size=(7, 5), down=0.08),                                    # over the hip
-    dict(at=(2.00, 48), size=(8, 8), down=0.045),                                   # the knee: most at the side,
-    dict(at=(0.05, 48), size=(7, 7), down=0.015, lean=-0.015),                      # less at the inside seam,
-    dict(at=(3.00, 47), size=(9, 8), down=0.055),                                   # and in its hollow
-    dict(at=(1.00, 49), size=(8, 7), down=0.008),
-    dict(at=(1.00, 8), size=(30, 5), down=0.12),                                    # the break over the shoe
-]
-EVERYWHERE = 0.005                                         # nowhere is it quite smooth
-WILD = 0.85                                                # how unevenly the slack lies
-GRIP = 150.0                                               # less: few big folds; more: many small ones, side by side like ribs
-GIVE = 0.3                                                 # bend (1/cm of a finest cell) from which a fold gives way and gets an edge
-DEEP = 0.70, 0.48                                          # how deep folds may go, inwards and outwards (cm)
-EDGE = 0.45                                                # how much less at the seams,
-PRESSED = 0.50                                             # and down the leg, where the iron's work lasts
+# The folds, for each leg: a bowed line through three points (cm round the leg from the front seam, height), its height, then
+# the width of the flat side above it, of the steep side below, and the depth of the hollow under that (a share). A pressed
+# pair has few: two or three from the fork over the thigh, a soft one over the hip, and what the knee has left.
+FOLDS = {1: [(((4.5, 78.0), (11.0, 75.6), (18.5, 76.6)), 0.46, 3.2, 0.90, 0.6), (((6.5, 74.4), (11.0, 71.6), (17.0, 72.8)), 0.55, 3.0, 0.65, 0.7),
+             (((8.5, 71.2), (12.5, 69.6), (16.0, 70.8)), 0.36, 1.6, 0.60, 0.6), (((5.5, 81.6), (11.0, 79.6), (19.5, 80.6)), 0.34, 3.4, 1.30, 0.5),
+             (((10.0, 67.4), (13.4, 66.6), (17.0, 67.4)), 0.16, 2.6, 1.10, 0.4), (((14.0, 86.0), (22.0, 83.4), (31.0, 84.4)), 0.30, 4.0, 1.80, 0.4),
+             (((16.0, 51.6), (22.0, 49.4), (29.0, 50.6)), 0.51, 3.2, 1.10, 0.5), (((21.0, 46.8), (27.0, 44.8), (34.0, 46.4)), 0.54, 3.0, 1.00, 0.5),
+             (((4.0, 48.6), (9.0, 46.8), (14.5, 47.8)), 0.30, 3.0, 1.40, 0.4), (((33.0, 50.4), (39.0, 48.8), (46.0, 50.4)), 0.54, 3.0, 1.00, 0.5)],
+         -1: [(((4.0, 76.8), (10.0, 74.2), (18.5, 71.6)), 0.62, 3.4, 0.70, 0.7), (((10.5, 71.0), (14.0, 69.4), (18.5, 69.8)), 0.34, 1.8, 0.70, 0.6),
+              (((5.5, 80.8), (12.5, 79.0), (20.0, 80.2)), 0.36, 3.4, 1.20, 0.5), (((9.0, 84.4), (14.5, 83.2), (21.0, 84.4)), 0.24, 3.0, 1.40, 0.4),
+              (((6.0, 70.4), (9.0, 69.2), (12.0, 69.8)), 0.20, 1.6, 0.80, 0.5), (((20.0, 87.0), (27.0, 84.4), (35.0, 85.4)), 0.30, 4.0, 1.80, 0.4),
+              (((17.0, 50.2), (23.5, 48.0), (31.0, 49.2)), 0.57, 3.2, 1.00, 0.5), (((15.0, 45.6), (21.0, 44.2), (28.0, 45.6)), 0.39, 2.6, 1.10, 0.5),
+              (((3.0, 49.4), (8.0, 47.8), (13.0, 48.6)), 0.27, 3.0, 1.40, 0.4), (((32.0, 49.4), (38.0, 47.6), (45.0, 49.2)), 0.54, 3.0, 1.00, 0.5)]}
+RELIEF = 0.5                                               # how much of a fold's height the mesh has; its light comes from the normal map
 
 
 def oval(r, n):
@@ -173,55 +168,58 @@ def pressed(P, k, press=PRESS):
     return P + normals(P, k) * (h * ends)[..., None]
 
 
-def spare(P, s, k, table, wild, seed):
-    """The slack at every point as a strain: round, down, askew; both legs differ, as they do on a person."""
-    rng = np.random.default_rng(seed + (0 if s > 0 else 50))
-    uneven, twist = slack.noise(P.shape[:2], 2.6, rng), slack.noise(P.shape[:2], 5.0, rng)
-    a, y, v = along(P), P[..., 1], np.arange(P.shape[1]) / (PANEL * k)
-    out = np.zeros(P.shape)
-    for q in table:
-        d = np.abs(a - np.array([np.interp(q["at"][0], v, r) for r in a])[:, None])
-        d = np.where(y < FORK, np.minimum(d, a[:, -1:] - d), d)      # below the fork it goes on round the inside seam
-        w = np.exp(-(d / q["size"][0]) ** 2 - ((y - q["at"][1]) / q["size"][1]) ** 2)
-        out += w[..., None] * [q.get("round", 0), q.get("down", 0), q.get("lean", 0)]
-    out *= np.clip(1 + wild * uneven, 0.1, 2.2)[..., None]
-    out[..., 2] += 1.5 * EVERYWHERE * twist
-    return out + [EVERYWHERE / 2, EVERYWHERE, 0]
+def drawn(P, folds_):
+    """A leg's folds as heights over its pressed form."""
+    a, down = along(P), -P[..., 1]
+    turn = np.where(P[..., 1] < FORK, a[:, -1:], 1e6)                # below the fork they go on round the inside seam
+    h = np.zeros(a.shape)
+    for line, *how in folds_:
+        line = np.array(line) * [1, -1]
+        x = a - line[1, 0]
+        h += folds.ledge(x - turn * np.round(x / turn), down, line - [line[1, 0], 0], *how)
+    return h
 
 
-def legs(room=None, depth=None, cut=CUT, table=SLACK, press=PRESS, deep=DEEP, wild=WILD, seed=1):
-    """Both legs {1: left, -1: right}: (points, normals), (rows, columns, 3), rows from the waist down.
+def legs(room=None, depth=None, cut=CUT, table=FOLDS, press=PRESS):
+    """Both legs {1: left, -1: right}: [points, normals, points and normals of the calmer cloth that the game mesh follows],
+    (rows, columns, 3) each, rows from the waist down.
     room(P, n), depth(P, n): how far each point may go outwards and inwards (cm), for what is worn over them and the body."""
     rough = even(cut)
     moved = None
-    for k, steps, dt, bend in ((1, 2500, 1 / 700, 40.0), (2, 1800, 1 / 1000, 20.0), (4, 900, 1 / 1400, 10.0)):
+    for k, bend, dt in ((2, 6.0, 1 / 1200), (FINE, 2.0, 1 / 2000)):
         P = pressed(rough[::FINE // k, ::FINE // k], k, press)
         n = normals(P, k)
         a, m = along(P), PANEL * k
         both, turn = [P, P * MIRROR], [n, n * MIRROR]
         near = lambda c, w: np.exp(-((a - a[:, [c * m]]) / w) ** 2)
         crease, low = near(1, 0.6) + near(3, 0.6), step((FORK - 2 - P[..., 1]) / 6)
-        seams = near(2, 1.2) + (near(0, 1.2) + near(4, 1.2)) * low   # two more layers of cloth lie inside: folds run out before them
-        calm = 1 - EDGE * np.minimum(near(2, 3.0) + near(0, 3.0) + near(4, 3.0), 1) * low      # and the leg's outline stays cut, not crumpled
-        calm = calm * (1 - PRESSED * step((71 - P[..., 1]) / 9))
-        lo, hi, start = [], [], []
+        seams = near(2, 1.2) + (near(0, 1.2) + near(4, 1.2)) * low   # two more layers of cloth lie inside
+        lo, hi, high, more = [], [], [], []
         for s, p, q in zip((1, -1), both, turn):
-            f = np.clip(1 + 0.45 * slack.noise(a.shape, 4.0, np.random.default_rng(seed + 95 + (0 if s > 0 else 50))), 0.35, 2) * calm
-            lo.append(-deep[0] * f if depth is None else -np.minimum(deep[0] * f, depth(p, q)))
-            hi.append(deep[1] * f if room is None else np.minimum(deep[1] * f, room(p, q)))
-            start.append(0.25 * slack.noise(a.shape, 1.6, np.random.default_rng(seed + 3 + (0 if s > 0 else 50))))
+            h = drawn(p, table[s])
+            e = slack.longer(p, p + q * h[..., None])
+            e = np.stack([gaussian_filter(e[..., i], 1.8 * k, mode="nearest") for i in range(3)], -1)      # evened out: where it goes, the cloth decides
+            e[..., 0] = np.minimum(e[..., 0], 0) - 0.004
+            f = np.maximum(-h, 0) + 0.12, np.maximum(h, 0) + 0.12
+            lo.append(-f[0] if depth is None else -np.minimum(f[0], depth(p, q)))
+            hi.append(f[1] if room is None else np.minimum(f[1], room(p, q)))
+            high.append(h)
+            more.append(e)
         top = np.zeros(a.shape)
         top[0] = 1
-        net = sewn(k)
-        moved = slack.lay(net, both, turn, [spare(P, s, k, table, wild, seed) for s in (1, -1)], lo, hi,
-                          start if moved is None else [refine(d, 2) for d in moved], held=[top, top], stiff=[1 + 3 * crease + 4 * seams] * 2, bend=bend, pull=GRIP, give=GIVE if k == FINE else 0, steps=steps, dt=dt)
-    l, r = (p + d for p, d in zip(both, moved))                      # (a cell or two of the hidden seam may lie folded over)
-    t = slice(0, UPPER * k + 1)
-    for q in (0, -1):                                                # one place and one normal along the crotch seam
-        l[t, q] = r[t, q] = (l[t, q] + r[t, q]) / 2
-    out = {1: [l, normals(l, k, -1, r)], -1: [r, normals(r, k, 1, l)]}
-    for q in (0, -1):
-        out[1][1][t, q] = out[-1][1][t, q] = unit(out[1][1][t, q] + out[-1][1][t, q])
+        moved = slack.lay(sewn(k), both, turn, more, lo, hi, high if moved is None else [refine(d, 2) for d in moved], held=[top, top],
+                          stiff=[1 + 3 * crease + 4 * seams] * 2, bend=bend, pull=300.0, aim=high, firm=1000.0, steps=1500, dt=dt)
+    out = {1: [], -1: []}
+    for much in (1, RELIEF):
+        l, r = (p + much * d for p, d in zip(both, moved))           # (a cell or two of the hidden seam may lie folded over)
+        t = slice(0, UPPER * k + 1)
+        for q in (0, -1):                                            # one place and one normal along the crotch seam
+            l[t, q] = r[t, q] = (l[t, q] + r[t, q]) / 2
+        nl, nr = normals(l, k, -1, r), normals(r, k, 1, l)
+        for q in (0, -1):
+            nl[t, q] = nr[t, q] = unit(nl[t, q] + nr[t, q])
+        out[1] += [l, nl]
+        out[-1] += [r, nr]
     return out
 
 
@@ -270,7 +268,7 @@ def thinned(L, triangles):
     points, triangles)} on the finished grid."""
     k = FINE // 2
     net = sewn(k)
-    P = [L[s][0][::2, ::2] for s in (1, -1)]
+    P = [L[s][2][::2, ::2] for s in (1, -1)]
     R, C = P[0].shape[:2]
     m, f, (a, b, knee) = PANEL * k, UPPER * k, (q * k for q in CUTS)
     mask, fixed = np.zeros((R, C), np.int64), np.zeros((R, C), bool)

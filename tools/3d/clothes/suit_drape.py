@@ -7,11 +7,10 @@ import scipy.sparse as sp
 from scipy.interpolate import griddata
 
 import drape
-import slack
 from body import WORK
 from clay import normals
 from form import BUTTON_Y, Half, Jacket, quads, triangles
-from stand import BODY_W, BONES, NB, arm_share, arm_weights, arms, blend, figure, matrices, step, torso_weights
+from stand import BODY_W, BONES, NB, arm_weights, arms, blend, figure, matrices, step
 
 # The elbows are bent a little further than when the arms just hang: the folds of a worn sleeve sit in the
 # crook of the arm, and most portraits bend the arm.
@@ -266,136 +265,21 @@ def open_folds(J, X):
     return X
 
 
-# ---------------------------------------------------------------- second pass: the sleeves again, finer
-# The sleeve is cut for the hanging arm and settled on an arm that is bent and reaches forward, half way to the crossed or
-# folded arms of most portraits. What that leaves over in the crook and at the armpit, and drags askew between them, lies down
-# in folds, as on a worn coat. Settled on the hanging arm it has none where the raised arm shows it: a smooth balloon.
-RAISED = dict(FLEX, flex=FLEX["flex"] + 4, lift=18.0, out=3.0)
-# On top of that a sleeve is longer than the arm in it, by these shares (slack.py). at: cm round the arm from its front line,
-# outwards positive, and cm below the armhole (the elbow is at 35, the cuff at 61); size: the same way; down: folds run
-# across; lean: they run slanting, positive: down towards the body.
-SLACK = [
-    dict(at=(0.0, 28.0), size=(99, 17), down=0.030),                                # everywhere
-    dict(at=(-6.0, 12.0), size=(7, 8), down=0.040, lean=0.040),                     # from the armpit
-    dict(at=(-1.0, 23.0), size=(9, 7), down=0.045, lean=0.020),                     # what is pushed up over the crook
-    dict(at=(0.0, 34.0), size=(9, 5), down=0.045),                                  # the crook of the arm
-    dict(at=(1.0, 43.0), size=(9, 5), down=0.030, lean=0.015),                      # what has slid down the lower arm
-    dict(at=(14.0, 30.0), size=(8, 10), down=0.015, lean=-0.060),                   # round the elbow, from outside
-    dict(at=(22.0, 20.0), size=(9, 10), down=0.015, lean=-0.050),                   # behind the upper arm
-    dict(at=(10.0, 50.0), size=(10, 7), down=0.010, lean=-0.045),                   # the lower arm turns in it
-    dict(at=(-10.0, 49.0), size=(8, 7), down=0.015, lean=0.045),
-]
-# Which of the many ways it can fall: the upper arm, and from the elbow down. New numbers: look at them from all sides, arms
-# hanging too, where the crook of some is a crumpled mess.
-SEED = {1: (8, 7), -1: (9, 3)}
-WAVER = 0.09                                                                        # how far the cloth is dragged now this way, now that, as a strain
-DEEP = 0.65, 0.42                                                                   # how far folds go in and out, cm
-GRIP = 300.0                                                                        # less: the slack runs together into few big folds; more: many small ones
-OPEN = 0.25                                                                         # how steep a fold may be (opened())
-
-
-def left_over(cut, P, most=0.18, askew=0.15):
-    """How much longer the cloth is than the place it has on the posed design P, as a strain (rows, columns, 3): round, down, askew."""
-    from scipy.ndimage import gaussian_filter
-    shut = lambda a: np.concatenate([a[:, -1:], a, a[:, :1]], 1)
-    au, av, pu, pv = (np.gradient(shut(a), axis=i)[:, 1:-1] for a in (cut, P) for i in (1, 0))
-    dot = lambda a, b: (a * b).sum(-1)
-    # the design's grid in its own right-angled frame, then the cut's lengths in that
-    L = np.sqrt(dot(pu, pu))
-    h = dot(pv, pu) / L
-    w = np.sqrt(np.maximum(dot(pv, pv) - h * h, 1e-6))
-    v = (av - (h / L)[..., None] * au) / w[..., None]
-    u = au / L[..., None]
-    down, slant = (dot(v, v) - 1) / 2, dot(u, v) / 2
-    even = lambda a: gaussian_filter(a, 4, mode=("nearest", "wrap"))
-    return np.stack([0 * down, even(np.clip(down, 0, most)), even(np.clip(slant, -askew, askew))], -1)
-
-
-def fine_sleeve(J, X, s, k=3):
-    """One sleeve, three times as fine, in its folds. X: the first pass, which holds the armhole.
-    Returns (rows, columns, 3), columns running round."""
-    from scipy.ndimage import gaussian_filter, maximum_filter
-    from surface import refine, unit
-    g = J.g[s]["sleeve"]
-    cut, laid = (refine(a[g], k, True)[:, :-1] for a in (J.X, X))
-    R, C = cut.shape[:2]
-    tri = triangles(quads(np.arange(R * C).reshape(R, C), True))
-    tri = tri if s > 0 else tri[:, ::-1]
-    face = lambda P: unit(normals(P.reshape(-1, 3), tri)).reshape(P.shape)
-
-    def moved(P, W, a, b):
-        B = blend(W, matrices(**b)) @ np.linalg.inv(blend(W, matrices(**a)))
-        return (np.einsum("vij,vj->vi", B[:, :3, :3], P.reshape(-1, 3)) + B[:, :3, 3]).reshape(P.shape)
-
-    # the design on the standing figure, sewn to the armhole of the first pass, and from there to the raised arm
-    P0 = moved(cut, arm_weights(cut.reshape(-1, 3), s), {}, FLEX)
-    P0 += (laid[0] - P0[0]) * (1 - step(np.arange(R) / (4.0 * k)))[:, None, None]
-    q = P0.reshape(-1, 3)
-    a = arm_share(q, X[J.hole[s]], np.ones(len(q), bool))[:, None]
-    W = torso_weights(q) * (1 - a) + arm_weights(q, s, FLEX) * a
-    N0, P = face(P0), moved(P0, W, FLEX, RAISED)
-    N = face(P)
-
-    # where a point lies: u round the arm from its front line, v down from the armhole
-    d = np.linalg.norm(np.roll(P0, -1, 1) - P0, axis=-1)
-    girth = d.sum(1, keepdims=True)
-    front = N0[R // 3:R // 2, :, 2].mean(0).argmin()
-    ahead = (np.roll(P0, -1, 1) - P0)[:, front, 0].mean() * s > 0    # do the columns run outwards?
-    u = np.roll(np.c_[np.zeros(R), np.cumsum(np.roll(d, -front, 1), 1)[:, :-1]], front, 1)
-    u = ((u if ahead else girth - u) + girth / 2) % girth - girth / 2
-    v = np.r_[np.zeros((1, C)), np.cumsum(np.linalg.norm(np.diff(P0, axis=0), axis=-1), 0)]
-    v *= 61.5 / v[-1]
-    # the padded head of the sleeve stays clean but for the armpit, the pressed cuff too; the lower arm is quieter
-    top = step((N0 @ [0.6 * s, 0.8, 0] - 0.15) / 0.6) * (1 - step((v - 4) / 12))
-    high = step((P0[..., 1] - 126) / 10) * (1 - step((-s * N0[..., 0] - 0.1) / 0.5))
-    calm = step((v - 0.5) / 3) * step((58 - v) / 7) * (1 - 0.35 * step((v - 40) / 8)) * (1 - 0.5 * top) * (1 - 0.5 * high)
-
-    down = step((v - 24) / 8)
-    even = lambda i, size: sum(w * slack.noise((R, C + 1), size, np.random.default_rng(n + i), (61, 40), True)[:, :-1]
-                               for n, w in zip(SEED[s], (1 - down, down)))
-    more = left_over(cut, P)
-    patchy = np.clip(1 + 0.6 * even(0, 2.4), 0.1, 2.2) * calm
-    for t in SLACK:
-        far = np.abs(u - t["at"][0])
-        w = np.exp(-(np.minimum(far, girth - far) / t["size"][0]) ** 2 - ((v - t["at"][1]) / t["size"][1]) ** 2) * patchy
-        more += w[..., None] * [0, t["down"], t.get("lean", 0) * (1 if ahead else -1)]
-    more[..., 2] += WAVER * even(3, 2.2) * calm                      # dragged now this way, now that: folds that meet, not ribs
-    more[..., 0] = -0.01                                             # taut round the arm, or it falls into flutes along it
-    V, T, arm = body_under(matrices(**RAISED))
-    from occlusion import cast
-    free = cast(P.reshape(-1, 3) + 0.02 * N.reshape(-1, 3), -N.reshape(-1, 3), V, T[arm > 0.3], 6.0).reshape(R, C)
-    f = np.clip(1 + 0.5 * even(1, 3.5), 0.35, 2)
-    lo, hi = -np.minimum(DEEP[0] * f, np.maximum(free - 0.35, 0.05)) * calm, DEEP[1] * f * calm
-    held = np.zeros((R, C))
-    held[0] = held[-1] = 1
-    start, sunk = 0.2 * even(2, 1.5) * calm, None
-    for t, steps, dt, bend, give in ((4, 2500, 1 / 700, 60.0, 0), (2, 1800, 1 / 1200, 40.0, 0.15), (1, 1500, 1 / 2000, 30.0, 0.08)):
-        n = np.arange(held[::t, ::t].size).reshape(held[::t, ::t].shape)
-        net = slack.Net([np.c_[n, n[:, :1]]], [(n[:, -1:], n[:, 1:2])])
-        shut = lambda a: [np.concatenate([a[::t, ::t], a[::t, ::t][:, :1]], 1)]
-        sunk = slack.lay(net, shut(P), shut(N), shut(more), shut(lo), shut(hi), shut(start) if sunk is None else [refine(sunk[0][:, :-1], 2, True)],
-                         held=shut(held), pull=GRIP, bend=bend, give=give, steps=steps, dt=dt)
-    P = opened(moved(P + sunk[0][:, :-1], W, RAISED, FLEX), s, least=OPEN, fixed=k)
-    # off the skin
-    V, T, arm = body_under(matrices(**FLEX))
-    y = P[..., 1]
-    gap = 0.45 + 0.35 * step((y - 112) / 6) * step((132 - y) / 4) * (np.abs(P[..., 0]) > 19)
-    for _ in range(3):
-        m = face(P)
-        need = too_close(P.reshape(-1, 3), m.reshape(-1, 3), V, T[arm > 0.3], gap.ravel()).reshape(R, C)
-        need[:2 * k] *= np.linspace(0, 1, 2 * k)[:, None]
-        soft = gaussian_filter(maximum_filter(need, 9, mode=("nearest", "wrap")), 3.0, mode=("nearest", "wrap"))
-        soft[0] = 0
-        P += m * soft[..., None]
-    return P
+def padded(X, high=0.6, at=(15.5, -1.5), size=5.0):
+    """The shoulder pad: it fills the hollow between collar and sleeve, which shows most when the arms are raised."""
+    X = X.copy()
+    far = ((np.abs(X[:, 0]) - at[0]) ** 2 + (X[:, 2] - at[1]) ** 2) / size ** 2
+    X[:, 1] += high * np.exp(-far) * step((X[:, 1] - 134) / 6)
+    return X
 
 
 if __name__ == "__main__":
+    import sleeves                                                   # here, because it needs this module
     J = clear(cut())
     p, g = lay(J)
     p = overlap(J, open_folds(J, p))
     y = p[:, 1]
     ball = np.exp(-(((np.abs(p[:, 0]) - 18) / 4) ** 2 + ((y - 139.8) / 4) ** 2 + ((p[:, 2] + 7) / 4) ** 2))      # the shoulder comes forward here when the arms do
-    p = lift(J, p, matrices(**FLEX), 0.45 + 0.40 * step((y - 128) / 8) + 0.95 * ball + 0.35 * step((y - 112) / 6) * step((132 - y) / 4) * (np.abs(p[:, 0]) > 19))
-    sleeves = {s: fine_sleeve(J, p, s) for s in (1, -1)}
-    pickle.dump(dict(jacket=J, laid=p, design=g, sleeves=sleeves), open(WORK + "/jacket.pkl", "wb"))
+    p = padded(lift(J, p, matrices(**FLEX), 0.45 + 0.40 * step((y - 128) / 8) + 0.95 * ball + 0.35 * step((y - 112) / 6) * step((132 - y) / 4) * (np.abs(p[:, 0]) > 19)))
+    folded, plain = sleeves.both(J, p)
+    pickle.dump(dict(jacket=J, laid=p, design=g, sleeves=folded, plain=plain), open(WORK + "/jacket.pkl", "wb"))

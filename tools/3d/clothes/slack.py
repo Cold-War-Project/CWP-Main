@@ -65,6 +65,21 @@ def noise(shape, size, rng, cells=(95, 57), round_=False):
     return map_coordinates(z / z.std(), at, order=3, mode="nearest")
 
 
+def longer(P, Q, tube=False):
+    """How much longer cloth of the form Q is than on P, as a strain (rows, columns, 3): round, down, askew. tube: the
+    columns run round."""
+    shut = (lambda a: np.concatenate([a[:, -1:], a, a[:, :1]], 1)) if tube else lambda a: a
+    part = lambda a, i: np.gradient(shut(a), axis=i)[:, 1:-1] if tube else np.gradient(a, axis=i)
+    au, av, pu, pv = (part(a, i) for a in (Q, P) for i in (1, 0))
+    dot = lambda a, b: (a * b).sum(-1)
+    # P's grid in its own right-angled frame, then Q's lengths in that
+    L = np.sqrt(np.maximum(dot(pu, pu), 1e-12))
+    h = dot(pv, pu) / L
+    w = np.sqrt(np.maximum(dot(pv, pv) - h * h, 1e-6))
+    u, v = au / L[..., None], (av - (h / L)[..., None] * au) / w[..., None]
+    return np.stack([(dot(u, u) - 1) / 2, (dot(v, v) - 1) / 2, dot(u, v) / 2], -1)
+
+
 @nb.njit(**FAST)
 def _normals(x, near, out):
     for i in range(len(x)):
@@ -77,7 +92,7 @@ def _normals(x, near, out):
 
 
 @nb.njit(**FAST)
-def _run(x, im, e, rest, ke, b, bw, kb, arch, flat, near, out, goal, gn, lo, hi, kt, steps, dt, drag, g, give, calm):
+def _run(x, im, e, rest, ke, b, bw, kb, arch, flat, near, out, goal, gn, lo, hi, kt, aim, firm, steps, dt, drag, g, give, calm):
     """XPBD with many short steps. arch: bend that the design itself has, along the normal; flat: and within the cloth."""
     n = len(x)
     v, old, nor = np.zeros_like(x), np.empty_like(x), np.empty_like(x)
@@ -147,7 +162,10 @@ def _run(x, im, e, rest, ke, b, bw, kb, arch, flat, near, out, goal, gn, lo, hi,
                 nx, ny, nz = gn[i, 0], gn[i, 1], gn[i, 2]
                 h = dx * nx + dy * ny + dz * nz
                 a = 1 - im[i] / (im[i] + i2 / kt[i])
-                k2 = min(max(h, lo[i]), hi[i]) - h * a
+                up = h
+                if firm > 0:
+                    up = aim[i] + (h - aim[i]) * (1 - im[i] / (im[i] + i2 / firm))
+                k2 = min(max(up, lo[i]), hi[i]) - h * a
                 x[i, 0] = goal[i, 0] + dx * a + k2 * nx
                 x[i, 1] = goal[i, 1] + dy * a + k2 * ny
                 x[i, 2] = goal[i, 2] + dz * a + k2 * nz
@@ -156,12 +174,13 @@ def _run(x, im, e, rest, ke, b, bw, kb, arch, flat, near, out, goal, gn, lo, hi,
     return x
 
 
-def lay(net, P, n, slack, lo, hi, start, held=None, stiff=None, pull=400.0, bend=40.0, give=0.0, steps=1800, dt=1 / 1000, drag=5.0, g=981.0):
+def lay(net, P, n, slack, lo, hi, start, held=None, stiff=None, pull=400.0, aim=None, firm=0.0, bend=40.0, give=0.0, steps=1800, dt=1 / 1000, drag=5.0, g=981.0):
     """Let the net settle; returns how far each point of each grid has moved. All of these are lists, one entry a grid:
     P, n: the design's points and normals (rows, columns, 3); slack: added length as a strain (rows, columns, 3): round
     (along the rows), down (along the columns), askew; lo, hi: how far a point may leave the design along the normal;
     start: heights to begin with (rows, columns) or displacements (rows, columns, 3); held: True where it stays put;
-    stiff: how much stiffer than the rest it bends. pull: towards its place on the design, along the surface, for each cm2.
+    stiff: how much stiffer than the rest it bends; aim: heights (rows, columns) it is drawn to. pull: towards its place on
+    the design, along the surface, for each cm2; firm: the same towards `aim`, along the normal.
     bend: stiffness; give: bend per cm (1/cm times cell) from which a crease gives way and gets an edge, 0 = never."""
     goal, gn = net.gather(P), unit(net.gather(n))
     nor = np.empty_like(goal)
@@ -207,7 +226,7 @@ def lay(net, P, n, slack, lo, hi, start, held=None, stiff=None, pull=400.0, bend
     x = net.gather(start)
     x = goal + (x if x.ndim == 2 else gn * np.clip(x, 0.9 * lo, 0.9 * hi)[:, None])
     x = _run(x, im, net.E, rest, ke, B, np.stack([1 / h1, 1 / h2], 1), kb, arch, flat, net.near, out, goal, gn, lo, hi,
-             np.full(net.n, pull * cell ** 2), steps, dt, drag, g, give, 60.0)
+             np.full(net.n, pull * cell ** 2), np.zeros(net.n) if aim is None else net.gather(aim), firm * cell ** 2, steps, dt, drag, g, give, 60.0)
     assert np.isfinite(x).all()
     h = ((x - goal) * gn).sum(1)
     _normals(x, net.near, nor)

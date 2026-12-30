@@ -170,6 +170,18 @@ def tube(P, target, top, bottom, seam=True, weight=None, slim=2e-4):
     w = np.ones(R * C) if weight is None else np.asarray(weight, float)[:, :C].ravel()
     T, left = net(V, rc, C, tri, mask.ravel(), fixed.ravel(), w, target, slim)
     T = T[left]
+    fix = fixed.ravel()
+    for v in np.unique(T[(mask.ravel()[T] >= 2) & ~fix[T]]):         # one that could not go leaves a slit there: it joins a neighbour in its row
+        at = T[(T == v).any(1)]
+        way = [b for b in np.unique(at) if b != v and rc[b, 0] == rc[v, 0]]
+        old = np.cross(V[at[:, 1]] - V[at[:, 0]], V[at[:, 2]] - V[at[:, 0]])
+
+        def turned(b):
+            t = np.where(at == v, b, at)
+            new, ok = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]), (at != b).all(1)
+            return ((new * old).sum(1) / np.maximum(np.linalg.norm(new, axis=1) * np.linalg.norm(old, axis=1), 1e-12))[ok].min()
+        T = np.where(T == v, max(way, key=turned), T)
+        T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
     # cut the tube open along its seam: triangles that reach it from the other side get the last column
     c = rc[T][:, :, 1]
     far = (c.max(1) > C / 2)[:, None] & (c == 0)
