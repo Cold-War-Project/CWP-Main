@@ -120,7 +120,7 @@ When the GDR's player accedes, `cwp_gq_player_follows_gdr` moves them to the Fed
 
 ## Untested in game (24 December 2026)
 
-One bar with a switching label and `if` blocks; the counters in the status tooltip; whether `set_bar_progress` in the entry's `immediate` holds (in the regional struggles it did not: on 5 February 1946 the Middle East bar still stood at its start value, so `cwp_th_open_entry` sets it once more); the return from a failed rising; ending shares. Open: the merged zone's characters and relief decrees after the Bizone; a run without the USA gets no Deutsche Mark.
+One bar with a switching label and `if` blocks; the counters in the status tooltip; whether `set_bar_progress` in the entry's `immediate` holds (in the regional struggles it did not: on 5 February 1946 the Middle East bar still stood at its start value, so `cwp_th_open_entry` has it set again a day later); the return from a failed rising; ending shares. Open: the merged zone's characters and relief decrees after the Bizone; a run without the USA gets no Deutsche Mark.
 
 ## Research brief (certainty: C certain, P probable)
 

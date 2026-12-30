@@ -743,8 +743,10 @@ cwp_fx_store_view = {
 	cwp_fx_view_flag = { K = area WHEN = cwp_fx_in_key_area }
 }
 
-# A player's country, when the tab opens. Costs a few questions unless something is missing; then the same steps as at the
-# start and in the monthly pulse. The loop runs only while nobody is on the list of the key currency's area.
+# A player's country, each time the tab opens: some thirty values for one country, so a save from an older build, a
+# country taken over a moment ago and one left and taken up again all show what is true now. Runs on every machine, so it
+# reads the state of the game only. The list comes before the view, which asks for it; its loop runs only while nobody is
+# on it.
 cwp_fx_fill_view = {
 	if = {
 		limit = { NOT = { has_global_variable = cwp_fx_started } }
@@ -759,22 +761,17 @@ cwp_fx_fill_view = {
 	}
 	if = {
 		limit = {
-			NOT = { has_variable = cwp_fx_v_area }	# the last one stored
+			has_global_variable = cwp_fx_key
+			NOT = { has_global_variable_list = cwp_fx_area }
+		}
+		cwp_fx_fill_area = yes
+	}
+	if = {
+		limit = {
 			has_variable = cwp_fx_inf
 			has_variable = cwp_fx_policy
 		}
 		cwp_fx_store_view = yes
-	}
-	if = {
-		limit = {
-			has_global_variable = cwp_fx_key
-			var:cwp_fx_v_area ?= 1
-			NOT = { has_global_variable_list = cwp_fx_area }
-		}
-		every_country = {
-			limit = { cwp_fx_pegs_to_key = yes }
-			add_to_global_variable_list = { name = cwp_fx_area target = this }
-		}
 	}
 }
 

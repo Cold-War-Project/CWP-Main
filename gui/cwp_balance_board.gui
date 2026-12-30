@@ -627,42 +627,19 @@ types cwp_bal_types {
 			}
 		}
 
-		### A base abroad: the flag of the power that uses it, left of its pole for the West and right for the East. A warning
-		### sign: protests, or a date to leave. Away while a war is fought there
+		### A base abroad, one for each country that has some. Away while a war is fought there. Smaller when there are many
 		widget = {
 			size = { 100% 100% }
-			visible = "[And(StateRegion.GetLargestStateInRegion.MakeScope.Var('cwp_basing_power').IsSet, Not(StateRegion.MakeScope.Var('cwp_bal_war').IsSet))]"
+			alwaystransparent = yes
+			visible = "[And(StateRegion.MakeScope.Var('cwp_bal_base').IsSet, Not(StateRegion.MakeScope.Var('cwp_bal_war').IsSet))]"
 
-			widget = {
-				size = { 100% 100% }
-				datacontext = "[StateRegion.GetLargestStateInRegion]"
-
-				icon = {
-					position = { 19 0 }
-					size = { 24 32 }
-					alwaystransparent = yes
-					texture = "gfx/interface/cwp_ui/marks/pin.dds"
-				}
-				widget = {
-					size = { 100% 100% }
-					datacontext = "[State.MakeScope.Var('cwp_basing_power').GetCountry]"
-
-					cwp_bal_base_flag = {
-						visible = "[Not(Country.MakeScope.Var('cwp_cw_east').IsSet)]"
-						position = { -1 3 }
-					}
-					cwp_bal_base_flag = {
-						visible = "[Country.MakeScope.Var('cwp_cw_east').IsSet]"
-						position = { 23 3 }
-					}
-				}
-				icon = {
-					position = { 14 -8 }
-					size = { 16 16 }
-					alwaystransparent = yes
-					visible = "[Or(State.MakeScope.Var('cwp_basing_leaving').IsSet, GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_basing_grievance').GetValue, '(CFixedPoint)50'))]"
-					texture = "gfx/interface/cwp_ui/marks/alert.dds"
-				}
+			cwp_bal_base_pin = {
+				visible = "[LessThanOrEqualTo_CFixedPoint(GetGlobalVariable('cwp_bal_base_count').GetValue, '(CFixedPoint)10')]"
+			}
+			cwp_bal_base_pin = {
+				visible = "[GreaterThan_CFixedPoint(GetGlobalVariable('cwp_bal_base_count').GetValue, '(CFixedPoint)10')]"
+				position = { 6 10 }
+				scale = 0.7
 			}
 		}
 
@@ -737,6 +714,52 @@ types cwp_bal_types {
 						texture = "gfx/interface/cwp_ui/marks/crisis.dds"
 						color = { 1.0 0.69 0.18 1 }
 					}
+				}
+			}
+		}
+	}
+	### The flag of the power that uses the base, left of its pole for the West and right for the East. A warning sign:
+	### protests, or a date to leave
+	type cwp_bal_base_pin = widget {
+		size = { 44 64 }
+		alwaystransparent = yes
+
+		widget = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			datacontext = "[StateRegion.MakeScope.Var('cwp_bal_base').GetState]"
+
+			widget = {
+				size = { 100% 100% }
+				alwaystransparent = yes
+				visible = "[And(State.IsValid, State.MakeScope.Var('cwp_basing_power').IsSet)]"
+
+				icon = {
+					position = { 19 0 }
+					size = { 24 32 }
+					alwaystransparent = yes
+					texture = "gfx/interface/cwp_ui/marks/pin.dds"
+				}
+				widget = {
+					size = { 100% 100% }
+					alwaystransparent = yes
+					datacontext = "[State.MakeScope.Var('cwp_basing_power').GetCountry]"
+
+					cwp_bal_base_flag = {
+						visible = "[Not(Country.MakeScope.Var('cwp_cw_east').IsSet)]"
+						position = { -1 3 }
+					}
+					cwp_bal_base_flag = {
+						visible = "[Country.MakeScope.Var('cwp_cw_east').IsSet]"
+						position = { 23 3 }
+					}
+				}
+				icon = {
+					position = { 14 -8 }
+					size = { 16 16 }
+					alwaystransparent = yes
+					visible = "[Or(State.MakeScope.Var('cwp_basing_leaving').IsSet, GreaterThanOrEqualTo_CFixedPoint(State.MakeScope.Var('cwp_basing_grievance').GetValue, '(CFixedPoint)50'))]"
+					texture = "gfx/interface/cwp_ui/marks/alert.dds"
 				}
 			}
 		}
@@ -915,7 +938,7 @@ cwp_ui_board = {
 									visible = "[GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_bal_nukes').GetValue, '(CFixedPoint)0')]"
 								}
 								blockoverride "rank_top" {
-									datamodel = "[GetGlobalList('cwp_bal_top_w')]"
+									datamodel = "[GetGlobalList('cwp_bal_top_nukes_w')]"
 								}
 								blockoverride "rank_top_number" {
 									raw_text = "[Country.MakeScope.Var('cwp_bal_nukes').GetValue|0]"
@@ -946,7 +969,7 @@ cwp_ui_board = {
 									visible = "[GreaterThan_CFixedPoint(Country.MakeScope.Var('cwp_bal_nukes').GetValue, '(CFixedPoint)0')]"
 								}
 								blockoverride "rank_top" {
-									datamodel = "[GetGlobalList('cwp_bal_top_e')]"
+									datamodel = "[GetGlobalList('cwp_bal_top_nukes_e')]"
 								}
 								blockoverride "rank_top_number" {
 									raw_text = "[Country.MakeScope.Var('cwp_bal_nukes').GetValue|0]"

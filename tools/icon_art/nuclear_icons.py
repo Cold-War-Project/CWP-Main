@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The journal icons of the strategic forces, the nuclear balance, the atomic monopoly and the nuclear programme, in the flat style of event_military and event_scales.
+"""The journal icons of the strategic forces, the nuclear balance, the atomic monopoly and the nuclear programme,
+and of the space program and the highway program, in the flat style of event_military and event_scales.
 
     python3 -B tools/icon_art/nuclear_icons.py [output folder, default gfx/interface/icons/event_icons]
 
@@ -122,6 +123,39 @@ def trefoil():
     return icon
 
 
+def band(x0, y0, x1, y1, wide):
+    """A straight bar of one width."""
+    a = math.atan2(y1 - y0, x1 - x0)
+    dx, dy = -math.sin(a) * wide / 2, math.cos(a) * wide / 2
+    return [(x0 + dx, y0 + dy), (x1 + dx, y1 + dy), (x1 - dx, y1 - dy), (x0 - dx, y0 - dy)]
+
+
+def satellite():
+    """The first satellite: a ball with four long aerials swept back."""
+    icon = Icon()
+    for x, y in ((142, 76), (134, 112), (76, 142), (110, 136)):
+        icon.poly(band(50, 50, x, y, 8), DARK)
+        icon.poly(ellipse(x, y, 5, 5), DARK)
+    icon.poly(ellipse(50, 50, 45, 45), None)
+    icon.poly(ellipse(50, 50, 40, 40))
+    icon.poly(band(20, 80, 80, 20, 5), None)
+    icon.poly(ellipse(38, 34, 9, 9), DARK)
+    return icon
+
+
+def highway():
+    """A highway that runs to the horizon under a bridge."""
+    icon = Icon()
+    icon.poly([(60, 46), (92, 46), (144, 142), (8, 142)])
+    for t0, t1 in ((0.10, 0.24), (0.38, 0.58), (0.74, 1.0)):
+        at = [(76 + s * (2.5 + 4.5 * t), 46 + 96 * t) for t, s in ((t0, -1), (t0, 1), (t1, 1), (t1, -1))]
+        icon.poly(at, None)
+    icon.box(6, 24, 146, 40, DARK)
+    for x in (20, 122):
+        icon.box(x, 40, x + 10, 74, DARK)
+    return icon
+
+
 if __name__ == '__main__':
     root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, 'gfx/interface/icons/event_icons')
@@ -129,3 +163,5 @@ if __name__ == '__main__':
     balance().save(os.path.join(folder, 'cwp_nw_balance.dds'))
     cloud().save(os.path.join(folder, 'cwp_atomic_monopoly.dds'))
     trefoil().save(os.path.join(folder, 'cwp_nuclear_programme.dds'))
+    satellite().save(os.path.join(folder, 'cwp_space_program.dds'))
+    highway().save(os.path.join(folder, 'cwp_interstate_highway.dds'))

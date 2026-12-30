@@ -1615,3 +1615,11 @@ A developer playing the USA got the territorial dispute over the South Atlantic 
 - A claim always covers the whole state region, so Indonesia's claim on East Java also covers Singapore's Christmas and Cocos Islands once Singapore is independent.
 - Right as they are, though they look odd: Chile on Easter Island, Britain in Tuvalu, Singapore on the Cocos Islands, Venezuela on Margarita.
 - No script trigger tells an impassable province from a small one, and small claimed pieces such as Gibraltar are real disputes, so the dispute template has no rule against empty pieces.
+
+## Names of the hubs
+
+`localization/english/replace/map/cwp_map_names_l_english.yml` gives the cities, ports, farms, mines and forests of the map the names that were in use in 1946 (Kuibyshev, Stalinabad, Léopoldville, Ciudad Trujillo). Each name belongs to the place where the hub stands in the 1.15 map; many of our older names stood for hubs that the game has since moved (Los Angeles stood at Sacramento).
+
+- The game renames hubs by the culture of the owner (`common/scripted_effects/00_dynamic_state_names_*.txt`: `HUB_NAME_STATE_X_city_russian` and the like). Those texts are in the same file, below the plain ones: change both.
+- Nothing renames a hub during a campaign for any other reason, so Stalingrad stays Stalingrad. `set_hub_name` could do it from an event such as a de-Stalinization, with a second text per town. Beijing keeps its later name, Königsberg its German one (a German owner falls back to it).
+- Independent India shows today's names (Mumbai, Chennai) from its first day, as in the base game.

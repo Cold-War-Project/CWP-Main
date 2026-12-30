@@ -21,6 +21,7 @@ Icons already in the mod for features built on their own branches. A feature bra
 | `nuclear_thermal_propulsion` | `invention_icons/nuclear_thermal_propulsion.dds` |
 | `orbital_refueling` | `invention_icons/orbital_refueling.dds` |
 | `je_cwp_space_program` | `event_icons/cwp_space_program.dds` |
+| `je_interstate_highway_system` | `event_icons/cwp_interstate_highway.dds` |
 | `je_cwp_space_race` | `event_icons/cwp_space_race.dds` |
 | `je_cwp_space_station` | `event_icons/cwp_space_station.dds` |
 | `je_cwp_space_return` | `event_icons/cwp_space_return.dds` |

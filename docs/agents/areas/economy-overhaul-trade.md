@@ -28,7 +28,7 @@ Free Trade and Isolationism have no import ceiling, so nothing is cut there and 
 
 **Leaving.** Enacting Isolationism ends membership. `cwp_trade_withdraw_decision` does the same by choice. A country that returns starts from zero.
 
-**Variables for an organizations screen.** Membership is the country variable `cwp_io_member_gatt`. The names follow the template in [intl-orgs.md](intl-orgs.md) with `ORG = gatt` and `PROP = gatt_round`: `cwp_io_gatt_round_open`, `cwp_io_gatt_round_cooldown`, `cwp_io_vote_gatt_round` (`flag:yes` / `flag:no`). Also `cwp_trade_rounds_signed` (country), `cwp_trade_rounds_held` and `cwp_trade_round_share` (global).
+**Variables for an organizations screen.** Membership is the country variable `cwp_io_member_gatt`. The names follow the template in [intl-orgs.md](intl-orgs.md) with `ORG = gatt` and `PROP = gatt_round`: `cwp_io_gatt_round_open`, `cwp_io_gatt_round_cooldown`, `cwp_io_vote_gatt_round` (`flag:yes` / `flag:no`). The list `cwp_io_gatt_members_list` is written each January, for the tab only. Also `cwp_trade_rounds_signed` (country), `cwp_trade_rounds_held` and `cwp_trade_round_share` (global).
 
 Files: `cwp_trade_*` under `common/` (static_modifiers, script_values, scripted_triggers, scripted_effects, on_actions, decisions, messages), `events/cwp_trade/`, `localization/english/cwp/economy/cwp_trade_l_english.yml`; the two ceilings in `common/laws/00_trade_policy.txt`.
 

@@ -104,13 +104,19 @@ je_cwp_latam_intervention = {
 		}
 	}
 
-	# The threat passes, however it passes: compensation, an election, a coup, a change of heart.
+	# The threat passes after we acted on it, however it passes: compensation, an election, a coup, a change of heart.
+	# If we never acted, the hidden outcome below closes the entry instead: thirty threats that passed by themselves
+	# would otherwise fill the list of concluded entries over a campaign.
 	outcome = {
 		header = je_cwp_latam_intervention_passed_header
 		effect_header = je_cwp_latam_intervention_passed_effect_header
 		conclusion_desc = je_cwp_latam_intervention_passed_desc
 		color = "gold_positive"
 		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_int_acted_tt
+				has_variable = cwp_latam_int_acted
+			}
 			custom_tooltip = {
 				text = cwp_latam_int_months_tt
 				has_variable = cwp_latam_int_months
@@ -123,13 +129,9 @@ je_cwp_latam_intervention = {
 		}
 		effect = {
 			cwp_record_ending = { JE = latam_intervention END = threat_passed }
-			# Standing is earned only if we acted (either button or the coup action); a threat that passed by itself pays nothing.
-			if = {
-				limit = { has_variable = cwp_latam_int_acted }
-				add_modifier = {
-					name = cwp_latam_hemispheric_leadership
-					months = 60
-				}
+			add_modifier = {
+				name = cwp_latam_hemispheric_leadership
+				months = 60
 			}
 			hidden_effect = { cwp_latam_int_cleanup = yes }
 		}
@@ -159,7 +161,7 @@ je_cwp_latam_intervention = {
 		}
 	}
 
-	# Silent removal: the target is gone, we no longer lead a camp, or we are the target.
+	# Silent removal: the target is gone, we no longer lead a camp, we are the target, or the threat passed by itself.
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_failure_conclusion_desc
@@ -171,10 +173,15 @@ je_cwp_latam_intervention = {
 					NOT = { cwp_latam_is_camp_leader = yes }
 				}
 				scope:target ?= root
+				cwp_latam_int_passed_by_itself = yes
 			}
 		}
 		effect = {
-			cwp_record_ending = { JE = latam_intervention END = void }
+			if = {
+				limit = { cwp_latam_int_passed_by_itself = yes }
+				cwp_record_ending = { JE = latam_intervention END = threat_passed }
+			}
+			else = { cwp_record_ending = { JE = latam_intervention END = void } }
 			cwp_latam_int_cleanup = yes
 		}
 	}

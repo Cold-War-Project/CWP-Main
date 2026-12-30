@@ -4,7 +4,8 @@ Pact and central bank emblems in gfx/interface/icons/cwp_icons.
 
 Own drawings: symbols of each organization's subject, not copies of its registered emblem. The emblems in cwp_icons are the
 mod's older pictures (tools/intl_orgs/art), with thicker lines, because journal entries and the tabs show them at 24 to
-50 pixels. All but the Warsaw Pact's have the flat bone color of the signs in the sidebar. Run from the mod root; needs
+50 pixels; the Warsaw Pact's is a drawing of its star and handshake. All have the flat bone color of the signs in the
+sidebar. Run from the mod root; needs
 Pillow.
 """
 import math
@@ -143,6 +144,25 @@ def asean(p):               # a bound sheaf of rice
     p.d.rectangle([C - 95, C + 36, C + 95, C + 76], fill=255)
 
 
+# Two hands and their cuffs, in a circle of radius 490 about (490, 490), and the lines between thumb and fingers
+HANDS = [(0, 366), (220, 366), (290, 312), (400, 292), (490, 304), (570, 276), (670, 312), (785, 370), (980, 370),
+         (980, 626), (785, 626), (735, 672), (690, 700), (620, 722), (560, 748), (510, 756), (450, 784), (400, 755),
+         (345, 745), (300, 738), (250, 705), (196, 664), (190, 620), (0, 620)]
+GRIP = [[(480, 312), (416, 348), (372, 462), (402, 492), (462, 470), (522, 378), (598, 392), (735, 520), (735, 660)],
+        [(250, 700), (330, 620)], [(345, 745), (450, 620)], [(430, 762), (560, 640)]]
+
+
+def warsaw_pact(p):         # the red star behind a clasp of hands
+    p.star(530, C, C + 48)
+    p.disc(330, C, C + 20)
+    p.disc(282, C, C + 20, 0)
+    k = 290 / 490
+    at = lambda pts: scale(pts, C - 290, C + 20 - 510 * k, k)
+    p.poly(at(HANDS))
+    for line in GRIP:
+        p.line(at(line), 24, 0)
+
+
 def seat_permanent(p):
     p.star(500, C, C + 30)
 
@@ -211,4 +231,6 @@ if __name__ == "__main__":
         if grow:
             mask = mask.filter(ImageFilter.MaxFilter(2 * grow + 1))
         save(bone(mask), name, 128, ICONS)
-    save(Image.open(os.path.join(ART, "warsaw_pact.png")).resize((N, N), Image.LANCZOS), "warsaw_pact", 128, ICONS)
+    p = Pen()
+    warsaw_pact(p)
+    save(bone(p.im), "warsaw_pact", 128, ICONS)

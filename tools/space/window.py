@@ -171,13 +171,14 @@ def card(o, r):
 	if r["kind"] == "count":
 		FLAGS[f"open_{k}"] = f"cwp_sp_open_{k} = yes"
 		free = flag(f"open_{k}")
+	room = 192 if r["runs"] else 220	# the cross of a running mission stands at the end of its name
 	# Without works no number of months would be true (the count stops at 999)
 	free = f"And({free}, {at_least(value('cwp_sp_works_now'), 1)})"
 	o(f"""
 		textbox = {{
 			visible = "[{at_least(state, 1)}]"
 			position = {{ 8 89 }}
-			size = {{ 220 20 }}
+			size = {{ {room} 20 }}
 			align = left|nobaseline
 			elide = right
 			fontsize_min = 13

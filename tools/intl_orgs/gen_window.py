@@ -8,6 +8,9 @@ data (PAGES) and written out. Edit this file, not the output. Run from the mod r
 Design and checks: docs/agents/areas/intl-orgs.md, "The organizations tab".
 """
 
+import glob
+import re
+
 ICONS = "gfx/interface/icons/cwp_icons/"
 OWN = "gfx/interface/cwp_orgs/"
 
@@ -244,12 +247,40 @@ ORG_ROWS["je_cwp_nato"] = one_flag(CHAIR, "cwp_io_nato_president", "cwp_io_chair
 ORG_ROWS["je_cwp_arl"] = one_flag("gfx/interface/icons/state_status_icons/state_capital_icon.dds", "cwp_arl_seat", "cwp_io_seat_tt")
 
 
+def entry_shown(p):
+    """When a country that is not a member sees the organization's entry: "always", or a trigger read from the entry."""
+    je = next((r[1] for r in p["rows"] if r[0] == "org"), None)
+    if not je:
+        return None
+    for path in sorted(glob.glob("common/journal_entries/*.txt")):
+        text = open(path, encoding="utf-8-sig").read()
+        head = re.search(rf"^{je} = \{{", text, re.M)
+        if not head:
+            continue
+        start = text.index("should_show_when_not_involved = {", head.end())
+        start = end = text.index("{", start) + 1
+        depth = 1
+        while depth:
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        rule = text[start:end - 1].strip()
+        return "always" if rule == "always = yes" else rule
+    raise KeyError(je)
+
+
+def sees(p):
+    """Function: a country outside sees the entry, which names the organization and lists its members."""
+    return f"GetPlayer.MakeScope.Var('cwp_io_sees_{p['key']}').IsSet"
+
+
 def outsider(p):
-    """Who is in, for a country that is not: its journal entry may not be shown to us at all."""
+    """Who is in, for a country that is not, while the organization's own entry is not shown to it."""
+    if entry_shown(p) == "always":
+        return ""
     lst = f"GetGlobalList('cwp_io_{p['org']}_members_list')"
     member = f"GetPlayer.MakeScope.Var('cwp_io_member_{p['org']}').IsSet"
     return f'''cwp_io_card = {{
-        visible = "[And(DataModelHasItems({lst}), Not({member}))]"
+        visible = "[And(DataModelHasItems({lst}), Not(Or({member}, {sees(p)})))]"
         blockoverride "card_content" {{
             {flag_row(p["icon"], lst, "cwp_io_list_members")}
         }}
@@ -472,6 +503,7 @@ def raw(key):
                     tooltip = "cwp_io_gatt_rounds_tt"
                     {pips}
                 }}
+                {flag_row(OWN + "trade.dds", "GetGlobalList('cwp_io_gatt_members_list')", "cwp_io_list_members")}
                 flowcontainer = {{
                     visible = "[GetGlobalVariable('cwp_io_gatt_round_open').IsSet]"
                     direction = horizontal
@@ -510,14 +542,21 @@ def on_page(tab):
 def page(p):
     tab = p["key"]
     member = f"GetPlayer.MakeScope.Var('cwp_io_member_{p['org']}').IsSet"
-    # Members have the entry of that name below
-    top = f'''cwp_io_page_head = {{
-        {"" if tab == "gatt" else f'visible = "[Not({member})]"'}
+    # Whoever sees the entry has the name in its header, except where steps stand before it
+    shown = entry_shown(p)
+    if tab == "gatt":
+        named = ""
+    elif p.get("steps"):
+        named = f'visible = "[Not({member})]"'
+    else:
+        named = f'visible = "[Not(Or({member}, {sees(p)}))]"'
+    top = "" if shown == "always" and not p.get("steps") else f'''cwp_io_page_head = {{
+        {named}
         blockoverride "head_icon" {{ texture = "{p["icon"]}" }}
         blockoverride "head_name" {{ text = "cwp_io_head_{tab}" }}
     }}
     '''
-    below = ""
+    below = empty = ""
     if p.get("steps"):
         top += f'''cwp_io_join_steps = {{
             blockoverride "steps_visible" {{ visible = "[Not({member})]" }}
@@ -531,8 +570,12 @@ def page(p):
             blockoverride "note_visible" {{ visible = "[{out}]" }}
             blockoverride "note_text" {{ text = "cwp_io_tab_{tab}_not_founded" }}
         }}'''
+        empty = out
+    if tab == "gatt":       # a save from before the list was kept, until January
+        empty = "Not(DataModelHasItems(GetGlobalList('cwp_io_gatt_members_list')))"
+    if empty:
         below = f'''widget = {{
-            visible = "[{out}]"
+            visible = "[{empty}]"
             parentanchor = hcenter
             size = {{ 260 300 }}
             alwaystransparent = yes
@@ -677,10 +720,27 @@ def due_effect():
             limit = {{ has_variable = {var} }}
             remove_variable = {var}
         }}''')
+    for p in PAGES:     # the page then leaves name and members to the entry
+        rule, var = entry_shown(p), f"cwp_io_sees_{p['key']}"
+        if not rule or rule == "always":
+            continue
+        if p["founded"]:
+            rule = f"has_global_variable = {p['founded']}\n{rule}"
+        blocks.append(f'''if = {{
+            limit = {{
+                {rule}
+            }}
+            set_variable = {var}
+        }}
+        else_if = {{
+            limit = {{ has_variable = {var} }}
+            remove_variable = {var}
+        }}''')
     return f'''# Cold War Project: what the organizations tab reads instead of asking the script while it is drawn.
         # Written by tools/intl_orgs/gen_window.py: edit that file.
 
-        # Country scope (a player): cwp_io_due_<page> = a vote of ours is due there, cwp_io_due_count = how many in all.
+        # Country scope (a player): cwp_io_due_<page> = a vote of ours is due there, cwp_io_due_count = how many in all,
+        # cwp_io_sees_<page> = outside the organization we still see its journal entry (the rule is read from the entry).
         # Runs weekly from je_cwp_un and when a player votes (cwp_io_cast_vote, cwp_app_cast).
         cwp_io_refresh_due = {{
             {chr(10).join(blocks)}

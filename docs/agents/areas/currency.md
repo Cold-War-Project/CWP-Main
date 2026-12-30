@@ -6,7 +6,7 @@ The player's whole view is the **Currency tab** of the budget panel. The tab hol
 
 The last row shows the key currency's flag and the flags of all countries whose money is tied to it (global list `cwp_fx_area`), for the key currency country and for those countries only (`cwp_fx_in_key_area`). `cwp_fx_gold_year` refills the list each January in the loop that adds up their economies, and `cwp_fx_start_countries` fills it at the start, so a country that changes its peg shows up or leaves the next January.
 
-Opening the tab calls `cwp_fx_fill_view`, which fills what is missing: the stored view of a save from an older build or of a country taken over a moment ago, and the list if nobody is on it.
+Opening the tab calls `cwp_fx_fill_view`: it fills the list if nobody is on it, then stores the country's view afresh, so a save from an older build and a country taken over (or taken up again) show what is true now. The list must come first: `cwp_fx_in_key_area` asks for it. It runs on every machine of a multiplayer game and reads script state only.
 
 ## The rules in short
 
@@ -45,7 +45,7 @@ Other content may read `cwp_fx_high_inflation` and `cwp_fx_hyperinflation`, `cwp
 - **Each month** a country takes a step only if something can move there (`cwp_fx_month_matters`: at war, a policy other than neutral, a run, a freeze, a bank crisis, a currency 20% too dear, hyperinflation, the key currency, a player). The question itself is a handful of `has_variable`.
 - **Twice a year** every country looks for what changed without its own doing: its overlord's money, its anchor's policy, a law that script enacted, a planned economy adopted or given up, the Fund joined or left. So these may show in its modifiers up to six months late.
 - **Modifiers** change only when `cwp_fx_state_code` changes. Anything that a lasting modifier depends on must be part of that number. `cwp_fx_resync` (January) goes through all of them. The four weekly sums that follow the revenue are priced each month, only for the countries that have one.
-- **The tab** reads variables `cwp_fx_v_*`, written for a player's country by `cwp_fx_store_view` at each `cwp_fx_sync`. After a change of country it is empty, or shows old values, until the next month. Only the buttons ask their own questions.
+- **The tab** reads variables `cwp_fx_v_*`, written for a player's country by `cwp_fx_store_view` at each `cwp_fx_sync`. Opening the tab writes them again. Only the buttons ask their own questions.
 
 ## Not certain until a launch
 

@@ -11,7 +11,7 @@ Writes
   localization/english/cwp/gui/cwp_money_sign_l_english.yml
   localization/english/replace/interface/cwp_money_sign_replace_l_english.yml
                                                         vanilla's texts about the player's money, with the sign
-  gui/topbar.gui                                        vanilla's file, one marked block and three widths changed
+  gui/topbar.gui                                        vanilla's file, one marked block and five widths changed
 With --draw also the pictures in gfx/interface/icons/cwp_currency (needs Pillow and the Liberation and DejaVu fonts).
 Run it again after a game update.
 """
@@ -142,12 +142,14 @@ def topbar(game):
     text = re.sub(r"\n(\t+)icon = \{\n(?:\t+[^\n]*\n){2}\t+name = income_power_icon\n(?:\t+[^\n]*\n){2}\1\}\n",
                   lambda m: "\n" + "\n".join(new) + "\n", text)
     # GDP counts a thousand times higher here (tools/gdp_display), so it needs a digit more; its neighbours give the room.
-    for tip, old, new_width in (("GDP", 88, 98), ("literacy", 84, 80), ("population", 78, 72)):
-        text, n = re.subn(r"minimumsize = \{ %d 30 \}(\n\t+)maximumsize = \{ %d 30 \}(\n\t+spacing = 2\n\t+using = %s_tooltip_with_graph)" % (old, old, tip),
+    for tip, old, new_width in (("GDP", 88, 98), ("literacy", 84, 80), ("population", 78, 72),
+                                 ("radicals", 76, 80), ("infamy", 66, 62)):
+        by = r'tooltip = "\[Country\.GetInfamyDesc\]"' if tip == "infamy" else f"using = {tip}_tooltip_with_graph"
+        text, n = re.subn(r"minimumsize = \{ %d 30 \}(\n\t+)maximumsize = \{ %d 30 \}(\n\t+spacing = 2\n\t+%s)" % (old, old, by),
                           r"minimumsize = { %d 30 }\1maximumsize = { %d 30 }\2" % (new_width, new_width), text)
         assert n == 1, f"topbar.gui: the width of {tip} has changed"
     head = ("# Cold War Project: same-name overwrite of the vanilla 1.15.3 file. Changes: the money sign (one marked block); "
-            "GDP is 10 wider, since our amounts are a digit longer; literacy is 4 and population 6 narrower.\n")
+            "GDP is 10 wider, since our amounts are a digit longer; literacy is 4 and population 6 narrower, radicals 4 wider and infamy 4 narrower.\n")
     write("gui/topbar.gui", head + text)
 
 

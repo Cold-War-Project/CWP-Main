@@ -40,7 +40,7 @@ A burden sits on the ruler only: `cwp_pm_burden_leaves_former` takes it off anyo
 
 ## For other entries
 
-- `; $cwp_pm_reading$` at the end of a status line shows the rung with a tooltip (needs about 26 characters).
+- `; $cwp_pm_reading$` at the end of a status line shows the rung in the words of `cwp_pm_rung_line` ("working majority") with a tooltip (needs about 20 characters).
 - Read `cwp_pm_rung_is = { N = }`, `cwp_pm_rung_at_least = { N = }`, `cwp_pm_legislature_hostile`, `cwp_pm_war_unpopular` (root = the country).
 - Move `cwp_pm_ruler_modifier = { M = MONTHS = }`, or `cwp_pm_burden_on` / `_off = { M = }` for a burden that ends with its cause.
 - Optional popups: `cwp_pm_popup_ok` in the trigger, `cwp_pm_popup_seen` in `immediate`.

@@ -14,11 +14,14 @@
 #           cwp_bal_power_max       that of the strongest country
 #           cwp_bal_money_w, _e     weekly military expenses
 #           cwp_bal_top_w, _e       lists: the strongest members of each camp
+#           cwp_bal_top_nukes_w, _e lists: its members with the most warheads
+#           cwp_bal_base_count      how many countries show a base of another one on the map
 #           cwp_bal_look_K_w, _e    1 to 3, which look its figures have: the technology of the camp's leader decides
 #           cwp_bal_wars            list: the wars of the world, those of the strongest countries first
 #           cwp_bal_war_places      list: the state regions that carry cwp_bal_war
 # State region: cwp_bal_war         the war that is fought there
 #           cwp_bal_bomb            the country with nuclear weapons whose capital is there; list cwp_bal_bomb_places
+#           cwp_bal_base            the state there whose base the map shows; list cwp_bal_base_places
 # Country:  cwp_bal_K, cwp_bal_power, cwp_bal_army (all battalions)
 #           cwp_bal_land_w, _e, _n  how brightly its land is lit, 0 to 1, by its strength (west, east, neither)
 # Player:   cwp_bal_K_own_w, _e     how many figures of each camp are its own
@@ -81,12 +84,21 @@ cwp_bal_refresh = {
 			}
 		}
 	}
+	# The map shows the bases of the two leaders before those of others
+	cwp_bal_clear_bases = yes
+	set_global_variable = { name = cwp_bal_base_count value = 0 }
+	global_var:cwp_cw_west_leader ?= { cwp_bal_mark_bases = yes }
+	global_var:cwp_cw_east_leader ?= { cwp_bal_mark_bases = yes }
 	every_country = {
 		limit = { has_variable = cwp_bal_power }
 		cwp_bal_light_country = yes
+		cwp_bal_mark_bases = yes
 	}
+	clear_global_variable_list = cwp_bal_base_hosts
 	cwp_bal_list_top = { C = w CAMP = cwp_cw_west }
 	cwp_bal_list_top = { C = e CAMP = cwp_cw_east }
+	cwp_bal_list_top_nukes = { C = w CAMP = cwp_cw_west }
+	cwp_bal_list_top_nukes = { C = e CAMP = cwp_cw_east }
 	cwp_bal_choose_looks = { C = w LEADER = cwp_cw_west_leader }
 	cwp_bal_choose_looks = { C = e LEADER = cwp_cw_east_leader }
 	cwp_bal_list_wars = yes
@@ -165,6 +177,42 @@ cwp_bal_clear_bombs = {
 		cwp_ui_drop = { V = cwp_bal_bomb }
 	}
 	clear_global_variable_list = cwp_bal_bomb_places
+}
+
+# Country scope: its bases abroad for the map, one in each country that shows none yet. The list is short, and most
+# countries have none.
+cwp_bal_mark_bases = {
+	if = {
+		limit = { has_variable_list = cwp_basing_states }
+		every_in_list = {
+			variable = cwp_basing_states
+			save_scope_as = cwp_bal_base_site
+			if = {
+				limit = {
+					has_variable = cwp_basing_power
+					owner = {
+						NOT = { is_target_in_global_variable_list = { name = cwp_bal_base_hosts target = this } }
+					}
+				}
+				owner = {
+					add_to_global_variable_list = { name = cwp_bal_base_hosts target = this }
+				}
+				state_region = {
+					set_variable = { name = cwp_bal_base value = scope:cwp_bal_base_site }
+					add_to_global_variable_list = { name = cwp_bal_base_places target = this }
+				}
+				change_global_variable = { name = cwp_bal_base_count add = 1 }
+			}
+		}
+	}
+}
+
+cwp_bal_clear_bases = {
+	every_in_global_list = {
+		variable = cwp_bal_base_places
+		cwp_ui_drop = { V = cwp_bal_base }
+	}
+	clear_global_variable_list = cwp_bal_base_places
 }
 
 # Country scope: adds the battalions of one kind of unit, from the middle of the step its share of the army falls into.
@@ -311,6 +359,22 @@ cwp_bal_list_top = {
 		max = 6
 		check_range_bounds = no
 		add_to_global_variable_list = { name = cwp_bal_top_$C$ target = this }
+	}
+}
+
+# No scope. C = w or e
+cwp_bal_list_top_nukes = {
+	clear_global_variable_list = cwp_bal_top_nukes_$C$
+	ordered_country = {
+		limit = {
+			has_variable = $CAMP$
+			has_variable = cwp_bal_nukes
+			var:cwp_bal_nukes > 0
+		}
+		order_by = cwp_bal_by_nukes
+		max = 6
+		check_range_bounds = no
+		add_to_global_variable_list = { name = cwp_bal_top_nukes_$C$ target = this }
 	}
 }
 
@@ -539,6 +603,10 @@ cwp_bal_forget = {
 	cwp_ui_drop_global_list = { V = cwp_bal_wars }
 	cwp_ui_drop_global_list = { V = cwp_bal_top_w }
 	cwp_ui_drop_global_list = { V = cwp_bal_top_e }
+	cwp_ui_drop_global_list = { V = cwp_bal_top_nukes_w }
+	cwp_ui_drop_global_list = { V = cwp_bal_top_nukes_e }
+	cwp_ui_drop_global = { V = cwp_bal_base_count }
+	cwp_bal_clear_bases = yes
 	cwp_ui_drop_global = { V = cwp_bal_look_air_w }
 	cwp_ui_drop_global = { V = cwp_bal_look_air_e }
 	cwp_ui_drop_global = { V = cwp_bal_look_tanks_w }
