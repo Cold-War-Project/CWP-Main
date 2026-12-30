@@ -94,9 +94,9 @@ from .shares import _locked, _largest_remainder
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TABLE = os.path.join(HERE, "funding_uc_1946.tsv")
-UC = "building_urban_center"
+UC = "building_retail"
 BANKS = "building_banks"
-PMG_UC = "pmg_amenities"
+PMG_UC = "pmg_retail"
 PMG_BANKS = "pmg_banking_services"
 GOOD = "deposits"
 T_UC = 1.245          # urban-center throughput at full staffing (bg_service economy of scale), the measured world mean

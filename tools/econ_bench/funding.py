@@ -64,7 +64,7 @@ from .save import db_entries, field, sub_block, top_section
 MOD_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 DEPOSITS, TRANSPORT, GOLD = "deposits", "transportation", "gold"
-UC, BANK = "building_urban_center", "building_banks"
+UC, BANK = "building_retail", "building_banks"
 
 # Price over base. The engine clamps a price to base x (1 +- 0.75).
 FLOOR_MAX, CHEAP_MAX, DEAR_MIN, VERY_DEAR_MIN, CAP_MIN = 0.26, 0.75, 1.25, 1.5, 1.74

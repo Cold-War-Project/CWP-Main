@@ -657,7 +657,7 @@ def section(name, entries):
 
 GOODS = balance.goods_table(REPO)
 GI = {g["good"]: i for i, g in enumerate(GOODS)}
-UC_PM = REC.groups["pmg_amenities"][0]
+UC_PM = REC.groups["pmg_retail"][0]
 
 
 def gblock(name, d):
