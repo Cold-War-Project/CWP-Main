@@ -15,7 +15,7 @@ SCREENS = [
     ("Diplomatic_Signing", 0),
     ("Freighter_Unloading", 0.19),
     ("Midnight_In_Berlin", 0.22),
-    ("Decolonization", 0.22),
+    ("Decolonization_retouched", 0.22),  # flag repainted
     ("Roundup", 0.12),
     ("Coup_Announcement", 0.03),
     ("Lone_Gunman", 0),

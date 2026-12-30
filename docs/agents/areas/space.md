@@ -16,6 +16,8 @@
 | Stories | `events/cwp_space_events*.txt`; `cwp_sp_{rescue,frontier,weapons,asteroid}_*` |
 | Window | `gui/cwp_sp_window.gui`, opened by `cwp_ui_slot_space` in the bar of our own screens |
 
+**The help screen** (`gui/cwp_sp_help.gui`, the question mark in the head): [screens.md](screens.md), "The help screen of a window". Its texts name what a Moon landing needs first, the two ways to complete the program and the months after which a station or base is lost, so they change with those rules.
+
 **To change a number or a text of a mission, edit the table and run the generator.** Never edit a `cwp_sp_gen_*` file.
 
 ## The pieces, one commit each
