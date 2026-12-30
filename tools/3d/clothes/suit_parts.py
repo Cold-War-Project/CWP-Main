@@ -300,10 +300,12 @@ def stand_band():
 
 
 def trouser_legs(d):
-    """Both legs under the jacket: they may not swell into it."""
+    """Both legs between jacket and body: their folds may come near neither."""
     import trousers
     from form import triangles
     from occlusion import cast
+    from stand import matrices
+    from suit_drape import FLEX, body_under
     J, X = d["jacket"], d["laid"]
     T = triangles(J.quads(("low", "front", "back")))
 
@@ -311,7 +313,14 @@ def trouser_legs(d):
         """How far each point may go outwards until it comes near the jacket."""
         far = cast((P - n * deep).reshape(-1, 3), n.reshape(-1, 3), X, T, 9.0).reshape(P.shape[:2]) - deep
         return np.where(far > 9, 9.0, np.maximum(far - gap, 0.05))
-    return {t: L for t, L in zip("lr", trousers.legs(room).values())}
+
+    V, B, arm = body_under(matrices(**FLEX), ("arms", "chest", "belly", "legs"))
+
+    def depth(P, n, gap=0.7):
+        """And inwards, until it comes near the skin."""
+        far = cast(P.reshape(-1, 3), -n.reshape(-1, 3), V, B[arm < 0.3], 9.0).reshape(P.shape[:2])
+        return np.where(far > 9, 9.0, np.maximum(far - gap, 0.05))
+    return {t: L for t, L in zip("lr", trousers.legs(room, depth).values())}
 
 
 def tie_blade():
@@ -369,7 +378,7 @@ def tie_knot():
     return np.concatenate([np.array(turn(P[0], 1, S[::-1])), P, np.array(turn(P[-1], -1, S))])
 
 
-def cuff(d, s, out=1.45, inside=3.2, less=0.62, room=0.40, wall=0.36):
+def cuff(d, s, out=1.45, inside=3.2, less=0.85, room=0.40, wall=0.36):
     """Shirt cuff: rows towards the hand, columns round the wrist; sits inside the sleeve's end.
     room: at least so far off the wrist and the ball of the thumb; wall: at least so far inside the sleeve."""
     from scipy.ndimage import gaussian_filter1d, maximum_filter1d

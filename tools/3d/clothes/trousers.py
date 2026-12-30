@@ -32,21 +32,22 @@ SHARP = 0.65                                               # how pointed the leg
 # seam) and height; size: cm along the row and down the leg; down: along the leg, so that folds run across it; round: so
 # that they run down it; lean: askew, so that they run slanting (negative: from the fork down to the side seam).
 SLACK = [
-    dict(at=(0.25, 72.5), size=(9, 5), down=0.16, lean=-0.07),                      # the fork: the cloth has to go round the thigh
-    dict(at=(0.80, 64), size=(10, 11), down=0.02, lean=-0.028),                     # and is dragged from there over it
+    dict(at=(0.25, 72.5), size=(9, 5), down=0.13, lean=-0.05),                      # the fork: the cloth has to go round the thigh
+    dict(at=(0.80, 64), size=(10, 11), down=0.01, lean=-0.02),                      # and is dragged from there over it
     dict(at=(2.00, 87), size=(7, 5), down=0.08),                                    # over the hip
-    dict(at=(2.00, 48), size=(8, 8), down=0.06),                                    # the knee: most at the side,
-    dict(at=(0.05, 48), size=(7, 7), down=0.03, lean=-0.03),                        # less at the inside seam,
-    dict(at=(3.00, 47), size=(9, 8), down=0.07),                                    # and in its hollow
-    dict(at=(1.00, 49), size=(8, 7), down=0.02),
+    dict(at=(2.00, 48), size=(8, 8), down=0.045),                                   # the knee: most at the side,
+    dict(at=(0.05, 48), size=(7, 7), down=0.015, lean=-0.015),                      # less at the inside seam,
+    dict(at=(3.00, 47), size=(9, 8), down=0.055),                                   # and in its hollow
+    dict(at=(1.00, 49), size=(8, 7), down=0.008),
     dict(at=(1.00, 8), size=(30, 5), down=0.12),                                    # the break over the shoe
 ]
-EVERYWHERE = 0.008                                         # nowhere is it quite smooth
+EVERYWHERE = 0.005                                         # nowhere is it quite smooth
 WILD = 0.85                                                # how unevenly the slack lies
+GRIP = 150.0                                               # less: few big folds; more: many small ones, side by side like ribs
 GIVE = 0.3                                                 # bend (1/cm of a finest cell) from which a fold gives way and gets an edge
-DEEP = 0.80, 0.55                                          # how deep folds may go, inwards and outwards (cm)
+DEEP = 0.70, 0.48                                          # how deep folds may go, inwards and outwards (cm)
 EDGE = 0.45                                                # how much less at the seams,
-PRESSED = 0.35                                             # and down the leg, where the iron's work lasts
+PRESSED = 0.50                                             # and down the leg, where the iron's work lasts
 
 
 def oval(r, n):
@@ -188,9 +189,9 @@ def spare(P, s, k, table, wild, seed):
     return out + [EVERYWHERE / 2, EVERYWHERE, 0]
 
 
-def legs(room=None, cut=CUT, table=SLACK, press=PRESS, deep=DEEP, wild=WILD, seed=8):
+def legs(room=None, depth=None, cut=CUT, table=SLACK, press=PRESS, deep=DEEP, wild=WILD, seed=1):
     """Both legs {1: left, -1: right}: (points, normals), (rows, columns, 3), rows from the waist down.
-    room(P, n): how far each point may go outwards (cm), for what is worn over them."""
+    room(P, n), depth(P, n): how far each point may go outwards and inwards (cm), for what is worn over them and the body."""
     rough = even(cut)
     moved = None
     for k, steps, dt, bend in ((1, 2500, 1 / 700, 40.0), (2, 1800, 1 / 1000, 20.0), (4, 900, 1 / 1400, 10.0)):
@@ -206,14 +207,14 @@ def legs(room=None, cut=CUT, table=SLACK, press=PRESS, deep=DEEP, wild=WILD, see
         lo, hi, start = [], [], []
         for s, p, q in zip((1, -1), both, turn):
             f = np.clip(1 + 0.45 * slack.noise(a.shape, 4.0, np.random.default_rng(seed + 95 + (0 if s > 0 else 50))), 0.35, 2) * calm
-            lo.append(-deep[0] * f)
+            lo.append(-deep[0] * f if depth is None else -np.minimum(deep[0] * f, depth(p, q)))
             hi.append(deep[1] * f if room is None else np.minimum(deep[1] * f, room(p, q)))
             start.append(0.25 * slack.noise(a.shape, 1.6, np.random.default_rng(seed + 3 + (0 if s > 0 else 50))))
         top = np.zeros(a.shape)
         top[0] = 1
         net = sewn(k)
         moved = slack.lay(net, both, turn, [spare(P, s, k, table, wild, seed) for s in (1, -1)], lo, hi,
-                          start if moved is None else [refine(d, 2) for d in moved], held=[top, top], stiff=[1 + 3 * crease + 4 * seams] * 2, bend=bend, give=GIVE if k == FINE else 0, steps=steps, dt=dt)
+                          start if moved is None else [refine(d, 2) for d in moved], held=[top, top], stiff=[1 + 3 * crease + 4 * seams] * 2, bend=bend, pull=GRIP, give=GIVE if k == FINE else 0, steps=steps, dt=dt)
     l, r = (p + d for p, d in zip(both, moved))                      # (a cell or two of the hidden seam may lie folded over)
     t = slice(0, UPPER * k + 1)
     for q in (0, -1):                                                # one place and one normal along the crotch seam

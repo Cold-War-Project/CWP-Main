@@ -308,7 +308,7 @@ def shading(tx, pieces):
     mid = V[T].mean(1)
     near = np.zeros(len(T), bool)
     for s in (1, -1):
-        near |= cKDTree(gamemesh.LOOP[s][0]).query(mid)[0] < 4.0
+        near |= cKDTree(gamemesh.LOOP[s]).query(mid)[0] < 4.0
     # a plain body, neck and head. Thighs and hips lie inside the trousers: where such a stand-in cuts through the cloth,
     # rays that start on the cut hit it at once and leave a dotted dark line
     thigh = [((9 * s, 79, -0.5), (10.6 * s, 46, 1.2), 6.0, 5.0) for s in (1, -1)]
@@ -455,7 +455,7 @@ def write(out, tx, P, N, n, ao, kind):
     legs = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith("trousers")])
     far = np.where(legs, 0.30 + 0.70 * far, far)
     up = lambda k: np.clip(f[:, 0] / k, 0, 1)
-    k = np.where(legs, 0.42, 0.65)                                   # the pressed legs quieter than the sleeves
+    k = np.where(legs, 0.34, 0.65)                                   # the pressed legs quieter than the sleeves
     ridge = np.where(limb, 0.30 * np.clip(c1 / 3.0, 0, 1) + 1.5 * k * up(0.9) ** 1.3, ridge)
     valley = np.where(limb, 0.40 * np.clip(-c1 / 3.0, 0, 1) + 0.55 * k * up(-0.8) + 0.50 * k * np.clip(-f[:, 1] / 0.30, 0, 1), valley)
     crown = np.where(limb, np.clip(f[:, 1] / 0.35, 0, 1), crown)

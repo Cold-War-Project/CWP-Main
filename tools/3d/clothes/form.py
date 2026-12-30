@@ -55,14 +55,14 @@ def at_x(y, x, back=False):
 
 # ---------------------------------------------------------------- the lines a tailor draws
 NECK = np.array([8.0, 147.2, -0.6])          # neck point: shoulder seam meets collar seam
-TIP = np.array([20.8, 142.6, -1.7])          # shoulder point
+TIP = np.array([21.4, 143.1, -1.7])          # shoulder point: the sleeve drops from it, so it makes the corner of the outline
 EDGE_X = -1.9                                # front edge, past the centre line
 BREAK_Y = 109.5                              # where the lapel starts to roll
 BUTTON_Y = 107.4
 HEM_Y = 70.8
 
-ARMHOLE_FRONT = np.array([(16.95, 126.1, -7.0), (17.35, 129.6, -9.7), (18.35, 133.8, -10.4), (19.55, 138.0, -8.8), (20.45, 141.2, -5.2), TIP])
-ARMHOLE_BACK = np.array([(17.65, 126.1, 4.0), (18.2, 129.9, 7.0), (19.1, 134.4, 7.8), (20.0, 138.6, 6.5), (20.6, 141.4, 3.0), TIP])
+ARMHOLE_FRONT = np.array([(16.95, 126.1, -7.0), (17.35, 129.6, -9.7), (18.45, 133.9, -10.4), (19.8, 138.2, -8.8), (20.95, 141.5, -5.2), TIP])
+ARMHOLE_BACK = np.array([(17.65, 126.1, 4.0), (18.2, 129.9, 7.0), (19.2, 134.5, 7.8), (20.3, 138.8, 6.5), (21.1, 141.8, 3.0), TIP])
 ARMHOLE_LOW = np.array([ARMHOLE_FRONT[0], (17.1, 124.9, -4.1), (17.3, 124.7, -1.3), (17.5, 125.0, 1.6), ARMHOLE_BACK[0]])
 
 
@@ -357,13 +357,17 @@ class Jacket:
 
 
 # ---------------------------------------------------------------- sleeve
-CAP = np.array([(23.4, 141.7, -1.6), (22.8, 139.6, -6.8), (21.0, 133.8, -9.7), (18.9, 127.6, -8.2), (17.9, 123.0, -1.2),
-                (19.1, 127.4, 6.9), (21.3, 133.8, 8.3), (22.9, 139.4, 4.8)])
+# Its outline and widths are those of the game's own coats on the same figure: straight from the shoulder's corner to the hand,
+# 42 cm round the upper arm, 37 at the elbow, 29 at the end. A sleeve that narrows sooner is a balloon over a pipe when the arm
+# bends. Its inner side runs into the jacket's a little, as cloth that rests there does.
+CAP = np.array([(23.35, 140.9, -1.6), (22.5, 139.0, -6.8), (20.8, 133.8, -9.9), (18.8, 127.6, -8.6), (17.0, 122.6, -1.2),
+                (18.6, 127.4, 6.6), (20.8, 133.8, 8.4), (22.6, 139.0, 5.0)])
 #          centre                 half width across, along, lean of the ring
-SLEEVE = [((22.6, 121.0, 0.7), 5.1, 6.8, (-0.10, 1, 0.02)),
-          ((25.3, 111.6, 2.1), 4.9, 5.7, (-0.17, 1, -0.02)),
-          ((26.6, 100.5, -1.7), 4.7, 5.1, (-0.10, 1, 0.33)),
-          ((27.4, 90.4, -5.4), 4.0, 4.4, (-0.08, 1, 0.36))]
+SLEEVE = [((21.9, 122.0, 0.4), 6.05, 6.75, (-0.13, 1, 0.02)),
+          ((23.6, 115.0, 1.3), 5.8, 6.25, (-0.17, 1, 0.0)),
+          ((25.0, 107.5, 0.8), 5.3, 5.85, (-0.14, 1, 0.15)),
+          ((26.1, 99.0, -2.2), 4.8, 5.4, (-0.09, 1, 0.33)),
+          ((26.9, 90.4, -5.4), 4.3, 5.0, (-0.08, 1, 0.36))]
 
 
 def closed(points, th):

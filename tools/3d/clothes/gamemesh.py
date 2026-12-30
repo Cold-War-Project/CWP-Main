@@ -21,7 +21,7 @@ from gameview import BODY, HEAD, SHAPES
 from layout import cross2, flatten, pack, stretch, turned
 from occlusion import cast
 from surface import unit
-from stand import BODY_W, BONES, HEAD_AT, JOINT, arm_weights, arms, blend, matrices, step, torso_weights
+from stand import BODY_W, BONES, HEAD_AT, JOINT, arm_share, arm_weights, arms, blend, matrices, step, torso_weights
 from suit_drape import FLEX
 
 SIZE = 2048
@@ -165,27 +165,14 @@ LOOP = {}
 
 
 def armhole(J, X):
-    """The seam between sleeve and body on both sides, and how far the arm's pull reaches from it."""
+    """The seam between sleeve and body on both sides: from it the arm's pull is measured."""
     for s in (1, -1):
-        hole = np.asarray(J.hole[s])
-        L = X[hole]
-        f = np.arange(len(L)) / len(L)
-        at = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]
-        inner = np.interp(f, at, [6.0, 5.0, 5.0, 4.0, 3.5, 5.5, 8.0, 7.5, 6.0])
-        outer = np.interp(f, at, [8.0, 5.0, 3.5, 3.5, 3.5, 3.5, 3.5, 5.0, 8.0])
-        LOOP[s] = (L, inner, outer)
+        LOOP[s] = X[np.asarray(J.hole[s])]
 
 
 def pull(q, s, on_arm):
     """Share of the arm in the weights: 0 on the trunk, 1 on the sleeve."""
-    L, a, b = LOOP[s]
-    d = np.linalg.norm(q[:, None] - L[None], axis=2)
-    m = d.min(1)
-    w = np.exp(-(d - m[:, None]) / 0.6)
-    w /= w.sum(1, keepdims=True)
-    m = np.where(on_arm, m, -m)
-    t = (m[:, None] + a[None]) / (a + b)[None]
-    return (step(t) * w).sum(1)
+    return arm_share(q, LOOP[s], on_arm)
 
 
 def with_hand(A, q, s):
@@ -468,7 +455,9 @@ def shapes(G, pieces):
         past = (q - H) @ (H - E) / np.linalg.norm(H - E)             # cm past the wrist
         m = (sleeve | cuff) & (q[:, 0] * s > 0)
         way = unit(q - H - past[:, None] * (H - E) / np.linalg.norm(H - E))
-        wrists.append((m, m & sleeve & (past > -7) & ((G["n"] * way).sum(1) > 0.5), np.where(cuff, 1.0, step((past + 8) / 5)), way))
+        outside = (G["n"] * way).sum(1) > 0.5
+        tight = m & cuff & outside                                   # the cuff lies closer to the wrist than the sleeve
+        wrists.append((m, m & sleeve & (past > -7) & outside, tight, np.minimum(above(q[tight], way[tight], skin()), 0.35), np.where(cuff, 1.0, step((past + 8) / 5)), way))
     shirt = of("shirt_front")                                        # past the opening it stays behind the jacket
     behind = onto(q[shirt], q, part(of("front", "lapel", "collar")))
     under_it = tucked(G["stand"][shirt])
@@ -502,11 +491,12 @@ def shapes(G, pieces):
             long = lambda a: a[r == 1].mean(0) - a[r == 0].mean(0)
             was, now = long(q[m]), long((q + d)[m])
             d[m] += unit(now) * (np.linalg.norm(was) - np.linalg.norm(now)) * r[:, None] + G["n"][m] * 0.35 * r[:, None] * abs(np.linalg.norm(was) - np.linalg.norm(now))
-        for m, near_end, k, way in wrists:                                # the sleeve's end and the shirt cuff keep their form: one even stretch for both
+        for m, near_end, tight, off, k, way in wrists:          # the sleeve's end and the shirt cuff keep their form: one even stretch for both
             X = np.c_[q, np.ones(len(q))]
             even = X @ np.linalg.lstsq(X[near_end], d[near_end], rcond=None)[0]
             lack = np.clip(0.45 - above((q + even)[near_end], way[near_end], skin(s)), 0, 2)
-            d[m] += ((even + way * lack.max() - d) * k[:, None])[m]
+            lack = max(lack.max(), np.clip(off - above((q + even)[tight], way[tight], skin(s)), 0, 2).max())
+            d[m] += ((even + way * lack - d) * k[:, None])[m]
         d[shirt] += (ride(behind, d) - d[shirt]) * under_it
         for k, p in enumerate(pieces):
             if p.kind == "button":

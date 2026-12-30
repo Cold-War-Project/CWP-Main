@@ -11,7 +11,7 @@ Step 3: writes pieces.pkl.
 import pickle
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 import folds
 import thin
@@ -206,7 +206,7 @@ FRONT = np.array([0, 5, 9, 13, 17, 21, 26])                 # columns of the che
 HEMS = np.array([71.4, 72.4, 73.7, 75.5, 78.1, 81.4, 85.0, 88.8, 92.2, 95.4, 98.6, 101.6, 104.2, 106.6, BREAK_Y - 0.5, 111.9, 114.8, 117.8, 120.6, 123.2])      # heights at the front edge
 
 
-SLEEVE_TRIANGLES = 1500
+SLEEVE_TRIANGLES = 2000
 TROUSER_TRIANGLES = 2400                                    # both legs
 TROUSER_DENSITY = dict(front=0.80, back=0.50, top=0.22, low=0.22)     # of the texture; no camera comes near the last two
 
@@ -300,7 +300,10 @@ def build(d, parts):
         head = (loop_columns(h) * K - cut) % run
         wrist = np.round(np.linspace(0, run, 20)[:-1]).astype(int)
         seen = 0.45 + 0.55 * np.clip(0.5 + 1.2 * n[..., 0] * s - 0.9 * n[..., 2], 0, 1)      # fewer triangles between arm and body
-        rc, tri = thin.tube(P, SLEEVE_TRIANGLES, head, wrist, weight=seen)
+        # The finest creases are the normal map's business. Triangles must stay short: a sleeve bends far from the pose it is
+        # thinned in, and a long edge then cuts through the arm.
+        soft = gaussian_filter(P[:, :-1], (0.4 * K, 0.4 * K, 0), mode=("nearest", "wrap", "nearest"))
+        rc, tri = thin.tube(np.concatenate([soft, soft[:, :1]], 1), SLEEVE_TRIANGLES, head, wrist, weight=seen, slim=1e-2)
         out.append(Piece("sleeve_" + tag, "wool", Q, m, use, side=s, r0=0, c0=0, K=K, flip=flip, cut=cut, wrap=True, dense=0.86,
                          free=hemmed(rc, tri, na * K, np.r_[wrist, run], (2, 5))))
     # ------------------------------------------------ lapels and collar

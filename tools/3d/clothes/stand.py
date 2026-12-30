@@ -7,6 +7,7 @@ through its own bone weights: in the game the cloth then looks as it was modelle
 import math
 
 import numpy as np
+from scipy.interpolate import RegularGridInterpolator
 from scipy.spatial.transform import Rotation as Rot
 
 from gameview import BODY, HEAD, inverse_bind, pose_matrices
@@ -42,8 +43,9 @@ def _mean(bone, clips=("idle1_1", "idle3_1", "emotions_idleHappy")):
 _R = None
 
 
-def arms(flex=0.0, inward=0.0, twist=0.0):
-    """Bone matrices (bind -> standing) of the left arm. flex, inward, twist: degrees added at the elbow."""
+def arms(flex=0.0, inward=0.0, twist=0.0, lift=0.0, out=0.0):
+    """Bone matrices (bind -> standing) of the left arm. flex, inward, twist: degrees added at the elbow; lift, out: degrees
+    by which the whole arm is brought forward and sideways."""
     global _R
     if _R is None:
         _R = [_mean("bn_l_" + k) for k in ("deltoid", "shoulder", "elbow", "wrist")]
@@ -55,8 +57,10 @@ def arms(flex=0.0, inward=0.0, twist=0.0):
     W2 = re.apply(W - E) + E2
     axis = (W2 - E2) / np.linalg.norm(W2 - E2)
     tw = Rot.from_rotvec(axis * math.radians(twist))
-    return dict(shoulder=about(rs, S, S), deltoid=about(rd, S, S), elbow=about(re, E, E2), forearm=about(tw * re, E, E2),
-                sleeve=about(re, E, E2), wrist=about(tw * rw, W, W2)), (S, E2, W2)
+    up = about(Rot.from_euler("x", lift, degrees=True) * Rot.from_euler("z", out, degrees=True), S, S)
+    bones = dict(shoulder=about(rs, S, S), deltoid=about(rd, S, S), elbow=about(re, E, E2), forearm=about(tw * re, E, E2),
+                 sleeve=about(re, E, E2), wrist=about(tw * rw, W, W2))
+    return {k: up @ m for k, m in bones.items()}, tuple(up[:3, :3] @ p + up[:3, 3] for p in (S, E2, W2))
 
 
 def matrices(**k):
@@ -130,6 +134,32 @@ def torso_weights(p, clavicle=0.85, legs=1.0):
         W[:, BONES.index("bn_%s_clavicle" % s)] = t / k * c * f
         W[:, BONES.index("bn_%s_hip" % s)] = r / k * g * f
     return W
+
+
+# The arm's share in the weights of cloth round the shoulder, as the game's body and coats have it. Rows: place on the armhole's
+# seam (shoulder point, front corner, under the arm, back corner and the places between); columns: cm from the seam, negative on
+# the trunk. It has to run far into the trunk: where the sleeve turns as one piece at its seam, a raised arm is a ball on a stick.
+SHARE_AT = np.array([-15, -12, -9, -6, -3, 0, 3, 6, 9, 12, 15])
+SHARE = np.array([(0, 0, .03, .17, .42, .61, .73, .85, .97, 1, 1),
+                  (0, 0, .03, .22, .51, .72, .82, .91, .96, 1, 1),
+                  (0, 0, .02, .12, .28, .60, .83, .95, 1, 1, 1),
+                  (0, 0, 0, .03, .15, .50, .90, 1, 1, 1, 1),
+                  (0, 0, 0, .02, .12, .50, .90, 1, 1, 1, 1),
+                  (0, 0, 0, .05, .22, .62, .93, 1, 1, 1, 1),
+                  (0, 0, .04, .22, .51, .77, .88, .94, .98, 1, 1),
+                  (0, 0, .05, .23, .50, .67, .76, .85, .95, 1, 1)])
+
+
+def arm_share(q, seam, on_arm):
+    """The arm's share at points q; seam: points of the armhole from the shoulder point down the front, under the arm and up the
+    back; on_arm: which points belong to the sleeve."""
+    d = np.linalg.norm(q[:, None] - seam[None], axis=2)
+    near = d.min(1)
+    w = np.exp(-(d - near[:, None]) / 0.8)
+    t = 2 * np.pi * np.arange(len(seam)) / len(seam)
+    place = np.arctan2(w @ np.sin(t), w @ np.cos(t)) / (2 * np.pi) % 1 * len(SHARE)
+    far = np.clip(np.where(on_arm, near, -near), SHARE_AT[0], SHARE_AT[-1])
+    return RegularGridInterpolator((np.arange(len(SHARE) + 1), SHARE_AT), np.r_[SHARE, SHARE[:1]])(np.c_[place, far])
 
 
 def arm_weights(p, s=1, flex_pose=None):
