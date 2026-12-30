@@ -20,7 +20,7 @@ SIZE = 512
 TOP = [(0.45, 48.35), (0.9, 48.75), (2.0, 49.1), (3.4, 49.35), (4.5, 49.05), (5.2, 48.45), (5.7, 47.85)]
 LOW = [(0.45, 48.05), (0.9, 47.9), (2.0, 48.0), (3.4, 48.35), (4.5, 48.2), (5.2, 47.8), (5.7, 47.5)]
 TURN = [(0.45, 5), (1.0, 25), (2.0, 55), (3.4, 78), (4.6, 100), (6.1, 128)]     # degrees from straight up, outwards
-DARK = np.array([0.20, 0.135, 0.085])
+DARK = np.array([0.27, 0.18, 0.11])
 
 UV = np.asarray(HEAD.uv[0] if isinstance(HEAD.uv, (list, tuple)) else HEAD.uv)
 _k = (HEAD.p[:, 2] < -4) & (HEAD.p[:, 1] > 44) & (HEAD.p[:, 1] < 53) & (HEAD.n[:, 2] < 0.1)
@@ -65,7 +65,7 @@ def paint(seed=1, count=430):
     # hairs thinner than a pixel cover more than their share, as the roots do between them
     dif = np.concatenate([np.clip(rgb, 0, 1), np.clip(a[..., None] * 1.05, 0, 1)], -1) * 255
     nor[..., 2] = 255
-    pro = np.stack([np.zeros_like(a)] * 3 + [np.full_like(a, 0.70)], -1) * 255
+    pro = np.stack([np.zeros_like(a)] * 3 + [np.full_like(a, 0.80)], -1) * 255
     return dif, nor, pro
 
 

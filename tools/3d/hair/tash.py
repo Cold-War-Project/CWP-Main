@@ -47,6 +47,28 @@ def face():
     return RegularGridInterpolator((ys, xs), gaussian_filter(Z, 1.6), bounds_error=False, fill_value=None)
 
 
+def skin_points(p, n, step=0.06):
+    """The skin round the mouth as close points with normals, to measure how far something stands off it."""
+    t = HEAD.tri[(HEAD.p[HEAD.tri][:, :, 2].max(1) < -3) & (np.abs(HEAD.p[HEAD.tri][:, :, 1].mean(1) - 40) < 5)]
+    P, N = [], []
+    for m in (2, 5, 10, 20):
+        e = np.linalg.norm(p[t] - np.roll(p[t], 1, 1), axis=-1).max(1) / step
+        k = t[(e <= m) & (e > {2: 0, 5: 2, 10: 5, 20: 10}[m])] if m < 20 else t[e > 10]
+        for i in range(m + 1):
+            for j in range(m + 1 - i):
+                b = np.array([i, j, m - i - j]) / m
+                P.append((p[k] * b[None, :, None]).sum(1))
+                N.append((n[k] * b[None, :, None]).sum(1))
+    return np.concatenate(P), unit(np.concatenate(N))
+
+
+def standing(x, p, n):
+    """Distance of the points x from the skin p, n (negative: inside it) and the skin's normal there."""
+    P, N = skin_points(p, n)
+    i = cKDTree(P).query(x)[1]
+    return ((x - P[i]) * N[i]).sum(1), N[i]
+
+
 class Tash:
     def __init__(self, name, k):
         self.name, self.k, self.z = "cwp_male_mustache_" + name, k, face()
@@ -123,6 +145,7 @@ class Tash:
         q = r[:, :2]
         L = long * rng.uniform(.8, 1.2, n)
         room = np.maximum(self.top(np.minimum(np.abs(q[:, 0]), self.end)) - self.low(np.minimum(np.abs(q[:, 0]), self.end)), 0.25)
+        L = L * np.interp(np.abs(q[:, 0]), [0, 0.9], [k.get("middle", 1.0), 1])
         cosine = np.cos(np.radians(self.turn(np.minimum(np.abs(q[:, 0]), self.end))))
         L = np.minimum(L, room * 1.15 / np.maximum(cosine, 0.35))
         path = [q]
@@ -143,7 +166,7 @@ class Tash:
             M[:, 1:-1] = M[:, 1:-1] * .5 + (M[:, :-2] + M[:, 2:]) * .25
         run = unit(np.gradient(M, axis=1))
         side = unit(np.cross(N, run))
-        W = wide * rng.uniform(.8, 1.2, n)[:, None] * np.interp(u, [0, .2, .6, 1], [.75, 1, .95, .55])
+        W = wide * rng.uniform(.8, 1.2, n)[:, None] * np.interp(u, [0, .2, .6, 1], [.75, 1, .95, k.get("blunt", .55)])
         P = np.stack([M - side * W[..., None] / 2, M + side * W[..., None] / 2], 2)
         NN = np.stack([unit(N - side * .4), unit(N + side * .4)], 2)
         a = np.arange(seg) * 2
@@ -218,6 +241,7 @@ class Tash:
         q = G["q"].copy()
         q[:, 1] = np.maximum(q[:, 1], np.interp(np.abs(q[:, 0]), [0, 2.4, 3.3, 4.2], [40.1, 40.0, 39.4, 38.6]))
         q[:, 1] = np.minimum(q[:, 1], np.where(np.abs(q[:, 0]) < 2, 41.5, 60))
+        wide = q.copy()
         q[:, 0] = np.clip(q[:, 0], -3.5, 3.5)                    # long tips go with the corner of the mouth, not with the cheek
         ok = (HEAD.p[:, 2] < -5) & (HEAD.n[:, 2] < 0.2) & (HEAD.p[:, 1] > 33) & (HEAD.p[:, 1] < 43)
         ok &= ~((np.abs(HEAD.p[:, 0]) < 3.0) & (HEAD.p[:, 1] < 39.55))
@@ -236,8 +260,16 @@ class Tash:
         out.mkdir(parents=True, exist_ok=True)
         write_mesh(out / (self.name + ".mesh"), self.name + "Shape", G)
         fat = read_mesh(ROOT + "male_head/blendshapes/male_head_bs_fat_head.mesh")[0]
+        # here every point goes with the skin right under it, and none ends up deeper in the skin than it was
+        dist, near = cKDTree(HEAD.p[at]).query(self.skin(wide), 6)
+        w = 1 / (dist + 0.12) ** 2
+        w /= w.sum(1, keepdims=True)
         F = {**G, "p": G["p"] + ((fat.p - HEAD.p)[at[near]] * w[..., None]).sum(1)}
         F["n"] = unit(G["n"] + ((fat.n - HEAD.n)[at[near]] * w[..., None]).sum(1))
+        want = np.clip(standing(G["p"], HEAD.p, HEAD.n)[0], 0.02, 0.35)
+        for _ in range(3):
+            now, up = standing(F["p"], fat.p, unit(fat.n))
+            F["p"] = F["p"] + up * np.clip(want - now, 0, None)[:, None]
         write_mesh(out / (self.name + "_bs_fat.mesh"), self.name + "_bs_fatShape", F, base=self.name)
         for key, im in zip(("diffuse", "normal", "properties"), self.paint(rng)):
             ddsfile.save(out / ("%s_%s.dds" % (self.name, key)), im, "DXT5")

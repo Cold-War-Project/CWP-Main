@@ -7,12 +7,12 @@ from skull import direction
 
 NAME = "cwp_male_hair_bald_fringe_short_01"
 # the edge begins behind the crown and comes forward along the side
-LINE = [(180, 60), (150, 60), (120, 59), (95, 55), (74, 49), (59, 42), (49, 32), (45, 21), (47, 11)] + c.EAR
+LINE = [(180, 60), (150, 60), (120, 59), (95, 55), (74, 49), (57, 42), (46, 32), (42, 21), (45, 11)] + c.EAR
 RIGHT = None
 UNEVEN = 0.25
 TONES = (1.05, 0.93, 1.0)
 DEPTH = 0.0
-FRINGE = 3.4
+FRINGE = 2.7
 HAIRS = 15000
 FINE = 0.52
 CAP = (0, 0, 480, 512)            # hardly any locks: the texture goes to the hair on the skull
@@ -24,7 +24,8 @@ RISE = c.both([(180, 55, 2.6), (90, 48, 2.4), (60, 30, 2.0), (50, 15, 1.6), (72,
 OVER = [(0, 60, -.90, .10, .35), (0, 88, -.85, 0, .50), (60, 65, -.80, .40, .40), (-60, 65, -.70, -.40, .50), (180, 75, -.75, -.1, .60), (45, 60, -.80, .55, .20), (75, 62, -.80, .55, .10), (100, 66, -.85, .45, .10), (30, 75, -.95, .20, .20), (90, 78, -.95, .20, .15), (-45, 75, -.90, -.25, .30), (-80, 70, -.80, -.50, .30)] \
     + c.both([(76, 42, .05, -.45, .88), (56, 26, 0, -.35, .93), (120, 50, -.05, -.65, .75)]) + c.DOWN
 LONG = [(0, 80, 7.0), (60, 65, 7.0), (-60, 65, 5.0)] + [(a, e, min(l, 2.4)) for a, e, l in c.LONG]
-GLOSS = dict(spec=0.12, rough=0.60, light=1.12)
+GLOSS = dict(spec=0.12, rough=0.60, light=1.25)
+GROUND = 0.56                      # short hair has no dark depth under it
 SEED = 9
 
 

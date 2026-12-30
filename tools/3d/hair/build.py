@@ -187,7 +187,7 @@ def build(cut, mod=MOD):
     plane = (np.stack([gx, gy], -1) / BIG - mid) * [1 / scale, -1 / scale] + (lo + hi) / 2
     dd = f.round(f.unroll(plane, True))
     ins = f.inside(dd)
-    shade = shade_of(f)(dd) * 0.36
+    shade = shade_of(f)(dd) * getattr(k, "GROUND", 0.36)
     wob = np.random.default_rng(5).normal(size=ins.shape)
     from scipy.ndimage import gaussian_filter
     wob = gaussian_filter(wob, 3) * 6

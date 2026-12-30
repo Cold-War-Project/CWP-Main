@@ -34,10 +34,12 @@ Python with numpy, scipy, numba and pillow; `CWP_PORTRAITS` points to the game's
 
 - `python build.py CUT` builds a haircut from `cuts/CUT.py`: outline, height, combing direction and length as lists of (angle round the head, elevation, value). `cuts/common.py` holds what the cuts share, `kinds.py` the kinds of locks.
 - `python tash.py all` builds the moustaches (`cuts/moustaches.py`), `python brows.py` the eyebrows.
-- Looking: `view.py` (sides, colours, beside vanilla), `heads.py` (13 heads and expressions, counts scalp that shows through), `faces.py` (mouths), `hats.py` (low hats), `measure.py` (contrast and brightness in numbers).
+- Looking: `view.py` (sides, colours, beside vanilla), `heads.py` (13 heads and expressions, counts scalp that shows through), `faces.py` (mouths), `hats.py` (low hats; give it the `_cap1` names), `measure.py` (contrast and brightness in numbers), `look.sh` (several views side by side), `stage_a.py` and `sheetview.py` (bare form with combing lines, a texture sheet).
 
 ## Known weaknesses
 
-- On the fattest heads the neck roll covers the lowest hair at the nape (about 20 per mille of the hair; vanilla's 05 has 12).
+- On the fattest heads the neck roll covers the lowest hair at the nape: scalp in front of the hair goes from about 1 to about 20 per mille of the hair's pixels (vanilla's 05: 10 to 12).
+- On old faces and with the fullest cheeks up to a tenth of a moustache's points lie more than 0.05 cm in the skin (`late_stalin_01` at worst 0.5 cm, the others 0.2 cm; vanilla's `european_01` 5 % and 0.2 cm). Vanilla has no shape for age either.
+- `bald_fringe_short_01` suits grey and white hair; in brown and black it looks darker and harder than the other cuts. Its strands over the crown are hardly visible from the front.
+- `wavy_short_01` looks coarse close up.
 - Grey temples alone are not possible: greying comes from the hair colour as a whole.
-- The strands over the crown of `bald_fringe_short_01` are hardly visible from the front.
