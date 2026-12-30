@@ -1,0 +1,522 @@
+﻿# Cold War Project: Multi-line Production Methods (MPM) layout for Victoria 3 1.15.3.
+# Supports buildings with 5+ production method groups cleanly across building panels.
+# Pattern adapted from the open Multi-line Production Methods Framework (1230james / CMF 1.15).
+
+# COPY-PASTED FOR NOW
+@panel_width_minus_10 = 530			# used to be 450
+@panel_width = 540  				# used to be 460
+@panel_width_half = 270				# used to be 230
+@panel_width_plus_10 = 550  		# used to be 470
+@panel_width_plus_14 = 554			# used to be 474
+@panel_width_plus_14_half = 277		# used to be 237
+@panel_width_plus_20 = 560			# used to be 480
+@panel_width_plus_30 = 570			# used to be 490
+@panel_width_plus_70 = 610			# used to be 530
+
+@building_process_item_width = 230
+
+
+types building_panels
+{
+	type condensed_building_information = flowcontainer {
+		direction = vertical
+		parentanchor = hcenter
+		datacontext = "[Building.AccessState]"
+
+		block "animated_building_controls_trigger" {}
+
+		alwaystransparent = no
+
+		### EXPAND / SUBSIDIZE ETC
+		widget = {
+			size = { @panel_width 40 }
+
+			block "background" {
+				background = {
+					using = entry_bg_simple
+				}
+			}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+				spacing = 5
+
+				### STATE NAME AND BUTTON
+				block "state_name_button" {
+					button = {
+						layoutpolicy_horizontal = expanding
+						size = { 0 30 }
+						using = default_button
+						onclick = "[InformationPanelBar.OpenBuildingDetailsPanel(Building.AccessSelf)]"
+						tooltip = "GO_TO_BUTTON_BUILDING"
+						using = tooltip_ne
+
+						textbox = {
+							size = { 100% 100% }
+							margin = { 10 0 }
+							datacontext = "[Building.GetState]"
+							text = "STATE_NAME_WITH_FOREIGN_FLAG_NO_FORMAT"
+							parentanchor = vcenter
+							align = nobaseline
+							elide =  right
+						}
+					}
+				}
+
+				block "action_status_icons" {
+					building_auto_expand_icon = {
+						visible = "[Building.IsAutoExpanding]"
+					}
+
+					building_subsidized_icon = {
+						visible = "[Building.IsSubsidized]"
+					}
+
+					building_country_monopoly_icon = {
+						visible = "[BuildingType.HasCountryMonopoly]"
+						datacontext = "[Building.GetBuildingType]"
+					}
+
+					building_privatize_icon = {
+						visible = "[Building.CanBePrivatized]"
+					}
+
+					### AUTO DOWNSIZE WARNING
+					icon = {
+						visible = "[Building.IsAutoDownsizing]"
+						size = { 30 30 }
+						using = tooltip_ne
+						tooltip = "[Building.GetAutoDownsizeTooltip]"
+						texture = "gfx/interface/production_methods/auto_downsize.dds"
+					}
+				}
+
+				block "action_buttons" {}
+
+				expand = {
+					visible = "[Not(Building.IsBuildingType('building_company_headquarter'))]"
+				}
+
+				hbox = {
+					layoutpolicy_horizontal = preferred
+					layoutpolicy_vertical = expanding
+					spacing = 10
+					margin_right = 5
+
+					block "company_owned_button" {
+						button = {
+							visible = "[Building.IsBuildingType('building_company_headquarter')]"
+							layoutpolicy_horizontal = expanding
+							size = { 0 30 }
+							datacontext = "[Building.GetCompany]"
+							using = default_button
+							onclick = "[InformationPanelBar.OpenCompanyPanel(Company.Self)]"
+							tooltip = "GO_TO_BUTTON_COMPANY"
+							using = tooltip_ne
+
+							textbox = {
+								size = { 100% 100% }
+								align = hcenter|nobaseline
+								using = elide_fontsize_min
+								margin = { 10 0 }
+								text = "BUILDING_OWNED_BY_COMPANY"
+							}
+						}
+					}
+
+					expand = {}
+
+					### STATE TRAITS
+					hbox = {
+						visible = "[Not(IsDataModelEmpty(State.AccessStateRegion.AccessTraits))]"
+						datamodel = "[State.AccessStateRegion.AccessTraits]"
+
+						item = {
+							icon = {
+								size = { 30 30 }
+								tooltip = "TOOLTIP_STATE_TRAIT"
+								using = tooltip_ne
+								onmousehierarchyenter = "[AccessHighlightManager.HighlightStateTrait(StateTrait.Self)]"
+								onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
+								alwaystransparent = no
+								texture = "[StateTrait.GetTexture]"
+							}
+						}
+					}
+
+					### TIMED MODIFIERS
+					hbox = {
+						visible = "[Not(IsDataModelEmpty(Building.GetTimedModifiers))]"
+						margin = { 5 0 }
+						datamodel = "[Building.GetTimedModifiers]"
+						spacing = 5
+
+						item = {
+							icon = {
+								tooltip = "[TimedModifier.GetTooltip]"
+								texture = "[TimedModifier.GetIcon]"
+								size = { 30 30 }
+							}
+						}
+					}
+
+					block "productivity" {
+						textbox = {
+							visible = "[And(Not(Building.IsGovernmentFunded), Not(Building.IsSubsistenceBuilding))]"
+							using = productivity_tooltip_with_graph
+							using = tooltip_ne
+							raw_text = "@money![Building.GetAverageAnnualEarningsPerEmployeeFormatted|+]"
+							align = hcenter|nobaseline
+							autoresize = yes
+						}
+					}
+
+					vbox = {
+						### DOWNSIZE / EXPAND
+						building_level_controls = {
+							blockoverride "controller_size" {
+								size = { 130 35 }
+							}
+							blockoverride "expand_button_widgetid" {
+								widgetid = "[Concatenate('building_details_expand', Building.GetIDString)]"
+							}
+						}
+
+						### BUILD PROGRESS
+						hbox = {
+							visible = "[Building.HasConstructionQueued]"
+
+							default_progressbar_horizontal = {
+								tooltip = "BUILDING_PROGRESS_TOOLTIP"
+								size = { 110 5 }
+
+								blockoverride "values" {
+									value = "[Building.GetConstructionProgressPercentage]"
+									min = 0
+									max = 1
+								}
+							}
+						}
+					}
+
+					button_icon_round = {
+						size = { 34 34 }
+						onclick = "[RightClickMenuManager.ToggleBuildingActions(Building.AccessSelf, PdxGuiWidget.AccessSelf)]"
+						enabled = "[ObjectsEqual(Building.GetState.GetOwner.Self, GetPlayer.Self)]"
+						tooltip = "SHOW_BUILDING_ACTIONS"
+						using = tooltip_ne
+
+						blockoverride "icon" {
+							texture = "gfx/interface/buttons/button_icons/menu.dds"
+						}
+
+						blockoverride "icon_size" {
+							size = { 80% 80% }
+						}
+					}
+				}
+			}
+		}
+
+		block "divider" {}
+
+		### PMS / EMPLOYMENT / CASH RESERVES
+		flowcontainer = { # MPM
+			minimumsize = { @panel_width 80 }
+			direction = vertical # MPM
+			container = {
+				# parentanchor = vcenter # MPM
+				minimumsize = { @panel_width 80 } # MPM
+
+				flowcontainer = {
+					parentanchor = vcenter
+					margin_left = 2
+
+					condensed_building_information_pms = {
+						blockoverride "pms_slot_sizes" {
+							addcolumn = 72
+							addrow = 70
+						}
+						blockoverride "pms_minimumsize" {
+							minimumsize = { 208 -1 }
+						}
+						blockoverride "pms_item_size" {
+							size = { 70 70 }
+						}
+					}
+				}
+
+				widget = {
+					size = { 300 80 }
+
+					block "extra_items_in_production_methods_list" {}
+				}
+				
+				# MPM - move progress bars into this container to not clip with PMs
+				block "building_progressbars" {
+					building_progressbars = {
+						position = { -5 0 }
+						parentanchor = right|vcenter
+
+						blockoverride "progressbar_size" {
+							size = { 230 26 }
+						}
+					}
+				}
+			}
+			
+			container = { # MPM
+				visible = "[GreaterThan_int32(GetDataModelSize(Building.AccessProductionMethodGroups), '(int32)4')]"
+				
+				flowcontainer = {
+					parentanchor = vcenter
+					margin_left = 2
+					
+					MPM_condensed_building_information_pms_row_2 = {
+						blockoverride "pms_slot_sizes" {
+							addcolumn = 72
+							addrow = 75 # MPM - Up from 70
+						}
+						blockoverride "pms_minimumsize" {
+							minimumsize = { 208 -1 }
+						}
+						blockoverride "pms_item_size" {
+							size = { 70 70 }
+						}
+					}
+				}
+			}
+			
+			widget = { # MPM - Spacer
+				minimumsize = { 100% 5 }
+			}
+		}
+	}
+	
+	type condensed_building_information_pms = container {
+		fixedgridbox = {
+			name = "tutorial_highlight_condensed_production_methods"
+			datamodel = "[DataModelFirst(Building.AccessProductionMethodGroups, '(int32)4')]" # MPM - Only first 4
+			flipdirection = yes
+
+			block "pms_slot_sizes" {
+				addcolumn = 52
+				addrow = 50
+			}
+			parentanchor = vcenter
+
+			block "pms_minimumsize" {
+				minimumsize = { 208 -1 }
+			}
+
+			item = {
+				widget = {
+					block "pms_item_size" {
+						size = { 50 50 }
+					}
+					datacontext = "[Building.AccessProductionMethod(ProductionMethodGroup.Self)]"
+					datacontext = "[ProductionMethod]"
+					datacontext = "[Building]"
+					datacontext = "[ProductionMethodGroup]"
+					using = tooltip_ne
+					tooltip = "CHANGE_FROM_CURRENT_PRODUCTION_METHOD_TOOLTIP"
+
+					button = {
+						visible = "[NotEqualTo_int32( GetDataModelSize( ProductionMethodGroup.AccessBuildingProductionMethods( Building.Self ) ), '(int32)1' )]"
+						onclick = "[RightClickMenuManager.ToggleSwitchProductionMethodMenu(Building.AccessSelf, ProductionMethodGroup.AccessSelf, PdxGuiWidget.AccessSelf)]"
+						using = expand_button_bg_dropdown
+						size = { 100% 100% }
+					}
+
+					icon = {
+						texture = "[ProductionMethod.GetTexture]"
+						size = { 80% 80% }
+						parentanchor = center
+					}
+
+					### new pm
+					has_new_pm_icon = {
+						position = { -2 2 }
+						parentanchor = bottom|left
+						blockoverride "visible" {
+							visible = "[And(Building.IsOwner( GetPlayer.Self ), GetPlayer.HasNewProductionMethodInSameGroup( Building.GetBuildingType.Self, ProductionMethod.Self ))]"
+						}
+					}
+
+					### nr available
+					textbox = {
+						raw_text = "#P #bold [ProductionMethodGroup.GetNumAvailableOptions(Building.AccessSelf)]#!#!"
+						parentanchor = top|right
+						position = { -5 0 }
+						autoresize = yes
+						align = right|nobaseline
+						block "pms_number_visibility" {
+							visible = "[NotEqualTo_int32( ProductionMethodGroup.GetNumAvailableOptions(Building.AccessSelf), '(int32)1')]"
+						}
+						tooltip = "PRODUCTION_METHOD_OPTIONS"
+						using = tooltip_above
+						using = fontsize_small
+
+						background = {
+							using = default_background
+							margin = { 8 4 }
+
+						}
+					}
+				}
+			}
+		}
+
+		flowcontainer = {
+			block "trade_center_extra_info_visibility" {
+				visible = "[ObjectsEqual(Building.GetBuildingType, GetBuildingType('building_trade_center').Self)]"
+			}
+
+			block "trade_center_extra_info_position" {
+				position = { 150 0 }
+			}
+
+			direction = vertical
+			parentanchor = vcenter
+
+			block "trade_center_extra_info_line_spacing" {
+				spacing = 4
+			}
+
+			flowcontainer = {
+				spacing = 5
+
+				icon = {
+					texture = "gfx/interface/icons/trade_icons/imports.dds"
+					size = { 23 23 }
+				}
+
+				vertical_divider = {}
+
+				overlappingitembox = {
+					block "trade_center_extra_info_size" {
+						size = { 110 23 }
+					}
+
+					datamodel = "[Building.AccessState.GetImports]"
+
+					item = {
+						small_goods_button = {
+							blockoverride "tooltip" {
+								tooltip = "[Goods.GetStateImportsDesc]"
+							}
+						}
+					}
+				}
+			}
+
+			flowcontainer = {
+				spacing = 5
+
+				icon = {
+					texture = "gfx/interface/icons/trade_icons/exports.dds"
+					size = { 23 23 }
+				}
+
+				vertical_divider = {}
+
+				overlappingitembox = {
+					block "trade_center_extra_info_size" {
+						size = { 110 23 }
+					}
+
+					datamodel = "[Building.AccessState.GetExports]"
+
+					item = {
+						small_goods_button = {
+							blockoverride "tooltip" {
+								tooltip = "[Goods.GetStateExportsDesc]"
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	
+	# Duplicate of `condensed_building_information_pms` but skips first 4 instead, has a new pm_wrap block, & excludes the trade center stuff
+	type MPM_condensed_building_information_pms_row_2 = container {
+		fixedgridbox = {
+			name = "tutorial_highlight_condensed_production_methods"
+			datamodel = "[DataModelSkipFirst(Building.AccessProductionMethodGroups, '(int32)4')]" # MPM - Skip first 4
+			flipdirection = yes
+			
+			block "pm_wrap" {
+				datamodel_wrap = 7 # MPM
+			}
+
+			block "pms_slot_sizes" {
+				addcolumn = 52
+				addrow = 50
+			}
+			parentanchor = vcenter
+
+			block "pms_minimumsize" {
+				minimumsize = { 208 -1 }
+			}
+
+			item = {
+				widget = {
+					block "pms_item_size" {
+						size = { 50 50 }
+					}
+					datacontext = "[Building.AccessProductionMethod(ProductionMethodGroup.Self)]"
+					datacontext = "[ProductionMethod]"
+					datacontext = "[Building]"
+					datacontext = "[ProductionMethodGroup]"
+					using = tooltip_ne
+					tooltip = "CHANGE_FROM_CURRENT_PRODUCTION_METHOD_TOOLTIP"
+
+					button = {
+						visible = "[NotEqualTo_int32( GetDataModelSize( ProductionMethodGroup.AccessBuildingProductionMethods( Building.Self ) ), '(int32)1' )]"
+						onclick = "[RightClickMenuManager.ToggleSwitchProductionMethodMenu(Building.AccessSelf, ProductionMethodGroup.AccessSelf, PdxGuiWidget.AccessSelf)]"
+						using = expand_button_bg_dropdown
+						size = { 100% 100% }
+					}
+
+					icon = {
+						texture = "[ProductionMethod.GetTexture]"
+						size = { 80% 80% }
+						parentanchor = center
+					}
+
+					### new pm
+					has_new_pm_icon = {
+						position = { -2 2 }
+						parentanchor = bottom|left
+						blockoverride "visible" {
+							visible = "[And(Building.IsOwner( GetPlayer.Self ), GetPlayer.HasNewProductionMethodInSameGroup( Building.GetBuildingType.Self, ProductionMethod.Self ))]"
+						}
+					}
+
+					### nr available
+					textbox = {
+						raw_text = "#P #bold [ProductionMethodGroup.GetNumAvailableOptions(Building.AccessSelf)]#!#!"
+						parentanchor = top|right
+						position = { -5 0 }
+						autoresize = yes
+						align = right|nobaseline
+						block "pms_number_visibility" {
+							visible = "[NotEqualTo_int32( ProductionMethodGroup.GetNumAvailableOptions(Building.AccessSelf), '(int32)1')]"
+						}
+						tooltip = "PRODUCTION_METHOD_OPTIONS"
+						using = tooltip_above
+						using = fontsize_small
+
+						background = {
+							using = default_background
+							margin = { 8 4 }
+
+						}
+					}
+				}
+			}
+		}
+	}
+}
