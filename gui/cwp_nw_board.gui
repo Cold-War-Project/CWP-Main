@@ -73,6 +73,8 @@ types cwp_nw_board_types {
 			on_finish = "[GetScriptedGui('cwp_nw_open_board_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 			on_start = "[GetVariableSystem.Clear('cwp_nw_key_1')]"
 			on_start = "[GetVariableSystem.Clear('cwp_nw_key_2')]"
+			# The rival of the last time may be gone, and its map would be empty
+			on_start = "[GetVariableSystem.Clear('cwp_nw_threat')]"
 		}
 		blockoverride "board_icon" { texture = "gfx/interface/cwp_nw/arm_missile.dds" }
 		blockoverride "board_title" { text = "cwp_nw_window" }
@@ -89,6 +91,13 @@ types cwp_nw_board_types {
 				size = { 100% 100% }
 				visible = "[GetScriptedGui('cwp_nw_board_ready_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 
+				# A mount around the map, in the frame that the groups below have
+				widget = {
+					position = { 36 4 }
+					size = { 1168 520 }
+					alwaystransparent = yes
+					background = { using = entry_bg_simple }
+				}
 				cwp_ui_world = {
 					position = { 40 8 }
 					blockoverride "world_marks" {
@@ -117,12 +126,13 @@ types cwp_nw_board_types {
 					cwp_nw_choice = {
 						position = { 48 8 }
 						blockoverride "choice_do" {
+							enabled = "[GetPlayer.MakeScope.Var('cwp_nw_rival').IsSet]"
 							onclick = "[GetVariableSystem.Set('cwp_nw_threat', 'yes')]"
-							tooltip = "cwp_nw_view_threat_tt"
+							tooltip = "[Localize(Select_CString(GetPlayer.MakeScope.Var('cwp_nw_rival').IsSet, 'cwp_nw_view_threat_tt', 'cwp_nw_view_threat_none_tt'))]"
 						}
 						blockoverride "choice_on" { visible = "[GetVariableSystem.Exists('cwp_nw_threat')]" }
 						blockoverride "choice_face" {
-							# Dark while our rival has no nuclear weapons, for then its map is empty
+							# Dead and dark while no hostile country has nuclear weapons, for then its map is empty
 							icon = {
 								size = { 36 36 }
 								parentanchor = center
@@ -438,7 +448,7 @@ types cwp_nw_board_types {
 										}
 										textbox = {
 											position = { 28 0 }
-											size = { 134 30 }
+											size = { 128 30 }
 											align = left|nobaseline
 											alwaystransparent = yes
 											fontsize_min = 12
@@ -591,8 +601,22 @@ types cwp_nw_board_types {
 							alwaystransparent = yes
 						}
 					}
+					### Locked in peace: the button below stays dead until we have an enemy to use it on
+					widget = {
+						visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), Not(GetScriptedGui('cwp_nw_may_lift_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
+						position = { 48 72 }
+						size = { 144 124 }
+						tooltip = "cwp_nw_cover_locked_tt"
+					}
+					icon = {
+						visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), Not(GetScriptedGui('cwp_nw_may_lift_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
+						position = { 88 82 }
+						size = { 64 64 }
+						texture = "gfx/interface/cwp_espionage/locked.dds"
+						alwaystransparent = yes
+					}
 					button = {
-						visible = "[GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						visible = "[And(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('cwp_nw_may_lift_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
 						position = { 48 72 }
 						size = { 144 124 }
 						onclick = "[GetScriptedGui('cwp_nw_lift_cover_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"

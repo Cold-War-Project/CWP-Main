@@ -7,7 +7,7 @@ Five milestones. The first country in the world to reach one gets an event with 
 - **Any country can win.** No tag and no date: a first goes to whoever really builds the thing.
 - **No pulse.** The hooks are `on_production_method_changed`, `on_building_built`, `on_building_expanded` and `on_ship_constructed`, each with its cheapest question first (`cwp_firsts_on_actions.txt`). The one loop over countries (`cwp_firsts_claim`, players only) runs once per first.
 - **One modifier per option**, five years (`normal_modifier_time`), never fading.
-- One picture for every winner, because each is the picture of the machine itself (the passengers in the jet airport look Western). The bullet train of `.2` passes rice fields, which suits East Asia best; a Western train is wanted (`event-art-needed.tsv`). Vanilla has no fitting stand-in: its trains are steam, and `middleeast_engineer_blueprint` is an Ottoman scholar with a pipe (seen 28 Dec).
+- One picture for every winner, because each is the picture of the machine itself (the passengers in the jet airport look Western). The exception is `.2`: the bullet train passes rice fields, so East Asian winners see it and everyone else sees `europenorthamerica_late_high_speed_train`.
 - `cwp_high_speed_rail_picture_fits` leaves out communist countries and years before 1964; here the event itself proves the train exists, so every winner sees the picture.
 
 | Event | First | Won by | Bonuses (each with 10 prestige unless given) |

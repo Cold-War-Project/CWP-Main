@@ -290,7 +290,11 @@ def build(without=()):
           "", "types cwp_fx_types", "{")
     t.depth = 1
     t.put("type cwp_fx_currency_tab = flowcontainer {",
-          "visible = \"[InformationPanel.IsTabSelected('cwp_currency')]\"", "using = default_content_fade",
+          "visible = \"[InformationPanel.IsTabSelected('cwp_currency')]\"", 
+          "# default_content_fade, and the step that fills what an older save does not have", "state = {", "name = _show",
+          "using = default_show_properties",
+          f"on_finish = \"[GetScriptedGui('cwp_fx_open_tab_sgui').Execute( {ME} )]\"", "}",
+          "state = {", "name = _hide", "duration = 0", "alpha = 0", "}",
           "direction = vertical", "using = default_list_position", "",
           "flowcontainer = {", f'visible = "[{shown("tab")}]"', "direction = vertical", "spacing = 8",
           "ignoreinvisible = yes")

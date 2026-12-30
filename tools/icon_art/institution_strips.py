@@ -2,6 +2,7 @@
 """The strips behind the institutions in the politics panel, cut from the mod's own event pictures.
 
     python3 tools/icon_art/institution_strips.py [name ...]     needs numpy, Pillow and etcpak 0.9.13
+    python3 tools/icon_art/institution_strips.py --paintings FOLDER [name ...]     those of PAINTINGS, from the full-size pictures
 
 The panel shows a strip about 1575 x 103: the name and the effects lie on its left third, the lamps of the levels on its
 right quarter. So the painting stands in the middle and fades into the dark on both sides. common/institutions names the files.
@@ -29,6 +30,13 @@ STRIPS = {
     "judiciary": ("europenorthamerica_early_committee_hearing", 350),
     "lobbying": ("europenorthamerica_early_private_dinner", 246),
 }
+# institution: (painting of ours that the mod does not use as an event picture, or a closer look at one; left and upper edge
+# and width of the band, as shares of the painting's width)
+PAINTINGS = {
+    "schools": ("europenorthamerica_early_occupied_university.jpg", 0.0, 0.172, 1.0),
+    "health_system": ("unspecific_early_poor_tenement.jpg", 0.05, 0.262, 0.70),
+    "church_and_state": ("europenorthamerica_early_protest_march.jpg", 0.03, 0.238, 0.48),
+}
 WIDE, HIGH, PAINTED = 2352, 148, 1320    # the strip, and how much of its width the painting takes
 LEFT = 520                               # where the painting begins
 DARK = np.array([0.055, 0.057, 0.060], np.float32)
@@ -36,8 +44,19 @@ DARK = np.array([0.055, 0.057, 0.060], np.float32)
 
 def strip(picture, top):
     whole = dds.read(os.path.join(ROOT, "gfx/event_pictures/cwp", picture + ".dds"))
-    band = round(1700 * HIGH / PAINTED)
-    part = dds.resize(whole[top:top + band], PAINTED, HIGH)
+    return fade(dds.resize(whole[top:top + round(1700 * HIGH / PAINTED)], PAINTED, HIGH))
+
+
+def closer(folder, picture, left, top, width):
+    from PIL import Image
+    with Image.open(os.path.join(folder, picture)) as whole:
+        w = whole.width
+        box = [left * w, top * w, (left + width) * w, (top + width * HIGH / PAINTED) * w]
+        part = whole.convert("RGB").resize((PAINTED, HIGH), Image.LANCZOS, box=box)
+    return fade(np.asarray(part, np.float32) / 255)
+
+
+def fade(part):
     out = np.ones((HIGH, WIDE, 4), np.float32)
     out[..., :3] = DARK
     x = np.arange(PAINTED) / PAINTED
@@ -48,6 +67,11 @@ def strip(picture, top):
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or STRIPS:
-        dds.write(os.path.join(ROOT, f"gfx/interface/illustrations/institutions/cwp_{name}.dds"), strip(*STRIPS[name]))
+    names = sys.argv[1:]
+    folder = names[1] if names[:1] == ["--paintings"] else None
+    if folder:
+        names = names[2:]
+    for name in names or (PAINTINGS if folder else STRIPS):
+        done = closer(folder, *PAINTINGS[name]) if folder else strip(*STRIPS[name])
+        dds.write(os.path.join(ROOT, f"gfx/interface/illustrations/institutions/cwp_{name}.dds"), done)
         print(name)
