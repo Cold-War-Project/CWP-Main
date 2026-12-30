@@ -68,6 +68,25 @@ cwp_survey_foreign_cost_mult = {
 	}
 }
 
+# State scope: Cold War geological aid mission cost multiplier (+50% overseas logistics).
+cwp_survey_aid_cost_mult = {
+	value = 1.50
+}
+
+# State scope: offshore survey cost (£35,000 continental shelf discovery; £50,000 deep-water discovery/expansion).
+cwp_survey_offshore_cost = {
+	value = 35000
+	if = {
+		limit = {
+			OR = {
+				cwp_mining_offshore_deep_state = yes
+				has_building = building_oil_platform
+			}
+		}
+		value = 50000
+	}
+}
+
 # Country scope: picker option costs (stored on country during cwp_survey.1 / .4 / .5 and AI start).
 cwp_survey_opt1_cost = {
 	value = 15000
@@ -113,6 +132,28 @@ cwp_survey_optai_cost_neg = {
 cwp_survey_refund_val = {
 	value = 0
 	if = { limit = { has_variable = cwp_survey_refund } value = var:cwp_survey_refund }
+}
+
+# Event-scoped Joint-Venture 50% cost-sharing amounts (reads per-event scope:cwp_jv_half_cost).
+cwp_jv_half_cost_val = {
+	value = 7500
+	if = { limit = { exists = scope:cwp_jv_half_cost } value = scope:cwp_jv_half_cost }
+}
+
+cwp_jv_half_cost_neg = {
+	value = cwp_jv_half_cost_val
+	multiply = -1
+}
+
+# Event-scoped Resource Nationalism buyout settlement amounts (reads per-event scope:cwp_nat_buyout_amount).
+cwp_nat_buyout_val = {
+	value = 10000
+	if = { limit = { exists = scope:cwp_nat_buyout_amount } value = scope:cwp_nat_buyout_amount }
+}
+
+cwp_nat_buyout_neg = {
+	value = cwp_nat_buyout_val
+	multiply = -1
 }
 
 # State scope: market price pressure score per mined good (0 to 100) used to rank survey priorities.
@@ -365,6 +406,75 @@ cwp_survey_prospect_chance = {
 	max = 90
 }
 
+# State scope: ranks states for Cold War geological aid missions (prefers full mines, same-bloc/allied states).
+cwp_survey_aid_state_score = {
+	value = 0
+	if = {
+		limit = { cwp_state_has_full_mine_for_survey = yes }
+		add = 100
+		add = cwp_survey_brownfield_state_score
+	}
+	else = {
+		add = cwp_survey_frontier_state_score
+	}
+	if = {
+		limit = { owner = { is_in_same_power_bloc = root } }
+		add = 35
+	}
+	if = {
+		limit = { owner = { has_treaty_alliance_with = { TARGET = root } } }
+		add = 20
+	}
+}
+
+# State scope: ranks domestic coastal states for offshore basin surveys (prioritizes unproven known basins, then deep/shelf).
+cwp_survey_offshore_state_score = {
+	value = 50
+	if = {
+		limit = { cwp_state_can_survey_offshore_discovery = yes }
+		add = 100
+		if = { limit = { cwp_mining_offshore_known_state = yes } add = 50 }
+		if = { limit = { cwp_mining_offshore_deep_state = yes } add = 25 }
+		if = { limit = { cwp_mining_offshore_remote_state = yes } subtract = 15 }
+		if = { limit = { cwp_mining_offshore_blind_state = yes } subtract = 25 }
+	}
+	else_if = {
+		limit = { has_building = building_oil_platform }
+		add = b:building_oil_platform.level
+	}
+	if = {
+		limit = { market ?= { mg:oil ?= { market_goods_pricier >= 0.25 } } }
+		add = 40
+	}
+}
+
+# State scope (with scope:cwp_surveyor = surveying country): Offshore basin survey chance (percent, 25 to 90).
+cwp_survey_offshore_chance = {
+	value = 55
+	if = {
+		limit = { scope:cwp_surveyor ?= { has_technology_researched = airborne_geophysics } }
+		add = 15
+	}
+	if = {
+		limit = { scope:cwp_surveyor ?= { has_technology_researched = semi_submersible_platforms } }
+		add = 15
+	}
+	if = {
+		limit = { cwp_mining_offshore_known_state = yes }
+		add = 10
+	}
+	if = {
+		limit = { cwp_mining_offshore_remote_state = yes }
+		subtract = 10
+	}
+	if = {
+		limit = { cwp_mining_offshore_blind_state = yes }
+		subtract = 20
+	}
+	min = 25
+	max = 90
+}
+
 # Country scope: weighted ai_chance for the hidden AI-only survey button (1.15.3 verified triggers).
 cwp_survey_ai_weight = {
 	value = 0
@@ -396,6 +506,17 @@ cwp_survey_ai_weight = {
 		}
 		if = {
 			limit = {
+				gold_reserves >= 50000
+				cwp_country_has_offshore_survey_target = yes
+			}
+			add = 20
+			if = {
+				limit = { market ?= { mg:oil ?= { market_goods_pricier >= 0.25 } } }
+				add = 25
+			}
+		}
+		if = {
+			limit = {
 				gold_reserves >= 35000
 				OR = {
 					cwp_country_has_subject_survey_target = yes
@@ -403,6 +524,14 @@ cwp_survey_ai_weight = {
 				}
 			}
 			add = 15
+		}
+		if = {
+			limit = {
+				country_rank >= rank_value:major_power
+				gold_reserves >= 50000
+				cwp_country_has_aid_survey_target = yes
+			}
+			add = 12
 		}
 	}
 }

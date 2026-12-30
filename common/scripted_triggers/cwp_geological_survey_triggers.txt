@@ -98,6 +98,73 @@ cwp_state_valid_for_foreign_survey = {
 	cwp_state_eligible_for_any_survey = yes
 }
 
+# State scope (root = surveying country): state belongs to a friendly non-subject partner eligible
+# for a Cold War Geological Aid Mission (works even under State Mining Company; excludes existing
+# foreign-investment treaty partners to keep the two buttons distinct).
+cwp_state_valid_for_aid_survey = {
+	owner = {
+		NOT = { this = root }
+		NOT = { is_subject_of = root }
+		NOT = { has_war_with = root }
+		country_rank < root.country_rank
+		OR = {
+			relations:root >= relations_threshold:cordial
+			is_in_same_power_bloc = root
+			has_treaty_alliance_with = { TARGET = root }
+			has_treaty_defensive_pact_with = { TARGET = root }
+		}
+		NOT = {
+			any_scope_treaty = {
+				binds = root
+				any_scope_article = {
+					has_type = foreign_investment_rights
+					target_country = root
+				}
+			}
+		}
+	}
+	cwp_state_eligible_for_any_survey = yes
+}
+
+# State scope (root = surveying country): unproven offshore shelf or deep-water basin ready for discovery.
+cwp_state_can_survey_offshore_discovery = {
+	NOT = { has_modifier = cwp_survey_cooldown_mod }
+	NOT = { has_modifier = cwp_survey_active_mod }
+	has_potential_resource = building_oil_platform
+	NOT = { has_building = building_oil_platform }
+	state_region = { NOT = { has_variable = cwp_mining_offshore_find } }
+	OR = {
+		AND = {
+			cwp_mining_offshore_shelf_state = yes
+			root = { has_technology_researched = offshore_extraction }
+		}
+		AND = {
+			cwp_mining_offshore_deep_state = yes
+			root = { has_technology_researched = semi_submersible_platforms }
+		}
+	}
+}
+
+# State scope (root = surveying country): full/near-full offshore oil platform eligible for deep-water expansion.
+cwp_state_can_survey_offshore_expand = {
+	NOT = { has_modifier = cwp_survey_cooldown_mod }
+	NOT = { has_modifier = cwp_survey_active_mod }
+	root = { has_technology_researched = semi_submersible_platforms }
+	any_scope_building = {
+		is_building_type = building_oil_platform
+		occupancy >= 0.50
+		NOT = { can_queue_building_levels = 3 }
+	}
+}
+
+# State scope (root = surveying country): eligible for either offshore discovery or deep-water expansion.
+cwp_state_eligible_for_offshore_survey = {
+	OR = {
+		cwp_state_can_survey_offshore_discovery = yes
+		cwp_state_can_survey_offshore_expand = yes
+	}
+}
+
 # State scope: at least one full/near-full mine in this state produces a good trading >= +25% above base price.
 cwp_state_brownfield_price_urgent = {
 	OR = {
@@ -167,26 +234,90 @@ cwp_country_has_foreign_survey_target = {
 	}
 }
 
-# Country scope: country has at least one state eligible for domestic, subject, or foreign partner survey.
+# Country scope: country has at least one friendly non-subject partner for a Geological Aid Mission.
+cwp_country_has_aid_partner = {
+	any_country = {
+		NOT = { this = root }
+		NOT = { is_subject_of = root }
+		NOT = { has_war_with = root }
+		country_rank < root.country_rank
+		OR = {
+			relations:root >= relations_threshold:cordial
+			is_in_same_power_bloc = root
+			has_treaty_alliance_with = { TARGET = root }
+			has_treaty_defensive_pact_with = { TARGET = root }
+		}
+		NOT = {
+			any_scope_treaty = {
+				binds = root
+				any_scope_article = {
+					has_type = foreign_investment_rights
+					target_country = root
+				}
+			}
+		}
+	}
+}
+
+# Country scope: country has at least one eligible friendly partner state for a Geological Aid Mission.
+cwp_country_has_aid_survey_target = {
+	any_country = {
+		NOT = { this = root }
+		NOT = { is_subject_of = root }
+		NOT = { has_war_with = root }
+		country_rank < root.country_rank
+		OR = {
+			relations:root >= relations_threshold:cordial
+			is_in_same_power_bloc = root
+			has_treaty_alliance_with = { TARGET = root }
+			has_treaty_defensive_pact_with = { TARGET = root }
+		}
+		NOT = {
+			any_scope_treaty = {
+				binds = root
+				any_scope_article = {
+					has_type = foreign_investment_rights
+					target_country = root
+				}
+			}
+		}
+		any_scope_state = { cwp_state_eligible_for_any_survey = yes }
+	}
+}
+
+# Country scope: country has at least one domestic coastal state eligible for an offshore basin survey.
+cwp_country_has_offshore_survey_target = {
+	has_technology_researched = offshore_extraction
+	any_scope_state = { cwp_state_eligible_for_offshore_survey = yes }
+}
+
+# Country scope: country has at least one state eligible for domestic, offshore, subject, foreign, or aid survey.
 cwp_country_has_survey_target = {
 	OR = {
 		any_scope_state = { cwp_state_has_full_mine_for_survey = yes }
 		any_scope_state = { cwp_state_can_prospect_new_mine = yes }
+		cwp_country_has_offshore_survey_target = yes
 		cwp_country_has_subject_survey_target = yes
 		cwp_country_has_foreign_survey_target = yes
+		AND = {
+			country_rank >= rank_value:major_power
+			cwp_country_has_aid_survey_target = yes
+		}
 	}
 }
 
-# Country scope: checks if active survey target state still meets ownership / subject / treaty conditions.
+# Country scope: checks if active survey target state still meets ownership / subject / treaty / aid conditions.
 cwp_survey_target_still_valid = {
 	exists = var:cwp_survey_target_state
 	has_variable = cwp_survey_kind
 	OR = {
-		# Domestic survey: must still own the state.
+		# Domestic & offshore surveys: must still own the state.
 		AND = {
 			OR = {
 				var:cwp_survey_kind ?= flag:brownfield
 				var:cwp_survey_kind ?= flag:frontier
+				var:cwp_survey_kind ?= flag:offshore_discovery
+				var:cwp_survey_kind ?= flag:offshore_expand
 			}
 			var:cwp_survey_target_state = { owner = root }
 		}
@@ -230,6 +361,19 @@ cwp_survey_target_still_valid = {
 							}
 						}
 					}
+				}
+			}
+		}
+		# Cold War geological aid mission: host must not be at war with patron.
+		AND = {
+			OR = {
+				var:cwp_survey_kind ?= flag:aid_brownfield
+				var:cwp_survey_kind ?= flag:aid_frontier
+			}
+			var:cwp_survey_target_state = {
+				OR = {
+					owner = root
+					owner = { NOT = { has_war_with = root } }
 				}
 			}
 		}

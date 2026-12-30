@@ -228,6 +228,28 @@ cwp_pick_overseas_state_target = {
 	}
 }
 
+# State scope (requires scope:cwp_surveyor = surveying country):
+# Pick offshore discovery or deep-water expansion target for slot $SLOT$ (1, 2, 3, or ai).
+cwp_pick_offshore_state_target = {
+	set_local_variable = { name = cwp_tmp_offshore_cost value = cwp_survey_offshore_cost }
+	g:oil = { save_scope_as = survey_good_$SLOT$ }
+	if = {
+		limit = { cwp_state_can_survey_offshore_discovery = yes }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_kind value = flag:offshore_discovery }
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:oil_platform }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_offshore_cost }
+		}
+	}
+	else = {
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_kind value = flag:offshore_expand }
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:oil_platform }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_offshore_cost }
+		}
+	}
+}
+
 # Country scope: start a 12-month domestic Brownfield survey on $STATE$ using slot $SLOT$.
 cwp_start_brownfield_survey = {
 	add_treasury = cwp_survey_opt$SLOT$_cost_neg
@@ -289,6 +311,133 @@ cwp_start_overseas_survey = {
 	je:je_cwp_geological_survey ?= {
 		set_bar_progress = { name = cwp_survey_progress_bar value = 0 }
 	}
+
+	# Joint-Venture Cost Sharing (Phase 2b.3): on foreign investment surveys, offer host a 50/50 co-funding choice.
+	if = {
+		limit = {
+			OR = {
+				var:cwp_survey_kind ?= flag:foreign_brownfield
+				var:cwp_survey_kind ?= flag:foreign_frontier
+			}
+			$STATE$ = { NOT = { owner = root } }
+		}
+		save_scope_as = cwp_jv_investor
+		$STATE$ = { save_scope_as = cwp_jv_state }
+		if = { limit = { var:cwp_survey_mine_type ?= flag:ferroalloy } g:ferroalloys = { save_scope_as = cwp_jv_good } }
+		else_if = { limit = { var:cwp_survey_mine_type ?= flag:nonferrous } g:nonferrous_metals = { save_scope_as = cwp_jv_good } }
+		else_if = { limit = { var:cwp_survey_mine_type ?= flag:industrial_minerals } g:industrial_minerals = { save_scope_as = cwp_jv_good } }
+		else_if = { limit = { var:cwp_survey_mine_type ?= flag:precious_metals } g:precious_metals = { save_scope_as = cwp_jv_good } }
+		else_if = { limit = { var:cwp_survey_mine_type ?= flag:coal } g:coal = { save_scope_as = cwp_jv_good } }
+		else_if = { limit = { var:cwp_survey_mine_type ?= flag:rare_earth_elements } g:rare_earth_elements = { save_scope_as = cwp_jv_good } }
+		else_if = { limit = { var:cwp_survey_mine_type ?= flag:uranium } g:uranium = { save_scope_as = cwp_jv_good } }
+
+		set_local_variable = { name = cwp_tmp_jv_half value = cwp_survey_opt$SLOT$_cost }
+		change_local_variable = { name = cwp_tmp_jv_half multiply = 0.5 }
+		save_scope_value_as = { name = cwp_jv_half_cost value = local_var:cwp_tmp_jv_half }
+		# Record 10-year Resource Nationalism memory on host (protects against both mid-survey and post-survey nationalization).
+		set_local_variable = { name = cwp_tmp_start_nat_cost value = cwp_survey_opt$SLOT$_cost }
+		$STATE$.owner = {
+			set_variable = { name = cwp_recent_foreign_surveyor value = scope:cwp_jv_investor days = 3650 }
+			set_variable = { name = cwp_recent_foreign_survey_state value = scope:cwp_jv_state days = 3650 }
+			set_variable = { name = cwp_recent_foreign_survey_cost value = local_var:cwp_tmp_start_nat_cost days = 3650 }
+			trigger_event = { id = cwp_survey.8 popup = yes }
+		}
+	}
+}
+
+# Country scope: start a 12-month Cold War Geological Aid Mission on $STATE$ using slot $SLOT$ and notify host.
+cwp_start_aid_survey = {
+	add_treasury = cwp_survey_opt$SLOT$_cost_neg
+	set_variable = { name = cwp_survey_refund value = cwp_survey_opt$SLOT$_cost }
+
+	set_variable = cwp_survey_active
+	set_variable = { name = cwp_survey_kind value = var:cwp_pick_$SLOT$_kind }
+	set_variable = { name = cwp_survey_progress value = 0 }
+	set_variable = { name = cwp_survey_target_state value = $STATE$ }
+	set_variable = { name = cwp_survey_mine_type value = var:cwp_pick_$SLOT$_type }
+	set_local_variable = { name = cwp_tmp_mine_type value = var:cwp_survey_mine_type }
+
+	$STATE$ = {
+		add_modifier = { name = cwp_survey_active_mod months = 12 }
+		set_variable = { name = cwp_state_survey_mine_type value = local_var:cwp_tmp_mine_type }
+	}
+	je:je_cwp_geological_survey ?= {
+		set_bar_progress = { name = cwp_survey_progress_bar value = 0 }
+	}
+
+	save_scope_as = cwp_aid_patron
+	$STATE$ = { save_scope_as = cwp_aid_state }
+	if = { limit = { var:cwp_survey_mine_type ?= flag:ferroalloy } g:ferroalloys = { save_scope_as = cwp_aid_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:nonferrous } g:nonferrous_metals = { save_scope_as = cwp_aid_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:industrial_minerals } g:industrial_minerals = { save_scope_as = cwp_aid_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:precious_metals } g:precious_metals = { save_scope_as = cwp_aid_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:coal } g:coal = { save_scope_as = cwp_aid_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:rare_earth_elements } g:rare_earth_elements = { save_scope_as = cwp_aid_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:uranium } g:uranium = { save_scope_as = cwp_aid_good } }
+
+	$STATE$.owner = {
+		trigger_event = { id = cwp_survey.7 popup = yes }
+	}
+}
+
+# Country scope: start a 12-month Offshore / Deep-Water Basin Survey on $STATE$ using slot $SLOT$.
+cwp_start_offshore_survey = {
+	add_treasury = cwp_survey_opt$SLOT$_cost_neg
+	set_variable = { name = cwp_survey_refund value = cwp_survey_opt$SLOT$_cost }
+
+	set_variable = cwp_survey_active
+	set_variable = { name = cwp_survey_kind value = var:cwp_pick_$SLOT$_kind }
+	set_variable = { name = cwp_survey_progress value = 0 }
+	set_variable = { name = cwp_survey_target_state value = $STATE$ }
+	set_variable = { name = cwp_survey_mine_type value = flag:oil_platform }
+
+	$STATE$ = {
+		add_modifier = { name = cwp_survey_active_mod months = 12 }
+		set_variable = { name = cwp_state_survey_mine_type value = flag:oil_platform }
+	}
+	je:je_cwp_geological_survey ?= {
+		set_bar_progress = { name = cwp_survey_progress_bar value = 0 }
+	}
+}
+
+# Country scope (called from law_state_mining_company on_enact):
+# If a foreign power completed a foreign-investment survey in our territory within the last 10 years,
+# fire the Resource Nationalism flashpoint event (cwp_survey.9) for that investor.
+cwp_trigger_nationalization_flashpoint = {
+	if = {
+		limit = {
+			has_variable = cwp_recent_foreign_surveyor
+			exists = var:cwp_recent_foreign_surveyor
+			var:cwp_recent_foreign_surveyor = { is_country_alive = yes }
+			NOT = { var:cwp_recent_foreign_surveyor ?= root }
+		}
+		save_scope_as = cwp_nat_host
+		if = {
+			limit = {
+				exists = var:cwp_recent_foreign_survey_state
+				var:cwp_recent_foreign_survey_state ?= { owner = root }
+			}
+			var:cwp_recent_foreign_survey_state = { save_scope_as = cwp_nat_state }
+		}
+		else = {
+			capital = { save_scope_as = cwp_nat_state }
+		}
+		set_local_variable = { name = cwp_tmp_nat_buyout value = 10000 }
+		if = {
+			limit = {
+				has_variable = cwp_recent_foreign_survey_cost
+				var:cwp_recent_foreign_survey_cost > 10000
+			}
+			set_local_variable = { name = cwp_tmp_nat_buyout value = var:cwp_recent_foreign_survey_cost }
+		}
+		save_scope_value_as = { name = cwp_nat_buyout_amount value = local_var:cwp_tmp_nat_buyout }
+		var:cwp_recent_foreign_surveyor = {
+			trigger_event = { id = cwp_survey.9 popup = yes }
+		}
+		remove_variable = cwp_recent_foreign_surveyor
+		if = { limit = { has_variable = cwp_recent_foreign_survey_state } remove_variable = cwp_recent_foreign_survey_state }
+		if = { limit = { has_variable = cwp_recent_foreign_survey_cost } remove_variable = cwp_recent_foreign_survey_cost }
+	}
 }
 
 # Country scope: clean up picker temporary variables after cwp_survey.1/.2/.4/.5 closes.
@@ -305,19 +454,11 @@ cwp_clear_survey_picker_vars = {
 	if = { limit = { has_variable = cwp_pick_3_kind } remove_variable = cwp_pick_3_kind }
 }
 
-# Country scope: AI-only button effect — picks highest-priority domestic, subject, or foreign-investment target.
+# Country scope: AI-only button effect — picks urgent domestic/offshore first, then weighted overseas (subject/foreign/aid), then non-urgent domestic fallback.
 cwp_start_ai_geological_survey = {
 	save_scope_as = cwp_surveyor
 	if = {
-		limit = {
-			OR = {
-				cwp_ai_wants_brownfield_survey = yes
-				AND = {
-					cwp_survey_full_deposit_count >= 1
-					NOT = { cwp_ai_wants_frontier_survey = yes }
-				}
-			}
-		}
+		limit = { cwp_ai_wants_brownfield_survey = yes }
 		ordered_scope_state = {
 			limit = { cwp_state_has_full_mine_for_survey = yes }
 			order_by = cwp_survey_brownfield_state_score
@@ -352,13 +493,16 @@ cwp_start_ai_geological_survey = {
 		}
 	}
 	else_if = {
-		limit = { cwp_country_has_subject_survey_target = yes }
-		ordered_state = {
-			limit = { cwp_state_valid_for_subject_survey = yes }
-			order_by = cwp_survey_overseas_state_score
+		limit = {
+			cwp_country_has_offshore_survey_target = yes
+			gold_reserves >= 50000
+		}
+		ordered_scope_state = {
+			limit = { cwp_state_eligible_for_offshore_survey = yes }
+			order_by = cwp_survey_offshore_state_score
 			max = 1
 			save_scope_as = survey_ai_state
-			cwp_pick_overseas_state_target = { SLOT = ai MODE = subject }
+			cwp_pick_offshore_state_target = { SLOT = ai }
 		}
 		if = {
 			limit = {
@@ -367,26 +511,101 @@ cwp_start_ai_geological_survey = {
 				has_variable = cwp_pick_ai_cost
 				has_variable = cwp_pick_ai_kind
 			}
-			cwp_start_overseas_survey = { STATE = scope:survey_ai_state SLOT = ai }
+			cwp_start_offshore_survey = { STATE = scope:survey_ai_state SLOT = ai }
 		}
 	}
 	else_if = {
-		limit = { cwp_country_has_foreign_survey_target = yes }
-		ordered_state = {
-			limit = { cwp_state_valid_for_foreign_survey = yes }
-			order_by = cwp_survey_overseas_state_score
+		limit = {
+			OR = {
+				cwp_country_has_subject_survey_target = yes
+				cwp_country_has_foreign_survey_target = yes
+				AND = {
+					country_rank >= rank_value:major_power
+					gold_reserves >= 50000
+					cwp_country_has_aid_survey_target = yes
+				}
+			}
+		}
+		random_list = {
+			40 = {
+				trigger = { cwp_country_has_subject_survey_target = yes }
+				ordered_state = {
+					limit = { cwp_state_valid_for_subject_survey = yes }
+					order_by = cwp_survey_overseas_state_score
+					max = 1
+					save_scope_as = survey_ai_state
+					cwp_pick_overseas_state_target = { SLOT = ai MODE = subject }
+				}
+				if = {
+					limit = {
+						exists = scope:survey_ai_state
+						has_variable = cwp_pick_ai_type
+						has_variable = cwp_pick_ai_cost
+						has_variable = cwp_pick_ai_kind
+					}
+					cwp_start_overseas_survey = { STATE = scope:survey_ai_state SLOT = ai }
+				}
+			}
+			35 = {
+				trigger = { cwp_country_has_foreign_survey_target = yes }
+				ordered_state = {
+					limit = { cwp_state_valid_for_foreign_survey = yes }
+					order_by = cwp_survey_overseas_state_score
+					max = 1
+					save_scope_as = survey_ai_state
+					cwp_pick_overseas_state_target = { SLOT = ai MODE = foreign }
+				}
+				if = {
+					limit = {
+						exists = scope:survey_ai_state
+						has_variable = cwp_pick_ai_type
+						has_variable = cwp_pick_ai_cost
+						has_variable = cwp_pick_ai_kind
+					}
+					cwp_start_overseas_survey = { STATE = scope:survey_ai_state SLOT = ai }
+				}
+			}
+			25 = {
+				trigger = {
+					country_rank >= rank_value:major_power
+					gold_reserves >= 50000
+					cwp_country_has_aid_survey_target = yes
+				}
+				ordered_state = {
+					limit = { cwp_state_valid_for_aid_survey = yes }
+					order_by = cwp_survey_aid_state_score
+					max = 1
+					save_scope_as = survey_ai_state
+					cwp_pick_overseas_state_target = { SLOT = ai MODE = aid }
+				}
+				if = {
+					limit = {
+						exists = scope:survey_ai_state
+						has_variable = cwp_pick_ai_type
+						has_variable = cwp_pick_ai_cost
+						has_variable = cwp_pick_ai_kind
+					}
+					cwp_start_aid_survey = { STATE = scope:survey_ai_state SLOT = ai }
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { cwp_survey_full_deposit_count >= 1 }
+		ordered_scope_state = {
+			limit = { cwp_state_has_full_mine_for_survey = yes }
+			order_by = cwp_survey_brownfield_state_score
 			max = 1
 			save_scope_as = survey_ai_state
-			cwp_pick_overseas_state_target = { SLOT = ai MODE = foreign }
+			cwp_pick_state_best_full_mine = { SLOT = ai }
 		}
 		if = {
 			limit = {
 				exists = scope:survey_ai_state
 				has_variable = cwp_pick_ai_type
 				has_variable = cwp_pick_ai_cost
-				has_variable = cwp_pick_ai_kind
 			}
-			cwp_start_overseas_survey = { STATE = scope:survey_ai_state SLOT = ai }
+			cwp_start_brownfield_survey = { STATE = scope:survey_ai_state SLOT = ai }
 		}
 	}
 	else_if = {
@@ -516,9 +735,14 @@ cwp_survey_grant_by_type = {
 		cwp_survey_apply_potential_levels = { BLD = building_uranium_mine }
 		force_resource_discovery = building_uranium_mine
 	}
+	else_if = {
+		limit = { scope:cwp_surveyor.var:cwp_survey_mine_type ?= flag:oil_platform }
+		cwp_survey_apply_potential_levels = { BLD = building_oil_platform }
+		force_resource_discovery = building_oil_platform
+	}
 }
 
-# Country scope: resolve active survey at month 12 (domestic, subject, or foreign investment partner).
+# Country scope: resolve active survey at month 12 (domestic, offshore, subject, foreign investment, or aid).
 cwp_resolve_geological_survey = {
 	save_scope_as = cwp_surveyor
 	var:cwp_survey_target_state = { save_scope_as = survey_done_state }
@@ -529,6 +753,7 @@ cwp_resolve_geological_survey = {
 	else_if = { limit = { var:cwp_survey_mine_type ?= flag:coal } g:coal = { save_scope_as = survey_done_good } }
 	else_if = { limit = { var:cwp_survey_mine_type ?= flag:rare_earth_elements } g:rare_earth_elements = { save_scope_as = survey_done_good } }
 	else_if = { limit = { var:cwp_survey_mine_type ?= flag:uranium } g:uranium = { save_scope_as = survey_done_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:oil_platform } g:oil = { save_scope_as = survey_done_good } }
 
 	scope:survey_done_state = {
 		if = {
@@ -551,6 +776,7 @@ cwp_resolve_geological_survey = {
 				var:cwp_survey_kind ?= flag:brownfield
 				var:cwp_survey_kind ?= flag:subject_brownfield
 				var:cwp_survey_kind ?= flag:foreign_brownfield
+				var:cwp_survey_kind ?= flag:aid_brownfield
 			}
 		}
 		scope:survey_done_state = {
@@ -577,6 +803,7 @@ cwp_resolve_geological_survey = {
 				var:cwp_survey_kind ?= flag:frontier
 				var:cwp_survey_kind ?= flag:subject_frontier
 				var:cwp_survey_kind ?= flag:foreign_frontier
+				var:cwp_survey_kind ?= flag:aid_frontier
 			}
 		}
 		scope:survey_done_state = {
@@ -604,8 +831,65 @@ cwp_resolve_geological_survey = {
 			}
 		}
 	}
+	else_if = {
+		limit = { var:cwp_survey_kind ?= flag:offshore_discovery }
+		scope:survey_done_state = {
+			random = {
+				chance = cwp_survey_offshore_chance
+				random_list = {
+					40 = { set_variable = { name = cwp_survey_add_n value = 2 } }
+					40 = { set_variable = { name = cwp_survey_add_n value = 3 } }
+					20 = { set_variable = { name = cwp_survey_add_n value = 5 } }
+				}
+				scope:cwp_surveyor = {
+					set_variable = { name = cwp_survey_last_result value = flag:discovered }
+					set_variable = { name = cwp_survey_last_amount value = prev.var:cwp_survey_add_n }
+				}
+				cwp_survey_grant_by_type = yes
+				state_region = { set_variable = cwp_mining_offshore_find }
+				if = { limit = { has_variable = cwp_survey_add_n } remove_variable = cwp_survey_add_n }
+			}
+		}
+	}
+	else_if = {
+		limit = { var:cwp_survey_kind ?= flag:offshore_expand }
+		scope:survey_done_state = {
+			random = {
+				chance = cwp_survey_offshore_chance
+				random_list = {
+					35 = { set_variable = { name = cwp_survey_add_n value = 3 } }
+					45 = { set_variable = { name = cwp_survey_add_n value = 5 } }
+					20 = { set_variable = { name = cwp_survey_add_n value = 8 } }
+				}
+				scope:cwp_surveyor = {
+					set_variable = { name = cwp_survey_last_result value = flag:expanded }
+					set_variable = { name = cwp_survey_last_amount value = prev.var:cwp_survey_add_n }
+				}
+				cwp_survey_grant_by_type = yes
+				if = { limit = { has_variable = cwp_survey_add_n } remove_variable = cwp_survey_add_n }
+			}
+		}
+	}
 
-	# Overseas survey success improves diplomatic relations (+10) with the subject or host partner.
+	# Resource Nationalism memory (10-year window): refresh memory on host after foreign-investment survey
+	# completes so enacting State Mining Company within 10 years fires the nationalization flashpoint.
+	if = {
+		limit = {
+			OR = {
+				var:cwp_survey_kind ?= flag:foreign_brownfield
+				var:cwp_survey_kind ?= flag:foreign_frontier
+			}
+			scope:survey_done_state = { NOT = { owner = root } }
+		}
+		set_local_variable = { name = cwp_tmp_nat_cost value = cwp_survey_refund_val }
+		scope:survey_done_state.owner = {
+			set_variable = { name = cwp_recent_foreign_surveyor value = scope:cwp_surveyor days = 3650 }
+			set_variable = { name = cwp_recent_foreign_survey_state value = scope:survey_done_state days = 3650 }
+			set_variable = { name = cwp_recent_foreign_survey_cost value = local_var:cwp_tmp_nat_cost days = 3650 }
+		}
+	}
+
+	# Overseas survey success improves diplomatic relations (+10) with the subject, investment partner, or aid host.
 	if = {
 		limit = {
 			OR = {

@@ -556,3 +556,469 @@ cwp_survey.5 = {
 		cwp_clear_survey_picker_vars = yes
 	}
 }
+
+# Cold War Geological Aid Mission Picker: top 3 eligible states in friendly non-subject countries (+50% cost, no treaty needed).
+cwp_survey.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_survey.6.t
+	desc = cwp_survey.6.d
+	flavor = cwp_survey.6.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_survey_active }
+		country_rank >= rank_value:major_power
+		cwp_country_has_aid_survey_target = yes
+	}
+
+	immediate = {
+		save_scope_as = cwp_surveyor
+		ordered_state = {
+			limit = { cwp_state_valid_for_aid_survey = yes }
+			order_by = cwp_survey_aid_state_score
+			max = 1
+			save_scope_as = survey_state_1
+			cwp_pick_overseas_state_target = { SLOT = 1 MODE = aid }
+		}
+		if = {
+			limit = { exists = scope:survey_state_1 }
+			ordered_state = {
+				limit = {
+					cwp_state_valid_for_aid_survey = yes
+					NOT = { this = scope:survey_state_1 }
+				}
+				order_by = cwp_survey_aid_state_score
+				max = 1
+				save_scope_as = survey_state_2
+				cwp_pick_overseas_state_target = { SLOT = 2 MODE = aid }
+			}
+		}
+		if = {
+			limit = { exists = scope:survey_state_2 }
+			ordered_state = {
+				limit = {
+					cwp_state_valid_for_aid_survey = yes
+					NOT = { this = scope:survey_state_1 }
+					NOT = { this = scope:survey_state_2 }
+				}
+				order_by = cwp_survey_aid_state_score
+				max = 1
+				save_scope_as = survey_state_3
+				cwp_pick_overseas_state_target = { SLOT = 3 MODE = aid }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_survey.6.a
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_1
+			scope:survey_state_1 = { cwp_state_valid_for_aid_survey = yes }
+			exists = scope:survey_good_1
+			has_variable = cwp_pick_1_type
+			has_variable = cwp_pick_1_cost
+			has_variable = cwp_pick_1_kind
+		}
+		cwp_start_aid_survey = { STATE = scope:survey_state_1 SLOT = 1 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_survey.6.b
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_2
+			scope:survey_state_2 = { cwp_state_valid_for_aid_survey = yes }
+			exists = scope:survey_good_2
+			has_variable = cwp_pick_2_type
+			has_variable = cwp_pick_2_cost
+			has_variable = cwp_pick_2_kind
+		}
+		cwp_start_aid_survey = { STATE = scope:survey_state_2 SLOT = 2 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.6.c
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_3
+			scope:survey_state_3 = { cwp_state_valid_for_aid_survey = yes }
+			exists = scope:survey_good_3
+			has_variable = cwp_pick_3_type
+			has_variable = cwp_pick_3_cost
+			has_variable = cwp_pick_3_kind
+		}
+		cwp_start_aid_survey = { STATE = scope:survey_state_3 SLOT = 3 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.6.e
+		default_option = yes
+		custom_tooltip = cwp_survey_cancel_tt
+		ai_chance = { base = 0 }
+	}
+
+	after = {
+		cwp_clear_survey_picker_vars = yes
+	}
+}
+
+# Host Response: Cold War Geological Aid Mission Offered (fired on host when patron launches cwp_start_aid_survey).
+cwp_survey.7 = {
+	type = country_event
+	placement = scope:cwp_aid_state
+
+	title = cwp_survey.7.t
+	desc = cwp_survey.7.d
+	flavor = cwp_survey.7.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_aid_patron
+		exists = scope:cwp_aid_state
+		exists = scope:cwp_aid_good
+	}
+
+	# Accept the foreign geological aid mission.
+	option = {
+		name = cwp_survey.7.a
+		default_option = yes
+		scope:cwp_aid_state = {
+			add_modifier = { name = cwp_survey_aid_development_mod years = 3 }
+		}
+		change_relations = {
+			country = scope:cwp_aid_patron
+			value = 10
+		}
+		scope:cwp_aid_patron = {
+			add_modifier = { name = cwp_survey_aid_prestige_mod years = 3 }
+		}
+		ai_chance = {
+			base = 80
+			modifier = {
+				trigger = { is_in_same_power_bloc = scope:cwp_aid_patron }
+				add = 30
+			}
+			modifier = {
+				trigger = { scope:cwp_aid_patron = { relations:root >= relations_threshold:amicable } }
+				add = 20
+			}
+		}
+	}
+
+	# Politely decline to protect domestic mineral sovereignty (refunds patron).
+	option = {
+		name = cwp_survey.7.b
+		custom_tooltip = cwp_survey_aid_decline_tt
+		hidden_effect = {
+			scope:cwp_aid_patron = {
+				if = {
+					limit = {
+						has_variable = cwp_survey_active
+						var:cwp_survey_target_state ?= scope:cwp_aid_state
+					}
+					cwp_cancel_geological_survey = yes
+				}
+			}
+		}
+		change_relations = {
+			country = scope:cwp_aid_patron
+			value = -5
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					NOT = { is_in_same_power_bloc = scope:cwp_aid_patron }
+					scope:cwp_aid_patron = { relations:root < 30 }
+				}
+				add = 30
+			}
+		}
+	}
+}
+
+# Host Response: Joint-Venture Cost Sharing (fired on host when an investor launches a Foreign Investment survey).
+cwp_survey.8 = {
+	type = country_event
+	placement = scope:cwp_jv_state
+
+	title = cwp_survey.8.t
+	desc = cwp_survey.8.d
+	flavor = cwp_survey.8.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_jv_investor
+		exists = scope:cwp_jv_state
+		exists = scope:cwp_jv_good
+	}
+
+	# Co-fund 50% of the expedition in exchange for a 5-year Joint-Venture Mining Charter and +10 relations.
+	option = {
+		name = cwp_survey.8.a
+		trigger = {
+			in_default = no
+			scope:cwp_jv_investor = {
+				has_variable = cwp_survey_active
+				var:cwp_survey_target_state ?= scope:cwp_jv_state
+			}
+		}
+		add_treasury = cwp_jv_half_cost_neg
+		scope:cwp_jv_investor = {
+			add_treasury = cwp_jv_half_cost_val
+			hidden_effect = {
+				if = {
+					limit = { has_variable = cwp_survey_refund }
+					change_variable = { name = cwp_survey_refund multiply = 0.5 }
+				}
+			}
+		}
+		scope:cwp_jv_state = {
+			add_modifier = { name = cwp_survey_joint_venture_mod years = 5 }
+		}
+		change_relations = {
+			country = scope:cwp_jv_investor
+			value = 10
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { gold_reserves >= 20000 }
+				add = 45
+			}
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_mining_concessions }
+				add = 25
+			}
+		}
+	}
+
+	# Let the foreign consortium shoulder the full cost.
+	option = {
+		name = cwp_survey.8.b
+		default_option = yes
+		custom_tooltip = cwp_survey_jv_decline_tt
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { gold_reserves < 15000 }
+				add = 50
+			}
+		}
+	}
+}
+
+# Investor Flashpoint: Resource Nationalism Escalation (fired when a host enacts State Mining Company within 10 years of our survey).
+cwp_survey.9 = {
+	type = country_event
+	placement = scope:cwp_nat_state
+
+	title = cwp_survey.9.t
+	desc = cwp_survey.9.d
+	flavor = cwp_survey.9.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_nat_host
+		exists = scope:cwp_nat_state
+	}
+
+	# Condemn the seizure and freeze mining investment in the host country.
+	option = {
+		name = cwp_survey.9.a
+		change_relations = {
+			country = scope:cwp_nat_host
+			value = -35
+		}
+		scope:cwp_nat_host = {
+			add_modifier = { name = cwp_survey_nationalization_freeze_mod years = 3 }
+		}
+		add_modifier = { name = cwp_survey_nationalization_stand_mod years = 2 }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_mining_concessions }
+				add = 25
+			}
+		}
+	}
+
+	# Demand a negotiated buyout compensation settlement.
+	option = {
+		name = cwp_survey.9.b
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_nat_host
+			value = -10
+		}
+		add_treasury = cwp_nat_buyout_val
+		scope:cwp_nat_host = {
+			add_treasury = cwp_nat_buyout_neg
+		}
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	# Accept sovereign resource rights calmly.
+	option = {
+		name = cwp_survey.9.c
+		change_relations = {
+			country = scope:cwp_nat_host
+			value = 5
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_state_mining_company
+						is_in_same_power_bloc = scope:cwp_nat_host
+					}
+				}
+				add = 35
+			}
+		}
+	}
+}
+
+# Offshore & Deep-Water Basin Survey Picker: top 3 coastal shelf/deep-water oil platform states.
+cwp_survey.10 = {
+	type = country_event
+	placement = root
+
+	title = cwp_survey.10.t
+	desc = cwp_survey.10.d
+	flavor = cwp_survey.10.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_survey_active }
+		cwp_country_has_offshore_survey_target = yes
+	}
+
+	immediate = {
+		save_scope_as = cwp_surveyor
+		ordered_scope_state = {
+			limit = { cwp_state_eligible_for_offshore_survey = yes }
+			order_by = cwp_survey_offshore_state_score
+			max = 1
+			save_scope_as = survey_state_1
+			cwp_pick_offshore_state_target = { SLOT = 1 }
+		}
+		if = {
+			limit = { exists = scope:survey_state_1 }
+			ordered_scope_state = {
+				limit = {
+					cwp_state_eligible_for_offshore_survey = yes
+					NOT = { this = scope:survey_state_1 }
+				}
+				order_by = cwp_survey_offshore_state_score
+				max = 1
+				save_scope_as = survey_state_2
+				cwp_pick_offshore_state_target = { SLOT = 2 }
+			}
+		}
+		if = {
+			limit = { exists = scope:survey_state_2 }
+			ordered_scope_state = {
+				limit = {
+					cwp_state_eligible_for_offshore_survey = yes
+					NOT = { this = scope:survey_state_1 }
+					NOT = { this = scope:survey_state_2 }
+				}
+				order_by = cwp_survey_offshore_state_score
+				max = 1
+				save_scope_as = survey_state_3
+				cwp_pick_offshore_state_target = { SLOT = 3 }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_survey.10.a
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_1
+			scope:survey_state_1 = { owner = root cwp_state_eligible_for_offshore_survey = yes }
+			exists = scope:survey_good_1
+			has_variable = cwp_pick_1_type
+			has_variable = cwp_pick_1_cost
+			has_variable = cwp_pick_1_kind
+		}
+		cwp_start_offshore_survey = { STATE = scope:survey_state_1 SLOT = 1 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_survey.10.b
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_2
+			scope:survey_state_2 = { owner = root cwp_state_eligible_for_offshore_survey = yes }
+			exists = scope:survey_good_2
+			has_variable = cwp_pick_2_type
+			has_variable = cwp_pick_2_cost
+			has_variable = cwp_pick_2_kind
+		}
+		cwp_start_offshore_survey = { STATE = scope:survey_state_2 SLOT = 2 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.10.c
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_3
+			scope:survey_state_3 = { owner = root cwp_state_eligible_for_offshore_survey = yes }
+			exists = scope:survey_good_3
+			has_variable = cwp_pick_3_type
+			has_variable = cwp_pick_3_cost
+			has_variable = cwp_pick_3_kind
+		}
+		cwp_start_offshore_survey = { STATE = scope:survey_state_3 SLOT = 3 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.10.e
+		default_option = yes
+		custom_tooltip = cwp_survey_cancel_tt
+		ai_chance = { base = 0 }
+	}
+
+	after = {
+		cwp_clear_survey_picker_vars = yes
+	}
+}
