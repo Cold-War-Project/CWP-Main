@@ -90,6 +90,8 @@ def scene(layer):
     collar = painted('collar', (0.075, 0.075, 0.075), 0.0, 0.8, brush=0.0, crease=0.0, edge=0.0, spec=0.0)
     white = painted('paper', (0.70, 0.70, 0.66), 0.0, 0.7, brush=0.04, crease=0.2, edge=0.0)
     for k, turn in enumerate((-50, -34, -20, 20, 34, 50)):
+        if k in (0, 5):    # their heads would stand right behind the faces of the two leaders
+            continue
         a = math.radians(turn)
         r = TABLE + 0.20
         size = (1.0, 0.97, 1.03, 0.99, 1.02, 0.96)[k]

@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""The journal icons of the strategic forces and of the nuclear balance, in the flat style of event_military and event_scales.
+
+    python3 -B tools/icon_art/nuclear_icons.py [output folder, default gfx/interface/icons/event_icons]
+
+Drawn with Pillow. Coordinates are texture pixels (152 x 152)."""
+import math
+import os
+import sys
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import to_dds
+
+SIZE, SS = 152, 8
+LIGHT, DARK = (219, 215, 201), (142, 142, 127)
+
+
+class Icon:
+    def __init__(self):
+        self.parts = {LIGHT: self._mask(), DARK: self._mask()}
+
+    @staticmethod
+    def _mask():
+        return Image.new('L', (SIZE * SS, SIZE * SS), 0)
+
+    def poly(self, pts, colour=LIGHT):
+        """Fill in one colour and take the other away; None cuts a gap."""
+        for key, mask in self.parts.items():
+            ImageDraw.Draw(mask).polygon([(x * SS, y * SS) for x, y in pts], fill=255 if key == colour else 0)
+
+    def box(self, x0, y0, x1, y1, colour=LIGHT):
+        self.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], colour)
+
+    def missile(self, x, y, long, wide, turn=0.0):
+        """Nose at the top, the middle at x, y; `turn` in degrees, clockwise."""
+        a = math.radians(turn)
+
+        def put(pts, colour):
+            self.poly([(x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a))
+                       for px, py in pts], colour)
+
+        r, top, low = wide / 2, -long / 2, long / 2
+        nose = 1.75 * wide
+        gap = max(2.6, wide * 0.09)
+        side = [(r * math.sin(t * math.pi / 40), top + nose * (1 - math.cos(t * math.pi / 40))) for t in range(21)]
+        tail = low - 0.42 * wide
+        for s in (-1, 1):
+            put([(s * r * 0.9, tail - 1.55 * wide), (s * r * 2.15, tail - 0.25 * wide), (s * r * 2.15, low), (s * r * 0.9, tail)], DARK)
+        put([(-r - gap, top + nose), (r + gap, top + nose), (r + gap, tail + gap), (-r - gap, tail + gap)], None)
+        put(side + [(r, tail)] + [(-r, tail)] + [(-px, py) for px, py in reversed(side)], LIGHT)
+        put([(-r * 0.62, tail + gap), (r * 0.62, tail + gap), (r * 0.86, low), (-r * 0.86, low)], DARK)
+        for at in (top + nose, top + nose + 1.9 * wide):
+            if at < tail - wide * 0.5:
+                put([(-r - 1, at), (r + 1, at), (r + 1, at + gap), (-r - 1, at + gap)], None)
+
+    def save(self, path):
+        full = ImageChops.lighter(self.parts[LIGHT], self.parts[DARK])
+        small = full.resize((SIZE, SIZE), Image.BOX)
+        shade = small.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(2.2)).point(lambda v: int(v * 0.75))
+        out = Image.merge('RGBA', [Image.new('L', (SIZE, SIZE), 0)] * 3 + [shade])
+        rgb = Image.composite(Image.new('RGB', full.size, LIGHT), Image.new('RGB', full.size, DARK), self.parts[LIGHT])
+        rgb = rgb.resize((SIZE, SIZE), Image.BOX).convert('RGBA')
+        rgb.putalpha(small)
+        out = Image.alpha_composite(out, rgb)
+        to_dds.save(out, path)
+
+
+def forces():
+    icon = Icon()
+    icon.missile(86, 66, 148, 32, 45)
+    return icon
+
+
+def balance():
+    """A pair of scales with a missile on either pan."""
+    icon = Icon()
+    icon.box(71, 26, 81, 128, DARK)
+    icon.box(46, 128, 106, 138, DARK)
+    icon.box(12, 20, 140, 30)
+    icon.poly([(76 + 9 * math.cos(i * math.pi / 16), 18 + 9 * math.sin(i * math.pi / 16)) for i in range(32)])
+    for x in (36, 116):
+        for s in (-1, 1):
+            icon.poly([(x + s * 1, 30), (x + s * 4, 30), (x + s * 29, 104), (x + s * 25, 104)], DARK)
+        icon.missile(x, 74, 62, 14)
+        icon.poly([(x + 32 * math.cos(i * math.pi / 24), 106 + 17 * math.sin(i * math.pi / 24)) for i in range(25)])
+    return icon
+
+
+if __name__ == '__main__':
+    root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+    folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, 'gfx/interface/icons/event_icons')
+    forces().save(os.path.join(folder, 'cwp_nw_forces.dds'))
+    balance().save(os.path.join(folder, 'cwp_nw_balance.dds'))

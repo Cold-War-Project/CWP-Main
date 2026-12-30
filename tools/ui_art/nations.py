@@ -154,14 +154,16 @@ def light():
 # --- the sign of the window: one flag peels off another
 
 def window(s):
-    """One flag comes off another."""
-    s.box(6, 13, 90, 19, 3)
-    s.box(10, 19, 86, 71)
-    s.poly([(86, 30), (86, 71), (44, 71)], on=0)
-    s.poly([(82, 33), (47, 67), (50, 34)], on=0)
-    s.poly([(80, 35), (49, 64), (52, 37)])
-    s.poly([(86, 43), (86, 71), (56, 71)])
-    s.box(10, 77, 86, 83, 3)
+    """A flag on a pole comes off at the lower corner; the flag of another nation, with its star, is under it."""
+    s.disc(13, 9, 6)
+    s.box(9.5, 12, 16.5, 92, 2)
+    s.box(20, 14, 90, 66)
+    s.poly([(91, 26), (91, 67), (45, 67)], on=0)
+    s.poly([(86, 28), (50, 62), (54, 31)])                 # the corner, folded back
+    s.poly([(91, 36), (91, 67), (58, 67)])                 # the flag below
+    x, y, r = 80.5, 57, 8.0
+    s.poly([(x + (r if i % 2 == 0 else r * 0.42) * math.sin(i * math.pi / 5),
+             y - (r if i % 2 == 0 else r * 0.42) * math.cos(i * math.pi / 5)) for i in range(10)], on=0)
 
 
 def assembly(s):

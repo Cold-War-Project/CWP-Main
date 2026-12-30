@@ -50,7 +50,7 @@ types cwp_nw_board_types {
 			onclick = "[GetScriptedGui('cwp_nw_open_board_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 			onclick = "[GetVariableSystem.Set('cwp_window', 'nuclear')]"
 		}
-		blockoverride "hud_tooltip" { tooltip = "cwp_nw_window" }
+		blockoverride "hud_tooltip" { tooltip = "cwp_nw_window_tt" }
 		# The radiation sign in peace, the red button under its cover when we can release nuclear weapons, open once we have
 		blockoverride "hud_ready" { visible = "[GetScriptedGui('cwp_nw_may_lift_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
 		blockoverride "hud_open" { visible = "[Not(GetScriptedGui('cwp_nw_cover_shut_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]" }
@@ -75,6 +75,13 @@ types cwp_nw_board_types {
 		}
 		blockoverride "board_icon" { texture = "gfx/interface/cwp_nw/arm_missile.dds" }
 		blockoverride "board_title" { text = "cwp_nw_window" }
+		blockoverride "board_help" {
+			cwp_ui_help_key = {
+				blockoverride "help_key_tooltip" { tooltip = "cwp_help_key_tt" }
+				blockoverride "help_key_open" { onclick = "[GetVariableSystem.Set('cwp_help', 'nuclear')]" }
+				blockoverride "help_key_on" { visible = "[GetVariableSystem.HasValue('cwp_help', 'nuclear')]" }
+			}
+		}
 		blockoverride "board_content" {
 			# Nothing before the numbers are counted, or for a country without nuclear weapons
 			widget = {
@@ -114,11 +121,25 @@ types cwp_nw_board_types {
 						}
 						blockoverride "choice_on" { visible = "[GetVariableSystem.Exists('cwp_nw_threat')]" }
 						blockoverride "choice_face" {
+							# Dark while our rival has no nuclear weapons, for then its map is empty
 							icon = {
 								size = { 36 36 }
 								parentanchor = center
 								texture = "gfx/interface/cwp_nw/view_threat.dds"
+								alpha = 0.35
 								alwaystransparent = yes
+							}
+							widget = {
+								size = { 100% 100% }
+								visible = "[GetPlayer.MakeScope.Var('cwp_nw_rival').IsSet]"
+								alwaystransparent = yes
+								icon = {
+									visible = "[GetPlayer.MakeScope.Var('cwp_nw_rival').GetCountry.MakeScope.Var('cwp_nw_r_russia').IsSet]"
+									size = { 36 36 }
+									parentanchor = center
+									texture = "gfx/interface/cwp_nw/view_threat.dds"
+									alwaystransparent = yes
+								}
 							}
 						}
 					}
@@ -618,6 +639,9 @@ types cwp_nw_board_types {
 					}
 				}
 			}
+
+			### The help screen: gui/cwp_nw_help.gui
+			cwp_nw_help_page = { }
 		}
 	}
 }

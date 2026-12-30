@@ -153,7 +153,9 @@ def desk(t, bank, fx, gold):
 
     t.put("", "# The interest rate: the one number that has to be compared with others.")
     t.layer("rate_plate")
-    t.put("textbox = {", "position = { 25 40 }", "size = { 80 40 }", "align = center|nobaseline",
+    t.put("icon = {", "position = { 54 32 }", "size = { 22 22 }", "alwaystransparent = yes",
+          'texture = "gfx/interface/icons/cwp_icons/central_bank.dds"', "}")
+    t.put("textbox = {", "position = { 25 48 }", "size = { 80 32 }", "align = center|nobaseline",
           'text = "cwp_fx_tab_interest"', "using = fontsize_large", 'tooltip = "[GetPlayer.GetInterestRateTooltip]"', "}")
 
     t.put("", "# The emergency place: a price freeze, or a new currency.",
@@ -258,8 +260,25 @@ def lever(t):
         if n:
             t.ring("default" if n > 0 else "bad", "policy_share", 78, eq("policy", n))
         t.button(key, key, 62, ask=False)
+        # The held one cannot be pressed, and a dead button turns its picture gray: the same picture once more, bright
+        t.put("icon = {", "size = { 41 41 }", "parentanchor = center", f'texture = "{ART}icon_{key}.dds"',
+              f'visible = "[{eq("policy", n)}]"', "alwaystransparent = yes", "}")
         t.put("}")
     t.put("}", "}")
+
+
+def area(t):
+    t.put("", "# The currency area: the key currency's country, and who holds a fixed rate to it (counted each January).",
+          "widget = {", "size = { 530 8 }", f'visible = "[{flag("area")}]"', "}",
+          "flowcontainer = {", f'visible = "[{flag("area")}]"', "direction = horizontal", "minimumsize = { 530 -1 }",
+          "margin = { 14 10 }", "spacing = 12",
+          "background = {", "using = entry_bg_simple", "}",
+          "widget = {", "size = { 56 40 }", 'tooltip = "cwp_fx_area_tt"',
+          "small_flag_no_interact = {", "parentanchor = center",
+          "datacontext = \"[GetGlobalVariable('cwp_fx_key').GetCountry]\"", "alwaystransparent = yes", "}", "}",
+          "cwp_ui_flags = {", "parentanchor = vcenter",
+          "blockoverride \"flags_list\" {", "datamodel = \"[GetGlobalList('cwp_fx_area')]\"", "}",
+          'blockoverride "flags_wrap" {', "datamodel_wrap = 13", "}", "}", "}")
 
 
 def build(without=()):
@@ -280,6 +299,7 @@ def build(without=()):
         strip(t, gold)
     causes(t, fx)
     lever(t)
+    area(t)
     t.put("}", "}")
     t.lines.append("}")
     return "\n".join(t.lines) + "\n"

@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""Draw the emblems and vote marks of the organizations tab (gfx/interface/cwp_orgs/*.dds).
+"""Draw the emblems and vote marks of the organizations tab (gfx/interface/cwp_orgs/*.dds), and the UN, NATO, IMF, Warsaw
+Pact and central bank emblems in gfx/interface/icons/cwp_icons.
 
-Own drawings, bronze line art like the UN and NATO emblems in gfx/interface/icons/cwp_icons. They are symbols of each
-organization's subject, not copies of its registered emblem. Run from the mod root; needs Pillow.
+Own drawings: symbols of each organization's subject, not copies of its registered emblem. The emblems in cwp_icons are the
+mod's older pictures (tools/intl_orgs/art), with thicker lines, because journal entries and the tabs show them at 24 to
+50 pixels. All but the Warsaw Pact's have the flat bone color of the signs in the sidebar. Run from the mod root; needs
+Pillow.
 """
 import math
 import os
 import struct
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 N = 1024            # drawing size; saved at 128
 OUT = "gfx/interface/cwp_orgs"
+ICONS = "gfx/interface/icons/cwp_icons"
+ART = "tools/intl_orgs/art"
+BONE = (218, 214, 200)
+# Pixels (of 1024) that the older emblems grow on every side
+GROW = {"united_nations": 4, "nato": 5, "imf": 0, "imf_seal": 4, "central_bank": 0}
 C = N / 2
 
 
@@ -144,15 +152,10 @@ def seat_elected(p):
     p.star(300, C, C + 30, f=0)
 
 
-def bronze(mask):
-    """Bronze gradient with a lit top edge, like the existing emblems."""
-    g = Image.linear_gradient("L").resize((N, N))
-    base = Image.merge("RGB", [g.point(lambda v, a=a, b=b: int(a + (b - a) * v / 255)) for a, b in
-                               ((214, 150), (168, 100), (124, 66))])
-    lit = ImageChops.subtract(mask, ImageChops.offset(mask, 0, 9)).filter(ImageFilter.GaussianBlur(2))
-    base.paste((246, 216, 178), mask=lit)
-    base.putalpha(mask)
-    return base
+def bone(mask):
+    im = Image.new("RGB", (N, N), BONE)
+    im.putalpha(mask)
+    return im
 
 
 def mark(color, sign):
@@ -175,7 +178,7 @@ def mark(color, sign):
     return im
 
 
-def save(im, name, size):
+def save(im, name, size, out=OUT):
     """Uncompressed 32-bit DDS with all mip levels (Pillow writes none), so small sizes stay smooth."""
     levels, n = [], size
     while n >= 1:
@@ -186,7 +189,7 @@ def save(im, name, size):
     head += struct.pack("<2I4x5I", 32, 0x41, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
     head += struct.pack("<5I", 0x401008, 0, 0, 0, 0)
     assert len(head) == 128
-    with open(os.path.join(OUT, name + ".dds"), "wb") as f:
+    with open(os.path.join(out, name + ".dds"), "wb") as f:
         f.write(head + b"".join(levels))
 
 
@@ -195,11 +198,17 @@ if __name__ == "__main__":
     for f in (world_bank, trade, europe, comecon, arab_league, oau, oas, asean):
         p = Pen()
         f(p)
-        save(bronze(p.im), f.__name__, 128)
+        save(bone(p.im), f.__name__, 128)
     for f in (seat_permanent, seat_elected):
         p = Pen()
         f(p)
-        save(bronze(p.im), f.__name__, 64)
+        save(bone(p.im), f.__name__, 64)
     # Vote marks: the shared signal colors (green ready, red against, gray off, amber under way).
     for n, c in (("yes", (79, 175, 105)), ("no", (205, 62, 50)), ("abstain", (118, 128, 132)), ("wait", (226, 156, 40))):
         save(mark(c, n), "vote_" + n, 64)
+    for name, grow in GROW.items():
+        mask = Image.open(os.path.join(ART, name + ".png")).convert("L").resize((N, N), Image.LANCZOS)
+        if grow:
+            mask = mask.filter(ImageFilter.MaxFilter(2 * grow + 1))
+        save(bone(mask), name, 128, ICONS)
+    save(Image.open(os.path.join(ART, "warsaw_pact.png")).resize((N, N), Image.LANCZOS), "warsaw_pact", 128, ICONS)

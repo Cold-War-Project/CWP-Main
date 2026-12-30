@@ -33,13 +33,13 @@ A **proposal** is its own contextless JE, active only while its vote is open (`p
 
 ## The organizations tab (24 December 2026, untested in game)
 
-One tab for twelve organizations: UN, NATO, Warsaw Pact, OAS, OAU, Arab League; IMF, World Bank, GATT, Comecon, Europe, ASEAN. The bar at the top holds emblems and no words: dim while we are not a member, an amber mark while a vote of ours is due. GATT shows only where the trade rounds of the economy branch exist (`cwp_trade_rounds_held`).
+One tab for twelve organizations: UN, NATO, Warsaw Pact, OAS, OAU, Arab League; IMF, World Bank, GATT, Comecon, Europe, ASEAN. The bar at the top holds emblems and no words; the page in view has a bright frame. A page of an organization we do not belong to starts with its emblem and name (`cwp_io_page_head`). An emblem is dim while we are not a member and carries an amber mark while a vote of ours is due. GATT shows only where the trade rounds of the economy branch exist (`cwp_trade_rounds_held`).
 
 | File | Holds |
 |---|---|
 | `tools/intl_orgs/gen_window.py` | **edit this**: each page as data (`PAGES`), months per vote (`MONTHS`), and the rows |
 | `tools/intl_orgs/window_types.gui`, `window_frame.gui` | **edit these**: the pieces, the frame, the sidebar place |
-| `tools/intl_orgs/emblems.py` | draws `gfx/interface/cwp_orgs/*.dds` (own drawings; needs Pillow) |
+| `tools/intl_orgs/emblems.py` | draws `gfx/interface/cwp_orgs/*.dds` and six icons in `gfx/interface/icons/cwp_icons/` (UN, NATO, Warsaw Pact, IMF, IMF seal, central bank) from the masks in `tools/intl_orgs/art/`. Flat bone, thick lines and mipmaps, so they can be read at 32 px; only the Warsaw Pact keeps its colors. Needs Pillow |
 | `gui/cwp_intl_orgs_window.gui`, `common/scripted_guis/cwp_io_window_sguis.txt`, `common/scripted_effects/cwp_io_window_effects.txt` | written by the generator |
 | `common/scripted_guis/cwp_io_sguis.txt` | the vote buttons on applications |
 | `gui/cwp_intl_orgs_je_widgets.gui`, `gui/scripted_widgets/cwp_scripted_widgets.txt` | the button inside the journal entries; startup registration |

@@ -36,6 +36,8 @@ It works like naval construction: buildings with staff give capacity, a project 
 
 **The help screen** (`gui/cwp_spy_help.gui`, the question mark in the head): [screens.md](screens.md), "The help screen of a window". It repeats rules of the table above in words, so it changes with them.
 
+**Missions and operations.** A line parts the keys of the missions from those of the operations, and the desk at its end says that each operation below takes a desk (`cwp_spy_desk_row_tt`). While an operation waits for our answer in an event, its keys are dead and say so (`cwp_spy_miss_answer_tt`).
+
 **Red Scare:** a public trial during `je_cwp_red_scare` raises fear by 8 if the spy worked for the Eastern camp. The combined build changes this call to `cwp_rs_move_fear` with `TT`.
 
 ## Unproven, check in the first launch

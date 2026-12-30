@@ -18,6 +18,8 @@
 
 **The help screen** (`gui/cwp_sp_help.gui`, the question mark in the head): [screens.md](screens.md), "The help screen of a window". Its texts name what a Moon landing needs first, the two ways to complete the program and the months after which a station or base is lost, so they change with those rules.
 
+**What the window shows by picture alone.** The icons of what flies stand in rows of four, centered under their place. An arrow between two halls lends the works of one hall to its neighbor, and it points toward the hall that receives them. In the designer the three chosen keys are bright, the others have an alpha of 0.4.
+
 **To change a number or a text of a mission, edit the table and run the generator.** Never edit a `cwp_sp_gen_*` file.
 
 ## The pieces, one commit each

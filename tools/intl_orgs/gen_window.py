@@ -114,6 +114,14 @@ def vote_rows(prop, reason):
                               reason if v != "pending" else None) for v in VOTES)
 
 
+NEEDED = {66.6: "cwp_io_needed_two_thirds", 50.1: "cwp_io_needed_majority", 100: "cwp_io_needed_all"}
+
+
+def bar_tip(share, needed):
+    """'In favor: 71% (needed: two thirds)'. needed = the key, or a function that gives it."""
+    return (f"raw_tooltip = \"[Localize('cwp_io_list_yes')]: #v [{share}|0]%#! [Localize({needed})]\"")
+
+
 def line_at(needed, width, visible=""):
     return f'''icon = {{
         {visible}
@@ -150,7 +158,7 @@ def vote(je, prop, needed, reason):
         bar = f'''blockoverride "vote_bar" {{
             cwp_io_share_bar = {{
                 visible = "[GetGlobalVariable('cwp_io_{prop}_open').IsSet]"
-                blockoverride "bar_tooltip" {{ raw_tooltip = "#v [GetGlobalVariable('cwp_io_{prop}_share').GetValue|0]%#! / {needed}%" }}
+                blockoverride "bar_tooltip" {{ {bar_tip(f"GetGlobalVariable('cwp_io_{prop}_share').GetValue", f"'{NEEDED[needed]}'")} }}
                 blockoverride "bar_value" {{ value = "[FixedPointToFloat(GetGlobalVariable('cwp_io_{prop}_share').GetValue)]" }}
                 {line_at(needed, 500)}
             }}
@@ -319,10 +327,11 @@ def apps(app, needed):
             tooltip = "cwp_io_vetoer_{n}_tt"
             blockoverride "vetoer" {{ datacontext = "[Scope.GetCountry.MakeScope.Var('cwp_un_vetoer_{n}').GetCountry]" }}
         }}''' for n in range(1, 6))
-    line = line_at(needed, 300)
+    line, need = line_at(needed, 300), f"'{NEEDED[needed]}'"
     if app == "un":     # a government that claims a seat needs only a majority
         line = (line_at(needed, 300, f'visible = "[Not({var}_majority\').IsSet)]"') + "\n"
                 + line_at(50.1, 300, f'visible = "[{var}_majority\').IsSet]"'))
+        need = f"Select_CString({var}_majority').IsSet, '{NEEDED[50.1]}', '{NEEDED[needed]}')"
     loan = ""
     if app == "imf_loan":
         loan = '''textbox = {
@@ -342,7 +351,7 @@ def apps(app, needed):
             cwp_io_application = {{
                 blockoverride "app_bar" {{
                     cwp_io_share_bar_small = {{
-                        blockoverride "bar_tooltip" {{ raw_tooltip = "#v [{var}_share').GetValue|0]%#! / {needed}%" }}
+                        blockoverride "bar_tooltip" {{ {bar_tip(f"{var}_share').GetValue", need)} }}
                         blockoverride "bar_value" {{ value = "[FixedPointToFloat({var}_share').GetValue)]" }}
                         {line}
                     }}
@@ -501,7 +510,14 @@ def on_page(tab):
 def page(p):
     tab = p["key"]
     member = f"GetPlayer.MakeScope.Var('cwp_io_member_{p['org']}').IsSet"
-    top = ""
+    # Members have the entry of that name below
+    top = f'''cwp_io_page_head = {{
+        {"" if tab == "gatt" else f'visible = "[Not({member})]"'}
+        blockoverride "head_icon" {{ texture = "{p["icon"]}" }}
+        blockoverride "head_name" {{ text = "cwp_io_head_{tab}" }}
+    }}
+    '''
+    below = ""
     if p.get("steps"):
         top += f'''cwp_io_join_steps = {{
             blockoverride "steps_visible" {{ visible = "[Not({member})]" }}
@@ -514,6 +530,20 @@ def page(p):
         top += f'''cwp_io_note = {{
             blockoverride "note_visible" {{ visible = "[{out}]" }}
             blockoverride "note_text" {{ text = "cwp_io_tab_{tab}_not_founded" }}
+        }}'''
+        below = f'''widget = {{
+            visible = "[{out}]"
+            parentanchor = hcenter
+            size = {{ 260 300 }}
+            alwaystransparent = yes
+
+            icon = {{
+                parentanchor = bottom
+                size = {{ 260 260 }}
+                alpha = 0.1
+                alwaystransparent = yes
+                texture = "{p["icon"]}"
+            }}
         }}'''
     if p["decisions"]:
         top += f'''
@@ -576,6 +606,7 @@ def page(p):
         {chr(10).join(free)}
         {outsider(p) if tab != "gatt" else ""}
         {entries}
+        {below}
     }}'''
 
 

@@ -238,7 +238,7 @@ def lamp_light():
     """The light of the lamps behind the board for every work pixel, 1 in front of a lamp and less between them."""
     def wave(size):
         return 0.5 + 0.5 * np.cos(2 * np.pi * ((np.arange(size * WORK) + 0.5) / WORK - size / 2 - LAMPS / 2) / LAMPS)
-    return (0.87 + 0.13 * np.outer(wave(BOARD_H), wave(BOARD_W))).astype(np.float32)
+    return (0.8925 + 0.04 * np.outer(wave(BOARD_H), wave(BOARD_W))).astype(np.float32)
 
 
 def box_of(mask):

@@ -8,7 +8,7 @@ The parts that all windows of the mod share, the places in the main interface th
 |---|---|
 | `gui/00_cwp_ui_parts.gui` | Shared pieces: window, side panel, tab, lamp, meter, ring, number, requirement, flags, face, buttons, card, sidebar place |
 | `gui/00_cwp_ui_drawer.gui` | The drawer: the frame of a wide window under a second name, for the intelligence window and Mission Control, which each create a panel of their own |
-| `gui/00_cwp_ui_help.gui`, `gui/cwp_spy_help.gui`, `gui/cwp_sp_help.gui` | The help screen of a wide window: its pieces, and the pages of the intelligence window and Mission Control. Texts: `localization/english/cwp/help/cwp_help_windows_l_english.yml` |
+| `gui/00_cwp_ui_help.gui`, `gui/cwp_spy_help.gui`, `gui/cwp_sp_help.gui`, `gui/cwp_nw_help.gui` | The help screen of a wide window: its pieces, and the pages of the intelligence window, Mission Control and the nuclear window. Texts: `localization/english/cwp/help/cwp_help_windows_l_english.yml` |
 | `gui/cwp_ui_sidebar_names.gui` | The names of the sidebar's buttons above our wide windows |
 | `gui/00_cwp_sidebar.gui` | The game's sidebar with three more places: organizations, intelligence, space |
 | `gui/cwp_ui_root.gui` | One window at a time; places outside the sidebar (clock below the date, nuclear button left of the map lenses, keys on the heads of the game's own panels) |
@@ -36,7 +36,9 @@ The parts that all windows of the mod share, the places in the main interface th
 3. **One meaning per lamp.** Amber: you can do something now (`lamp_call` blinks). Red: this hurts or threatens. Trouble at a place on the map is the triangle `marks/alert.dds`, a rival the crossed swords `marks/rival.dds`.
 4. **A closed window asks one question.** `board_visible` is a comparison of `cwp_window`, nothing more; the game looks at nothing below a hidden widget. An open window reads stored variables, no triggers or script values that loop.
 5. **Data for a window is worked out when it opens and once a month while it is used**, and is cleared a year after the last use. Pattern: `cwp_cwb_effects.txt` and `cwp_cwb_on_actions.txt`. Clear with `cwp_ui_drop`: it asks before it removes, and the game counts that as reading. Without it the error log names every variable that only the interface reads ("set but is never used"). A variable that is not cleared this way goes into the register: `python3 .claude/tools/check_variables.py --fix`.
-6. **Guard what another feature stores.** A widget with `visible = "[GetGlobalVariable('x').IsSet]"` around everything that reads `x`, and the `datacontext` one level below it. A scripted gui that is not in the build must never be asked.
+6. **Chosen among several.** Where one key of a row is chosen, it has the frame `cwp_ui_chosen` and the others have an `alpha` of 0.4 to 0.6.
+7. **Emblems of organizations** are flat bone (218, 214, 200), 128 px, with mipmaps. The lamps of the world map vary by 0.04 around one mean (`lamp_light` in `tools/world_board/build.py`); more shows as blotches on large countries.
+8. **Guard what another feature stores.** A widget with `visible = "[GetGlobalVariable('x').IsSet]"` around everything that reads `x`, and the `datacontext` one level below it. A scripted gui that is not in the build must never be asked.
 
 ## A new window
 
@@ -65,11 +67,11 @@ The sidebar has three buttons more than the game's and needs 900 px of height. B
 
 **What it covers.** The place of the clock below the date, unless it is one of the narrow ones, 1240 wide: `cwp_ui_hud_coldwar` is away while a window lies there. A new narrow window is added to its condition. Escape or the button in the head closes every window.
 
-**The names of the sidebar's buttons.** The game shows them right of the sidebar while the mouse is on it. They belong to the interface, so a wide window, which lies above the interface, covers them (a player's report, 30 Dec 2026). `gui/cwp_ui_sidebar_names.gui` shows them a second time above the windows, on `layer_ingame_menu_load`. The copies listen to the same two animations as the originals (`show_sidebar_labels`, `hide_sidebar_labels`) and are transparent (`alpha`) unless a wide window is open; the mouse goes through them, so the names disappear when it leaves the icons. **A button that is added to `gui/00_cwp_sidebar.gui`, moved or renamed needs the same change there.** Not yet seen in the game.
+**The names of the sidebar's buttons.** The game shows them right of the sidebar while the mouse is on it. They belong to the interface, so a wide window, which lies above the interface, covers them (a player's report, 30 Dec 2026). `gui/cwp_ui_sidebar_names.gui` shows them a second time above the windows, on `layer_ingame_menu_load`. The copies listen to the same two animations as the originals (`show_sidebar_labels`, `hide_sidebar_labels`) and are transparent (`alpha`) unless a wide window is open; the mouse goes through them, so the names disappear when it leaves the icons. The shade behind them is 620 wide, so that it fades only after the longest name; a longer name needs a wider shade. **A button that is added to `gui/00_cwp_sidebar.gui`, moved or renamed needs the same change there.** Seen in the game over the wide windows (30 Dec 2026).
 
 ## The help screen of a window
 
-A key with a question mark in the head, left of the cross, lays a page over the content; the key, or closing the window, takes it away. The intelligence window and Mission Control have one, because players could not tell how to begin and what to aim for (a player's report, 30 Dec 2026). The windows themselves got no new words. Not yet seen in the game.
+A key with a question mark in the head, left of the cross, lays a page over the content; the key, or closing the window, takes it away. The intelligence window and Mission Control have one, because players could not tell how to begin and what to aim for (a player's report, 30 Dec 2026), and so has the nuclear window. The windows themselves got no new words. The first two have been seen in the game, the third not yet.
 
 - The page has three parts: the steps in order, with a tick on what is done and a bright frame on the next one; what to aim for and when, with the pictures of the keys that lead there; and the one rule that is easy to get wrong, drawn as the bar it belongs to.
 - For another window: put a `cwp_ui_help_key` into the block `board_help` and a page made from `cwp_ui_help_page` last into `board_content`, both with a new value of the interface variable `cwp_help`. `cwp_ui_board` clears that variable whenever a window opens.
@@ -135,6 +137,7 @@ Opened by the clock below the date. From left to right it is one picture: the We
 | Part | Shows | Source |
 |---|---|---|
 | Bar in the title | The balance of forces; the bright stretch and the arrow in it show what one side has gained since the player last looked (a new look counts after half a year). A click opens the entry "The Correlation of Forces" | `cwp_cw_correlation`, `cwp_cwb_was` on the player |
+| Keys at the right of the title | The other windows of the same subject: "The National Question" (only while it has something to show; it stands outermost, so it leaves no hole), "The Winds of Change", "Eastern Bloc", the news dossier, "The Military Balance" | the `cwp_ui_hud_*` types, from x 812 on; the bar ends at x 800 |
 | Flags left and right | The governments of each camp, largest economy on top, without colonies, most of which fly their ruler's flag (`cwp_cwb_has_own_flag`; satellites, occupied countries and dominions are there), bright for members of the leader's bloc | lists `cwp_cwb_west`, `cwp_cwb_east` |
 | Map | Land by the owner's camp: brightest in the leader's bloc, darkest for subjects, a little darker still for countries outside both camps that are on one side in their region, amber stripes where both leaders have an influence of 10 or more (stripes, because with red-green color blindness amber looks like the East's red), a white flash where a state is occupied and during a crisis | `cwp_wb_west`, `_east`, `_contested` on each country (only these and `cwp_wb_alert` belong to the map: the other `cwp_wb_` names are the World Bank's) |
 | Faces | The rulers of the two leading countries; an empty chair when a camp has no leader | `cwp_cw_west_leader`, `_east_leader` |
@@ -173,7 +176,7 @@ With other content in the build the same window shows more, without a patch, bec
 
 ## The window "The Winds of Change"
 
-The end of empire as a row of flagpoles. Opened by the flag on the head of the game's diplomatic panel. It is there from the first day: the journal entry of the same name opens at the first month's end and only then marks the colonies, so until then `cwp_pole_is_colony` asks what the entry will ask. The bar in the title and the entry's buttons come with the entry. The first month has not been seen in the game yet. A colony and a former colony see the poles of the country that rules or ruled them, an empire its own, everybody else those of the world; the globe in the title bar switches.
+The end of empire as a row of flagpoles. Opened by the flag on the head of the game's diplomatic panel and in the title bar of the window "Cold War". It is there from the first day: the journal entry of the same name opens at the first month's end and only then marks the colonies, so until then `cwp_pole_is_colony` asks what the entry will ask. The bar in the title and the entry's buttons come with the entry. The first month has not been seen in the game yet. A colony and a former colony see the poles of the country that rules or ruled them, an empire its own, everybody else those of the world; the globe in the title bar switches.
 
 | Part | Shows | Source |
 |---|---|---|
@@ -184,7 +187,7 @@ The end of empire as a row of flagpoles. Opened by the flag on the head of the g
 | Ring | Green: the months until an agreed date. Red: the months until it demands one | `cwp_emp_promise_months`, `cwp_emp_demand_months` |
 | Free countries | Right of the colonies, the last to leave first: own flag on top, and the old ruler's as high as their relations. A blue or red lamp for its camp | `cwp_pole_left`, `cwp_pole_from`, `cwp_pole_tie`, `cwp_cw_west`, `cwp_cw_east` |
 | Title bar | The tide of anticolonial nationalism with its marks; a click opens the journal entry. Then, for an empire at war with colonies, the months of colonial war | the entry's first bar, `cwp_emp_war_months` |
-| Table | The country in the beam: what makes its flag climb (the tide, foreign support, shelter abroad), its keys for more or less autonomy or a treaty, and the key to its own journal entry if that decides about it. For a free country the relations with the old ruler and the treaty of independence | live; `cwp_emp_bases`, `cwp_emp_answer`, `cwp_pole_story` |
+| Table | The country in the beam (over its flag, the game's own breakdown of its liberty desire): what makes its flag climb (the tide, foreign support, shelter abroad), its keys for more or less autonomy or a treaty, and the key to its own journal entry if that decides about it. For a free country the relations with the old ruler and the treaty of independence | live; `cwp_emp_bases`, `cwp_emp_answer`, `cwp_pole_story` |
 | Keys at the right | The buttons of the journal entry "The Winds of Change", with their own conditions, prices and tooltips | `icon` in `cwp_decolonization_buttons.txt` |
 
 The demands and the line at 75, the promised dates, the shelter, the treaties and the months of colonial war come from the branch "end of empire" (`cwp_emp_*`). The window only reads them, so without that branch these parts are simply absent. With it, a small link patch puts the colonies with a date where their flags hang and marks those that settlers govern, because script has to read that branch's variables for it.
@@ -201,7 +204,7 @@ The flags of the sheet are those of the open collection `flag-icons` (MIT licens
 
 ## The window "Eastern Bloc"
 
-What a communist state holds, is taking over or has lost, as a row of flagpoles on a city square at night. Opened by the star over a wall on the head of the game's diplomatic panel, beside the flag of "The Winds of Change". A state with a bloc sees its own, a satellite or a former one that of its ruler, everybody else the largest one.
+What a communist state holds, is taking over or has lost, as a row of flagpoles on a city square at night. Opened by the star over a wall on the head of the game's diplomatic panel, beside the flag of "The Winds of Change", and in the title bar of the window "Cold War". A state with a bloc sees its own, a satellite or a former one that of its ruler, everybody else the largest one.
 
 | Part | Shows | Source |
 |---|---|---|
@@ -213,7 +216,7 @@ What a communist state holds, is taking over or has lost, as a row of flagpoles 
 | Tank | The ruler's troops occupy the country: a military occupation, or an intervention that won | `cwp_sat_tanks` |
 | Border | Barbed wire; a wall once the ruler has proclaimed limited sovereignty; a broken wall once it has renounced intervention | `cwp_ebloc_doctrine_var`, `cwp_ebloc_sinatra_var` on the ruler, live |
 | Title bar | The name of the bloc, its ruler, and whether the ruler's troops would still win: a lamp each for legitimacy, peace and the army. Then our own open journal entries about the bloc | live; `cwp_sat_named`, `cwp_sat_army` |
-| Table | The country in the beam: communist control and resistance, or how close the crisis is and foreign support for its independence; its keys for more or less autonomy or a treaty | live and as above |
+| Table | The country in the beam (over its flag, the game's own breakdown of its liberty desire): communist control and resistance, or how close the crisis is and foreign support for its independence; its keys for more or less autonomy or a treaty | live and as above |
 | Keys at the right | Our decisions about the bloc and the buttons of our open journal entries about it, with their own conditions, prices and tooltips | `GetPlayer.GetDecisions`, found by name; `icon` in `cwp_ebloc_buttons.txt` and `cwp_sovietization_buttons.txt` |
 
 **When a crisis opens** comes from the entry's own values and triggers (`cwp_ebloc_unrest_value`, `cwp_ebloc_crisis_threshold`, `cwp_ebloc_sol_fall_value`, `cwp_ebloc_door_reform`; `ebloc.md`). The crowd shows the nearest of its three ways, the table the streets and the workers in a well each. Only the numbers beside them are repeated: 5% radicals, legitimacy 50, 10% clout (`cwp_sat_values.txt`, `cwp_sat_measure_heat`, the text `cwp_sat_heat_text`).
@@ -228,7 +231,7 @@ What a communist state holds, is taking over or has lost, as a row of flagpoles 
 
 ## The window "The National Question"
 
-The nations inside a multinational state, as a stone wall with one flag for each. On top hangs the flag of the state; as a nation climbs from agitation to independence, that flag comes off from the lower right corner in five steps, and the nation's own flag shows below it. Opened by the flag left of the title of the game's politics panel, which shows while the journal entry "The National Question" (`je_cwp_frag_nations`) is open in our own state or in another, and goes with the last of them (if that state is annexed instead, with the next click on the key, or after two months). Our own state comes first; the flags in the title bar switch to the others. Not seen in the game yet: its tooltips the first time the window opens (they asked for a country before there was one), and the key going.
+The nations inside a multinational state, as a stone wall with one flag for each. On top hangs the flag of the state; as a nation climbs from agitation to independence, that flag comes off from the lower right corner in five steps, and the nation's own flag shows below it. Opened by the flag left of the title of the game's politics panel and in the title bar of the window "Cold War", which shows while the journal entry "The National Question" (`je_cwp_frag_nations`) is open in our own state or in another, and goes with the last of them (if that state is annexed instead, with the next click on the key, or after two months). Our own state comes first; the flags in the title bar switch to the others. Not seen in the game yet: its tooltips the first time the window opens (they asked for a country before there was one), and the key going.
 
 | Part | Shows | Source |
 |---|---|---|
@@ -261,7 +264,7 @@ The window in which a crisis between the superpowers asks for an answer: both le
 | `gui_window = event_window_cwp_crisis` | A crisis that runs: the country with the challenger's arrows, five lamps for the stakes. From step 4 on the light turns red and the bombers of both sides are on the map |
 | `gui_window = event_window_cwp_crisis_question` | A country that has just changed sides (`cwp_th_question` on the player), before anybody has demanded anything |
 
-Both show the camps on the map with a sign at the country's capital, and in the strip below the flag of each leader, the sign of a country with nuclear weapons, and its credibility; in a crisis also in red what backing down now would cost. The window shows the crisis that runs, not the one an event was about when it came, so its events need `cancellation_trigger = { NOT = { global_var:cwp_th_crisis ?= scope:cwp_th_country } }`. The events come from the regional struggles (`cwp_th_events.txt`), whose branch knows neither the window nor the trigger: a link patch and a fix add them. For another crisis make a third window from `cwp_crisis_room`: it has the blocks `room_alarm`, `room_marks`, `room_country` and `room_stakes`, and `gui/eventwindow.gui` needs its name.
+Both show the camps on the map with a sign at the country's capital, and in the strip below the flag of each leader, the sign of a country with nuclear weapons, and its credibility; in a crisis also in red what backing down now would cost. The window shows the crisis that runs, not the one an event was about when it came, so its events need `cancellation_trigger = { NOT = { global_var:cwp_th_crisis ?= scope:cwp_th_country } }`. The events come from the regional struggles (`cwp_th_events.txt`), whose branch knows neither the window nor the trigger: a link patch and a fix add them. Behind the table stand four people: two more, half hidden by the faces, looked like stray shoulders. For another crisis make a third window from `cwp_crisis_room`: it has the blocks `room_alarm`, `room_marks`, `room_country` and `room_stakes`, and `gui/eventwindow.gui` needs its name.
 
 **Needs** the window "Cold War": the map's camps, the lamps and the credibility bars are its pieces, and `cwp_cwb_open_map_sgui` works out who stands where when the crisis room opens.
 

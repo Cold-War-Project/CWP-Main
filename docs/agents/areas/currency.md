@@ -4,6 +4,8 @@ Status: built 24 December 2026, replaces the four-stage draft of early December 
 
 The player's whole view is the **Currency tab** of the budget panel. The tab holds no words, only the interest rate and the months left in a run; every picture has a tooltip with exact numbers.
 
+The last row shows the key currency's flag and the flags of all countries whose money is tied to it (global list `cwp_fx_area`), for the key currency country and for those countries only (`cwp_fx_in_key_area`). `cwp_fx_gold_year` refills the list each January in the loop that adds up their economies, and `cwp_fx_start_countries` fills it at the start, so a country that changes its peg shows up or leaves the next January.
+
 ## The rules in short
 
 | Part | What happens |

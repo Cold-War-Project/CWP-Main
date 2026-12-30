@@ -174,7 +174,7 @@ def card(o, r):
 	o(f"""
 		textbox = {{
 			visible = "[{at_least(state, 1)}]"
-			position = {{ 8 86 }}
+			position = {{ 8 89 }}
 			size = {{ 220 20 }}
 			align = left|nobaseline
 			elide = right
@@ -184,7 +184,7 @@ def card(o, r):
 		}}
 		flowcontainer = {{
 			visible = "[{free}]"
-			position = {{ 8 106 }}
+			position = {{ 8 109 }}
 			alwaystransparent = yes
 			direction = horizontal
 			spacing = 4
@@ -363,13 +363,17 @@ def place(o, space, number, d):
 			o(icon("bead_empty", bx, by, 12, 12))
 			o(icon("bead", bx, by, 12, 12, at_least(value("cwp_sp_geo_taken"), n + 1)))
 		o("}")
-	for n, r in enumerate(mine):
-		# The low and the medium orbit lie so close together that their rows would meet
-		left, step = {"low": (0, 26), "medium": (11, 27)}.get(d, (1, 27))
-		ix, iy = left + (n % 4) * step, top + (n // 4) * 27
-		st = value(f"cwp_sp_state_{r['key']}")
-		o(icon(f"i_{r['key']}", ix, iy, 26, 26, eq(st, 3)))
-		o(icon(f"i_{r['key']}", ix, iy, 26, 26, eq(st, 4), "color = { 0.25 0.25 0.25 1 }\n"))
+	# Rows of four under the middle of the place. The low and the medium orbit lie so close together that wider rows
+	# would meet
+	size = 24 if d in ("low", "medium") else 26
+	for n in range(0, len(mine), 4):
+		o(f"flowcontainer = {{\nparentanchor = top|hcenter\nposition = {{ 0 {top + (n // 4) * 27} }}\n"
+			"direction = horizontal\nspacing = 1\nignoreinvisible = yes\nalwaystransparent = yes")
+		for r in mine[n:n + 4]:
+			st = value(f"cwp_sp_state_{r['key']}")
+			for state, extra in ((3, ""), (4, "color = { 0.25 0.25 0.25 1 }\n")):
+				o(icon(f"i_{r['key']}", 0, 0, size, size, eq(st, state), extra).replace("position = { 0 0 }\n", ""))
+		o("}")
 	o("flowcontainer = {\nparentanchor = top|hcenter\nposition = { 0 298 }\ndirection = horizontal\nignoreinvisible = yes\nalwaystransparent = yes")
 	for n in range(10):
 		o(icon("drum", 0, 0, 11, 14, at_least(value(f"cwp_sp_factor_{d}"), n + 1)).replace("position = { 0 0 }\n", ""))
@@ -380,6 +384,7 @@ def place(o, space, number, d):
 			size = {{ {32 * wide} 88 }}
 			scissor = yes
 			cwp_ui_flags = {{
+				parentanchor = top|hcenter
 				blockoverride "flags_list" {{ datamodel = "[GetGlobalList('cwp_sp_at_{d}')]" }}
 				blockoverride "flags_wrap" {{ datamodel_wrap = {wide} }}
 			}}
@@ -403,16 +408,31 @@ def hall(o, space, s):
 	o(f'widget = {{\nvisible = "[{is_set(f"cwp_sp_s{s}_type")}]"\nsize = {{ 100% 100% }}\nalwaystransparent = yes')
 	rocket(o, s, 16, 114, value(f"cwp_sp_bar_{s}"))
 	small_picture(o, space, s, 6, 6)
-	o(f"""textbox = {{
+	o(f"""flowcontainer = {{
 			visible = "[Not({eq(st, 6)})]"
-			position = {{ 0 376 }}
-			size = {{ 112 28 }}
-			align = center|nobaseline
+			parentanchor = top|hcenter
+			position = {{ 0 378 }}
+			direction = horizontal
+			spacing = 4
 			alwaystransparent = yes
-			using = fontsize_large
-			raw_text = "#v [{value(f'cwp_sp_left_{s}')}|0]#!"
+			icon = {{
+				parentanchor = vcenter
+				size = {{ 20 20 }}
+				alwaystransparent = yes
+				texture = "{ART}hammer.dds"
+			}}
+			textbox = {{
+				parentanchor = vcenter
+				autoresize = yes
+				align = left|nobaseline
+				alwaystransparent = yes
+				using = fontsize_large
+				raw_text = "#v [{value(f'cwp_sp_left_{s}')}|0]#!"
+			}}
 		}}
 	}}""")
+	# The arrow in the picture points left: to the launch pad, and to a hall with a smaller number
+	right = at_least(var(f"cwp_sp_s{s}_for"), s + 1)
 	for gui, pic, cond in ((f"cwp_sp_lend_{s}_sgui", "plus", eq(st, 1)), (f"cwp_sp_lend_{s}_sgui", "arrow", eq(st, 2)),
 			(f"cwp_sp_swap_{s}_sgui", None, eq(st, 6))):
 		o(f"""button = {{
@@ -420,10 +440,13 @@ def hall(o, space, s):
 			size = {{ 100% 100% }}
 			onclick = "[{sgui(gui, 'Execute')}]"
 			tooltip = "[{sgui(gui, 'ExecuteTooltip')}]" """)
-		if pic:
+		if pic == "arrow":
+			for cond, turn in ((f"Not({right})", ""), (right, "\nmirror = horizontal")):
+				o(f'icon = {{\nvisible = "[{cond}]"\nparentanchor = center\nsize = {{ 40 40 }}\nalwaystransparent = yes\ntexture = "{ART}arrow.dds"{turn}\n}}')
+		elif pic:
 			o(f'icon = {{\nparentanchor = center\nsize = {{ 40 40 }}\nalwaystransparent = yes\ntexture = "{ART}{pic}.dds"\n}}')
 		else:
-			o(f'icon = {{\nparentanchor = bottom|hcenter\nposition = {{ 0 -4 }}\nsize = {{ 28 28 }}\nalwaystransparent = yes\ntexture = "{ART}arrow.dds"\nmirror = horizontal\n}}')
+			o(f'icon = {{\nparentanchor = bottom|hcenter\nposition = {{ 0 -4 }}\nsize = {{ 28 28 }}\nalwaystransparent = yes\ntexture = "{ART}arrow.dds"\n}}')
 		o("}")
 	confirm(o, f"hall{s}", 82, 8, f"cwp_sp_cancel_{s}_sgui", f"cwp_sp_s{s}_type")
 	o("}")
