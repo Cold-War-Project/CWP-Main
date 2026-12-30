@@ -1,0 +1,127 @@
+﻿# Cold War Project: Mining Policy law group (Economy Rework Phase 2b).
+# Governs mineral extraction taxation, investment concessions, and state mining companies.
+
+law_mining_concessions = {
+	group = lawgroup_mining_policy
+
+	icon = "gfx/interface/icons/law_icons/cwp/mining_concessions.dds"
+
+	progressiveness = -25
+
+	can_enact = {
+		NOT = { has_law_or_variant = law_type:law_command_economy }
+	}
+
+	ai_will_do = {
+		NOT = { has_law_or_variant = law_type:law_command_economy }
+	}
+
+	modifier = {
+		building_group_bg_mining_tax_mult = -0.25
+		building_group_bg_mining_throughput_add = 0.05
+		building_group_bg_extraction_construction_efficiency_add = 0.10
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_laissez_faire
+					has_law_or_variant = law_type:law_extraction_economy
+				}
+			}
+			add = 50
+		}
+	}
+}
+
+law_mining_royalty_regime = {
+	group = lawgroup_mining_policy
+
+	icon = "gfx/interface/icons/law_icons/cwp/mining_royalty_regime.dds"
+
+	progressiveness = 25
+
+	modifier = {
+		building_group_bg_mining_tax_mult = 0.50
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+
+		if = {
+			limit = { has_law_or_variant = law_type:law_interventionism }
+			add = 25
+		}
+	}
+}
+
+law_state_mining_company = {
+	group = lawgroup_mining_policy
+
+	icon = "gfx/interface/icons/law_icons/cwp/state_mining_company.dds"
+
+	progressiveness = 75
+
+	modifier = {
+		building_group_bg_mining_throughput_add = 0.10
+		building_nationalization_cost_mult = -0.50
+	}
+
+	on_enact = {
+		custom_tooltip = {
+			text = cwp_state_mining_company_enact_tt
+			save_scope_as = cwp_mining_nat_country
+			every_country = {
+				limit = {
+					NOT = { this = scope:cwp_mining_nat_country }
+					save_temporary_scope_as = cwp_mining_foreign_owner
+					scope:cwp_mining_nat_country = {
+						any_scope_building = {
+							is_building_group = bg_mining
+							fraction_of_levels_owned_by_country = {
+								target = scope:cwp_mining_foreign_owner
+								value > 0
+							}
+						}
+					}
+				}
+				change_relations = {
+					country = scope:cwp_mining_nat_country
+					value = -25
+				}
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+
+		if = {
+			limit = { has_law_or_variant = law_type:law_command_economy }
+			add = 250
+		}
+
+		if = {
+			limit = { has_law_or_variant = law_type:law_cooperative_ownership }
+			add = 100
+		}
+	}
+}

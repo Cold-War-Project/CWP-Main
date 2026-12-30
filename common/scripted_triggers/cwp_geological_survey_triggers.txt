@@ -1,0 +1,282 @@
+﻿# Cold War Project: Geological Survey triggers (Economy Rework Phase 2b & 2b.2).
+
+# State scope: state is not on cooldown/active survey and holds at least one full or near-full mine.
+cwp_state_has_full_mine_for_survey = {
+	NOT = { has_modifier = cwp_survey_cooldown_mod }
+	NOT = { has_modifier = cwp_survey_active_mod }
+	OR = {
+		any_scope_building = {
+			is_building_type = building_ferroalloy_mine
+			occupancy >= 0.50
+			NOT = { can_queue_building_levels = 3 }
+		}
+		any_scope_building = {
+			is_building_type = building_nonferrous_mine
+			occupancy >= 0.50
+			NOT = { can_queue_building_levels = 3 }
+		}
+		any_scope_building = {
+			is_building_type = building_industrial_minerals_mine
+			occupancy >= 0.50
+			NOT = { can_queue_building_levels = 3 }
+		}
+		any_scope_building = {
+			is_building_type = building_precious_metals_mine
+			occupancy >= 0.50
+			NOT = { can_queue_building_levels = 3 }
+		}
+		any_scope_building = {
+			is_building_type = building_coal_mine
+			occupancy >= 0.50
+			NOT = { can_queue_building_levels = 3 }
+		}
+		any_scope_building = {
+			is_building_type = building_rare_earth_elements_mine
+			occupancy >= 0.50
+			NOT = { can_queue_building_levels = 3 }
+		}
+		any_scope_building = {
+			is_building_type = building_uranium_mine
+			occupancy >= 0.50
+			NOT = { can_queue_building_levels = 3 }
+		}
+	}
+}
+
+# State scope: state is not on cooldown/active survey, has hidden prospectivity >= 1, and lacks at least one mine deposit.
+cwp_state_can_prospect_new_mine = {
+	NOT = { has_modifier = cwp_survey_cooldown_mod }
+	NOT = { has_modifier = cwp_survey_active_mod }
+	state_region = {
+		has_variable = cwp_prospectivity
+		var:cwp_prospectivity >= 1
+	}
+	OR = {
+		NOT = { has_potential_resource = building_ferroalloy_mine }
+		NOT = { has_potential_resource = building_nonferrous_mine }
+		NOT = { has_potential_resource = building_industrial_minerals_mine }
+		NOT = { has_potential_resource = building_precious_metals_mine }
+		NOT = { has_potential_resource = building_coal_mine }
+		NOT = { has_potential_resource = building_rare_earth_elements_mine }
+		NOT = { has_potential_resource = building_uranium_mine }
+	}
+}
+
+# State scope: eligible for either brownfield expansion or frontier prospecting.
+cwp_state_eligible_for_any_survey = {
+	OR = {
+		cwp_state_has_full_mine_for_survey = yes
+		cwp_state_can_prospect_new_mine = yes
+	}
+}
+
+# State scope (root = surveying country): state belongs to a subject of root and is eligible for survey.
+cwp_state_valid_for_subject_survey = {
+	owner = {
+		is_subject_of = root
+		NOT = { has_war_with = root }
+	}
+	cwp_state_eligible_for_any_survey = yes
+}
+
+# State scope (root = surveying country): state belongs to a non-subject treaty partner granting root
+# foreign investment rights, not at war with root, and not on State Mining Company.
+cwp_state_valid_for_foreign_survey = {
+	owner = {
+		NOT = { this = root }
+		NOT = { is_subject_of = root }
+		NOT = { has_war_with = root }
+		NOT = { has_law_or_variant = law_type:law_state_mining_company }
+		any_scope_treaty = {
+			binds = root
+			any_scope_article = {
+				has_type = foreign_investment_rights
+				target_country = root
+			}
+		}
+	}
+	cwp_state_eligible_for_any_survey = yes
+}
+
+# State scope: at least one full/near-full mine in this state produces a good trading >= +25% above base price.
+cwp_state_brownfield_price_urgent = {
+	OR = {
+		AND = {
+			any_scope_building = { is_building_type = building_ferroalloy_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			market ?= { mg:ferroalloys ?= { market_goods_pricier >= 0.25 } }
+		}
+		AND = {
+			any_scope_building = { is_building_type = building_nonferrous_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			market ?= { mg:nonferrous_metals ?= { market_goods_pricier >= 0.25 } }
+		}
+		AND = {
+			any_scope_building = { is_building_type = building_industrial_minerals_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			market ?= { mg:industrial_minerals ?= { market_goods_pricier >= 0.25 } }
+		}
+		AND = {
+			any_scope_building = { is_building_type = building_precious_metals_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			market ?= { mg:precious_metals ?= { market_goods_pricier >= 0.25 } }
+		}
+		AND = {
+			any_scope_building = { is_building_type = building_coal_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			market ?= { mg:coal ?= { market_goods_pricier >= 0.25 } }
+		}
+		AND = {
+			any_scope_building = { is_building_type = building_rare_earth_elements_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			market ?= { mg:rare_earth_elements ?= { market_goods_pricier >= 0.25 } }
+		}
+		AND = {
+			any_scope_building = { is_building_type = building_uranium_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			market ?= { mg:uranium ?= { market_goods_pricier >= 0.25 } }
+		}
+	}
+}
+
+# Country scope: country holds at least one active Foreign Investment Rights treaty as investor.
+cwp_country_has_foreign_investment_treaty = {
+	any_scope_treaty = {
+		any_scope_article = {
+			has_type = foreign_investment_rights
+			target_country = root
+		}
+	}
+}
+
+# Country scope: country has at least one eligible subject state for survey.
+cwp_country_has_subject_survey_target = {
+	any_subject_or_below = {
+		NOT = { has_war_with = root }
+		any_scope_state = { cwp_state_eligible_for_any_survey = yes }
+	}
+}
+
+# Country scope: country has at least one eligible foreign investment partner state for survey.
+cwp_country_has_foreign_survey_target = {
+	any_scope_treaty = {
+		any_scope_article = {
+			has_type = foreign_investment_rights
+			target_country = root
+			source_country = {
+				NOT = { this = root }
+				NOT = { is_subject_of = root }
+				NOT = { has_war_with = root }
+				NOT = { has_law_or_variant = law_type:law_state_mining_company }
+				any_scope_state = { cwp_state_eligible_for_any_survey = yes }
+			}
+		}
+	}
+}
+
+# Country scope: country has at least one state eligible for domestic, subject, or foreign partner survey.
+cwp_country_has_survey_target = {
+	OR = {
+		any_scope_state = { cwp_state_has_full_mine_for_survey = yes }
+		any_scope_state = { cwp_state_can_prospect_new_mine = yes }
+		cwp_country_has_subject_survey_target = yes
+		cwp_country_has_foreign_survey_target = yes
+	}
+}
+
+# Country scope: checks if active survey target state still meets ownership / subject / treaty conditions.
+cwp_survey_target_still_valid = {
+	exists = var:cwp_survey_target_state
+	has_variable = cwp_survey_kind
+	OR = {
+		# Domestic survey: must still own the state.
+		AND = {
+			OR = {
+				var:cwp_survey_kind ?= flag:brownfield
+				var:cwp_survey_kind ?= flag:frontier
+			}
+			var:cwp_survey_target_state = { owner = root }
+		}
+		# Subject survey: state must belong to root or a non-hostile subject of root.
+		AND = {
+			OR = {
+				var:cwp_survey_kind ?= flag:subject_brownfield
+				var:cwp_survey_kind ?= flag:subject_frontier
+			}
+			var:cwp_survey_target_state = {
+				OR = {
+					owner = root
+					owner = {
+						is_subject_of = root
+						NOT = { has_war_with = root }
+					}
+				}
+			}
+		}
+		# Foreign investment survey: state owned by root/subject, OR treaty still active without war or State Mining Company.
+		AND = {
+			OR = {
+				var:cwp_survey_kind ?= flag:foreign_brownfield
+				var:cwp_survey_kind ?= flag:foreign_frontier
+			}
+			var:cwp_survey_target_state = {
+				OR = {
+					owner = root
+					owner = {
+						is_subject_of = root
+						NOT = { has_war_with = root }
+					}
+					owner = {
+						NOT = { has_war_with = root }
+						NOT = { has_law_or_variant = law_type:law_state_mining_company }
+						any_scope_treaty = {
+							binds = root
+							any_scope_article = {
+								has_type = foreign_investment_rights
+								target_country = root
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope: AI brownfield trigger (full deposit whose mineral is >= +25% above base price).
+cwp_ai_wants_brownfield_survey = {
+	any_scope_state = {
+		cwp_state_has_full_mine_for_survey = yes
+		cwp_state_brownfield_price_urgent = yes
+	}
+}
+
+# Country scope: AI frontier trigger (a mined good is >= +50% above base price and we have a prospectable state without it).
+cwp_ai_wants_frontier_survey = {
+	any_scope_state = {
+		cwp_state_can_prospect_new_mine = yes
+		OR = {
+			AND = {
+				NOT = { has_potential_resource = building_ferroalloy_mine }
+				market ?= { mg:ferroalloys ?= { market_goods_pricier >= 0.50 } }
+			}
+			AND = {
+				NOT = { has_potential_resource = building_nonferrous_mine }
+				market ?= { mg:nonferrous_metals ?= { market_goods_pricier >= 0.50 } }
+			}
+			AND = {
+				NOT = { has_potential_resource = building_industrial_minerals_mine }
+				market ?= { mg:industrial_minerals ?= { market_goods_pricier >= 0.50 } }
+			}
+			AND = {
+				NOT = { has_potential_resource = building_precious_metals_mine }
+				market ?= { mg:precious_metals ?= { market_goods_pricier >= 0.50 } }
+			}
+			AND = {
+				NOT = { has_potential_resource = building_coal_mine }
+				market ?= { mg:coal ?= { market_goods_pricier >= 0.50 } }
+			}
+			AND = {
+				NOT = { has_potential_resource = building_rare_earth_elements_mine }
+				market ?= { mg:rare_earth_elements ?= { market_goods_pricier >= 0.50 } }
+			}
+			AND = {
+				NOT = { has_potential_resource = building_uranium_mine }
+				market ?= { mg:uranium ?= { market_goods_pricier >= 0.50 } }
+			}
+		}
+	}
+}

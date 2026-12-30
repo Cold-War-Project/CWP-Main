@@ -1,0 +1,558 @@
+﻿namespace = cwp_survey
+
+# Brownfield Survey Picker: top 3 eligible full/near-full deposit states ranked by market price pressure & size.
+cwp_survey.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_survey.1.t
+	desc = cwp_survey.1.d
+	flavor = cwp_survey.1.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_survey_active }
+		any_scope_state = { cwp_state_has_full_mine_for_survey = yes }
+	}
+
+	immediate = {
+		save_scope_as = cwp_surveyor
+		ordered_scope_state = {
+			limit = { cwp_state_has_full_mine_for_survey = yes }
+			order_by = cwp_survey_brownfield_state_score
+			max = 1
+			save_scope_as = survey_state_1
+			cwp_pick_state_best_full_mine = { SLOT = 1 }
+		}
+		if = {
+			limit = { exists = scope:survey_state_1 }
+			ordered_scope_state = {
+				limit = {
+					cwp_state_has_full_mine_for_survey = yes
+					NOT = { this = scope:survey_state_1 }
+				}
+				order_by = cwp_survey_brownfield_state_score
+				max = 1
+				save_scope_as = survey_state_2
+				cwp_pick_state_best_full_mine = { SLOT = 2 }
+			}
+		}
+		if = {
+			limit = { exists = scope:survey_state_2 }
+			ordered_scope_state = {
+				limit = {
+					cwp_state_has_full_mine_for_survey = yes
+					NOT = { this = scope:survey_state_1 }
+					NOT = { this = scope:survey_state_2 }
+				}
+				order_by = cwp_survey_brownfield_state_score
+				max = 1
+				save_scope_as = survey_state_3
+				cwp_pick_state_best_full_mine = { SLOT = 3 }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_survey.1.a
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_1
+			scope:survey_state_1 = { owner = root }
+			exists = scope:survey_good_1
+			has_variable = cwp_pick_1_type
+			has_variable = cwp_pick_1_cost
+		}
+		cwp_start_brownfield_survey = { STATE = scope:survey_state_1 SLOT = 1 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_survey.1.b
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_2
+			scope:survey_state_2 = { owner = root }
+			exists = scope:survey_good_2
+			has_variable = cwp_pick_2_type
+			has_variable = cwp_pick_2_cost
+		}
+		cwp_start_brownfield_survey = { STATE = scope:survey_state_2 SLOT = 2 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.1.c
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_3
+			scope:survey_state_3 = { owner = root }
+			exists = scope:survey_good_3
+			has_variable = cwp_pick_3_type
+			has_variable = cwp_pick_3_cost
+		}
+		cwp_start_brownfield_survey = { STATE = scope:survey_state_3 SLOT = 3 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.1.e
+		default_option = yes
+		custom_tooltip = cwp_survey_cancel_tt
+		ai_chance = { base = 0 }
+	}
+
+	after = {
+		cwp_clear_survey_picker_vars = yes
+	}
+}
+
+# Frontier Prospecting Picker: top 3 promising states (prospectivity >= 1) lacking a needed mineral.
+cwp_survey.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_survey.2.t
+	desc = cwp_survey.2.d
+	flavor = cwp_survey.2.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_survey_active }
+		any_scope_state = { cwp_state_can_prospect_new_mine = yes }
+	}
+
+	immediate = {
+		save_scope_as = cwp_surveyor
+		ordered_scope_state = {
+			limit = { cwp_state_can_prospect_new_mine = yes }
+			order_by = cwp_survey_frontier_state_score
+			max = 1
+			save_scope_as = survey_state_1
+			cwp_pick_state_best_frontier_mine = { SLOT = 1 }
+		}
+		if = {
+			limit = { exists = scope:survey_state_1 }
+			ordered_scope_state = {
+				limit = {
+					cwp_state_can_prospect_new_mine = yes
+					NOT = { this = scope:survey_state_1 }
+				}
+				order_by = cwp_survey_frontier_state_score
+				max = 1
+				save_scope_as = survey_state_2
+				cwp_pick_state_best_frontier_mine = { SLOT = 2 }
+			}
+		}
+		if = {
+			limit = { exists = scope:survey_state_2 }
+			ordered_scope_state = {
+				limit = {
+					cwp_state_can_prospect_new_mine = yes
+					NOT = { this = scope:survey_state_1 }
+					NOT = { this = scope:survey_state_2 }
+				}
+				order_by = cwp_survey_frontier_state_score
+				max = 1
+				save_scope_as = survey_state_3
+				cwp_pick_state_best_frontier_mine = { SLOT = 3 }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_survey.2.a
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_1
+			scope:survey_state_1 = { owner = root }
+			exists = scope:survey_good_1
+			has_variable = cwp_pick_1_type
+		}
+		cwp_start_frontier_survey = { STATE = scope:survey_state_1 SLOT = 1 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_survey.2.b
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_2
+			scope:survey_state_2 = { owner = root }
+			exists = scope:survey_good_2
+			has_variable = cwp_pick_2_type
+		}
+		cwp_start_frontier_survey = { STATE = scope:survey_state_2 SLOT = 2 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.2.c
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_3
+			scope:survey_state_3 = { owner = root }
+			exists = scope:survey_good_3
+			has_variable = cwp_pick_3_type
+		}
+		cwp_start_frontier_survey = { STATE = scope:survey_state_3 SLOT = 3 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.2.e
+		default_option = yes
+		custom_tooltip = cwp_survey_cancel_tt
+		ai_chance = { base = 0 }
+	}
+
+	after = {
+		cwp_clear_survey_picker_vars = yes
+	}
+}
+
+# Survey Complete Report: deposit expanded, new deposit discovered, or barren ground.
+cwp_survey.3 = {
+	type = country_event
+	placement = scope:survey_done_state
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_survey.3.t_expanded
+				trigger = { var:cwp_survey_last_result ?= flag:expanded }
+			}
+			triggered_desc = {
+				desc = cwp_survey.3.t_discovered
+				trigger = { var:cwp_survey_last_result ?= flag:discovered }
+			}
+			desc = cwp_survey.3.t_barren
+		}
+	}
+
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_survey.3.d_expanded_overseas
+				trigger = {
+					var:cwp_survey_last_result ?= flag:expanded
+					scope:survey_done_state = { NOT = { owner = root } }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_survey.3.d_discovered_overseas
+				trigger = {
+					var:cwp_survey_last_result ?= flag:discovered
+					scope:survey_done_state = { NOT = { owner = root } }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_survey.3.d_expanded
+				trigger = { var:cwp_survey_last_result ?= flag:expanded }
+			}
+			triggered_desc = {
+				desc = cwp_survey.3.d_discovered
+				trigger = { var:cwp_survey_last_result ?= flag:discovered }
+			}
+			desc = cwp_survey.3.d_barren
+		}
+	}
+
+	flavor = cwp_survey.3.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:survey_done_state
+		exists = scope:survey_done_good
+	}
+
+	# On success: fast-track mine buildout in the surveyed state.
+	option = {
+		name = cwp_survey.3.a
+		default_option = yes
+		trigger = {
+			OR = {
+				var:cwp_survey_last_result ?= flag:expanded
+				var:cwp_survey_last_result ?= flag:discovered
+			}
+		}
+		scope:survey_done_state = {
+			add_modifier = { name = cwp_survey_fast_development_mod years = 3 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	# On success: publish findings nationally for prestige and sector-wide throughput.
+	option = {
+		name = cwp_survey.3.b
+		trigger = {
+			OR = {
+				var:cwp_survey_last_result ?= flag:expanded
+				var:cwp_survey_last_result ?= flag:discovered
+			}
+		}
+		add_modifier = { name = cwp_survey_public_report_mod years = 2 }
+		ai_chance = { base = 5 }
+	}
+
+	# On barren ground: archive the negative report.
+	option = {
+		name = cwp_survey.3.c
+		trigger = {
+			var:cwp_survey_last_result ?= flag:barren
+		}
+		custom_tooltip = cwp_survey_barren_tt
+		ai_chance = { base = 10 }
+	}
+
+	after = {
+		if = { limit = { has_variable = cwp_survey_last_result } remove_variable = cwp_survey_last_result }
+		if = { limit = { has_variable = cwp_survey_last_amount } remove_variable = cwp_survey_last_amount }
+	}
+}
+
+# Subject Territory Survey Picker: top 3 eligible states in subject countries (+25% overseas logistics cost).
+cwp_survey.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_survey.4.t
+	desc = cwp_survey.4.d
+	flavor = cwp_survey.4.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_survey_active }
+		cwp_country_has_subject_survey_target = yes
+	}
+
+	immediate = {
+		save_scope_as = cwp_surveyor
+		ordered_state = {
+			limit = { cwp_state_valid_for_subject_survey = yes }
+			order_by = cwp_survey_overseas_state_score
+			max = 1
+			save_scope_as = survey_state_1
+			cwp_pick_overseas_state_target = { SLOT = 1 MODE = subject }
+		}
+		if = {
+			limit = { exists = scope:survey_state_1 }
+			ordered_state = {
+				limit = {
+					cwp_state_valid_for_subject_survey = yes
+					NOT = { this = scope:survey_state_1 }
+				}
+				order_by = cwp_survey_overseas_state_score
+				max = 1
+				save_scope_as = survey_state_2
+				cwp_pick_overseas_state_target = { SLOT = 2 MODE = subject }
+			}
+		}
+		if = {
+			limit = { exists = scope:survey_state_2 }
+			ordered_state = {
+				limit = {
+					cwp_state_valid_for_subject_survey = yes
+					NOT = { this = scope:survey_state_1 }
+					NOT = { this = scope:survey_state_2 }
+				}
+				order_by = cwp_survey_overseas_state_score
+				max = 1
+				save_scope_as = survey_state_3
+				cwp_pick_overseas_state_target = { SLOT = 3 MODE = subject }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_survey.4.a
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_1
+			scope:survey_state_1 = { cwp_state_valid_for_subject_survey = yes }
+			exists = scope:survey_good_1
+			has_variable = cwp_pick_1_type
+			has_variable = cwp_pick_1_cost
+			has_variable = cwp_pick_1_kind
+		}
+		cwp_start_overseas_survey = { STATE = scope:survey_state_1 SLOT = 1 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_survey.4.b
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_2
+			scope:survey_state_2 = { cwp_state_valid_for_subject_survey = yes }
+			exists = scope:survey_good_2
+			has_variable = cwp_pick_2_type
+			has_variable = cwp_pick_2_cost
+			has_variable = cwp_pick_2_kind
+		}
+		cwp_start_overseas_survey = { STATE = scope:survey_state_2 SLOT = 2 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.4.c
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_3
+			scope:survey_state_3 = { cwp_state_valid_for_subject_survey = yes }
+			exists = scope:survey_good_3
+			has_variable = cwp_pick_3_type
+			has_variable = cwp_pick_3_cost
+			has_variable = cwp_pick_3_kind
+		}
+		cwp_start_overseas_survey = { STATE = scope:survey_state_3 SLOT = 3 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.4.e
+		default_option = yes
+		custom_tooltip = cwp_survey_cancel_tt
+		ai_chance = { base = 0 }
+	}
+
+	after = {
+		cwp_clear_survey_picker_vars = yes
+	}
+}
+
+# Foreign Investment Partner Survey Picker: top 3 eligible states in non-subject countries granting
+# Foreign Investment Rights (+50% cost, -25% discount and +10% chance under Mining Concessions; blocked by State Mining Company).
+cwp_survey.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_survey.5.t
+	desc = cwp_survey.5.d
+	flavor = cwp_survey.5.f
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_survey_active }
+		cwp_country_has_foreign_survey_target = yes
+	}
+
+	immediate = {
+		save_scope_as = cwp_surveyor
+		ordered_state = {
+			limit = { cwp_state_valid_for_foreign_survey = yes }
+			order_by = cwp_survey_overseas_state_score
+			max = 1
+			save_scope_as = survey_state_1
+			cwp_pick_overseas_state_target = { SLOT = 1 MODE = foreign }
+		}
+		if = {
+			limit = { exists = scope:survey_state_1 }
+			ordered_state = {
+				limit = {
+					cwp_state_valid_for_foreign_survey = yes
+					NOT = { this = scope:survey_state_1 }
+				}
+				order_by = cwp_survey_overseas_state_score
+				max = 1
+				save_scope_as = survey_state_2
+				cwp_pick_overseas_state_target = { SLOT = 2 MODE = foreign }
+			}
+		}
+		if = {
+			limit = { exists = scope:survey_state_2 }
+			ordered_state = {
+				limit = {
+					cwp_state_valid_for_foreign_survey = yes
+					NOT = { this = scope:survey_state_1 }
+					NOT = { this = scope:survey_state_2 }
+				}
+				order_by = cwp_survey_overseas_state_score
+				max = 1
+				save_scope_as = survey_state_3
+				cwp_pick_overseas_state_target = { SLOT = 3 MODE = foreign }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_survey.5.a
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_1
+			scope:survey_state_1 = { cwp_state_valid_for_foreign_survey = yes }
+			exists = scope:survey_good_1
+			has_variable = cwp_pick_1_type
+			has_variable = cwp_pick_1_cost
+			has_variable = cwp_pick_1_kind
+		}
+		cwp_start_overseas_survey = { STATE = scope:survey_state_1 SLOT = 1 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_survey.5.b
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_2
+			scope:survey_state_2 = { cwp_state_valid_for_foreign_survey = yes }
+			exists = scope:survey_good_2
+			has_variable = cwp_pick_2_type
+			has_variable = cwp_pick_2_cost
+			has_variable = cwp_pick_2_kind
+		}
+		cwp_start_overseas_survey = { STATE = scope:survey_state_2 SLOT = 2 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.5.c
+		trigger = {
+			NOT = { has_variable = cwp_survey_active }
+			exists = scope:survey_state_3
+			scope:survey_state_3 = { cwp_state_valid_for_foreign_survey = yes }
+			exists = scope:survey_good_3
+			has_variable = cwp_pick_3_type
+			has_variable = cwp_pick_3_cost
+			has_variable = cwp_pick_3_kind
+		}
+		cwp_start_overseas_survey = { STATE = scope:survey_state_3 SLOT = 3 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = cwp_survey.5.e
+		default_option = yes
+		custom_tooltip = cwp_survey_cancel_tt
+		ai_chance = { base = 0 }
+	}
+
+	after = {
+		cwp_clear_survey_picker_vars = yes
+	}
+}

@@ -1,0 +1,647 @@
+﻿# Cold War Project: Geological Survey scripted effects (Economy Rework Phase 2b & 2b.2).
+
+# Global scope (on_game_started): seed hidden per-state-region prospectivity (0 to 3).
+cwp_init_prospectivity = {
+	every_state_region = {
+		if = {
+			limit = { NOT = { has_variable = cwp_prospectivity } }
+			random_list = {
+				25 = { set_variable = { name = cwp_prospectivity value = 0 } }
+				35 = { set_variable = { name = cwp_prospectivity value = 1 } }
+				25 = { set_variable = { name = cwp_prospectivity value = 2 } }
+				15 = { set_variable = { name = cwp_prospectivity value = 3 } }
+			}
+			# Regions with existing mineral geology get +1 prospectivity (capped at 3).
+			if = {
+				limit = {
+					var:cwp_prospectivity < 3
+					any_scope_state = {
+						OR = {
+							has_potential_resource = building_ferroalloy_mine
+							has_potential_resource = building_nonferrous_mine
+							has_potential_resource = building_industrial_minerals_mine
+							has_potential_resource = building_precious_metals_mine
+							has_potential_resource = building_coal_mine
+							has_potential_resource = building_rare_earth_elements_mine
+							has_potential_resource = building_uranium_mine
+						}
+					}
+				}
+				change_variable = { name = cwp_prospectivity add = 1 }
+			}
+		}
+	}
+}
+
+# State scope (requires scope:cwp_surveyor = surveying country):
+# Pick highest-priority full/near-full mine in this state for slot $SLOT$ (1, 2, 3, or ai).
+# Saves scope:survey_good_$SLOT$ and sets scope:cwp_surveyor vars cwp_pick_$SLOT$_type and cwp_pick_$SLOT$_cost.
+cwp_pick_state_best_full_mine = {
+	set_variable = { name = cwp_pick_best_score value = -1 }
+
+	if = {
+		limit = {
+			any_scope_building = { is_building_type = building_ferroalloy_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			cwp_survey_price_score_ferroalloy > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_ferroalloy }
+		set_local_variable = { name = cwp_tmp_pick_cost value = cwp_survey_cost_ferroalloy }
+		g:ferroalloys = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:ferroalloy }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_pick_cost }
+		}
+	}
+	if = {
+		limit = {
+			any_scope_building = { is_building_type = building_nonferrous_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			cwp_survey_price_score_nonferrous > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_nonferrous }
+		set_local_variable = { name = cwp_tmp_pick_cost value = cwp_survey_cost_nonferrous }
+		g:nonferrous_metals = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:nonferrous }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_pick_cost }
+		}
+	}
+	if = {
+		limit = {
+			any_scope_building = { is_building_type = building_industrial_minerals_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			cwp_survey_price_score_industrial_minerals > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_industrial_minerals }
+		set_local_variable = { name = cwp_tmp_pick_cost value = cwp_survey_cost_industrial_minerals }
+		g:industrial_minerals = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:industrial_minerals }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_pick_cost }
+		}
+	}
+	if = {
+		limit = {
+			any_scope_building = { is_building_type = building_precious_metals_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			cwp_survey_price_score_precious_metals > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_precious_metals }
+		set_local_variable = { name = cwp_tmp_pick_cost value = cwp_survey_cost_precious_metals }
+		g:precious_metals = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:precious_metals }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_pick_cost }
+		}
+	}
+	if = {
+		limit = {
+			any_scope_building = { is_building_type = building_coal_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			cwp_survey_price_score_coal > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_coal }
+		set_local_variable = { name = cwp_tmp_pick_cost value = cwp_survey_cost_coal }
+		g:coal = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:coal }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_pick_cost }
+		}
+	}
+	if = {
+		limit = {
+			any_scope_building = { is_building_type = building_rare_earth_elements_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			cwp_survey_price_score_rare_earth_elements > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_rare_earth_elements }
+		set_local_variable = { name = cwp_tmp_pick_cost value = cwp_survey_cost_rare_earth_elements }
+		g:rare_earth_elements = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:rare_earth_elements }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_pick_cost }
+		}
+	}
+	if = {
+		limit = {
+			any_scope_building = { is_building_type = building_uranium_mine occupancy >= 0.50 NOT = { can_queue_building_levels = 3 } }
+			cwp_survey_price_score_uranium > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_uranium }
+		set_local_variable = { name = cwp_tmp_pick_cost value = cwp_survey_cost_uranium }
+		g:uranium = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_type value = flag:uranium }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = local_var:cwp_tmp_pick_cost }
+		}
+	}
+
+	remove_variable = cwp_pick_best_score
+}
+
+# State scope (requires scope:cwp_surveyor = surveying country):
+# Pick highest-priority missing deposit in this state for frontier prospecting slot $SLOT$.
+cwp_pick_state_best_frontier_mine = {
+	set_variable = { name = cwp_pick_best_score value = -1 }
+
+	if = {
+		limit = {
+			NOT = { has_potential_resource = building_ferroalloy_mine }
+			cwp_survey_price_score_ferroalloy > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_ferroalloy }
+		g:ferroalloys = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = { set_variable = { name = cwp_pick_$SLOT$_type value = flag:ferroalloy } }
+	}
+	if = {
+		limit = {
+			NOT = { has_potential_resource = building_nonferrous_mine }
+			cwp_survey_price_score_nonferrous > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_nonferrous }
+		g:nonferrous_metals = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = { set_variable = { name = cwp_pick_$SLOT$_type value = flag:nonferrous } }
+	}
+	if = {
+		limit = {
+			NOT = { has_potential_resource = building_industrial_minerals_mine }
+			cwp_survey_price_score_industrial_minerals > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_industrial_minerals }
+		g:industrial_minerals = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = { set_variable = { name = cwp_pick_$SLOT$_type value = flag:industrial_minerals } }
+	}
+	if = {
+		limit = {
+			NOT = { has_potential_resource = building_coal_mine }
+			cwp_survey_price_score_coal > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_coal }
+		g:coal = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = { set_variable = { name = cwp_pick_$SLOT$_type value = flag:coal } }
+	}
+	if = {
+		limit = {
+			NOT = { has_potential_resource = building_precious_metals_mine }
+			cwp_survey_price_score_precious_metals > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_precious_metals }
+		g:precious_metals = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = { set_variable = { name = cwp_pick_$SLOT$_type value = flag:precious_metals } }
+	}
+	if = {
+		limit = {
+			NOT = { has_potential_resource = building_rare_earth_elements_mine }
+			cwp_survey_price_score_rare_earth_elements > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_rare_earth_elements }
+		g:rare_earth_elements = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = { set_variable = { name = cwp_pick_$SLOT$_type value = flag:rare_earth_elements } }
+	}
+	if = {
+		limit = {
+			NOT = { has_potential_resource = building_uranium_mine }
+			cwp_survey_price_score_uranium > var:cwp_pick_best_score
+		}
+		set_variable = { name = cwp_pick_best_score value = cwp_survey_price_score_uranium }
+		g:uranium = { save_scope_as = survey_good_$SLOT$ }
+		scope:cwp_surveyor = { set_variable = { name = cwp_pick_$SLOT$_type value = flag:uranium } }
+	}
+
+	remove_variable = cwp_pick_best_score
+}
+
+# State scope (requires scope:cwp_surveyor = surveying country):
+# Pick best brownfield or frontier target in an overseas state ($MODE$ = subject or foreign, $SLOT$ = 1/2/3/ai).
+cwp_pick_overseas_state_target = {
+	set_local_variable = { name = cwp_tmp_overseas_mult value = cwp_survey_$MODE$_cost_mult }
+	if = {
+		limit = { cwp_state_has_full_mine_for_survey = yes }
+		cwp_pick_state_best_full_mine = { SLOT = $SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_kind value = flag:$MODE$_brownfield }
+			change_variable = { name = cwp_pick_$SLOT$_cost multiply = local_var:cwp_tmp_overseas_mult }
+		}
+	}
+	else = {
+		cwp_pick_state_best_frontier_mine = { SLOT = $SLOT$ }
+		scope:cwp_surveyor = {
+			set_variable = { name = cwp_pick_$SLOT$_kind value = flag:$MODE$_frontier }
+			set_variable = { name = cwp_pick_$SLOT$_cost value = 15000 }
+			change_variable = { name = cwp_pick_$SLOT$_cost multiply = local_var:cwp_tmp_overseas_mult }
+		}
+	}
+}
+
+# Country scope: start a 12-month domestic Brownfield survey on $STATE$ using slot $SLOT$.
+cwp_start_brownfield_survey = {
+	add_treasury = cwp_survey_opt$SLOT$_cost_neg
+	set_variable = { name = cwp_survey_refund value = cwp_survey_opt$SLOT$_cost }
+
+	set_variable = cwp_survey_active
+	set_variable = { name = cwp_survey_kind value = flag:brownfield }
+	set_variable = { name = cwp_survey_progress value = 0 }
+	set_variable = { name = cwp_survey_target_state value = $STATE$ }
+	set_variable = { name = cwp_survey_mine_type value = var:cwp_pick_$SLOT$_type }
+	set_local_variable = { name = cwp_tmp_mine_type value = var:cwp_survey_mine_type }
+
+	$STATE$ = {
+		add_modifier = { name = cwp_survey_active_mod months = 12 }
+		set_variable = { name = cwp_state_survey_mine_type value = local_var:cwp_tmp_mine_type }
+	}
+	je:je_cwp_geological_survey ?= {
+		set_bar_progress = { name = cwp_survey_progress_bar value = 0 }
+	}
+}
+
+# Country scope: start a 12-month domestic Frontier survey on $STATE$ using slot $SLOT$.
+cwp_start_frontier_survey = {
+	add_treasury = cwp_survey_frontier_cost_neg
+	set_variable = { name = cwp_survey_refund value = cwp_survey_frontier_cost }
+
+	set_variable = cwp_survey_active
+	set_variable = { name = cwp_survey_kind value = flag:frontier }
+	set_variable = { name = cwp_survey_progress value = 0 }
+	set_variable = { name = cwp_survey_target_state value = $STATE$ }
+	set_variable = { name = cwp_survey_mine_type value = var:cwp_pick_$SLOT$_type }
+	set_local_variable = { name = cwp_tmp_mine_type value = var:cwp_survey_mine_type }
+
+	$STATE$ = {
+		add_modifier = { name = cwp_survey_active_mod months = 12 }
+		set_variable = { name = cwp_state_survey_mine_type value = local_var:cwp_tmp_mine_type }
+	}
+	je:je_cwp_geological_survey ?= {
+		set_bar_progress = { name = cwp_survey_progress_bar value = 0 }
+	}
+}
+
+# Country scope: start a 12-month Subject or Foreign Investment Partner survey on $STATE$ using slot $SLOT$.
+cwp_start_overseas_survey = {
+	add_treasury = cwp_survey_opt$SLOT$_cost_neg
+	set_variable = { name = cwp_survey_refund value = cwp_survey_opt$SLOT$_cost }
+
+	set_variable = cwp_survey_active
+	set_variable = { name = cwp_survey_kind value = var:cwp_pick_$SLOT$_kind }
+	set_variable = { name = cwp_survey_progress value = 0 }
+	set_variable = { name = cwp_survey_target_state value = $STATE$ }
+	set_variable = { name = cwp_survey_mine_type value = var:cwp_pick_$SLOT$_type }
+	set_local_variable = { name = cwp_tmp_mine_type value = var:cwp_survey_mine_type }
+
+	$STATE$ = {
+		add_modifier = { name = cwp_survey_active_mod months = 12 }
+		set_variable = { name = cwp_state_survey_mine_type value = local_var:cwp_tmp_mine_type }
+	}
+	je:je_cwp_geological_survey ?= {
+		set_bar_progress = { name = cwp_survey_progress_bar value = 0 }
+	}
+}
+
+# Country scope: clean up picker temporary variables after cwp_survey.1/.2/.4/.5 closes.
+cwp_clear_survey_picker_vars = {
+	if = { limit = { has_variable = cwp_survey_picking } remove_variable = cwp_survey_picking }
+	if = { limit = { has_variable = cwp_pick_1_type } remove_variable = cwp_pick_1_type }
+	if = { limit = { has_variable = cwp_pick_1_cost } remove_variable = cwp_pick_1_cost }
+	if = { limit = { has_variable = cwp_pick_1_kind } remove_variable = cwp_pick_1_kind }
+	if = { limit = { has_variable = cwp_pick_2_type } remove_variable = cwp_pick_2_type }
+	if = { limit = { has_variable = cwp_pick_2_cost } remove_variable = cwp_pick_2_cost }
+	if = { limit = { has_variable = cwp_pick_2_kind } remove_variable = cwp_pick_2_kind }
+	if = { limit = { has_variable = cwp_pick_3_type } remove_variable = cwp_pick_3_type }
+	if = { limit = { has_variable = cwp_pick_3_cost } remove_variable = cwp_pick_3_cost }
+	if = { limit = { has_variable = cwp_pick_3_kind } remove_variable = cwp_pick_3_kind }
+}
+
+# Country scope: AI-only button effect — picks highest-priority domestic, subject, or foreign-investment target.
+cwp_start_ai_geological_survey = {
+	save_scope_as = cwp_surveyor
+	if = {
+		limit = {
+			OR = {
+				cwp_ai_wants_brownfield_survey = yes
+				AND = {
+					cwp_survey_full_deposit_count >= 1
+					NOT = { cwp_ai_wants_frontier_survey = yes }
+				}
+			}
+		}
+		ordered_scope_state = {
+			limit = { cwp_state_has_full_mine_for_survey = yes }
+			order_by = cwp_survey_brownfield_state_score
+			max = 1
+			save_scope_as = survey_ai_state
+			cwp_pick_state_best_full_mine = { SLOT = ai }
+		}
+		if = {
+			limit = {
+				exists = scope:survey_ai_state
+				has_variable = cwp_pick_ai_type
+				has_variable = cwp_pick_ai_cost
+			}
+			cwp_start_brownfield_survey = { STATE = scope:survey_ai_state SLOT = ai }
+		}
+	}
+	else_if = {
+		limit = { cwp_ai_wants_frontier_survey = yes }
+		ordered_scope_state = {
+			limit = { cwp_state_can_prospect_new_mine = yes }
+			order_by = cwp_survey_frontier_state_score
+			max = 1
+			save_scope_as = survey_ai_state
+			cwp_pick_state_best_frontier_mine = { SLOT = ai }
+		}
+		if = {
+			limit = {
+				exists = scope:survey_ai_state
+				has_variable = cwp_pick_ai_type
+			}
+			cwp_start_frontier_survey = { STATE = scope:survey_ai_state SLOT = ai }
+		}
+	}
+	else_if = {
+		limit = { cwp_country_has_subject_survey_target = yes }
+		ordered_state = {
+			limit = { cwp_state_valid_for_subject_survey = yes }
+			order_by = cwp_survey_overseas_state_score
+			max = 1
+			save_scope_as = survey_ai_state
+			cwp_pick_overseas_state_target = { SLOT = ai MODE = subject }
+		}
+		if = {
+			limit = {
+				exists = scope:survey_ai_state
+				has_variable = cwp_pick_ai_type
+				has_variable = cwp_pick_ai_cost
+				has_variable = cwp_pick_ai_kind
+			}
+			cwp_start_overseas_survey = { STATE = scope:survey_ai_state SLOT = ai }
+		}
+	}
+	else_if = {
+		limit = { cwp_country_has_foreign_survey_target = yes }
+		ordered_state = {
+			limit = { cwp_state_valid_for_foreign_survey = yes }
+			order_by = cwp_survey_overseas_state_score
+			max = 1
+			save_scope_as = survey_ai_state
+			cwp_pick_overseas_state_target = { SLOT = ai MODE = foreign }
+		}
+		if = {
+			limit = {
+				exists = scope:survey_ai_state
+				has_variable = cwp_pick_ai_type
+				has_variable = cwp_pick_ai_cost
+				has_variable = cwp_pick_ai_kind
+			}
+			cwp_start_overseas_survey = { STATE = scope:survey_ai_state SLOT = ai }
+		}
+	}
+	else_if = {
+		limit = { any_scope_state = { cwp_state_can_prospect_new_mine = yes } }
+		ordered_scope_state = {
+			limit = { cwp_state_can_prospect_new_mine = yes }
+			order_by = cwp_survey_frontier_state_score
+			max = 1
+			save_scope_as = survey_ai_state
+			cwp_pick_state_best_frontier_mine = { SLOT = ai }
+		}
+		if = {
+			limit = {
+				exists = scope:survey_ai_state
+				has_variable = cwp_pick_ai_type
+			}
+			cwp_start_frontier_survey = { STATE = scope:survey_ai_state SLOT = ai }
+		}
+	}
+	if = { limit = { has_variable = cwp_pick_ai_type } remove_variable = cwp_pick_ai_type }
+	if = { limit = { has_variable = cwp_pick_ai_cost } remove_variable = cwp_pick_ai_cost }
+	if = { limit = { has_variable = cwp_pick_ai_kind } remove_variable = cwp_pick_ai_kind }
+}
+
+# Country scope: cancel active survey and refund treasury if target state/subject/treaty became invalid mid-survey.
+cwp_cancel_geological_survey = {
+	if = {
+		limit = { has_variable = cwp_survey_refund }
+		add_treasury = cwp_survey_refund_val
+	}
+	if = {
+		limit = { exists = var:cwp_survey_target_state }
+		var:cwp_survey_target_state = {
+			if = {
+				limit = { has_modifier = cwp_survey_active_mod }
+				remove_modifier = cwp_survey_active_mod
+			}
+			if = {
+				limit = { has_variable = cwp_state_survey_mine_type }
+				remove_variable = cwp_state_survey_mine_type
+			}
+		}
+	}
+	cwp_clear_active_survey_vars = yes
+	je:je_cwp_geological_survey ?= {
+		set_bar_progress = { name = cwp_survey_progress_bar value = 0 }
+	}
+}
+
+# Country scope: clear active survey tracking variables.
+cwp_clear_active_survey_vars = {
+	if = { limit = { has_variable = cwp_survey_active } remove_variable = cwp_survey_active }
+	if = { limit = { has_variable = cwp_survey_kind } remove_variable = cwp_survey_kind }
+	if = { limit = { has_variable = cwp_survey_progress } remove_variable = cwp_survey_progress }
+	if = { limit = { has_variable = cwp_survey_target_state } remove_variable = cwp_survey_target_state }
+	if = { limit = { has_variable = cwp_survey_mine_type } remove_variable = cwp_survey_mine_type }
+	if = { limit = { has_variable = cwp_survey_refund } remove_variable = cwp_survey_refund }
+}
+
+# State scope: apply var:cwp_survey_add_n levels of $BLD$ via binary change_resource_potential.
+cwp_survey_apply_potential_levels = {
+	if = {
+		limit = { NOT = { has_potential_resource = $BLD$ } }
+		add_resource_potential = $BLD$
+	}
+	if = {
+		limit = { var:cwp_survey_add_n >= 16 }
+		change_resource_potential = { type = $BLD$ amount = 16 }
+		change_variable = { name = cwp_survey_add_n subtract = 16 }
+	}
+	if = {
+		limit = { var:cwp_survey_add_n >= 8 }
+		change_resource_potential = { type = $BLD$ amount = 8 }
+		change_variable = { name = cwp_survey_add_n subtract = 8 }
+	}
+	if = {
+		limit = { var:cwp_survey_add_n >= 4 }
+		change_resource_potential = { type = $BLD$ amount = 4 }
+		change_variable = { name = cwp_survey_add_n subtract = 4 }
+	}
+	if = {
+		limit = { var:cwp_survey_add_n >= 2 }
+		change_resource_potential = { type = $BLD$ amount = 2 }
+		change_variable = { name = cwp_survey_add_n subtract = 2 }
+	}
+	if = {
+		limit = { var:cwp_survey_add_n >= 1 }
+		change_resource_potential = { type = $BLD$ amount = 1 }
+		change_variable = { name = cwp_survey_add_n subtract = 1 }
+	}
+}
+
+# State scope (requires scope:cwp_surveyor = surveying country):
+# Apply growth for the mine type matching scope:cwp_surveyor's var:cwp_survey_mine_type.
+cwp_survey_grant_by_type = {
+	if = {
+		limit = { scope:cwp_surveyor.var:cwp_survey_mine_type ?= flag:ferroalloy }
+		cwp_survey_apply_potential_levels = { BLD = building_ferroalloy_mine }
+		force_resource_discovery = building_ferroalloy_mine
+	}
+	else_if = {
+		limit = { scope:cwp_surveyor.var:cwp_survey_mine_type ?= flag:nonferrous }
+		cwp_survey_apply_potential_levels = { BLD = building_nonferrous_mine }
+		force_resource_discovery = building_nonferrous_mine
+	}
+	else_if = {
+		limit = { scope:cwp_surveyor.var:cwp_survey_mine_type ?= flag:industrial_minerals }
+		cwp_survey_apply_potential_levels = { BLD = building_industrial_minerals_mine }
+		force_resource_discovery = building_industrial_minerals_mine
+	}
+	else_if = {
+		limit = { scope:cwp_surveyor.var:cwp_survey_mine_type ?= flag:precious_metals }
+		cwp_survey_apply_potential_levels = { BLD = building_precious_metals_mine }
+		force_resource_discovery = building_precious_metals_mine
+	}
+	else_if = {
+		limit = { scope:cwp_surveyor.var:cwp_survey_mine_type ?= flag:coal }
+		cwp_survey_apply_potential_levels = { BLD = building_coal_mine }
+	}
+	else_if = {
+		limit = { scope:cwp_surveyor.var:cwp_survey_mine_type ?= flag:rare_earth_elements }
+		cwp_survey_apply_potential_levels = { BLD = building_rare_earth_elements_mine }
+		force_resource_discovery = building_rare_earth_elements_mine
+	}
+	else_if = {
+		limit = { scope:cwp_surveyor.var:cwp_survey_mine_type ?= flag:uranium }
+		cwp_survey_apply_potential_levels = { BLD = building_uranium_mine }
+		force_resource_discovery = building_uranium_mine
+	}
+}
+
+# Country scope: resolve active survey at month 12 (domestic, subject, or foreign investment partner).
+cwp_resolve_geological_survey = {
+	save_scope_as = cwp_surveyor
+	var:cwp_survey_target_state = { save_scope_as = survey_done_state }
+	if = { limit = { var:cwp_survey_mine_type ?= flag:ferroalloy } g:ferroalloys = { save_scope_as = survey_done_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:nonferrous } g:nonferrous_metals = { save_scope_as = survey_done_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:industrial_minerals } g:industrial_minerals = { save_scope_as = survey_done_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:precious_metals } g:precious_metals = { save_scope_as = survey_done_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:coal } g:coal = { save_scope_as = survey_done_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:rare_earth_elements } g:rare_earth_elements = { save_scope_as = survey_done_good } }
+	else_if = { limit = { var:cwp_survey_mine_type ?= flag:uranium } g:uranium = { save_scope_as = survey_done_good } }
+
+	scope:survey_done_state = {
+		if = {
+			limit = { has_modifier = cwp_survey_active_mod }
+			remove_modifier = cwp_survey_active_mod
+		}
+		if = {
+			limit = { has_variable = cwp_state_survey_mine_type }
+			remove_variable = cwp_state_survey_mine_type
+		}
+		add_modifier = { name = cwp_survey_cooldown_mod months = 60 }
+	}
+
+	set_variable = { name = cwp_survey_last_result value = flag:barren }
+	set_variable = { name = cwp_survey_last_amount value = 0 }
+
+	if = {
+		limit = {
+			OR = {
+				var:cwp_survey_kind ?= flag:brownfield
+				var:cwp_survey_kind ?= flag:subject_brownfield
+				var:cwp_survey_kind ?= flag:foreign_brownfield
+			}
+		}
+		scope:survey_done_state = {
+			random = {
+				chance = cwp_survey_chance
+				random_list = {
+					25 = { set_variable = { name = cwp_survey_add_n value = 3 } }
+					35 = { set_variable = { name = cwp_survey_add_n value = 5 } }
+					25 = { set_variable = { name = cwp_survey_add_n value = 8 } }
+					15 = { set_variable = { name = cwp_survey_add_n value = 12 } }
+				}
+				scope:cwp_surveyor = {
+					set_variable = { name = cwp_survey_last_result value = flag:expanded }
+					set_variable = { name = cwp_survey_last_amount value = prev.var:cwp_survey_add_n }
+				}
+				cwp_survey_grant_by_type = yes
+				if = { limit = { has_variable = cwp_survey_add_n } remove_variable = cwp_survey_add_n }
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:cwp_survey_kind ?= flag:frontier
+				var:cwp_survey_kind ?= flag:subject_frontier
+				var:cwp_survey_kind ?= flag:foreign_frontier
+			}
+		}
+		scope:survey_done_state = {
+			random = {
+				chance = cwp_survey_prospect_chance
+				random_list = {
+					30 = { set_variable = { name = cwp_survey_add_n value = 3 } }
+					35 = { set_variable = { name = cwp_survey_add_n value = 5 } }
+					25 = { set_variable = { name = cwp_survey_add_n value = 7 } }
+					10 = { set_variable = { name = cwp_survey_add_n value = 10 } }
+				}
+				scope:cwp_surveyor = {
+					set_variable = { name = cwp_survey_last_result value = flag:discovered }
+					set_variable = { name = cwp_survey_last_amount value = prev.var:cwp_survey_add_n }
+				}
+				cwp_survey_grant_by_type = yes
+				if = { limit = { has_variable = cwp_survey_add_n } remove_variable = cwp_survey_add_n }
+			}
+			# Always decrement prospectivity by 1 (min 0) after frontier prospecting so barren ground stops repeating.
+			state_region = {
+				if = {
+					limit = { has_variable = cwp_prospectivity var:cwp_prospectivity >= 1 }
+					change_variable = { name = cwp_prospectivity subtract = 1 }
+				}
+			}
+		}
+	}
+
+	# Overseas survey success improves diplomatic relations (+10) with the subject or host partner.
+	if = {
+		limit = {
+			OR = {
+				var:cwp_survey_last_result ?= flag:expanded
+				var:cwp_survey_last_result ?= flag:discovered
+			}
+			scope:survey_done_state = { NOT = { owner = root } }
+		}
+		change_relations = {
+			country = scope:survey_done_state.owner
+			value = 10
+		}
+	}
+
+	cwp_clear_active_survey_vars = yes
+	je:je_cwp_geological_survey ?= {
+		set_bar_progress = { name = cwp_survey_progress_bar value = 0 }
+	}
+
+	if = {
+		limit = { is_player = yes }
+		trigger_event = { id = cwp_survey.3 popup = yes }
+	}
+	else = {
+		if = {
+			limit = {
+				OR = {
+					var:cwp_survey_last_result ?= flag:expanded
+					var:cwp_survey_last_result ?= flag:discovered
+				}
+			}
+			scope:survey_done_state = {
+				add_modifier = { name = cwp_survey_fast_development_mod years = 3 }
+			}
+		}
+		if = { limit = { has_variable = cwp_survey_last_result } remove_variable = cwp_survey_last_result }
+		if = { limit = { has_variable = cwp_survey_last_amount } remove_variable = cwp_survey_last_amount }
+	}
+}

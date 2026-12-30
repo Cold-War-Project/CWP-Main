@@ -1,0 +1,989 @@
+﻿# Cold War Project: Exploration PMG and Geological Survey integration for yearly deposit growth (Economy Rework Phase 2b).
+# Evaluated in state scope. Connects pmg_mine_exploration and cwp_survey_active_mod into cwp_mining_pulse_* / cwp_mining_grow_*.
+
+cwp_mining_price_factor_ferroalloys = {
+	value = 1.0
+	if = { limit = { market ?= { mg:ferroalloys ?= { market_goods_pricier >= 0.50 } } } multiply = 2.0 }
+	else_if = { limit = { market ?= { mg:ferroalloys ?= { market_goods_pricier >= 0.25 } } } multiply = 1.5 }
+	else_if = { limit = { market ?= { mg:ferroalloys ?= { market_goods_pricier >= 0.10 } } } multiply = 1.25 }
+	else_if = { limit = { market ?= { mg:ferroalloys ?= { market_goods_cheaper >= 0.50 } } } multiply = 0.25 }
+	else_if = { limit = { market ?= { mg:ferroalloys ?= { market_goods_cheaper >= 0.25 } } } multiply = 0.5 }
+	else_if = { limit = { market ?= { mg:ferroalloys ?= { market_goods_cheaper >= 0.10 } } } multiply = 0.75 }
+}
+
+cwp_mining_price_factor_nonferrous_metals = {
+	value = 1.0
+	if = { limit = { market ?= { mg:nonferrous_metals ?= { market_goods_pricier >= 0.50 } } } multiply = 2.0 }
+	else_if = { limit = { market ?= { mg:nonferrous_metals ?= { market_goods_pricier >= 0.25 } } } multiply = 1.5 }
+	else_if = { limit = { market ?= { mg:nonferrous_metals ?= { market_goods_pricier >= 0.10 } } } multiply = 1.25 }
+	else_if = { limit = { market ?= { mg:nonferrous_metals ?= { market_goods_cheaper >= 0.50 } } } multiply = 0.25 }
+	else_if = { limit = { market ?= { mg:nonferrous_metals ?= { market_goods_cheaper >= 0.25 } } } multiply = 0.5 }
+	else_if = { limit = { market ?= { mg:nonferrous_metals ?= { market_goods_cheaper >= 0.10 } } } multiply = 0.75 }
+}
+
+cwp_mining_price_factor_industrial_minerals = {
+	value = 1.0
+	if = { limit = { market ?= { mg:industrial_minerals ?= { market_goods_pricier >= 0.50 } } } multiply = 2.0 }
+	else_if = { limit = { market ?= { mg:industrial_minerals ?= { market_goods_pricier >= 0.25 } } } multiply = 1.5 }
+	else_if = { limit = { market ?= { mg:industrial_minerals ?= { market_goods_pricier >= 0.10 } } } multiply = 1.25 }
+	else_if = { limit = { market ?= { mg:industrial_minerals ?= { market_goods_cheaper >= 0.50 } } } multiply = 0.25 }
+	else_if = { limit = { market ?= { mg:industrial_minerals ?= { market_goods_cheaper >= 0.25 } } } multiply = 0.5 }
+	else_if = { limit = { market ?= { mg:industrial_minerals ?= { market_goods_cheaper >= 0.10 } } } multiply = 0.75 }
+}
+
+cwp_mining_price_factor_precious_metals = {
+	value = 1.0
+	if = { limit = { market ?= { mg:precious_metals ?= { market_goods_pricier >= 0.50 } } } multiply = 2.0 }
+	else_if = { limit = { market ?= { mg:precious_metals ?= { market_goods_pricier >= 0.25 } } } multiply = 1.5 }
+	else_if = { limit = { market ?= { mg:precious_metals ?= { market_goods_pricier >= 0.10 } } } multiply = 1.25 }
+	else_if = { limit = { market ?= { mg:precious_metals ?= { market_goods_cheaper >= 0.50 } } } multiply = 0.25 }
+	else_if = { limit = { market ?= { mg:precious_metals ?= { market_goods_cheaper >= 0.25 } } } multiply = 0.5 }
+	else_if = { limit = { market ?= { mg:precious_metals ?= { market_goods_cheaper >= 0.10 } } } multiply = 0.75 }
+}
+
+cwp_mining_price_factor_uranium = {
+	value = 1.0
+	if = { limit = { market ?= { mg:uranium ?= { market_goods_pricier >= 0.50 } } } multiply = 2.0 }
+	else_if = { limit = { market ?= { mg:uranium ?= { market_goods_pricier >= 0.25 } } } multiply = 1.5 }
+	else_if = { limit = { market ?= { mg:uranium ?= { market_goods_pricier >= 0.10 } } } multiply = 1.25 }
+	else_if = { limit = { market ?= { mg:uranium ?= { market_goods_cheaper >= 0.50 } } } multiply = 0.25 }
+	else_if = { limit = { market ?= { mg:uranium ?= { market_goods_cheaper >= 0.25 } } } multiply = 0.5 }
+	else_if = { limit = { market ?= { mg:uranium ?= { market_goods_cheaper >= 0.10 } } } multiply = 0.75 }
+}
+
+cwp_mining_price_factor_rare_earth_elements = {
+	value = 1.0
+	if = { limit = { market ?= { mg:rare_earth_elements ?= { market_goods_pricier >= 0.50 } } } multiply = 2.0 }
+	else_if = { limit = { market ?= { mg:rare_earth_elements ?= { market_goods_pricier >= 0.25 } } } multiply = 1.5 }
+	else_if = { limit = { market ?= { mg:rare_earth_elements ?= { market_goods_pricier >= 0.10 } } } multiply = 1.25 }
+	else_if = { limit = { market ?= { mg:rare_earth_elements ?= { market_goods_cheaper >= 0.50 } } } multiply = 0.25 }
+	else_if = { limit = { market ?= { mg:rare_earth_elements ?= { market_goods_cheaper >= 0.25 } } } multiply = 0.5 }
+	else_if = { limit = { market ?= { mg:rare_earth_elements ?= { market_goods_cheaper >= 0.10 } } } multiply = 0.75 }
+}
+
+cwp_mining_price_factor_coal = {
+	value = 1.0
+	if = { limit = { market ?= { mg:coal ?= { market_goods_pricier >= 0.50 } } } multiply = 2.0 }
+	else_if = { limit = { market ?= { mg:coal ?= { market_goods_pricier >= 0.25 } } } multiply = 1.5 }
+	else_if = { limit = { market ?= { mg:coal ?= { market_goods_pricier >= 0.10 } } } multiply = 1.25 }
+	else_if = { limit = { market ?= { mg:coal ?= { market_goods_cheaper >= 0.50 } } } multiply = 0.25 }
+	else_if = { limit = { market ?= { mg:coal ?= { market_goods_cheaper >= 0.25 } } } multiply = 0.5 }
+	else_if = { limit = { market ?= { mg:coal ?= { market_goods_cheaper >= 0.10 } } } multiply = 0.75 }
+}
+
+cwp_mining_tech_factor_ferroalloy = {
+	value = cwp_mining_tier_ferroalloy
+	multiply = 0.125
+	add = 1.0
+	min = 1.0
+	max = 2.25
+}
+
+cwp_mining_effort_ferroalloy = {
+	value = 0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_ferroalloy_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 1.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_ferroalloy_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 0.5
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:ferroalloy
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_exp_factor_ferroalloy = {
+	value = 1.0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_ferroalloy_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 2.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_ferroalloy_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 1.0
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:ferroalloy
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_maturity_ferroalloy = {
+	value = 1.0
+	if = {
+		limit = {
+			state_region = {
+				has_variable = cwp_rg_ferroalloy_base
+				has_variable = cwp_rg_ferroalloy
+				var:cwp_rg_ferroalloy_base >= 1
+			}
+		}
+		subtract = {
+			value = 0
+			state_region = { add = var:cwp_rg_ferroalloy }
+			divide = {
+				value = 0
+				state_region = { add = var:cwp_rg_ferroalloy_base }
+				min = 1
+			}
+			multiply = 0.25
+		}
+	}
+	min = 0.25
+	max = 1.0
+}
+
+cwp_mining_grow_chance_ferroalloy = {
+	value = 5
+	multiply = cwp_mining_tech_factor_ferroalloy
+	multiply = cwp_mining_price_factor_ferroalloys
+	multiply = cwp_mining_exp_factor_ferroalloy
+	multiply = cwp_mining_maturity_ferroalloy
+	min = 1
+	max = 95
+}
+
+cwp_mining_exp_growth_base_ferroalloy = {
+	value = 0.05
+	add = { value = cwp_mining_effort_ferroalloy multiply = 0.10 }
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:ferroalloy
+		}
+		add = 0.05
+	}
+	multiply = b:building_ferroalloy_mine.level
+}
+
+cwp_mining_tech_factor_nonferrous = {
+	value = cwp_mining_tier_nonferrous
+	multiply = 0.125
+	add = 1.0
+	min = 1.0
+	max = 2.25
+}
+
+cwp_mining_effort_nonferrous = {
+	value = 0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_nonferrous_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 1.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_nonferrous_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 0.5
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:nonferrous
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_exp_factor_nonferrous = {
+	value = 1.0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_nonferrous_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 2.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_nonferrous_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 1.0
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:nonferrous
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_maturity_nonferrous = {
+	value = 1.0
+	if = {
+		limit = {
+			state_region = {
+				has_variable = cwp_rg_nonferrous_base
+				has_variable = cwp_rg_nonferrous
+				var:cwp_rg_nonferrous_base >= 1
+			}
+		}
+		subtract = {
+			value = 0
+			state_region = { add = var:cwp_rg_nonferrous }
+			divide = {
+				value = 0
+				state_region = { add = var:cwp_rg_nonferrous_base }
+				min = 1
+			}
+			multiply = 0.25
+		}
+	}
+	min = 0.25
+	max = 1.0
+}
+
+cwp_mining_grow_chance_nonferrous = {
+	value = 5
+	multiply = cwp_mining_tech_factor_nonferrous
+	multiply = cwp_mining_price_factor_nonferrous_metals
+	multiply = cwp_mining_exp_factor_nonferrous
+	multiply = cwp_mining_maturity_nonferrous
+	min = 1
+	max = 95
+}
+
+cwp_mining_exp_growth_base_nonferrous = {
+	value = 0.05
+	add = { value = cwp_mining_effort_nonferrous multiply = 0.10 }
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:nonferrous
+		}
+		add = 0.05
+	}
+	multiply = b:building_nonferrous_mine.level
+}
+
+cwp_mining_tech_factor_industrial_minerals = {
+	value = cwp_mining_tier_industrial_minerals
+	multiply = 0.125
+	add = 1.0
+	min = 1.0
+	max = 2.25
+}
+
+cwp_mining_effort_industrial_minerals = {
+	value = 0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_industrial_minerals_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 1.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_industrial_minerals_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 0.5
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:industrial_minerals
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_exp_factor_industrial_minerals = {
+	value = 1.0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_industrial_minerals_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 2.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_industrial_minerals_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 1.0
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:industrial_minerals
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_maturity_industrial_minerals = {
+	value = 1.0
+	if = {
+		limit = {
+			state_region = {
+				has_variable = cwp_rg_industrial_minerals_base
+				has_variable = cwp_rg_industrial_minerals
+				var:cwp_rg_industrial_minerals_base >= 1
+			}
+		}
+		subtract = {
+			value = 0
+			state_region = { add = var:cwp_rg_industrial_minerals }
+			divide = {
+				value = 0
+				state_region = { add = var:cwp_rg_industrial_minerals_base }
+				min = 1
+			}
+			multiply = 0.25
+		}
+	}
+	min = 0.25
+	max = 1.0
+}
+
+cwp_mining_grow_chance_industrial_minerals = {
+	value = 5
+	multiply = cwp_mining_tech_factor_industrial_minerals
+	multiply = cwp_mining_price_factor_industrial_minerals
+	multiply = cwp_mining_exp_factor_industrial_minerals
+	multiply = cwp_mining_maturity_industrial_minerals
+	min = 1
+	max = 95
+}
+
+cwp_mining_exp_growth_base_industrial_minerals = {
+	value = 0.05
+	add = { value = cwp_mining_effort_industrial_minerals multiply = 0.10 }
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:industrial_minerals
+		}
+		add = 0.05
+	}
+	multiply = b:building_industrial_minerals_mine.level
+}
+
+cwp_mining_tech_factor_precious_metals = {
+	value = cwp_mining_tier_precious_metals
+	multiply = 0.125
+	add = 1.0
+	min = 1.0
+	max = 2.25
+}
+
+cwp_mining_effort_precious_metals = {
+	value = 0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_precious_metals_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 1.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_precious_metals_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 0.5
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:precious_metals
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_exp_factor_precious_metals = {
+	value = 1.0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_precious_metals_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 2.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_precious_metals_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 1.0
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:precious_metals
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_maturity_precious_metals = {
+	value = 1.0
+	if = {
+		limit = {
+			state_region = {
+				has_variable = cwp_rg_precious_metals_base
+				has_variable = cwp_rg_precious_metals
+				var:cwp_rg_precious_metals_base >= 1
+			}
+		}
+		subtract = {
+			value = 0
+			state_region = { add = var:cwp_rg_precious_metals }
+			divide = {
+				value = 0
+				state_region = { add = var:cwp_rg_precious_metals_base }
+				min = 1
+			}
+			multiply = 0.25
+		}
+	}
+	min = 0.25
+	max = 1.0
+}
+
+cwp_mining_grow_chance_precious_metals = {
+	value = 5
+	multiply = cwp_mining_tech_factor_precious_metals
+	multiply = cwp_mining_price_factor_precious_metals
+	multiply = cwp_mining_exp_factor_precious_metals
+	multiply = cwp_mining_maturity_precious_metals
+	min = 1
+	max = 95
+}
+
+cwp_mining_exp_growth_base_precious_metals = {
+	value = 0.05
+	add = { value = cwp_mining_effort_precious_metals multiply = 0.10 }
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:precious_metals
+		}
+		add = 0.05
+	}
+	multiply = b:building_precious_metals_mine.level
+}
+
+cwp_mining_tech_factor_uranium = {
+	value = cwp_mining_tier_uranium
+	multiply = 0.125
+	add = 1.0
+	min = 1.0
+	max = 2.25
+}
+
+cwp_mining_effort_uranium = {
+	value = 0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_uranium_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 1.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_uranium_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 0.5
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:uranium
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_exp_factor_uranium = {
+	value = 1.0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_uranium_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 2.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_uranium_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 1.0
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:uranium
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_maturity_uranium = {
+	value = 1.0
+	if = {
+		limit = {
+			state_region = {
+				has_variable = cwp_rg_uranium_base
+				has_variable = cwp_rg_uranium
+				var:cwp_rg_uranium_base >= 1
+			}
+		}
+		subtract = {
+			value = 0
+			state_region = { add = var:cwp_rg_uranium }
+			divide = {
+				value = 0
+				state_region = { add = var:cwp_rg_uranium_base }
+				min = 1
+			}
+			multiply = 0.25
+		}
+	}
+	min = 0.25
+	max = 1.0
+}
+
+cwp_mining_grow_chance_uranium = {
+	value = 5
+	multiply = cwp_mining_tech_factor_uranium
+	multiply = cwp_mining_price_factor_uranium
+	multiply = cwp_mining_exp_factor_uranium
+	multiply = cwp_mining_maturity_uranium
+	min = 1
+	max = 95
+}
+
+cwp_mining_exp_growth_base_uranium = {
+	value = 0.05
+	add = { value = cwp_mining_effort_uranium multiply = 0.10 }
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:uranium
+		}
+		add = 0.05
+	}
+	multiply = b:building_uranium_mine.level
+}
+
+cwp_mining_tech_factor_rare_earth_elements = {
+	value = cwp_mining_tier_rare_earth_elements
+	multiply = 0.125
+	add = 1.0
+	min = 1.0
+	max = 2.25
+}
+
+cwp_mining_effort_rare_earth_elements = {
+	value = 0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_rare_earth_elements_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 1.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_rare_earth_elements_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 0.5
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:rare_earth_elements
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_exp_factor_rare_earth_elements = {
+	value = 1.0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_rare_earth_elements_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 2.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_rare_earth_elements_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 1.0
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:rare_earth_elements
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_maturity_rare_earth_elements = {
+	value = 1.0
+	if = {
+		limit = {
+			state_region = {
+				has_variable = cwp_rg_rare_earth_elements_base
+				has_variable = cwp_rg_rare_earth_elements
+				var:cwp_rg_rare_earth_elements_base >= 1
+			}
+		}
+		subtract = {
+			value = 0
+			state_region = { add = var:cwp_rg_rare_earth_elements }
+			divide = {
+				value = 0
+				state_region = { add = var:cwp_rg_rare_earth_elements_base }
+				min = 1
+			}
+			multiply = 0.25
+		}
+	}
+	min = 0.25
+	max = 1.0
+}
+
+cwp_mining_grow_chance_rare_earth_elements = {
+	value = 5
+	multiply = cwp_mining_tech_factor_rare_earth_elements
+	multiply = cwp_mining_price_factor_rare_earth_elements
+	multiply = cwp_mining_exp_factor_rare_earth_elements
+	multiply = cwp_mining_maturity_rare_earth_elements
+	min = 1
+	max = 95
+}
+
+cwp_mining_exp_growth_base_rare_earth_elements = {
+	value = 0.05
+	add = { value = cwp_mining_effort_rare_earth_elements multiply = 0.10 }
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:rare_earth_elements
+		}
+		add = 0.05
+	}
+	multiply = b:building_rare_earth_elements_mine.level
+}
+
+cwp_mining_tech_factor_coal = {
+	value = cwp_mining_tier_coal
+	multiply = 0.125
+	add = 1.0
+	min = 1.0
+	max = 2.25
+}
+
+cwp_mining_effort_coal = {
+	value = 0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_coal_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 1.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_coal_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 0.5
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:coal
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_exp_factor_coal = {
+	value = 1.0
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_coal_mine
+				has_active_production_method = pm_intensive_exploration
+			}
+		}
+		add = 2.0
+	}
+	else_if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_coal_mine
+				has_active_production_method = pm_exploration_programme
+			}
+		}
+		add = 1.0
+	}
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:coal
+		}
+		add = 1.0
+	}
+}
+
+cwp_mining_maturity_coal = {
+	value = 1.0
+	if = {
+		limit = {
+			state_region = {
+				has_variable = cwp_rg_coal_base
+				has_variable = cwp_rg_coal
+				var:cwp_rg_coal_base >= 1
+			}
+		}
+		subtract = {
+			value = 0
+			state_region = { add = var:cwp_rg_coal }
+			divide = {
+				value = 0
+				state_region = { add = var:cwp_rg_coal_base }
+				min = 1
+			}
+			multiply = 0.25
+		}
+	}
+	min = 0.25
+	max = 1.0
+}
+
+cwp_mining_grow_chance_coal = {
+	value = 5
+	multiply = cwp_mining_tech_factor_coal
+	multiply = cwp_mining_price_factor_coal
+	multiply = cwp_mining_exp_factor_coal
+	multiply = cwp_mining_maturity_coal
+	min = 1
+	max = 95
+}
+
+cwp_mining_exp_growth_base_coal = {
+	value = 0.05
+	add = { value = cwp_mining_effort_coal multiply = 0.10 }
+	if = {
+		limit = {
+			has_modifier = cwp_survey_active_mod
+			has_variable = cwp_state_survey_mine_type
+			var:cwp_state_survey_mine_type ?= flag:coal
+		}
+		add = 0.05
+	}
+	multiply = b:building_coal_mine.level
+}
+
+cwp_mining_exp_step_ferroalloy = {
+	value = cwp_mining_exp_growth_base_ferroalloy
+	if = {
+		limit = { has_variable = cwp_mining_roll_mult }
+		multiply = var:cwp_mining_roll_mult
+	}
+	round = yes
+	min = 2
+	max = 31
+	max = cwp_mining_room_ferroalloy
+	floor = yes
+	min = 0
+}
+
+cwp_mining_exp_step_nonferrous = {
+	value = cwp_mining_exp_growth_base_nonferrous
+	if = {
+		limit = { has_variable = cwp_mining_roll_mult }
+		multiply = var:cwp_mining_roll_mult
+	}
+	round = yes
+	min = 2
+	max = 31
+	max = cwp_mining_room_nonferrous
+	floor = yes
+	min = 0
+}
+
+cwp_mining_exp_step_industrial_minerals = {
+	value = cwp_mining_exp_growth_base_industrial_minerals
+	if = {
+		limit = { has_variable = cwp_mining_roll_mult }
+		multiply = var:cwp_mining_roll_mult
+	}
+	round = yes
+	min = 2
+	max = 31
+	max = cwp_mining_room_industrial_minerals
+	floor = yes
+	min = 0
+}
+
+cwp_mining_exp_step_precious_metals = {
+	value = cwp_mining_exp_growth_base_precious_metals
+	if = {
+		limit = { has_variable = cwp_mining_roll_mult }
+		multiply = var:cwp_mining_roll_mult
+	}
+	round = yes
+	min = 2
+	max = 31
+	max = cwp_mining_room_precious_metals
+	floor = yes
+	min = 0
+}
+
+cwp_mining_exp_step_uranium = {
+	value = cwp_mining_exp_growth_base_uranium
+	if = {
+		limit = { has_variable = cwp_mining_roll_mult }
+		multiply = var:cwp_mining_roll_mult
+	}
+	round = yes
+	min = 2
+	max = 31
+	max = cwp_mining_room_uranium
+	floor = yes
+	min = 0
+}
+
+cwp_mining_exp_step_rare_earth_elements = {
+	value = cwp_mining_exp_growth_base_rare_earth_elements
+	if = {
+		limit = { has_variable = cwp_mining_roll_mult }
+		multiply = var:cwp_mining_roll_mult
+	}
+	round = yes
+	min = 2
+	max = 31
+	max = cwp_mining_room_rare_earth_elements
+	floor = yes
+	min = 0
+}
+
+cwp_mining_exp_step_coal = {
+	value = cwp_mining_exp_growth_base_coal
+	if = {
+		limit = { has_variable = cwp_mining_roll_mult }
+		multiply = var:cwp_mining_roll_mult
+	}
+	round = yes
+	min = 2
+	max = 31
+	max = cwp_mining_room_coal
+	floor = yes
+	min = 0
+}

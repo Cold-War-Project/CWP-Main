@@ -1,0 +1,87 @@
+﻿# Cold War Project: Geological Survey Journal Entry (Economy Rework Phase 2b & 2b.2).
+# Active for countries with Industrial Revolution (or any mine). Compact when idle, tracks active
+# 12-month domestic, subject, or foreign-investment surveys via cwp_survey_progress_bar.
+
+je_cwp_geological_survey = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		OR = {
+			has_technology_researched = industrial_revolution
+			any_scope_building = {
+				is_building_group = bg_mining
+				level >= 1
+			}
+		}
+	}
+
+	possible = {
+		OR = {
+			has_technology_researched = industrial_revolution
+			any_scope_building = {
+				is_building_group = bg_mining
+				level >= 1
+			}
+		}
+	}
+
+	scripted_button = cwp_survey_expand_button
+	scripted_button = cwp_survey_prospect_button
+	scripted_button = cwp_survey_subject_button
+	scripted_button = cwp_survey_foreign_button
+	scripted_button = cwp_survey_ai_button
+	scripted_progress_bar = cwp_survey_progress_bar
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_geological_survey_status_active
+				trigger = {
+					has_variable = cwp_survey_active
+					exists = var:cwp_survey_target_state
+					has_variable = cwp_survey_mine_type
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_geological_survey_status_ready
+				trigger = {
+					cwp_survey_full_deposit_count > 0
+				}
+			}
+			desc = je_cwp_geological_survey_status_idle
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { has_variable = cwp_survey_active }
+				if = {
+					limit = { NOT = { cwp_survey_target_still_valid = yes } }
+					cwp_cancel_geological_survey = yes
+				}
+				else = {
+					change_variable = { name = cwp_survey_progress add = 1 }
+					scope:journal_entry = {
+						set_bar_progress = {
+							name = cwp_survey_progress_bar
+							value = root.var:cwp_survey_progress
+						}
+					}
+					if = {
+						limit = { var:cwp_survey_progress >= 12 }
+						cwp_resolve_geological_survey = yes
+					}
+				}
+			}
+		}
+	}
+
+	weight = 40
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

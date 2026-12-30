@@ -11,7 +11,7 @@
 }
 
 cwp_mining_pulse_nonferrous = {
-	if = {
+	if = {	# brownfield: a full or near-full mine at >= 75% staffing
 		limit = {
 			has_building = building_nonferrous_mine
 			any_scope_building = {
@@ -20,7 +20,7 @@ cwp_mining_pulse_nonferrous = {
 				NOT = { can_queue_building_levels = 1 }
 			}
 		}
-		if = {
+		if = {	# shortage: discover first, grow once the undiscovered pool is exhausted
 			limit = { cwp_mining_r_nonferrous_metals > 1.10 }
 			force_resource_discovery = building_nonferrous_mine
 			if = {
@@ -38,9 +38,36 @@ cwp_mining_pulse_nonferrous = {
 				chance = cwp_mining_bf_chance_nonferrous
 				force_resource_discovery = building_nonferrous_mine
 			}
+			if = {	# Phase 2b: Exploration PMG and active survey deposit growth roll
+				limit = {
+					any_scope_building = {
+						is_building_type = building_nonferrous_mine
+						NOT = { can_queue_building_levels = 1 }
+					}
+				}
+				random = {
+					chance = cwp_mining_grow_chance_nonferrous
+					cwp_mining_grow_nonferrous = yes
+				}
+			}
 		}
 	}
-	else_if = {
+	else_if = {	# Phase 2b: near-full mine with active Exploration PM or survey
+		limit = {
+			has_building = building_nonferrous_mine
+			any_scope_building = {
+				is_building_type = building_nonferrous_mine
+				occupancy >= 0.75
+				NOT = { can_queue_building_levels = 2 }
+			}
+			cwp_mining_effort_nonferrous > 0
+		}
+		random = {
+			chance = cwp_mining_grow_chance_nonferrous
+			cwp_mining_grow_nonferrous = yes
+		}
+	}
+	else_if = {	# greenfield
 		limit = {
 			has_potential_resource = building_nonferrous_mine
 			NOT = { has_building = building_nonferrous_mine }
@@ -66,7 +93,7 @@ cwp_mining_pulse_nonferrous = {
 }
 
 cwp_mining_grow_nonferrous = {
-	if = {
+	if = {	# first growth in this state: its levels join the region base
 		limit = { NOT = { has_variable = cwp_rg_nonferrous_in } }
 		set_variable = cwp_rg_nonferrous_in
 		set_variable = { name = cwp_mining_n value = b:building_nonferrous_mine.level }
@@ -79,9 +106,21 @@ cwp_mining_grow_nonferrous = {
 			change_variable = { name = cwp_rg_nonferrous_base add = prev.var:cwp_mining_n }
 		}
 	}
+	random_list = {
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.5 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.75 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.0 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.25 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.5 } }
+	}
+	set_variable = { name = cwp_mining_n value = cwp_mining_exp_step_nonferrous }
 	if = {
-		limit = { cwp_mining_step_nonferrous >= 1 }
+		limit = { cwp_mining_step_nonferrous > var:cwp_mining_n }
 		set_variable = { name = cwp_mining_n value = cwp_mining_step_nonferrous }
+	}
+	remove_variable = cwp_mining_roll_mult
+	if = {
+		limit = { var:cwp_mining_n >= 1 }
 		state_region = {
 			change_variable = { name = cwp_rg_nonferrous add = prev.var:cwp_mining_n }
 		}
@@ -115,7 +154,7 @@ cwp_mining_grow_nonferrous = {
 }
 
 cwp_mining_pulse_industrial_minerals = {
-	if = {
+	if = {	# brownfield: a full or near-full mine at >= 75% staffing
 		limit = {
 			has_building = building_industrial_minerals_mine
 			any_scope_building = {
@@ -124,7 +163,7 @@ cwp_mining_pulse_industrial_minerals = {
 				NOT = { can_queue_building_levels = 1 }
 			}
 		}
-		if = {
+		if = {	# shortage: discover first, grow once the undiscovered pool is exhausted
 			limit = { cwp_mining_r_industrial_minerals > 1.10 }
 			force_resource_discovery = building_industrial_minerals_mine
 			if = {
@@ -142,9 +181,36 @@ cwp_mining_pulse_industrial_minerals = {
 				chance = cwp_mining_bf_chance_industrial_minerals
 				force_resource_discovery = building_industrial_minerals_mine
 			}
+			if = {	# Phase 2b: Exploration PMG and active survey deposit growth roll
+				limit = {
+					any_scope_building = {
+						is_building_type = building_industrial_minerals_mine
+						NOT = { can_queue_building_levels = 1 }
+					}
+				}
+				random = {
+					chance = cwp_mining_grow_chance_industrial_minerals
+					cwp_mining_grow_industrial_minerals = yes
+				}
+			}
 		}
 	}
-	else_if = {
+	else_if = {	# Phase 2b: near-full mine with active Exploration PM or survey
+		limit = {
+			has_building = building_industrial_minerals_mine
+			any_scope_building = {
+				is_building_type = building_industrial_minerals_mine
+				occupancy >= 0.75
+				NOT = { can_queue_building_levels = 2 }
+			}
+			cwp_mining_effort_industrial_minerals > 0
+		}
+		random = {
+			chance = cwp_mining_grow_chance_industrial_minerals
+			cwp_mining_grow_industrial_minerals = yes
+		}
+	}
+	else_if = {	# greenfield
 		limit = {
 			has_potential_resource = building_industrial_minerals_mine
 			NOT = { has_building = building_industrial_minerals_mine }
@@ -170,7 +236,7 @@ cwp_mining_pulse_industrial_minerals = {
 }
 
 cwp_mining_grow_industrial_minerals = {
-	if = {
+	if = {	# first growth in this state: its levels join the region base
 		limit = { NOT = { has_variable = cwp_rg_industrial_minerals_in } }
 		set_variable = cwp_rg_industrial_minerals_in
 		set_variable = { name = cwp_mining_n value = b:building_industrial_minerals_mine.level }
@@ -183,9 +249,21 @@ cwp_mining_grow_industrial_minerals = {
 			change_variable = { name = cwp_rg_industrial_minerals_base add = prev.var:cwp_mining_n }
 		}
 	}
+	random_list = {
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.5 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.75 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.0 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.25 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.5 } }
+	}
+	set_variable = { name = cwp_mining_n value = cwp_mining_exp_step_industrial_minerals }
 	if = {
-		limit = { cwp_mining_step_industrial_minerals >= 1 }
+		limit = { cwp_mining_step_industrial_minerals > var:cwp_mining_n }
 		set_variable = { name = cwp_mining_n value = cwp_mining_step_industrial_minerals }
+	}
+	remove_variable = cwp_mining_roll_mult
+	if = {
+		limit = { var:cwp_mining_n >= 1 }
 		state_region = {
 			change_variable = { name = cwp_rg_industrial_minerals add = prev.var:cwp_mining_n }
 		}
@@ -219,7 +297,7 @@ cwp_mining_grow_industrial_minerals = {
 }
 
 cwp_mining_pulse_precious_metals = {
-	if = {
+	if = {	# brownfield: a full or near-full mine at >= 75% staffing
 		limit = {
 			has_building = building_precious_metals_mine
 			any_scope_building = {
@@ -228,7 +306,7 @@ cwp_mining_pulse_precious_metals = {
 				NOT = { can_queue_building_levels = 1 }
 			}
 		}
-		if = {
+		if = {	# shortage: discover first, grow once the undiscovered pool is exhausted
 			limit = { cwp_mining_r_precious_metals > 1.10 }
 			force_resource_discovery = building_precious_metals_mine
 			if = {
@@ -246,9 +324,36 @@ cwp_mining_pulse_precious_metals = {
 				chance = cwp_mining_bf_chance_precious_metals
 				force_resource_discovery = building_precious_metals_mine
 			}
+			if = {	# Phase 2b: Exploration PMG and active survey deposit growth roll
+				limit = {
+					any_scope_building = {
+						is_building_type = building_precious_metals_mine
+						NOT = { can_queue_building_levels = 1 }
+					}
+				}
+				random = {
+					chance = cwp_mining_grow_chance_precious_metals
+					cwp_mining_grow_precious_metals = yes
+				}
+			}
 		}
 	}
-	else_if = {
+	else_if = {	# Phase 2b: near-full mine with active Exploration PM or survey
+		limit = {
+			has_building = building_precious_metals_mine
+			any_scope_building = {
+				is_building_type = building_precious_metals_mine
+				occupancy >= 0.75
+				NOT = { can_queue_building_levels = 2 }
+			}
+			cwp_mining_effort_precious_metals > 0
+		}
+		random = {
+			chance = cwp_mining_grow_chance_precious_metals
+			cwp_mining_grow_precious_metals = yes
+		}
+	}
+	else_if = {	# greenfield
 		limit = {
 			has_potential_resource = building_precious_metals_mine
 			NOT = { has_building = building_precious_metals_mine }
@@ -274,7 +379,7 @@ cwp_mining_pulse_precious_metals = {
 }
 
 cwp_mining_grow_precious_metals = {
-	if = {
+	if = {	# first growth in this state: its levels join the region base
 		limit = { NOT = { has_variable = cwp_rg_precious_metals_in } }
 		set_variable = cwp_rg_precious_metals_in
 		set_variable = { name = cwp_mining_n value = b:building_precious_metals_mine.level }
@@ -287,9 +392,21 @@ cwp_mining_grow_precious_metals = {
 			change_variable = { name = cwp_rg_precious_metals_base add = prev.var:cwp_mining_n }
 		}
 	}
+	random_list = {
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.5 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.75 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.0 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.25 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.5 } }
+	}
+	set_variable = { name = cwp_mining_n value = cwp_mining_exp_step_precious_metals }
 	if = {
-		limit = { cwp_mining_step_precious_metals >= 1 }
+		limit = { cwp_mining_step_precious_metals > var:cwp_mining_n }
 		set_variable = { name = cwp_mining_n value = cwp_mining_step_precious_metals }
+	}
+	remove_variable = cwp_mining_roll_mult
+	if = {
+		limit = { var:cwp_mining_n >= 1 }
 		state_region = {
 			change_variable = { name = cwp_rg_precious_metals add = prev.var:cwp_mining_n }
 		}
@@ -327,7 +444,7 @@ cwp_mining_grow_precious_metals = {
 # Called from on_yearly_pulse_resource_discovery (root = state). See tools/mining/gen_pulse.py and SUPPLY.md.
 
 cwp_mining_pulse_ferroalloy = {
-	if = {	# brownfield: a full mine at >= 75% staffing
+	if = {	# brownfield: a full or near-full mine at >= 75% staffing
 		limit = {
 			has_building = building_ferroalloy_mine
 			any_scope_building = {
@@ -354,6 +471,33 @@ cwp_mining_pulse_ferroalloy = {
 				chance = cwp_mining_bf_chance_ferroalloy
 				force_resource_discovery = building_ferroalloy_mine
 			}
+			if = {	# Phase 2b: Exploration PMG and active survey deposit growth roll
+				limit = {
+					any_scope_building = {
+						is_building_type = building_ferroalloy_mine
+						NOT = { can_queue_building_levels = 1 }
+					}
+				}
+				random = {
+					chance = cwp_mining_grow_chance_ferroalloy
+					cwp_mining_grow_ferroalloy = yes
+				}
+			}
+		}
+	}
+	else_if = {	# Phase 2b: near-full mine with active Exploration PM or survey
+		limit = {
+			has_building = building_ferroalloy_mine
+			any_scope_building = {
+				is_building_type = building_ferroalloy_mine
+				occupancy >= 0.75
+				NOT = { can_queue_building_levels = 2 }
+			}
+			cwp_mining_effort_ferroalloy > 0
+		}
+		random = {
+			chance = cwp_mining_grow_chance_ferroalloy
+			cwp_mining_grow_ferroalloy = yes
 		}
 	}
 	else_if = {	# greenfield
@@ -366,7 +510,7 @@ cwp_mining_pulse_ferroalloy = {
 		random = {
 			chance = cwp_mining_gf_chance_ferroalloy
 			force_resource_discovery = building_ferroalloy_mine
-			if = {	# a first find in a named deposit: the region had nothing discovered in 1946, once per region
+			if = {
 				limit = {
 					cwp_mining_named_deposit_ferroalloy = yes
 					NOT = { cwp_mining_known_1946_ferroalloy = yes }
@@ -383,7 +527,7 @@ cwp_mining_pulse_ferroalloy = {
 
 # R1: grow a full ferroalloy state's potential by this year's step while its region has room (Tier ceiling).
 cwp_mining_grow_ferroalloy = {
-	if = {	# first growth in this state: its levels join the region's base
+	if = {	# first growth in this state: its levels join the region base
 		limit = { NOT = { has_variable = cwp_rg_ferroalloy_in } }
 		set_variable = cwp_rg_ferroalloy_in
 		set_variable = { name = cwp_mining_n value = b:building_ferroalloy_mine.level }
@@ -396,9 +540,21 @@ cwp_mining_grow_ferroalloy = {
 			change_variable = { name = cwp_rg_ferroalloy_base add = prev.var:cwp_mining_n }
 		}
 	}
+	random_list = {
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.5 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.75 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.0 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.25 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.5 } }
+	}
+	set_variable = { name = cwp_mining_n value = cwp_mining_exp_step_ferroalloy }
 	if = {
-		limit = { cwp_mining_step_ferroalloy >= 1 }
+		limit = { cwp_mining_step_ferroalloy > var:cwp_mining_n }
 		set_variable = { name = cwp_mining_n value = cwp_mining_step_ferroalloy }
+	}
+	remove_variable = cwp_mining_roll_mult
+	if = {
+		limit = { var:cwp_mining_n >= 1 }
 		state_region = {
 			change_variable = { name = cwp_rg_ferroalloy add = prev.var:cwp_mining_n }
 		}
@@ -432,7 +588,7 @@ cwp_mining_grow_ferroalloy = {
 }
 
 cwp_mining_pulse_uranium = {
-	if = {	# brownfield: a full mine at >= 75% staffing
+	if = {	# brownfield: a full or near-full mine at >= 75% staffing
 		limit = {
 			has_building = building_uranium_mine
 			any_scope_building = {
@@ -459,6 +615,33 @@ cwp_mining_pulse_uranium = {
 				chance = cwp_mining_bf_chance_uranium
 				force_resource_discovery = building_uranium_mine
 			}
+			if = {	# Phase 2b: Exploration PMG and active survey deposit growth roll
+				limit = {
+					any_scope_building = {
+						is_building_type = building_uranium_mine
+						NOT = { can_queue_building_levels = 1 }
+					}
+				}
+				random = {
+					chance = cwp_mining_grow_chance_uranium
+					cwp_mining_grow_uranium = yes
+				}
+			}
+		}
+	}
+	else_if = {	# Phase 2b: near-full mine with active Exploration PM or survey
+		limit = {
+			has_building = building_uranium_mine
+			any_scope_building = {
+				is_building_type = building_uranium_mine
+				occupancy >= 0.75
+				NOT = { can_queue_building_levels = 2 }
+			}
+			cwp_mining_effort_uranium > 0
+		}
+		random = {
+			chance = cwp_mining_grow_chance_uranium
+			cwp_mining_grow_uranium = yes
 		}
 	}
 	else_if = {	# greenfield
@@ -477,7 +660,7 @@ cwp_mining_pulse_uranium = {
 
 # R1: grow a full uranium state's potential by this year's step while its region has room (Tier ceiling).
 cwp_mining_grow_uranium = {
-	if = {	# first growth in this state: its levels join the region's base
+	if = {	# first growth in this state: its levels join the region base
 		limit = { NOT = { has_variable = cwp_rg_uranium_in } }
 		set_variable = cwp_rg_uranium_in
 		set_variable = { name = cwp_mining_n value = b:building_uranium_mine.level }
@@ -490,9 +673,21 @@ cwp_mining_grow_uranium = {
 			change_variable = { name = cwp_rg_uranium_base add = prev.var:cwp_mining_n }
 		}
 	}
+	random_list = {
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.5 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.75 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.0 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.25 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.5 } }
+	}
+	set_variable = { name = cwp_mining_n value = cwp_mining_exp_step_uranium }
 	if = {
-		limit = { cwp_mining_step_uranium >= 1 }
+		limit = { cwp_mining_step_uranium > var:cwp_mining_n }
 		set_variable = { name = cwp_mining_n value = cwp_mining_step_uranium }
+	}
+	remove_variable = cwp_mining_roll_mult
+	if = {
+		limit = { var:cwp_mining_n >= 1 }
 		state_region = {
 			change_variable = { name = cwp_rg_uranium add = prev.var:cwp_mining_n }
 		}
@@ -526,7 +721,7 @@ cwp_mining_grow_uranium = {
 }
 
 cwp_mining_pulse_rare_earth_elements = {
-	if = {	# brownfield: a full mine at >= 75% staffing
+	if = {	# brownfield: a full or near-full mine at >= 75% staffing
 		limit = {
 			has_building = building_rare_earth_elements_mine
 			any_scope_building = {
@@ -553,6 +748,33 @@ cwp_mining_pulse_rare_earth_elements = {
 				chance = cwp_mining_bf_chance_rare_earth_elements
 				force_resource_discovery = building_rare_earth_elements_mine
 			}
+			if = {	# Phase 2b: Exploration PMG and active survey deposit growth roll
+				limit = {
+					any_scope_building = {
+						is_building_type = building_rare_earth_elements_mine
+						NOT = { can_queue_building_levels = 1 }
+					}
+				}
+				random = {
+					chance = cwp_mining_grow_chance_rare_earth_elements
+					cwp_mining_grow_rare_earth_elements = yes
+				}
+			}
+		}
+	}
+	else_if = {	# Phase 2b: near-full mine with active Exploration PM or survey
+		limit = {
+			has_building = building_rare_earth_elements_mine
+			any_scope_building = {
+				is_building_type = building_rare_earth_elements_mine
+				occupancy >= 0.75
+				NOT = { can_queue_building_levels = 2 }
+			}
+			cwp_mining_effort_rare_earth_elements > 0
+		}
+		random = {
+			chance = cwp_mining_grow_chance_rare_earth_elements
+			cwp_mining_grow_rare_earth_elements = yes
 		}
 	}
 	else_if = {	# greenfield
@@ -571,7 +793,7 @@ cwp_mining_pulse_rare_earth_elements = {
 
 # R1: grow a full rare_earth_elements state's potential by this year's step while its region has room (Tier ceiling).
 cwp_mining_grow_rare_earth_elements = {
-	if = {	# first growth in this state: its levels join the region's base
+	if = {	# first growth in this state: its levels join the region base
 		limit = { NOT = { has_variable = cwp_rg_rare_earth_elements_in } }
 		set_variable = cwp_rg_rare_earth_elements_in
 		set_variable = { name = cwp_mining_n value = b:building_rare_earth_elements_mine.level }
@@ -584,9 +806,21 @@ cwp_mining_grow_rare_earth_elements = {
 			change_variable = { name = cwp_rg_rare_earth_elements_base add = prev.var:cwp_mining_n }
 		}
 	}
+	random_list = {
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.5 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.75 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.0 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.25 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.5 } }
+	}
+	set_variable = { name = cwp_mining_n value = cwp_mining_exp_step_rare_earth_elements }
 	if = {
-		limit = { cwp_mining_step_rare_earth_elements >= 1 }
+		limit = { cwp_mining_step_rare_earth_elements > var:cwp_mining_n }
 		set_variable = { name = cwp_mining_n value = cwp_mining_step_rare_earth_elements }
+	}
+	remove_variable = cwp_mining_roll_mult
+	if = {
+		limit = { var:cwp_mining_n >= 1 }
 		state_region = {
 			change_variable = { name = cwp_rg_rare_earth_elements add = prev.var:cwp_mining_n }
 		}
@@ -620,7 +854,7 @@ cwp_mining_grow_rare_earth_elements = {
 }
 
 cwp_mining_pulse_coal = {
-	if = {	# brownfield: a full mine at >= 75% staffing
+	if = {	# brownfield: a full or near-full mine at >= 75% staffing
 		limit = {
 			has_building = building_coal_mine
 			any_scope_building = {
@@ -633,12 +867,33 @@ cwp_mining_pulse_coal = {
 			limit = { cwp_mining_r_coal > 1.10 }
 			cwp_mining_grow_coal = yes
 		}
+		else = {	# Phase 2b: Exploration PMG and active survey deposit growth roll
+			random = {
+				chance = cwp_mining_grow_chance_coal
+				cwp_mining_grow_coal = yes
+			}
+		}
+	}
+	else_if = {	# Phase 2b: near-full coal mine with active Exploration PM or survey
+		limit = {
+			has_building = building_coal_mine
+			any_scope_building = {
+				is_building_type = building_coal_mine
+				occupancy >= 0.75
+				NOT = { can_queue_building_levels = 2 }
+			}
+			cwp_mining_effort_coal > 0
+		}
+		random = {
+			chance = cwp_mining_grow_chance_coal
+			cwp_mining_grow_coal = yes
+		}
 	}
 }
 
 # R1: grow a full coal state's potential by this year's step while its region has room (Tier ceiling).
 cwp_mining_grow_coal = {
-	if = {	# first growth in this state: its levels join the region's base
+	if = {	# first growth in this state: its levels join the region base
 		limit = { NOT = { has_variable = cwp_rg_coal_in } }
 		set_variable = cwp_rg_coal_in
 		set_variable = { name = cwp_mining_n value = b:building_coal_mine.level }
@@ -651,9 +906,21 @@ cwp_mining_grow_coal = {
 			change_variable = { name = cwp_rg_coal_base add = prev.var:cwp_mining_n }
 		}
 	}
+	random_list = {
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.5 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 0.75 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.0 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.25 } }
+		20 = { set_variable = { name = cwp_mining_roll_mult value = 1.5 } }
+	}
+	set_variable = { name = cwp_mining_n value = cwp_mining_exp_step_coal }
 	if = {
-		limit = { cwp_mining_step_coal >= 1 }
+		limit = { cwp_mining_step_coal > var:cwp_mining_n }
 		set_variable = { name = cwp_mining_n value = cwp_mining_step_coal }
+	}
+	remove_variable = cwp_mining_roll_mult
+	if = {
+		limit = { var:cwp_mining_n >= 1 }
 		state_region = {
 			change_variable = { name = cwp_rg_coal add = prev.var:cwp_mining_n }
 		}
