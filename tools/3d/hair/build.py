@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree
 from skull import HEAD, C, radius, surface, unit
 from cap import SHARE, cap
 from hairform import Form
+from kinds import shade as shade_of
 from locks import strips
 from paint import BIG, SIZE, Sheet
 from export import tangents
@@ -21,7 +22,8 @@ FOLDER = "gfx/models/portraits/cwp_hair"
 CAP = (174, 0, 512, 338)
 ROWS = dict(long=[(1 + 43 * i, 1, 43 + 43 * i, 213) for i in range(4)],
             mid=[(1 + 43 * i, 217, 43 + 43 * i, 363) for i in range(4)],
-            short=[(1 + 43 * i, 367, 43 + 43 * i, 511) for i in range(4)],
+            short=[(1 + 43 * i, 367, 43 + 43 * i, 511) for i in range(3)],
+            wisp=[(130 + 22 * i, 367, 150 + 22 * i, 511) for i in range(2)],
             big=[(176 + 56 * i, 342, 231 + 56 * i, 511) for i in range(6)])
 
 
@@ -116,7 +118,7 @@ def build(cut, mod=MOD):
     covered = []
     for kind in k.LOCKS:
         r = np.concatenate([w(f, rng) for w in kind["roots"]])
-        r = r[f.inside(r) > 0.03]
+        r = r[f.inside(r) > (-0.4 if kind["row"] == "wisp" else 0.03)]
         s = strips(f, r, kind, rng)
         cells = np.array(ROWS[kind["row"]], float)
         c = cells[rng.integers(len(cells), size=s["count"])][s["lock"]]
@@ -139,15 +141,15 @@ def build(cut, mod=MOD):
     # ---- textures
     s = Sheet()
     for row, cells in ROWS.items():
-        for c in cells:
-            s.lock(c, k.STRANDS[row], rng)
-    s.comb(f, place, scale, CAP, k.shade(f), rng)
+        for i, c in enumerate(cells):                        # light and dark locks lie side by side
+            s.lock(c, k.STRANDS[row], rng, 1 if row == "wisp" else (1.10, 0.84, 1.0)[i % 3])
+    s.comb(f, place, scale, CAP, shade_of(f), rng)
     n = SIZE * BIG
     gy, gx = np.mgrid[CAP[1] * BIG:CAP[3] * BIG:2, CAP[0] * BIG:CAP[2] * BIG:2]
     plane = (np.stack([gx, gy], -1) / BIG - mid) * [1 / scale, -1 / scale] + (lo + hi) / 2
     dd = f.round(f.unroll(plane, True))
     ins = f.inside(dd)
-    shade = k.shade(f)(dd) * 0.36
+    shade = shade_of(f)(dd) * 0.36
     wob = np.random.default_rng(5).normal(size=ins.shape)
     from scipy.ndimage import gaussian_filter
     wob = gaussian_filter(wob, 3) * 6
@@ -160,7 +162,7 @@ def build(cut, mod=MOD):
     M[CAP[1] * BIG:CAP[3] * BIG, CAP[0] * BIG:CAP[2] * BIG] = up(m)
     S[CAP[1] * BIG:CAP[3] * BIG, CAP[0] * BIG:CAP[2] * BIG] = up(shade)
     s.fill(M, S)
-    dif, nor, pro = s.finish()
+    dif, nor, pro = s.finish(**getattr(k, "GLOSS", {}))
     # ---- files
     out = Path(mod) / FOLDER / f.name.removeprefix("cwp_")
     out.mkdir(parents=True, exist_ok=True)

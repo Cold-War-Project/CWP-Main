@@ -1,7 +1,9 @@
 """The locks: loose strips of hair laid over the cap along the combing direction, each hugging the hair's outside.
 
     LOCKS of the cut: one line for each kind,
-      name, which texture row, spacing cm, width cm, level (lowest, highest share of the hair's height), segments, where
+      name, row of the texture, wide cm, long (share of the cut's length), level (lowest, highest share of the hair's height),
+      seg and cols, roots (functions), and how it lies: bury and early (root), tuck, thin and slim (ends), tilt, arch, round,
+      stray and free (cm it leaves the others sideways and upwards)
 """
 import numpy as np
 from scipy.spatial import cKDTree
@@ -33,7 +35,7 @@ def along(line, f, gap, inwards, rng):
     p = f.shell(line)
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     t = np.arange(gap / 2, s[-1], gap)
-    t = np.clip(t + rng.uniform(-.25, .25, len(t)) * gap, 0, s[-1])
+    t = np.clip(t + rng.uniform(-.45, .45, len(t)) * gap, 0, s[-1])
     i = np.searchsorted(s, t).clip(0, len(line) - 1)
     return inwards(line[i])
 
@@ -68,9 +70,14 @@ def strips(f, roots, kind, rng):
     cols = kind.get("cols", 1) + 1
     x = np.linspace(-1, 1, cols)
     tilt = rng.normal(0, kind.get("tilt", 0.05), n)
-    slim = 1 - kind.get("slim", 0.25) * (1 - rise) - 0.12 * tail
+    slim = 1 - kind.get("slim", 0.25) * (1 - rise) - kind.get("thin", 0.12) * np.clip((u - 0.45) / 0.55, 0, 1) ** 1.6
     M = f.shell(mid, f.high(mid) * share + 0.03)
     S = f.shell_normal(mid, 0.9)
+    if kind.get("stray"):                                    # leaves the combing direction, to and fro
+        side = unit(np.cross(S, unit(np.gradient(M, axis=1))))
+        bow = rng.normal(0, 1, n)[:, None] * u ** 1.5 + 0.5 * rng.normal(0, 1, n)[:, None] * np.sin(np.pi * u)
+        M = M + side * (bow * kind["stray"])[..., None]
+        M = M + S * (kind.get("free", 0) * rng.uniform(0.2, 1, n)[:, None] * np.sin(np.pi * np.clip(u * 1.15, 0, 1)))[..., None]
     for _ in range(kind.get("calm", 2)):                     # over the crest in a bow, not with a kink
         M[:, 1:-1] = M[:, 1:-1] * 0.5 + (M[:, :-2] + M[:, 2:]) * 0.25
         S[:, 1:-1] = unit(S[:, 1:-1] * 0.5 + (S[:, :-2] + S[:, 2:]) * 0.25)
@@ -86,7 +93,7 @@ def strips(f, roots, kind, rng):
     P, N = np.stack(P, 2), np.stack(N, 2)                    # lock, row, column, xyz
     # no end stands off: what is higher than the hair's outside comes back to it
     d = unit(P - C)
-    most = np.maximum(f.high(d), 0.12) + 0.10 - 0.22 * np.clip((u - 0.5) / 0.5, 0, 1)[None, :, None]
+    most = np.maximum(f.high(d), 0.12) + 0.10 + kind.get("free", 0) - 0.22 * np.clip((u - 0.5) / 0.5, 0, 1)[None, :, None]
     away = np.linalg.norm(P - C, axis=-1) - radius(d) - most
     P = P - d * (np.clip(away, 0, None) * np.clip((u - 0.3) / 0.3, 0, 1)[None, :, None])[..., None]
     v = np.broadcast_to(u[None, :, None], P.shape[:3])

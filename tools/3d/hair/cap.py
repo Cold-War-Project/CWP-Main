@@ -5,7 +5,7 @@ from scipy.spatial import Delaunay, cKDTree
 
 SHARE = 0.62         # height of the cap, share of the hair's height
 OUT = 0.35           # cm the sheet reaches past the drawn edge; the painted hairs end within
-MESH = 0.205         # spacing of the points in the plane, radians
+MESH = 0.215         # spacing of the points in the plane, radians
 
 
 def _even(line, step, closed=True):

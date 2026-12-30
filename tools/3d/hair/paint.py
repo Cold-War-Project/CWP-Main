@@ -55,7 +55,7 @@ class Sheet:
         _draw(x, y, start, W.astype(float), U.astype(float), np.asarray(deep, float), self.L, self.H, self.A, b)
 
     # ------------------------------------------------
-    def lock(self, box, style, rng):
+    def lock(self, box, style, rng, tone=1.0):
         """One lock, root above, tip below. box in final pixels."""
         x0, y0, x1, y1 = box
         w, h = x1 - x0, y1 - y0
@@ -66,7 +66,7 @@ class Sheet:
         sway = bend * np.sin(v * rng.uniform(2.2, 4.2) + rng.uniform(0, 6))
         pts, wide, lum, deep = [], [], [], []
         n = int(style.get("count", 90) * 1.5)
-        tone = rng.normal(1, 0.04)
+        tone = tone * rng.normal(1, 0.03)
         tufts = rng.uniform(-0.75, 0.75, style.get("tufts", 4))
         for layer, (share, thick, base, z) in enumerate(((0.36, 2.0, 0.55, 0), (0.38, 1.05, 0.65, 5), (0.26, 0.75, 0.76, 9))):
             for _ in range(int(n * share)):
@@ -131,7 +131,7 @@ class Sheet:
         self.L[k], self.A[k], self.H[k] = lum[k], 1.0, -1.0
 
     # ------------------------------------------------
-    def finish(self, tint=(1.0, 0.905, 0.825), bump=0.5, light=1.24):
+    def finish(self, tint=(1.0, 0.905, 0.825), bump=0.62, light=1.38, spec=0.22, rough=0.50):
         """(diffuse with mask, normal, properties), 0..255, final size"""
         n = self.size
         down = lambda a: a.reshape(n, BIG, n, BIG, *a.shape[2:]).mean((1, 3))
@@ -158,7 +158,7 @@ class Sheet:
         rgb = np.clip(out[..., None] * np.array(tint), 0, 1)
         dif = np.concatenate([rgb, a[..., None]], -1) * 255
         nor = np.stack([np.zeros_like(a), 0.5 + 0.5 * nx, np.clip(0.985 - 0.09 * np.clip(out - 0.62, 0, 1) / 0.35, 0.89, 1), 0.5 - 0.5 * ny], -1) * 255
-        rough = np.clip(0.64 - 0.20 * (out - 0.6), 0.45, 0.8)
-        pro = np.stack([np.zeros_like(a), np.full_like(a, 0.14), np.zeros_like(a), rough], -1) * 255
+        rough = np.clip(rough - 0.25 * (out - 0.65), 0.35, 0.8)
+        pro = np.stack([np.zeros_like(a), np.full_like(a, spec), np.zeros_like(a), rough], -1) * 255
         return dif, nor, pro
 

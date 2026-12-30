@@ -41,68 +41,7 @@ DOWN = [(38, 33, .30, -.10, .92), (48, 26, .15, -.35, .92), (45, 42, .40, -.15, 
 LONG = [(0, 40, 9.0), (-30, 40, 8.0), (30, 42, 9.0), (0, 80, 7.5), (-60, 50, 6.5), (180, 65, 5.5), (-90, 30, 5.0), (90, 40, 4.8), (50, 35, 4.8), (60, 10, 3.4), (-60, 10, 3.4),
         (90, 10, 3.4), (-90, 10, 3.4), (180, 20, 4.2), (180, -15, 3.0), (180, -38, 1.8), (130, -25, 2.2), (-130, -25, 2.2), (72, -16, 1.6), (-72, -16, 1.6)]
 
-# ---------------------------------------------------------------- locks
-from locks import along, scatter          # noqa: E402
-import numpy as np                         # noqa: E402
-from skull import angles, unit             # noqa: E402
+from kinds import recipe          # noqa: E402
 
 SEED = 7
-
-
-def top(f, d):
-    return (f.high(d) > 1.55) & (f.parting(d)[1] < 0.5) & (angles(d)[1] > 30)
-
-
-def sides(f, d):
-    return ~top(f, d) & (f.inside(d) > 0.5) & (f.high(d) > 0.55)
-
-
-def short(f, d):
-    return (f.high(d) <= 0.62) & (f.inside(d) > 0.15)
-
-
-def front(f, rng):
-    """Along the front edge, from the parting to his right temple."""
-    az, el = angles(f.line)
-    keep = f.line[(np.abs(az) < 46) & (az < 33) & (el > 14)]
-    keep = keep[np.argsort(-angles(keep)[0])]
-    return along(keep, f, 0.45, lambda d: unit(d + (np.array([0, .92, .39]) - d) * 0.018), rng)
-
-
-def temples(f, rng):
-    """Down both front edges, from the temples to the tips of the sideburns."""
-    az, el = angles(f.line)
-    out = []
-    for s in (1, -1):
-        keep = f.line[(az * s > 34) & (az * s < 68) & (el > -20) & (el < 36)]
-        keep = keep[np.argsort(-angles(keep)[1])]
-        out.append(along(keep, f, 0.75, lambda d: unit(d + unit([s * .75, .15, .6]) * 0.014), rng))
-    return np.concatenate(out)
-
-
-def parting(side, back):
-    def roots(f, rng):
-        p = f.part
-        t = np.gradient(p, axis=0)
-        n = unit(np.cross(t, p))
-        n *= np.sign(n[:, :1]) * side
-        return along(p, f, 0.75, lambda d: unit(d + n[np.abs((d[:, None] - p[None])).sum(-1).argmin(1)] * back), rng)
-    return roots
-
-
-LOCKS = [
-    dict(name="short", row="short", wide=1.25, long=1.5, level=(0.70, 1.0), seg=3, bury=0.45, roots=[lambda f, r: scatter(f, 1.15, short, r)]),
-    dict(name="sides", row="mid", wide=1.7, long=1.4, level=(0.70, 1.0), seg=4, tuck=0.3, roots=[lambda f, r: scatter(f, 1.27, sides, r)]),
-    dict(name="under", row="long", wide=1.9, tuck=0.28, level=(0.74, 0.88), seg=5, roots=[lambda f, r: scatter(f, 1.75, top, r)]),
-    dict(name="over", row="big", wide=2.3, level=(0.92, 1.04), seg=6, cols=2, tuck=0.28, tilt=0.07, roots=[lambda f, r: scatter(f, 2.1, top, r)]),
-    dict(name="front", row="big", wide=1.6, slim=0.0, calm=4, level=(0.88, 1.06), seg=8, early=1.6, bury=1.0, roots=[front]),
-    dict(name="temples", row="mid", wide=1.35, long=1.2, level=(0.85, 1.08), seg=4, early=1.4, bury=0.9, roots=[temples]),
-    dict(name="part", row="long", wide=1.3, level=(0.9, 1.04), seg=5, early=1.5, bury=0.9, roots=[parting(-1, 0.012), parting(1, 0.012)]),
-]
-STRANDS = dict(long=dict(count=110, bend=0.05, root=0.25, point=0.5, ends=0.42, clump=0.6, shine=0.12), mid=dict(count=100, bend=0.05, root=0.16, point=0.5, ends=0.5, clump=0.62, shine=0.06),
-               short=dict(count=80, bend=0.04, point=0.4, ends=0.5, clump=0.5, shine=0.0, root=0.10), big=dict(count=170, bend=0.06, open=0.02, tufts=6, clump=0.6, shine=0.20, at=0.30, root=0.12, point=0.4, ends=0.35))
-
-
-def shade(f):
-    """Brightness of the cap: dark under thick hair, as light as the locks where hair is short."""
-    return lambda d: np.clip(1.05 - 0.26 * f.high(d), 0.52, 1.0)
+LOCKS, STRANDS = recipe()
