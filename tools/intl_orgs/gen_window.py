@@ -720,6 +720,14 @@ def due_effect():
             limit = {{ has_variable = {var} }}
             remove_variable = {var}
         }}''')
+    # A save without the list of the January refresh would show the trade page empty until next year
+    blocks.append('''if = {
+            limit = {
+                has_global_variable = cwp_trade_rounds_held
+                NOT = { has_global_variable_list = cwp_io_gatt_members_list }
+            }
+            cwp_io_list_gatt_members = yes
+        }''')
     for p in PAGES:     # the page then leaves name and members to the entry
         rule, var = entry_shown(p), f"cwp_io_sees_{p['key']}"
         if not rule or rule == "always":

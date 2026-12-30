@@ -24,11 +24,14 @@ STRIPS = {
     "land_reform": ("southamerica_early_estate_and_tenants", 232),
     "free_speech": ("europenorthamerica_early_newspaper_office", 161),
     "workplace_safety": ("europenorthamerica_early_strike_meeting", 400),
-    "corporate_affairs": ("europenorthamerica_late_trading_floor", 275),
+    "corporate_affairs": ("europenorthamerica_early_closed_factory", 240),
     "border_control": ("europenorthamerica_early_exile_returns", 329),
     "administration": ("europenorthamerica_early_cabinet_table", 236),
     "judiciary": ("europenorthamerica_early_committee_hearing", 350),
     "lobbying": ("europenorthamerica_early_private_dinner", 246),
+    "home_affairs": ("unspecific_early_officers_meeting", 270),
+    "police": ("europenorthamerica_early_soldiers_and_crowd", 118),
+    "social_security": ("europenorthamerica_early_veterans", 330),
 }
 # institution: (painting of ours that the mod does not use as an event picture, or a closer look at one; left and upper edge
 # and width of the band, as shares of the painting's width)
