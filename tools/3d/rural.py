@@ -517,7 +517,7 @@ def water(s):
 def paddy(s):
     """Flooded field: sky in the water, tufts of young rice in rows."""
     h = s.pixels
-    s.put(np.clip(s.noise(90, 20) * 0.4 + 0.3, 0, 1) * 0.25, (124, 142, 148), rough=40)
+    s.put(np.clip(s.noise(90, 20) * 0.4 + 0.3, 0, 1) * 0.25, (124, 142, 148), rough=115)
     s.put(np.clip(s.noise(40, 14) - 1.1, 0, 1) * 0.7, (112, 98, 74))
     for y in range(3, h, 6):
         for x in range(0, s.size, 6):
@@ -600,7 +600,7 @@ STRIPS = {
     "pasture": (24, (112, 122, 72), pasture, dict(rough=215, grain=0.05)),
     "earth": (36, (146, 126, 98), earth, dict(rough=215, grain=0.04)),
     "tarmac": (28, (96, 95, 92), tarmac, dict(rough=205, grain=0.04)),
-    "paddy": (48, (88, 104, 104), paddy, dict(rough=50, spec=135)),
+    "paddy": (48, (88, 104, 104), paddy, dict(rough=125, spec=110)),  # rougher than water: smooth, it glared pure white in a low sun
     "water": (12, (74, 98, 102), water, dict(rough=30, spec=140)),
     "bush": (40, (86, 110, 56), bush, dict(rough=205, grain=0.06)),
     "rows": (56, (128, 100, 72), rows, dict(rough=210, grain=0.05)),
