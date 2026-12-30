@@ -92,7 +92,7 @@ Pictures that go together, so give an event all of them:
 |---|---|---|
 | `parade` | 16 | Military parade or officers after 1945: tanks, missiles, uniforms of the period |
 | `troops` | 14 | Modern troops on the move: trucks, tanks, field radios |
-| `front` | 11 | A post-1945 front line: dug-in infantry, artillery, armour |
+| `front` | 12 | A post-1945 front line: dug-in infantry, artillery, armour |
 | `students` | 11 | Student occupation, sit-in or antiwar march |
 | `single` | 9 | One event only: see its title |
 | `boardroom` | 8 | Businessmen, bankers or officials in a postwar office |
@@ -100,8 +100,8 @@ Pictures that go together, so give an event all of them:
 | `street_fight` | 7 | Street fighting or a blockade with cars, buses and tanks |
 | `rail` | 6 | Diesel or electric train, station of the period |
 | `road` | 6 | Motorway, petrol station, cars of the 1950s-80s |
+| `independence` | 6 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
 | `nuclear` | 5 | Atomic test, reactor hall or control room |
-| `independence` | 5 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
 | `farm` | 4 | Mechanized farm or farm workers after 1945 |
 | `society` | 4 | Reception, party or charity event after 1945 |
 | `city` | 3 | City street or newsstand after 1945 |
