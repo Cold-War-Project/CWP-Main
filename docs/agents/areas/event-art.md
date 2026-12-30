@@ -5,7 +5,7 @@ Pictures shown in event windows and on loading screens, and what still needs pai
 ## Rules (Jack, 2026-12-23)
 
 - No photographs in event pictures. Use vanilla's videos where they fit, the team's painted pictures where they fit better, and flag the rest here.
-- The paintings are in `gfx/event_pictures/cwp/`: 15 painted by 25 December 2026, 36 made in Google Flow on 28 December and picked by Jack, and 11 posted on Discord by the team on 28 December. A Discord painting goes before a Flow one where both fit. The eleven April pictures were made by passing real photographs through an AI tool. Jack put them on the back burner (2026-12-28: "probably not suitable to be used"): do not use them. They are marked `set_aside` in the catalogue, four of them with `_april` behind the name because a new painting has the name now; the originals stay in the project files (`event-art/discord/final/`).
+- The paintings are in `gfx/event_pictures/cwp/`: 15 painted by 25 December 2026, 53 made in Google Flow on 28 and 29 December and picked by Jack, and 11 posted on Discord by the team on 28 December. A Discord painting goes before a Flow one where both fit. The eleven April pictures were made by passing real photographs through an AI tool. Jack put them on the back burner (2026-12-28: "probably not suitable to be used"): do not use them. They are marked `set_aside` in the catalogue, four of them with `_april` behind the name because a new painting has the name now; the originals stay in the project files (`event-art/discord/final/`).
 - Match the picture to what the text says happens, and to who sees it. The catalogue names the trigger or the countries for each painting. `unspecific_early_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `europenorthamerica_early_cabinet_table` has a readable map of Europe and the Mediterranean, because it shows the Suez Crisis, but Jack wants it used broadly (2026-12-25): any cabinet or general staff decision, in any region. Where a communist government can commonly receive the event, gate it with `cwp_country_has_communist_leadership` and keep vanilla's video for them.
 - Vanilla's `asia_politician_parliament_motion` shows a turbaned assembly seated on the floor: not for a Western legislature. Events any country can get ask `cwp_western_assembly_picture_fits` and give Europe, the Americas and Australasia a painting.
 
@@ -90,28 +90,28 @@ Pictures that go together, so give an event all of them:
 
 | Scene | Events | What to paint |
 |---|---|---|
-| `parade` | 18 | Military parade or officers after 1945: tanks, missiles, uniforms of the period |
+| `parade` | 16 | Military parade or officers after 1945: tanks, missiles, uniforms of the period |
 | `troops` | 14 | Modern troops on the move: trucks, tanks, field radios |
-| `front` | 13 | A post-1945 front line: dug-in infantry, artillery, armour |
+| `front` | 11 | A post-1945 front line: dug-in infantry, artillery, armour |
 | `students` | 11 | Student occupation, sit-in or antiwar march |
-| `single` | 10 | One event only: see its title |
-| `boardroom` | 9 | Businessmen, bankers or officials in a postwar office |
-| `factory` | 9 | Postwar factory floor or assembly line |
+| `single` | 9 | One event only: see its title |
+| `boardroom` | 8 | Businessmen, bankers or officials in a postwar office |
+| `factory` | 8 | Postwar factory floor or assembly line |
 | `street_fight` | 7 | Street fighting or a blockade with cars, buses and tanks |
-| `rail` | 7 | Diesel or electric train, station of the period |
-| `nuclear` | 7 | Atomic test, reactor hall or control room |
+| `rail` | 6 | Diesel or electric train, station of the period |
 | `road` | 6 | Motorway, petrol station, cars of the 1950s-80s |
-| `independence` | 6 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
-| `berlin_wall` | 5 | Crowds at the Berlin Wall, or the wall being built |
+| `nuclear` | 5 | Atomic test, reactor hall or control room |
+| `independence` | 5 | Independence outside British Africa: French, Belgian, Portuguese, Dutch or Asian setting |
 | `farm` | 4 | Mechanized farm or farm workers after 1945 |
 | `society` | 4 | Reception, party or charity event after 1945 |
-| `ship_people` | 3 | Passenger or refugee ship of the 1940s-60s |
 | `city` | 3 | City street or newsstand after 1945 |
 | `market` | 3 | Trading floor or central bank in a panic |
+| `berlin_wall` | 3 | Crowds at the Berlin Wall, or the wall being built |
 | `riot_police` | 2 | Police against demonstrators, one picture for each era |
 | `navy` | 2 | Carrier, destroyers or a naval patrol after 1945 |
 | `hearing` | 2 | Televised committee hearing: microphones, cameras, witness table |
 | `conference` | 1 | International organization in session: delegates, name plates, microphones |
+| `ship_people` | 1 | Passenger or refugee ship of the 1940s-60s |
 | `kidnapping` | 1 | Political kidnapping or terrorism of the 1970s |
 
 ## Loading screens and backgrounds
