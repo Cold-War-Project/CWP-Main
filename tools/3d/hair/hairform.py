@@ -9,7 +9,7 @@ import importlib
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
 
 from skull import C, angles, direction, normal, radius, surface, unit
@@ -40,6 +40,12 @@ class Form:
         left = dense(k.LINE)
         right = dense([(-a, e) for a, e in (k.RIGHT or k.LINE)])
         self.line = np.concatenate([left, right[-2:0:-1]])
+        rough = getattr(k, "UNEVEN", 0)
+        if rough:
+            rng, t = np.random.default_rng(11), np.linspace(0, 2 * np.pi, len(self.line), endpoint=False)
+            a = sum(rng.normal() * np.sin(m * t + rng.uniform(0, 6)) for m in range(18, 60)) / 21 ** 0.5
+            n = unit(np.cross(np.roll(self.line, -2, 0) - np.roll(self.line, 2, 0), self.line))
+            self.line = unit(self.line + n * (a * rough / 9)[:, None])
         # map plane: angle from the middle of the cap, so that front edge and nape are equally far
         front, nape = k.LINE[0][1], k.LINE[-1][1]
         self.pole = direction(180.0, 180 - front - (180 - front - nape) / 2)
@@ -98,6 +104,29 @@ class Form:
         a = np.maximum(np.linalg.norm(q, axis=-1, keepdims=True), 1e-9)
         return np.cos(a) * self.pole + np.sin(a) * (q[..., :1] / a * self.side + q[..., 1:] / a * self.ahead)
 
+    # ------------------------------------------------ plane of the texture: distances as on the cap itself
+    def _unroll(self, share, n=240, m=180, reach=2.15):
+        t, r = np.linspace(-np.pi, np.pi, n + 1), np.linspace(0, reach, m)
+        q = np.stack([np.cos(t)[:, None] * r, np.sin(t)[:, None] * r], -1)
+        d = self.round(q)
+        p = self.shell(d, self.high(d) * share)
+        S = np.c_[np.zeros(n + 1), np.cumsum(np.linalg.norm(np.diff(p, axis=1), axis=-1), 1)] / 10
+        S = gaussian_filter1d(S[:-1], 3, axis=0, mode="wrap")
+        self._roll = r, np.r_[S, S[:1]], n
+
+    def unroll(self, q, back=False):
+        """Plane of angles to plane of the texture (radians to tens of cm), or back."""
+        r, S, n = self._roll
+        a, l = (np.arctan2(q[..., 1], q[..., 0]) + np.pi) / (2 * np.pi) * n, np.linalg.norm(q, axis=-1)
+        if not back:
+            new = map_coordinates(S, [a.ravel(), l.ravel() / r[1]], order=1, mode="nearest").reshape(l.shape)
+        else:
+            if not hasattr(self, "_inv"):
+                g = np.linspace(0, S.max(), 260)
+                self._inv = g[1], np.array([np.interp(g, s, r) for s in S])
+            new = map_coordinates(self._inv[1], [a.ravel(), l.ravel() / self._inv[0]], order=1, mode="nearest").reshape(l.shape)
+        return q * (new / np.maximum(l, 1e-9))[..., None]
+
     # ------------------------------------------------ edge and parting
     def _inside(self, d):
         d = unit(d)
@@ -144,12 +173,17 @@ class Form:
         h = blend(k.HIGH, d) @ np.array([p[2] for p in k.HIGH])
         rise = blend(k.RISE, d) @ np.array([p[2] for p in k.RISE])
         x = np.clip(self._inside(d) / rise, 0, 1)
-        h = h * np.sqrt(1 - (1 - x) ** 2)
+        h = h * (1 - (1 - x) ** 2) ** 0.62
+        q = self.flat(d) * 10
+        thick = np.clip((h - 1.3) / 1.2, 0, 1)
+        for turn, far, much, phase in getattr(k, "WAVES", ()):
+            a = np.radians(turn)
+            h = h * (1 + much * thick * np.sin((q[..., 0] * np.sin(a) + q[..., 1] * np.cos(a)) * 2 * np.pi / far + phase))
         if self.part is not None:
             r, left, past = self.parting(d)
             low, over, down = k.PART_DEEP
             x = np.clip(r / (over + (down - over) * left), 0, 1)
-            g = np.sqrt(np.maximum(1 - (1 - x) ** 2, 0))
+            g = np.maximum(1 - (1 - x) ** 2, 0) ** 0.8
             g = g + (1 - g) * np.clip(past / 2.5, 0, 1)
             h = np.minimum(h, low) + np.maximum(h - low, 0) * g
         return np.maximum(h, 0.03)

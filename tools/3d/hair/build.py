@@ -1,0 +1,172 @@
+"""Builds a cut: mesh, textures, .asset.   python build.py CUT [MOD_ROOT]      (about ten seconds)"""
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from skull import EAR, HEAD, C, angles, radius, surface, unit
+from cap import SHARE, cap
+from hairform import Form
+from locks import along, scatter, strips
+from paint import BIG, SIZE, Sheet
+from export import tangents
+import dds as ddsfile
+import pdxdata
+
+MOD = Path(__file__).resolve().parents[3]
+FOLDER = "gfx/models/portraits/cwp_hair"
+
+# places on the texture, final pixels
+CAP = (174, 0, 512, 338)
+ROWS = dict(long=[(1 + 43 * i, 1, 43 + 43 * i, 213) for i in range(4)],
+            mid=[(1 + 43 * i, 217, 43 + 43 * i, 363) for i in range(4)],
+            short=[(1 + 43 * i, 367, 43 + 43 * i, 511) for i in range(4)],
+            big=[(176 + 56 * i, 342, 231 + 56 * i, 511) for i in range(6)])
+
+
+def weights(d):
+    """Bones of the skin under the hair: the mean of the nearest points of the head, without the ears."""
+    q = unit(HEAD.p - C)
+    r = np.linalg.norm(HEAD.p - C, axis=1)
+    ok = np.abs(r - radius(q)) < 0.35
+    P, ix, w = HEAD.p[ok], HEAD.ix[ok], np.where(HEAD.ix[ok] < 0, 0, HEAD.w[ok])
+    dist, near = cKDTree(P).query(surface(d), 6)
+    full = np.zeros((len(P), len(HEAD.bones)))
+    np.add.at(full, (np.arange(len(P))[:, None], np.clip(ix, 0, None)), w)
+    k = 1 / (dist + 0.15) ** 2
+    k /= k.sum(1, keepdims=True)
+    W = (full[near] * k[..., None]).sum(1)
+    top = np.argsort(-W, 1)[:, :4]
+    v = np.take_along_axis(W, top, 1)
+    v /= v.sum(1, keepdims=True)
+    return np.where(v > 1e-4, top, -1), np.where(v > 1e-4, v, 0)
+
+
+def write_mesh(path, shape, G):
+    root = pdxdata.Node("").set("pdxasset", "i", [1, 0])
+    m = root.add("object").add(shape)
+    g = m.add("mesh")
+    for key, kind, a in (("p", "f", G["p"]), ("n", "f", G["n"]), ("ta", "f", tangents(G["p"], G["n"], G["uv"], G["tri"])), ("u0", "f", G["uv"]), ("tri", "i", G["tri"])):
+        g.set(key, kind, np.asarray(a).ravel().tolist())
+    lo, hi = G["p"].min(0), G["p"].max(0)
+    c = (lo + hi) / 2
+    g.set("boundingsphere", "f", [*c.tolist(), float(np.linalg.norm(G["p"] - c, axis=1).max())])
+    g.add("aabb").set("min", "f", lo.tolist()).set("max", "f", hi.tolist())
+    n = shape[:-5]
+    g.add("material").set("shader", "s", ["portrait_hair"]).set("diff", "s", [n + "_diffuse.dds"]).set("n", "s", [n + "_normal.dds"]).set("spec", "s", [n + "_properties.dds"])
+    g.add("skin").set("bones", "i", [4]).set("ix", "i", G["ix"].ravel().tolist()).set("w", "f", G["w"].ravel().tolist())
+    sk = m.add("skeleton")
+    for i, b in enumerate(HEAD.skeleton.c):
+        q = sk.add(b.name).set("ix", "i", [i])
+        if "pa" in b.p:
+            q.set("pa", "i", [int(b.p["pa"][0])])
+        q.set("tx", "f", np.asarray(b.p["tx"]).ravel().tolist())
+    root.add("locator")
+    Path(path).write_bytes(pdxdata.serialise(root))
+
+
+ASSET = '''# Original model of the Cold War Project (tools/3d/hair).
+pdxmesh = {
+	name = "%(n)s_mesh"
+	file = "%(n)s.mesh"
+
+	meshsettings = {
+		name = "%(n)sShape"
+		index = 0
+		texture_diffuse = "%(n)s_diffuse.dds"
+		texture_normal = "%(n)s_normal.dds"
+		texture_specular = "%(n)s_properties.dds"
+		shader = "portrait_hair"
+		shader_file = "gfx/FX/jomini/portrait.shader"
+	}
+}
+
+entity = {
+	name = "%(n)s_entity"
+	pdxmesh = "%(n)s_mesh"
+
+	game_data = {
+		portrait_entity_user_data = {
+			color_mask_remap_interval = {
+				interval = { 0.0 1.0 }
+			}
+		}
+	}
+}
+'''
+
+
+def build(cut, mod=MOD):
+    f = Form(cut)
+    k = f.cut
+    rng = np.random.default_rng(getattr(k, "SEED", 1))
+    # ---- cap
+    d, p, tri, q, flip = cap(f)
+    tri = np.where(flip[:, None], tri[:, ::-1], tri)
+    f._unroll(SHARE)
+    e = f.unroll(q)
+    lo, hi = e.min(0), e.max(0)
+    x0, y0, x1, y1 = CAP
+    scale = min((x1 - x0 - 4) / (hi[0] - lo[0]), (y1 - y0 - 4) / (hi[1] - lo[1]))
+    mid = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
+    place = lambda a: (f.unroll(a) - (lo + hi) / 2) * [scale, -scale] + mid
+    parts = [dict(p=p, n=f.shell_normal(d, SHARE), tri=tri, uv=place(q) / SIZE, d=d)]
+    # ---- locks
+    told = ["cap %d" % len(tri)]
+    covered = []
+    for kind in k.LOCKS:
+        r = np.concatenate([w(f, rng) for w in kind["roots"]])
+        r = r[f.inside(r) > 0.03]
+        s = strips(f, r, kind, rng)
+        cells = np.array(ROWS[kind["row"]], float)
+        c = cells[rng.integers(len(cells), size=s["count"])][s["lock"]]
+        uv = np.stack([c[:, 0] + s["x"] * (c[:, 2] - c[:, 0]), c[:, 1] + s["y"] * (c[:, 3] - c[:, 1])], 1) / SIZE
+        parts.append(dict(p=s["p"], n=s["n"], tri=s["tri"][:, ::-1], uv=uv, d=s["d"]))
+        told.append("%s %d (%d)" % (kind["name"], len(s["tri"]), s["count"]))
+        covered.append(s["p"])
+    o, T = 0, []
+    for a in parts:
+        T.append(a["tri"] + o)
+        o += len(a["p"])
+    G = {n: np.concatenate([a[n] for a in parts]) for n in ("p", "n", "uv", "d")}
+    G["tri"] = np.concatenate(T)
+    G["ix"], G["w"] = weights(G["d"])
+    # ---- textures
+    s = Sheet()
+    for row, cells in ROWS.items():
+        for c in cells:
+            s.lock(c, k.STRANDS[row], rng)
+    s.comb(f, place, scale, CAP, k.shade(f), rng)
+    n = SIZE * BIG
+    gy, gx = np.mgrid[CAP[1] * BIG:CAP[3] * BIG:2, CAP[0] * BIG:CAP[2] * BIG:2]
+    plane = (np.stack([gx, gy], -1) / BIG - mid) * [1 / scale, -1 / scale] + (lo + hi) / 2
+    dd = f.round(f.unroll(plane, True))
+    ins = f.inside(dd)
+    shade = k.shade(f)(dd) * 0.36
+    wob = np.random.default_rng(5).normal(size=ins.shape)
+    from scipy.ndimage import gaussian_filter
+    wob = gaussian_filter(wob, 3) * 6
+    m = ins > getattr(k, "FRINGE", 0.34) + 0.16 * wob
+    if f.part is not None:
+        r, _, past = f.parting(dd)
+        m &= (r > k.PART_WIDE * (1.0 + 0.5 * wob)) | (past > 0)
+    M, S = np.zeros((n, n), bool), np.zeros((n, n))
+    up = lambda a: np.repeat(np.repeat(a, 2, 0), 2, 1)
+    M[CAP[1] * BIG:CAP[3] * BIG, CAP[0] * BIG:CAP[2] * BIG] = up(m)
+    S[CAP[1] * BIG:CAP[3] * BIG, CAP[0] * BIG:CAP[2] * BIG] = up(shade)
+    s.fill(M, S)
+    dif, nor, pro = s.finish()
+    # ---- files
+    out = Path(mod) / FOLDER / f.name.removeprefix("cwp_")
+    out.mkdir(parents=True, exist_ok=True)
+    write_mesh(out / (f.name + ".mesh"), f.name + "Shape", G)
+    for key, im in (("diffuse", dif), ("normal", nor), ("properties", pro)):
+        ddsfile.save(out / ("%s_%s.dds" % (f.name, key)), im, "DXT5")
+    (out / (f.name + ".asset")).write_text(ASSET % dict(n=f.name), encoding="utf-8-sig", newline="\n")
+    print("%d points, %d triangles: %s" % (len(G["p"]), len(G["tri"]), ", ".join(told)))
+    return G
+
+
+if __name__ == "__main__":
+    build(sys.argv[1], *(sys.argv[2:3]))

@@ -27,7 +27,7 @@ def _offset(line, by):
 
 def cap(f):
     """(directions, points, triangles, plane positions)"""
-    rim = _even(_offset(f.edge, OUT / 10), MESH * 0.75)
+    rim = _even(_offset(f.edge, OUT / 10), MESH * 0.52)
     ring = _even(_offset(f.edge, -0.045), MESH * 0.85)
     ring2 = _even(_offset(f.edge, -0.13), MESH * 0.95)
     keep = [rim]
