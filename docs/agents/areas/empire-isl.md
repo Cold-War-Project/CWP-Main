@@ -27,20 +27,20 @@ Independence and association need a free tag and 50,000 people; the question sta
 - **Province**: incorporated, acceptance +15. **Stay**: acceptance +10, votes again after 240 months.
 - **Spanish Guinea** votes once, in Rio Muni; Fernando Po follows (`cwp_emp_isl_follows`), whatever the result.
 
-## The 31 dependencies of 1 January 1946
+## The 30 dependencies of 1 January 1946
 
 Computed from `common/history`. A tag in brackets can be born; the others can only become a province, stay or join.
 
 | Owner | Territories (thousand people) |
 |---|---|
-| Britain (11) | Jamaica 1,409 (JAM), West Indies 832 (WIN), Guiana 373 (GUY), Solomon Islands 219 (SLM), Vanuatu 94 (VNT), Fiji 94 (FJI), Bahamas 82 (BAH), Belize 66 (ALT), Bermuda 65 (BMD), Indian Ocean 22, East Micronesia 3 |
-| United States (8) | Puerto Rico 2,205 (PCO), Hawaii 485 (HAW), West Micronesia 110 (MCN), Virgin Islands 27, East Micronesia 23, Nauru 9, South Atlantic 5, Samoa 3 |
+| Britain (12) | Jamaica 1,409 (JAM), West Indies 879 (WIN), Guiana 373 (GUY), Solomon Islands 219 (SLM), Vanuatu 94 (VNT), Fiji 94 (FJI), Bahamas 82 (BAH), Belize 66 (ALT), Bermuda 65 (BMD), Tonga 63 (TNG), Indian Ocean 22, East Micronesia 3 |
+| United States (6) | Puerto Rico 2,205 (PCO), Hawaii 485 (HAW), West Micronesia 110 (MCN), Virgin Islands 27, East Micronesia 23, American Samoa 17 |
 | France (4) | West Indies 521 (GDL), Tahiti 143, New Caledonia 85 (NCD), Indian Ocean 19 |
 | Portugal (4) | Goa 458, Timor 414 (TML), Cape Verde 188 (CVD), Sao Tome 36 |
 | Spain (2) | Rio Muni 140 and Fernando Po 53 (EQG) |
 | Netherlands (2) | Suriname 203 (SUR), West Indies 35 |
 
-French Guiana is incorporated at the start, so it does not count. 18 territories can become a country; 10 are under 50,000 people.
+French Guiana is incorporated at the start, so it does not count. Western Samoa 68 (SMO, New Zealand) and Nauru 3 (Australia) join the list once New Zealand and Australia are sovereign: at the start both are British dominions. 19 territories can become a country; 8 are under 50,000 people.
 
 ## Records
 
@@ -52,7 +52,7 @@ French Guiana is incorporated at the start, so it does not count. 18 territories
 
 ## What a launch must check
 
-1. `.96` on day 1: 31 states, no Java, no Algiers, Goa among them (a treaty port has to count as unincorporated).
+1. `.96` on day 1: 30 states, no Java, no Algiers, Goa among them (a treaty port has to count as unincorporated).
 2. `.91` for GBR, FRA, SPA: name, flag, laws, government, primary cultures after three days; only the owner's part of the West Indies or Guiana leaves; Spanish Guinea leaves whole.
 3. `.92` for GBR and USA: a dominion after three days, no log line "no dominion pact".
 4. `.93`: an incorporated state, and what it costs. `.95` after India's independence: no line about a dead state.
