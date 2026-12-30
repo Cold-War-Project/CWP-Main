@@ -119,6 +119,7 @@ Pictures that go together, so give an event all of them:
 The first seven December paintings are also loading screens (Jack, 2026-12-23), with three painted for the purpose, all cropped to 16:9 by `.claude/tools/loading_screens.py`. The same script writes the 18 fallback files with DLC names, the start screen, the menu and pause backgrounds, and the grey picture in the politics panels.
 
 - All ten show the early era.
+- `Decolonization_retouched` is the team's `Decolonization` with the British flag drawn anew (2026-12-30): in the original the bottom edge and the crosses didn't follow the folds. Use it for every crop, the event picture `africa_early_flag_lowering` included.
 - Files are 2560x1440 DXT1. Nine originals are 2336 pixels wide or more; `Lone_Gunman` is only 1600x900 and looks softer, so ask for a larger original.
 - The game's own marks cover the top left corner (status text) and the bottom right corner (logos, 462x185 at 1080p).
 - The menu background is covered by the menu video. It shows on the load game and credits screens, and is darkened because the credits are drawn straight over it. The start screen carries the mod logo.
