@@ -7,6 +7,7 @@ other. Positions: (cm from the front edge round the body, height above the groun
 """
 import numpy as np
 
+from form import BUTTON_Y
 from surface import grid_normals, spline, unit
 
 
@@ -59,13 +60,18 @@ def ledge(x, y, line, high, flat=3.0, steep=0.9, dip=0.5, out=2.2):
     return h
 
 
+def pulled(*path):
+    """A fold that starts at the closed button: drawn for a button at 107.4, it goes up and down with it."""
+    return [(x, y + (BUTTON_Y - 107.4)) for x, y in path]
+
+
 # trunk: front edge at 0, side seam to the back at about 27, centre back at about 51 (cm round the body)
 FRONT = [
     # the closed button pulls: soft folds to the chest, the side and the hip
-    dict(path=[(4.6, 111.4), (7.6, 115.0), (11.0, 119.5), (13.4, 124.5)], height=0.24, steep=0.9, soft=2.2, grow=0.30, die=0.75),
-    dict(path=[(4.4, 107.8), (9.0, 109.4), (14.5, 112.6), (19.5, 117.4)], height=0.30, steep=0.8, soft=2.1, grow=0.26, die=0.7),
-    dict(path=[(4.8, 104.0), (9.0, 100.8), (14.0, 98.0), (20.0, 96.6)], height=0.27, steep=1.9, soft=0.8, grow=0.28, die=0.7),
-    dict(path=[(3.4, 101.5), (5.4, 97.0), (7.0, 92.0), (7.8, 86.0)], height=0.14, steep=1.8, soft=1.0, grow=0.3, die=0.7),
+    dict(path=pulled((4.6, 111.4), (7.6, 115.0), (11.0, 119.5), (13.4, 124.5)), height=0.24, steep=0.9, soft=2.2, grow=0.30, die=0.75),
+    dict(path=pulled((4.4, 107.8), (9.0, 109.4), (14.5, 112.6), (19.5, 117.4)), height=0.30, steep=0.8, soft=2.1, grow=0.26, die=0.7),
+    dict(path=pulled((4.8, 104.0), (9.0, 100.8), (14.0, 98.0), (20.0, 96.6)), height=0.27, steep=1.9, soft=0.8, grow=0.28, die=0.7),
+    dict(path=pulled((3.4, 101.5), (5.4, 97.0), (7.0, 92.0), (7.8, 86.0)), height=0.14, steep=1.8, soft=1.0, grow=0.3, die=0.7),
     # drape in front of the arm
     dict(path=[(16.6, 129.5), (18.4, 122.0), (19.6, 114.5), (19.2, 107.0)], height=0.34, steep=2.8, soft=1.7, grow=0.3, die=0.75),
     # creases at the side of the waist
@@ -181,7 +187,7 @@ def creases(q, use, quiet, side, reach=0.2, much=1.5, back=False, cell=0.25, **h
     else:
         across = base + 0.020 * (bump(at, 18, 5) * bump(y, 119, 9) + bump(at, 30, 5) * bump(y, 119, 8))
         upright = base + 0.025 * bump(at, 24, 8) * bump(y, 103, 6)
-        dx, dy = at - 1.9, y - 107.4                                 # from the closed button: length round it, so that folds run out from it
+        dx, dy = at - 1.9, y - BUTTON_Y                              # from the closed button: length round it, so that folds run out from it
         r = np.hypot(dx, dy) + 1e-6
         pull = 0.03 * bump(r, 7, 6)
         across, upright, slant = across + pull * (dy / r) ** 2, upright + pull * (dx / r) ** 2, -pull * dx * dy / r ** 2

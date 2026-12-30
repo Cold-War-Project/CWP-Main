@@ -15,6 +15,7 @@ from stand import BODY_W, BONES, NB, arm_weights, arms, blend, figure, matrices,
 # The elbows are bent a little further than when the arms just hang: the folds of a worn sleeve sit in the
 # crook of the arm, and most portraits bend the arm.
 FLEX = dict(flex=34.0, inward=10.0, twist=14.0)
+PAD = 0.6                                                           # how high the shoulder pad is
 KEYS = 13
 ARMS = [i for i, b in enumerate(BONES) if any(k in b for k in ("elbow", "forearm", "wrist", "fi_", "prop", "shoulder", "deltoid"))]
 ARM = [((19.6, 133.0, -0.4), 5.0), ((25.1, 112.0, 2.0), 3.8), ((26.4, 100.0, -1.8), 4.15), ((27.1, 87.5, -6.1), 3.35)]
@@ -265,7 +266,7 @@ def open_folds(J, X):
     return X
 
 
-def padded(X, high=0.6, at=(15.5, -1.5), size=5.0):
+def padded(X, high=PAD, at=(15.5, -1.5), size=5.0):
     """The shoulder pad: it fills the hollow between collar and sleeve, which shows most when the arms are raised."""
     X = X.copy()
     far = ((np.abs(X[:, 0]) - at[0]) ** 2 + (X[:, 2] - at[1]) ** 2) / size ** 2

@@ -21,6 +21,14 @@ from texels import Sheet, Texels
 import dds
 
 K = 3                                                                # fine rows a step of the simulated cloth
+# what lies where on the front, as (x, y) on the wearer's left side
+DART = (8.6, 123.5), (9.0, 108.5), (9.4, 93.5)                       # waist dart: from under the breast pocket, over the waist, into the flap
+LAPEL_HOLE = (11.0, 133.2), (9.05, 133.9)                            # the buttonhole in the lapel
+CUFF_BUTTONS = 4
+# A plain body for the shading: thighs, hips, trunk, neck, head, each from one ball to another (centres, radii). It has to
+# stay inside the clothes: rays that start where it cuts through the cloth hit it at once and leave a dotted dark line.
+PLAIN = [((9, 79, -0.5), (10.6, 46, 1.2), 6.0, 5.0), ((-9, 79, -0.5), (-10.6, 46, 1.2), 6.0, 5.0), ((-4.5, 91, -1), (4.5, 91, -1), 7.5, 7.5),
+         ((0, 96, -4), (0, 122, -4.2), 10, 10.2), ((0, 134, -1.5), (0, 156, -4.6), 5.6, 5.6), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)]
 
 
 def bump(d, w):
@@ -123,7 +131,7 @@ def tailor(P, J):
         # seam between front and side body, from the armhole to the hem
         P.groove(f, line([up, up - 0.35 * nl, r0], [c0 + nf + 0.42 * ns, c0 + nf + 0.30 * ns, c0 + nf + 0.22 * ns]), 0.09, 0.045, 0.30)
         # waist dart, from under the breast pocket to the flap
-        a, b, e = f.at_xyz(8.6 * s, 123.5), f.at_xyz(9.0 * s, 108.5), f.at_xyz(9.4 * s, 93.5)
+        a, b, e = (f.at_xyz(x * s, y) for x, y in DART)
         dart = np.array([a, (a + b) / 2, b, (b + e) / 2, e])
         d, u, _ = f.line(dart)
         L = u.max()
@@ -189,6 +197,11 @@ def tailor(P, J):
     e = edges(s)
     P.stitches(s, e["first"], 0.22, 0.3)
     P.stitches(s, e["last"], 0.22, 0.3)
+    if "square" in P.sheet:                                          # the handkerchief: its folds lie one behind the other
+        s = P.sheet["square"]
+        cm = np.linalg.norm(np.diff(s.p.P[s.p.r0:s.p.r0 + 5, s.p.c0 + 50], axis=0), axis=1).mean()      # from row to row
+        for d, much in ((0.34, 1.0), (0.62, 0.6)):
+            P.groove(s, edges(s)["top"] + [d / cm, 0], 0.05, 0.03 * much, 0.16 * much)
     # buttonholes: the closed button sits at the front end of its hole, the lower hole is empty; one in the lapel
     from form import BUTTON_Y, swing
     from suit_parts import LOW_BUTTON_Y
@@ -197,10 +210,10 @@ def tailor(P, J):
     x = float(swing(LOW_BUTTON_Y))
     buttonhole(P, f, f.at_xyz(x - 0.15, LOW_BUTTON_Y + 0.1), f.at_xyz(x + 2.05, LOW_BUTTON_Y + 0.05))
     f = P.sheet["lapel_l"]
-    buttonhole(P, f, f.at_xyz(11.0, 133.2), f.at_xyz(9.05, 133.9))
+    buttonhole(P, f, *(f.at_xyz(*q) for q in LAPEL_HOLE))
     for name in ("button_0", "button_1"):
         holes(P, P.sheet[name])
-    # four buttons at each cuff, along the seam at the back of the arm, and the slit beside them
+    # the buttons at each cuff, along the seam at the back of the arm, and the slit beside them
     for tag, s in (("l", 1), ("r", -1)):
         v = P.sheet["sleeve_" + tag]
         W = v.p.P.shape[1] - 1
@@ -210,7 +223,7 @@ def tailor(P, J):
         outer = 1 if (ring[int(1.5 / step), 0] - ring[-int(1.5 / step), 0]) * s > 0 else -1
         col = lambda cm: cm / step if outer > 0 else W - cm / step
         down = np.linalg.norm(np.diff(v.p.P[na - 60:na + 1, int(col(1.4)) % W], axis=0), axis=1).mean()
-        for i in range(4):
+        for i in range(CUFF_BUTTONS):
             button(P, v, (na - (3.0 + 1.62 * i) / down, col(1.45)))
         d, u, _ = v.line(line([na - 10.5 / down, na], col(0.12)))
         P.dark[v.m] += 0.45 * bump(d, 0.10)
@@ -309,10 +322,7 @@ def shading(tx, pieces):
     near = np.zeros(len(T), bool)
     for s in (1, -1):
         near |= cKDTree(gamemesh.LOOP[s]).query(mid)[0] < 4.0
-    # a plain body, neck and head. Thighs and hips lie inside the trousers: where such a stand-in cuts through the cloth,
-    # rays that start on the cut hit it at once and leave a dotted dark line
-    thigh = [((9 * s, 79, -0.5), (10.6 * s, 46, 1.2), 6.0, 5.0) for s in (1, -1)]
-    for a, b, ra, rb in (*thigh, ((-4.5, 91, -1), (4.5, 91, -1), 7.5, 7.5), ((0, 96, -4), (0, 122, -4.2), 10, 10.2), ((0, 134, -1.5), (0, 156, -4.6), 5.6, 5.6), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)):
+    for a, b, ra, rb in PLAIN:
         v, t = capsule(a, b, ra, rb)
         k = np.clip((tx.P - a) @ np.subtract(b, a) / np.dot(np.subtract(b, a), np.subtract(b, a)), 0, 1)
         room = np.linalg.norm(tx.P - a - k[:, None] * np.subtract(b, a), axis=1) - ra - k * (rb - ra)
@@ -421,7 +431,7 @@ def main(out, size, again=False):
     kind = np.array([p.kind for p in pieces])[tx.piece]
     # the cloth is never quite flat
     P.h += np.where(kind == "wool", (0.010 * noise(tx, rng, 9 * px) + 0.012 * noise(tx, rng, 22 * px)) * (1 - P.button), 0)
-    P.h += np.where(kind == "shirt", 0.006 * noise(tx, rng, 12 * px), 0)
+    P.h += np.where((kind == "shirt") | (kind == "square"), 0.006 * noise(tx, rng, 12 * px), 0)
     N = tx.bend(tx.N, P.h)
     n = tx.tangent(N)
     store = WORK + "/light.npy"
@@ -433,18 +443,19 @@ def main(out, size, again=False):
 
 def write(out, tx, P, N, n, ao, kind):
     px = tx.S / 2048
-    wool, shirt, tie, button, lining = (kind == k for k in ("wool", "shirt", "tie", "button", "lining"))
+    wool, shirt, tie, button, lining, square = (kind == k for k in ("wool", "shirt", "tie", "button", "lining", "square"))
+    linen = shirt | square
     sewn = np.where(wool, P.button, 0)                               # small buttons on the cloth
     # normal: x in red and green, y in alpha, as the game's own
     xy = np.clip(np.where(n[:, 2:] < 0.05, unit(np.c_[n[:, :2], np.zeros(len(n))])[:, :2], n[:, :2]), -0.97, 0.97)
     im = tx.spread(tx.image(np.c_[xy[:, 0], xy[:, 0], np.full(len(n), -1.0), -xy[:, 1]])) * 0.5 + 0.5
     dds.save(str(out / (NAME + "_normal.dds")), im * 255, "DXT5")
     # properties: specular, metalness, roughness (the cloth pattern brings its own)
-    rough = np.select([wool, shirt, tie, button, lining], [0.80 - 0.25 * sewn, 0.84, 0.52, 0.52, 0.62])
-    spec = np.select([wool, shirt, tie, button, lining], [0.04 * sewn, 0.0, 0.10, 0.04, 0.04])
+    rough = np.select([wool, linen, tie, button, lining], [0.80 - 0.25 * sewn, 0.84, 0.52, 0.52, 0.62])
+    spec = np.select([wool, linen, tie, button, lining], [0.04 * sewn, 0.0, 0.10, 0.04, 0.04])
     im = tx.spread(tx.image(np.c_[0 * rough, spec, 0.70 * tie, rough]))      # silk shines in its own colour, as the game's
     dds.save(str(out / (NAME + "_properties.dds")), im * 255, "DXT5")
-    mask = np.c_[P.wool * (1 - P.button) * ~(shirt | tie | button), tie, shirt, np.zeros(len(n))]
+    mask = np.c_[P.wool * (1 - P.button) * ~(shirt | tie | button), tie, shirt, square]      # the fourth slot is white in every variation
     dds.save(str(out / (NAME + "_masks.dds")), tx.spread(tx.image(mask)) * 255, "DXT5")
     # painted shade: light from the sky, close shadows, folds lit from above, worn edges
     c1, c2, c3 = (curvature(tx, N, k * px) for k in (1.2, 6, 20))
@@ -483,7 +494,7 @@ def write(out, tx, P, N, n, ao, kind):
     col = np.where((wool & (sewn > 0))[:, None], col * (1 - sewn[:, None]) + horn * sewn[:, None], col)
     w = np.clip((0.46 + 0.54 * far) * (0.55 + 0.45 * near) * (1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)
     white = LINEN * w[:, None] * (np.array([1.0, 0.99, 0.965]) - (1 - np.clip(w, 0, 1))[:, None] * np.array([0.0, 0.05, 0.13]))
-    col = np.where(shirt[:, None], white, col)
+    col = np.where(linen[:, None], white, col)
     t = np.clip((0.44 + 0.56 * far ** 0.9) * (0.58 + 0.42 * near) * (1 - 0.45 * valley) * (1 + 0.6 * lit) * dark, 0, 1.2) + 0.15 * ridge
     col = np.where(tie[:, None], SILK * t[:, None], col)
     col = np.where(button[:, None], horn, col)

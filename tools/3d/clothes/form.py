@@ -60,6 +60,8 @@ EDGE_X = -1.9                                # front edge, past the centre line
 BREAK_Y = 109.5                              # where the lapel starts to roll
 BUTTON_Y = 107.4
 HEM_Y = 70.8
+SWING = 0.155, 0.0042                        # how fast the fronts part below the closed button, and how much faster from 10 cm on
+CORNER = 7.5                                 # radius of the rounded corner at the hem
 
 ARMHOLE_FRONT = np.array([(16.95, 126.1, -7.0), (17.35, 129.6, -9.7), (18.45, 133.9, -10.4), (19.8, 138.2, -8.8), (20.95, 141.5, -5.2), TIP])
 ARMHOLE_BACK = np.array([(17.65, 126.1, 4.0), (18.2, 129.9, 7.0), (19.2, 134.5, 7.8), (20.3, 138.8, 6.5), (21.1, 141.8, 3.0), TIP])
@@ -85,12 +87,12 @@ def roll_x(y):
 def swing(y):
     """How far the fronts part below the one button that is closed (the lower button of two stays open)."""
     d = np.clip(BUTTON_Y - 0.6 - np.asarray(y, float), 0, None)
-    return 0.155 * d * d / (d + 1.2) + 0.0042 * np.clip(d - 10, 0, None) ** 2
+    return SWING[0] * d * d / (d + 1.2) + SWING[1] * np.clip(d - 10, 0, None) ** 2
 
 
 def edge_x(y):
     """x of the front edge below the break: the fronts part slowly, then the rounded quarter."""
-    y, r = np.asarray(y, float), 7.5
+    y, r = np.asarray(y, float), CORNER
     k = np.clip(y - HEM_Y, 0, r)
     return EDGE_X + swing(y) + 0.92 * (r - np.sqrt(r * r - (r - k) ** 2))
 

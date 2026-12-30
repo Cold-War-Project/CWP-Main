@@ -14,8 +14,9 @@ import pdxdata
 
 NAME = "cwp_male_suit_two_button_01"
 FOLDER = "gfx/models/portraits/cwp_clothes/male_suit_two_button_01"
-# the suits; each has a variation "cwp_suit_<name>" of its own (dyes.py) on the same mesh and textures
+# the suits; each has a variation of its own (VARIATION, written by dyes.py) on the same mesh and textures
 CLOTHS = ("navy", "charcoal", "grey_pinstripe", "mid_grey", "brown")
+VARIATION = "cwp_suit_%s"
 
 
 def tangents(p, n, uv, tri):
@@ -95,7 +96,7 @@ entity = {{
 		portrait_entity_user_data = {{
 			portrait_accessory = {{
 				pattern_mask = "{FOLDER}/{NAME}_masks.dds"
-				variation = "cwp_suit_{cloth}"
+				variation = "{VARIATION % cloth}"
 			}}
 		}}
 	}}

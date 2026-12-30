@@ -5,7 +5,7 @@ Step 3: writes pieces.pkl.
     P       (rows, columns, 3) points on the standing figure, fine enough for the bake
     use     (rows, columns) True where the piece exists
     r, c    positions (in fine rows / columns, fractions allowed) of the game mesh's grid lines
-    kind    wool, shirt, tie, button
+    kind    wool, shirt, tie, button, lining, square (the handkerchief)
     mesh    (points, normals) the game mesh follows instead, if the piece has creases too small for it
 """
 import pickle
@@ -17,9 +17,9 @@ import folds
 import thin
 import trousers
 from body import WORK
-from form import BREAK_Y
+from form import BREAK_Y, HEM_Y
 from occlusion import cast
-from suit_parts import LOW_BUTTON_Y
+from suit_parts import BAND_DEEP, LOW_BUTTON_Y, SQUARE
 from surface import grid_normals, refine, unit
 
 STEPS = np.radians([30, 60, 90])          # rounding of an edge
@@ -203,9 +203,14 @@ UP_FRONT = np.array([0, 5, 10, 15, 20, 25, 29, 33, 36])         # rows from the 
 UP_BACK = np.array([0, 6, 12, 18, 24, 29, 33, 36])              # and back
 SIDE = np.array([26, 32, 39, 46])                           # columns under the arm
 FRONT = np.array([0, 5, 9, 13, 17, 21, 26])                 # columns of the chest, up to the shoulder seam
-HEMS = np.array([71.4, 72.4, 73.7, 75.5, 78.1, 81.4, 85.0, 88.8, 92.2, 95.4, 98.6, 101.6, 104.2, 106.6, BREAK_Y - 0.5, 111.9, 114.8, 117.8, 120.6, 123.2])      # heights at the front edge
+# Heights at the front edge, close together where it turns: drawn for a hem at 70.8 and a lapel that breaks at 109.5.
+HEMS = np.interp([71.4, 72.4, 73.7, 75.5, 78.1, 81.4, 85.0, 88.8, 92.2, 95.4, 98.6, 101.6, 104.2, 106.6, 109.0, 111.9, 114.8, 117.8, 120.6, 123.2],
+                 [70.8, 109.0, 125.0], [HEM_Y, BREAK_Y - 0.5, 125.0])
 
 
+# The facing, the fronts' inner side: its grid lines from the edge inwards. From the side one looks past one front at the inside
+# of the other, and the game draws no cloth from behind. (): left out.
+FACING = ()
 SLEEVE_TRIANGLES = 2000
 SLEEVE_RELIEF = 0.55                                        # how much of a fold's height the mesh has; its light comes from the normal map
 TROUSER_TRIANGLES = 2400                                    # both legs
@@ -238,7 +243,7 @@ def build(d, parts):
     K = 3
     S = folds.round_the_body(J, X)
     # what lies on the jacket keeps the cloth under it calm
-    on_top = [parts[k] for k in ("lapel_l", "lapel_r", "collar_l", "collar_r", "flap_l", "flap_r", "welt", "button_0", "button_1")]
+    on_top = [parts[k] for k in ("lapel_l", "lapel_r", "collar_l", "collar_r", "flap_l", "flap_r", "welt", "button_0", "button_1", "square") if k in parts]
     edge = J.g[1]["low"]
     on_top.append(X[edge[np.abs(X[edge[:, 0], 1] - LOW_BUTTON_Y).argmin(), :5]])      # so does the open buttonhole
     nf, ns, nl, nu, nn, na = h.nf, h.ns, h.nl, h.nu, h.nn, h.na
@@ -338,19 +343,23 @@ def build(d, parts):
     out.append(Piece("collar", "wool", Q, m, use, R, C, side=0, r0=r0, c0=c0, K=3, flip=flip, kw=kw, dense=1.1, core=(nr, nw)))
     line_up(*out[-3:], parts)
     # ------------------------------------------------ pockets, buttons
-    for name in ("flap_l", "flap_r", "welt"):
+    for name in [k for k in ("flap_l", "flap_r", "welt", "square") if k in parts]:
         L = refine(parts[name], 3)
         flip = sign_out(L, spine(L))
-        deep = 0.36
+        deep = 0.36 if name != "square" else 0.30
         Q, m, use, r0, c0 = extended(L, flip, ("c0", "c1", "r0", "r1"), 0.12, dict(c0=deep, c1=deep, r0=deep, r1=deep))
         nr, nw = L.shape[:2]
         row = lambda v: r0 + np.asarray(v, float) * (nr - 1)
         col = lambda v: c0 + np.asarray(v, float) * (nw - 1)
         if name == "welt":
             R, C = lines([0], r0 - 1, row([0.08, 0.92]), row(1) + 1, row(1) + 5), lines([0], c0 - 1, col([0.05, 0.13, 0.35, 0.65, 0.95]), col(1) + 1, col(1) + 5)
+        elif name == "square":
+            a, b, _ = SQUARE                                     # columns where the welt has them, so that both bend alike
+            R, C = lines([0], r0 - 1, row([0.07, 0.55, 1])), lines([0], c0 - 1, col([0.03, (0.35 - a) / (b - a), (0.65 - a) / (b - a), 0.97]), col(1) + 1, col(1) + 5)
         else:
             R, C = lines([0], r0 - 1, row([0.0, 0.55, 0.72, 0.93]), row(1) + 1, row(1) + 5), lines([0], c0 - 1, col([0.0, 0.10, 0.30, 0.5, 0.7, 0.90, 1.0]), col(1) + 1, col(1) + 5)
-        out.append(Piece(name, "wool", Q, m, use, R, C, side=-1 if name[-1] == "r" else 1, r0=r0, c0=c0, K=3, flip=flip, core=(nr, nw), dense=1.0))
+        linen = name == "square"
+        out.append(Piece(name, "square" if linen else "wool", Q, m, use, R, C, side=-1 if name[-1] == "r" else 1, r0=r0, c0=c0, K=3, flip=flip, core=(nr, nw), dense=1.4 if linen else 1.0))
     for i in (0, 1):
         P = parts["button_%d" % i]
         n0 = unit(P[0, 0] - P[-1].mean(0))
@@ -372,7 +381,8 @@ def build(d, parts):
     P = refine(parts["stand"], 2)
     n = grid_normals(P, -sign_out(P, spine(P)))                      # its inside is what one sees
     nr, nw = P.shape[:2]
-    out.append(Piece("stand", "shirt", P, n, None, lines([0.35 * (nr - 1), nr - 1]), np.linspace(0, nw - 1, 19), side=0, K=2, flip=-sign_out(P, spine(P)), dense=0.45, inside=True))
+    R = lines([0, 0.5 * (nr - 1), nr - 1]) if BAND_DEEP else lines([0.35 * (nr - 1), nr - 1])
+    out.append(Piece("stand", "shirt", P, n, None, R, np.linspace(0, nw - 1, 19), side=0, K=2, flip=-sign_out(P, spine(P)), dense=0.45, inside=True))
     P = refine(parts["shirt_front"], 2)
     flip = sign_out(P, spine(P))
     nr, nw = P.shape[:2]
@@ -413,6 +423,8 @@ def build(d, parts):
     out.append(Piece("tie_knot", "tie", P, n, None, np.r_[0, 4, 8, 8 + np.array([0.08, 0.22, 0.40, 0.58, 0.75, 0.90, 1]) * 80, 92, 96], np.array([0, 0.1, 0.2, 0.32, 0.44, 0.5, 0.56, 0.68, 0.8, 0.9, 1]) * (nw - 1), side=0, K=2, flip=flip, dense=1.6))
     out.append(lining(out, d))
     cover(out)
+    if FACING:                                                       # only now: the right front has just been pushed back under the left one
+        out += [facing(p) for p in out if p.name.startswith("front")]
     return out
 
 
@@ -440,6 +452,16 @@ def lining(pieces, d, high=81.0, deep=0.42):
     P = np.concatenate([a[:least] for a in grid], 1)
     flip = -sign_out(P, spine(P))
     return Piece("lining", "lining", P, grid_normals(P, flip), None, [0, 0.45 * (least - 1), least - 1], lines(*cols), side=0, K=K, flip=flip, dense=0.35)
+
+
+def facing(p, deep=0.42):
+    """The inner side of a front, from the hem to the gorge."""
+    (Q, n), wide = p.mesh, FACING[-1] * p.K + 1
+    a = (Q - n * deep)[p.r0:, p.c0:p.c0 + wide]
+    a[0], turned = Q[0, p.c0:p.c0 + wide], p.use[p.r0:, 0]           # here the turned hem ends, and there the turned edge
+    a[turned, 0] = Q[p.r0:, 0][turned]
+    return Piece("facing" + p.name[-2:], "wool", a, grid_normals(a, -p.flip), None, np.r_[0, p.r[4::3] - p.r0], np.array(FACING) * p.K, side=p.side, K=p.K,
+                 flip=-p.flip, dense=0.30)
 
 
 def line_up(left, right, collar, parts, deep=0.95, reach=26):
@@ -507,7 +529,8 @@ def cover(pieces):
     by = {p.name: p for p in pieces}
     left_edge = lambda y: np.where(y > BREAK_Y, roll_x(y), edge_x(y))
     # the right side goes down under the left one, so that the coarse game mesh does not show through
-    for n, y1 in (("front_r", 119), ("lapel_r", 119)):
+    y1 = BREAK_Y + 9.5
+    for n in ("front_r", "lapel_r"):
         p = by[n]
         x, y = p.P[..., 0], p.P[..., 1]
         with np.errstate(invalid="ignore"):
@@ -524,6 +547,8 @@ def cover(pieces):
         by["front_" + s].hide |= under(by["front_" + s], [by["lapel_" + s], by["collar"]], 1.7)
     by["back"].hide |= under(by["back"], [by["collar"]], 1.7)
     by["welt"].hide |= under(by["welt"], [by["lapel_l"]], 0.6)
+    if "square" in by:
+        by["square"].hide |= under(by["square"], [by["welt"]], 0.5)
 
 
 def main():

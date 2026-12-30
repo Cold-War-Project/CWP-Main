@@ -345,7 +345,9 @@ def build(pieces, J, X):
     # weights, then back to the pose the file holds
     W = np.concatenate([weights(d["P"], p) for d, p in zip(parts, pieces)])
     where = lambda *n: np.isin(G["piece"], [G["names"].index(k) for k in n])
-    for n, base in (("welt", "front_l"), ("flap_l", "front_l"), ("flap_r", "front_r")):      # pockets move with the cloth under them
+    for n, base in (("welt", "front_l"), ("square", "front_l"), ("flap_l", "front_l"), ("flap_r", "front_r"), ("facing_l", "front_l"), ("facing_r", "front_r")):      # they move with the front
+        if n not in G["names"]:
+            continue
         m = where(n)
         t, b, _ = onto(G["stand"][m], G["stand"], G["tri"][where(base)[G["tri"][:, 0]]])
         W[m] = (W[t] * b[..., None]).sum(1)
@@ -428,9 +430,11 @@ def shapes(G, pieces):
     src = body_moves()
     q, tri, key = G["p"], G["tri"], G["seam"]
     of = lambda *k: np.char.startswith(name.astype(str), k[0]) if len(k) == 1 else np.any([np.char.startswith(name.astype(str), x) for x in k], 0)
+    if of("facing").any():                                           # it only lies on the front: welded to it, it would hold the front's edge back
+        key = np.unique(key + of("facing") * (key.max() + 1), return_inverse=True)[1].ravel()
     shell, sleeve, ring = of("front", "back", "sleeve"), of("sleeve"), of("shirt_collar", "stand")
     under, cuff = of("shirt", "stand", "tie", "trousers"), of("cuff")
-    lapels, on = of("lapel", "collar"), of("lapel", "collar", "flap", "welt", "button")
+    lapels, on = of("lapel", "collar"), of("lapel", "collar", "flap", "welt", "square", "button", "facing")
     A = smoother(key, tri)
     N0 = vertex_normals(q, tri, key)
     room = above(q, G["n"], skin())                                  # hems turned inwards look at the skin: leave them out
@@ -442,10 +446,10 @@ def shapes(G, pieces):
     part = lambda m: tri[m[tri[:, 0]]]
     y = G["stand"][:, 1]
     edge = np.where(y > BREAK_Y, roll_x(y), edge_x(y))
-    lies = of("front_r") & (G["stand"][:, 0] > edge - 2.5) & (G["stand"][:, 2] < -8) & (y < 122)      # the right front under the left one
+    lies = of("front_r") & (G["stand"][:, 0] > edge - 2.5) & (G["stand"][:, 2] < -8) & (y < BREAK_Y + 12.5)      # the right front under the left one
     over = onto(q[lies], q, part(of("front_l")))
     lies_t = step((G["stand"][:, 0] - edge + 2.5) / 2.5)[lies, None]
-    right = of("lapel_r", "flap_r", "button_1")
+    right = of("lapel_r", "flap_r", "button_1", "facing_r")
     groups = [(on & right, part(of("front_r", "back"))), (on & ~right & ~of("collar"), part(of("front_l", "back"))), (of("collar"), part(shell & ~sleeve)), (of("lining"), part(shell & ~sleeve))]
     groups = [(m, onto(q[m], q, t)) for m, t in groups]
     neck = onto(q[lapels], q, part(of("shirt_collar")))

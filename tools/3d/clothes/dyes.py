@@ -2,10 +2,10 @@
 for each suit and the accessory variations that tie them together.
 Step 7:  python3 dyes.py MOD_ROOT
 
-The masks texture of the suit says what is what: red = wool, green = tie, blue = shirt. A character gets one row of the
-palette for all three at once, so every row is a combination that goes together. Columns of a row: 0-3 the wool's colours,
-4-7 the tie's, 8-11 the shirt's (ground, figure). The plain worsted is our own; the
-striped and the herringbone weave are the game's textures, named by path.
+The masks texture of the suit says what is what: red = wool, green = tie, blue = shirt, alpha = a white handkerchief if
+there is one. A character gets one row of the palette for all of them at once, so every row is a combination that goes
+together. Columns of a row: 0-3 the wool's colours, 4-7 the tie's, 8-11 the shirt's (ground, figure). The plain worsted,
+the sharkskin and the glen check are our own; the striped and the herringbone weave are the game's textures, named by path.
 """
 import struct
 import sys
@@ -31,19 +31,36 @@ SUITS = dict(navy=("cwp_wool_worsted", NAP, (0.120, 0.136, 0.190), None),
              charcoal=("cwp_wool_worsted", NAP, (0.205, 0.205, 0.213), None),
              grey_pinstripe=("cwp_wool_chalk_stripe", 0.68, (0.215, 0.225, 0.250), (0.36, 0.37, 0.40)),
              mid_grey=("cwp_wool_worsted", NAP, (0.295, 0.303, 0.315), None),
-             brown=("cwp_wool_herringbone", 0.49, (0.215, 0.178, 0.145), (0.272, 0.226, 0.182)))
+             brown=("cwp_wool_herringbone", 0.49, (0.215, 0.178, 0.145), (0.272, 0.226, 0.182)),
+             # of the narrow suit
+             narrow_charcoal=("cwp_wool_worsted", NAP, (0.180, 0.182, 0.192), None),
+             narrow_midnight=("cwp_wool_worsted", NAP, (0.088, 0.098, 0.145), None),
+             narrow_sharkskin=("cwp_wool_sharkskin", NAP, (0.385, 0.392, 0.408), (0.185, 0.190, 0.205)),
+             narrow_light_grey=("cwp_wool_worsted", NAP, (0.395, 0.402, 0.410), None),
+             narrow_black=("cwp_wool_worsted", NAP, (0.092, 0.092, 0.097), None),
+             narrow_glen_check=("cwp_wool_glen", NAP, (0.345, 0.348, 0.352), (0.170, 0.175, 0.188)))
 WHITE, CREAM, BLUE, STRIPE = (1, 1, 0.985), (0.985, 0.96, 0.89), (0.83, 0.90, 0.975), (0.52, 0.63, 0.80)
 # tie, its figure, shirt
 OUTFITS = dict(burgundy=((0.290, 0.085, 0.110), (0.58, 0.50, 0.38), WHITE), navy=((0.105, 0.130, 0.225), (0.50, 0.53, 0.58), WHITE),
                green=((0.105, 0.185, 0.140), (0.54, 0.47, 0.29), CREAM), steel=((0.255, 0.310, 0.390), (0.13, 0.16, 0.25), WHITE),
                red=((0.400, 0.110, 0.115), (0.14, 0.16, 0.26), BLUE), brown=((0.270, 0.185, 0.130), (0.56, 0.48, 0.36), CREAM),
                silver=((0.450, 0.458, 0.475), (0.20, 0.22, 0.27), WHITE), black=((0.105, 0.105, 0.115), (0.40, 0.40, 0.42), WHITE),
-               plum=((0.235, 0.130, 0.200), (0.48, 0.46, 0.50), WHITE), ochre=((0.450, 0.350, 0.190), (0.20, 0.15, 0.11), BLUE))
+               plum=((0.235, 0.130, 0.200), (0.48, 0.46, 0.50), WHITE), ochre=((0.450, 0.350, 0.190), (0.20, 0.15, 0.11), BLUE),
+               # the darker ones of the narrow suit
+               ink=((0.080, 0.095, 0.155), (0.33, 0.37, 0.46), WHITE), jet=((0.082, 0.082, 0.090), (0.36, 0.36, 0.38), WHITE),
+               slate=((0.165, 0.172, 0.190), (0.42, 0.43, 0.46), WHITE), wine=((0.195, 0.062, 0.082), (0.44, 0.37, 0.34), WHITE),
+               fir=((0.080, 0.130, 0.105), (0.38, 0.37, 0.27), WHITE), smoke=((0.225, 0.260, 0.315), (0.10, 0.12, 0.19), WHITE),
+               tobacco=((0.190, 0.135, 0.100), (0.42, 0.35, 0.26), BLUE), ink_on_blue=((0.080, 0.095, 0.155), (0.38, 0.33, 0.27), BLUE),
+               pewter=((0.345, 0.350, 0.365), (0.15, 0.16, 0.20), WHITE), wine_on_blue=((0.195, 0.062, 0.082), (0.30, 0.34, 0.44), BLUE))
 WORN = dict(navy="burgundy navy steel red silver burgundy plum ochre", charcoal="burgundy navy steel red silver black plum green",
             grey_pinstripe="burgundy navy steel red silver black plum navy", mid_grey="burgundy navy green red black steel plum brown",
-            brown="burgundy navy green ochre brown black green red")
+            brown="burgundy navy green ochre brown black green red",
+            narrow_charcoal="ink jet wine slate smoke ink_on_blue fir pewter", narrow_midnight="ink wine jet smoke pewter ink_on_blue slate wine_on_blue",
+            narrow_sharkskin="jet ink wine slate fir ink_on_blue jet wine_on_blue", narrow_light_grey="ink jet wine tobacco fir ink_on_blue slate wine_on_blue",
+            narrow_black="jet slate ink wine pewter jet smoke slate", narrow_glen_check="ink jet wine fir tobacco ink_on_blue slate jet")
 # pattern of the tie, of the shirt, how often
 SETS = [("rib", "poplin", 4), ("club", "poplin", 3), ("bands", "poplin", 2), ("dots", "poplin", 2), ("dots", "striped", 1), ("rib", "striped", 2)]
+NARROW = [("rib", "poplin", 3), ("knit", "poplin", 3), ("fine", "poplin", 3), ("neat", "poplin", 2)]
 
 
 def soft(a, b, x):
@@ -54,7 +71,9 @@ def soft(a, b, x):
 # our own patterns: files (colormask, normal, properties). What two of them have in common is there once
 OWN = dict(cwp_wool_worsted=("silk_rib", "wool_worsted", "wool_worsted"), cwp_silk_rib=("silk_rib",) * 3, cwp_silk_club=("silk_club", "silk_club", "silk_rib"),
            cwp_silk_bands=("silk_bands", "silk_club", "silk_rib"), cwp_silk_dots=("silk_dots", "silk_dots", "silk_rib"),
-           cwp_cotton_poplin=("silk_rib", "cotton_poplin", "cotton_poplin"), cwp_cotton_striped=("cotton_striped", "cotton_poplin", "cotton_poplin"))
+           cwp_cotton_poplin=("silk_rib", "cotton_poplin", "cotton_poplin"), cwp_cotton_striped=("cotton_striped", "cotton_poplin", "cotton_poplin"),
+           cwp_wool_sharkskin=("wool_sharkskin",) * 3, cwp_wool_glen=("wool_glen", "wool_worsted", "wool_worsted"), cwp_silk_fine=("silk_fine", "silk_club", "silk_rib"),
+           cwp_silk_neat=("silk_neat", "silk_club", "silk_rib"), cwp_silk_knit=("silk_rib", "silk_knit", "silk_knit"))
 
 
 def pattern(out, name, figure, height, props):
@@ -91,6 +110,29 @@ def worsted(size=13.5, seed=5):
     return h, size, np.stack([np.clip(shade, 0, 1), np.zeros((N, N)), np.full((N, N), 0.03), 0.80 + 0.03 * f(2.0, 2.0)], -1)
 
 
+def woven(warp, weft, yarn=2):
+    """The dark yarn's share where dark and light yarns cross in a twill: over two, under two. warp, weft: which yarns of the
+    tile are dark. yarn: its thickness in pixels (one is a quarter of a millimetre)."""
+    i, j = np.arange(N // yarn)[None], np.arange(N // yarn)[:, None]
+    dark = np.where((i + j) % 4 < 2, np.resize(warp, N // yarn)[None], np.resize(weft, N // yarn)[:, None])
+    return np.kron(dark, np.ones((yarn, yarn)))
+
+
+def sharkskin(seed=6):
+    """Dark and light yarns by turns both ways. From afar that is one grey; what makes it live is that no yarn is quite even,
+    so long faint streaks run down and across."""
+    from scipy.ndimage import gaussian_filter
+    rng = np.random.default_rng(seed)
+    f = lambda *s: (lambda a: a / a.std())(gaussian_filter(rng.standard_normal((N, N)), s, mode="wrap"))
+    return np.clip(woven([1, 0], [1, 0]) + 0.10 * f(60, 1.2) + 0.07 * f(1.2, 40) + 0.05 * f(6, 6), 0, 1)
+
+
+def glen():
+    """A small glen check: fours and twos by turns, 3.4 cm from check to check."""
+    line = [1, 1, 1, 1, 0, 0, 0, 0] * 4 + [1, 1, 0, 0] * 8
+    return woven(line, line)
+
+
 def patterns(out):
     out.mkdir(parents=True, exist_ok=True)
     y, x = np.meshgrid(*[(np.arange(N) + 0.5) / N] * 2, indexing="ij")
@@ -109,6 +151,21 @@ def patterns(out):
     for o in (0.0, 0.5):
         dot = np.maximum(dot, 1 - soft(0.105, 0.145, np.hypot((x * g + o) % 1 - 0.5, (y * g + o) % 1 - 0.5)))
     pattern(out, "cwp_silk_dots", dot, (twill + 0.004 * dot, 5.4), silk)
+    # the narrow suit's: a pair of fine stripes every 1.3 cm, tiny open squares, knitted silk with its rows of loops
+    s = 3 * (x + y) % 1
+    pattern(out, "cwp_silk_fine", np.maximum(0.8 * line(0.40, 0.050), 0.6 * line(0.60, 0.030)), (twill, 5.4), silk)
+    neat = np.zeros((N, N))
+    for o in (0.0, 0.5):
+        r = np.abs((x * 5 + o) % 1 - 0.5) + np.abs((y * 5 + o) % 1 - 0.5)
+        neat = np.maximum(neat, (1 - soft(0.115, 0.145, r)) * soft(0.035, 0.065, r))
+    pattern(out, "cwp_silk_neat", neat, (twill, 5.4), silk)
+    loops = wave(22 * y + 0.16 * np.cos(2 * np.pi * 26 * x)) * (0.75 + 0.25 * wave(26 * x))
+    matt = np.stack([0.80 + 0.20 * loops, np.full((N, N), 0.06), np.full((N, N), 0.35), np.full((N, N), 0.74)], -1)
+    pattern(out, "cwp_silk_knit", None, (0.016 * loops, 5.4), matt)
+    pattern(out, "cwp_wool_glen", glen(), None, None)
+    shiny = props.copy()                                             # hard-twisted yarns with mohair in them: hardly any nap, a faint sheen
+    shiny[..., 1], shiny[..., 2], shiny[..., 3] = 0.10, 0.20, 0.60 + (props[..., 3] - 0.80)
+    pattern(out, "cwp_wool_sharkskin", sharkskin(), (0.4 * h, size), shiny)
     weave = 0.0016 * (wave(64 * x) + wave(64 * y))
     pattern(out, "cwp_cotton_poplin", np.zeros((N, N)), (weave, 5.4), cotton)
     pattern(out, "cwp_cotton_striped", 0.75 * (1 - soft(0.10, 0.16, np.abs((x * 12) % 1 - 0.5))), (weave, 5.4), cotton)
@@ -148,7 +205,7 @@ def text():
         t += f'\npattern_layout = {{\n\tname = "{name}"\n\tscale = {{ min = {scale} max = {scale} }}\n\trotation = {{ min = 0 max = 0 }}\n\toffset = {{ x = {{ min = 0 max = 0 }} y = {{ min = 0 max = 0 }} }}\n}}\n'
     for suit, (weave, *_) in SUITS.items():
         t += f'\nvariation = {{\n\tname = "cwp_suit_{suit}"\n'
-        for tie, shirt, often in SETS:
+        for tie, shirt, often in NARROW if suit.startswith("narrow") else SETS:
             t += f'\n\tpattern = {{\n\t\tweight = {often}\n\n\t\tr = {{ textures = "{weave}" layout = "cwp_wool_layout" }}\n\t\tg = {{ textures = "cwp_silk_{tie}" layout = "cwp_tie_layout" }}\n'
             t += f'\t\tb = {{ textures = "cwp_cotton_{shirt}" layout = "cwp_tie_layout" }}\n\t\ta = {{ textures = "cwp_cotton_poplin" layout = "cwp_tie_layout" }}\n\t}}\n'
         t += f'\n\tcolor_palette = {{ weight = 1 texture = "{FOLDER}/cwp_suit_{suit}_palette.dds" }}\n}}\n'

@@ -10,7 +10,7 @@ import numpy as np
 from body import WORK
 from form import BREAK_Y, BUTTON_Y, EDGE_X, roll_x, swing
 from stand import step
-from surface import Fair, Skin, grid_normals, refine, spline
+from surface import Fair, Skin, grid_normals, refine, spline, unit
 
 LOW_BUTTON_Y = BUTTON_Y - 10.8
 
@@ -20,6 +20,24 @@ NOTCH = np.array([9.2, 137.4])             # inner corner of the notch
 POINT = np.array([13.0, 136.1])            # tip of the lapel
 TIP2 = np.array([11.8, 140.1])             # tip of the collar
 LAPEL_EDGE = np.array([(EDGE_X, BREAK_Y - 0.4), (-0.9, 111.6), (1.9, 115.6), (6.1, 122.3), (9.8, 129.2), tuple(POINT)])
+COLLAR_FRONT = (12.0, 142.3)               # the collar's edge goes on from TIP2 over this point and then round the neck
+COLLAR_EDGE = [(11.7, 145.9, -3.4), (11.0, 146.5, 0.6), (9.3, 146.3, 3.6), (6.2, 145.6, 5.8), (3.0, 145.1, 6.7), (0, 145.0, 7.0)]
+# Side pocket flaps: front upper corner (cm round from the centre front, height), width, height, how far the mouth drops.
+FLAP = 8.4, 91.6, 15.0, 5.3, 0.9
+# Breast pocket: its lower corners, its height, and which share of its length goes down under the lapel.
+WELT = (7.3, 125.8), (15.0, 127.6), 2.35, 0.24
+# A white handkerchief in it, folded straight: its ends as shares of the pocket's length, how far it stands out. None: no such thing.
+SQUARE = None
+CUFF = 1.45                                # how far the shirt cuff comes out of the sleeve
+# The front of the shirt: half width, how much wider it is at the top, how fast its upper edge falls to the sides, and how close
+# it lies behind the jacket up there (None: as the chest does). One looks past it to the shoulder's skin if the lapel is narrow.
+SHIRT = 11.2, 4.2, 0.55, None
+# The shirt collar's band: how far it goes on down to the neck behind and at the sides, seen when a man leans forward. 0: not at all.
+BAND_DEEP = 0
+# The tie. Knot: height of its upper end, length; half widths and depths from there down. Blade: height of its upper end (inside
+# the knot), half widths at these distances from there, how strongly dimple and pleats show, how far it sways from the middle.
+KNOT = 144.9, 4.7, [1.80, 2.05, 1.98, 1.64, 1.42, 1.33], [1.15, 1.55, 1.65, 1.56, 1.44, 1.32]
+BLADE = 141.2, [(0, 1.00), (1.0, 1.12), (2.2, 1.38), (4.5, 1.80), (9, 2.30), (16, 2.80), (24, 3.30), (33, 3.80)], 1.0, 0.25
 
 
 def jacket_skin(d, side):
@@ -129,9 +147,8 @@ def lapel_and_collar(d, s):
     nc, past = 57, 14
     tc = np.linspace(0, 1, nc)
     crest = to_centre(np.r_[fine[ig:-6:8], fine[-1:]], t=tc)
-    front = on([TIP2, (12.0, 142.3)], gap)
-    side = np.array([(11.7, 145.9, -3.4), (11.0, 146.5, 0.6), (9.3, 146.3, 3.6), (6.2, 145.6, 5.8), (3.0, 145.1, 6.7), (0, 145.0, 7.0)])
-    side = base.press(side, gap)
+    front = on([TIP2, COLLAR_FRONT], gap)
+    side = base.press(np.array(COLLAR_EDGE), gap)
     side[-1, 0] = 0
     outer = to_centre(np.r_[front, side], t=tc)
     outer[1:] = base.press(outer[1:], gap)
@@ -185,7 +202,7 @@ def flap(d, s, skin):
     """Side pocket flap: rows downwards from the pocket mouth, columns towards the back."""
     nr, nc = 15, 41
     u, v = np.linspace(0, 1, nc), np.linspace(0, 1, nr)
-    a0, wide, y0, drop, high = 8.4, 15.0, 91.6, 0.9, 5.3
+    a0, y0, wide, high, drop = FLAP
     U, V = np.meshgrid(u, v)
     # rounded lower corners: the sides draw in towards the lower edge
     r1, r2 = 2.2, 1.5
@@ -203,13 +220,26 @@ def welt(d, skin):
     """Breast pocket on the wearer's left: rows downwards, columns towards the arm."""
     nr, nc = 9, 33
     U, V = np.meshgrid(np.linspace(0, 1, nc), np.linspace(0, 1, nr))
-    lo0, lo1 = np.array([7.3, 125.8]), np.array([15.0, 127.6])
-    high = 2.35
-    q = lo0 + (lo1 - lo0) * U[..., None] + np.array([0.12, 1.0]) * (high * (1 - V))[..., None]
+    P, n = on_pocket(skin, U, WELT[2] * (1 - V))
+    lift = (0.27 + 0.07 * (1 - V)) * (0.25 + 0.75 * step(U / WELT[3]) if WELT[3] else 1)
+    return P + n * lift[..., None]
+
+
+def on_pocket(skin, along, up):
+    """Points of the chest and the way out from them, given as shares along the breast pocket and cm above its lower edge."""
+    a, b = np.array(WELT[0]), np.array(WELT[1])
+    q = a + (b - a) * along[..., None] + np.array([0.12, 1.0]) * up[..., None]
     P = skin.drop(q[..., 0].ravel(), q[..., 1].ravel())
-    h, n = skin.height(P)
-    lift = (0.27 + 0.07 * (1 - V)) * (0.25 + 0.75 * step(U / 0.24))       # its inner end lies under the lapel
-    return P.reshape(nr, nc, 3) + n.reshape(nr, nc, 3) * lift[..., None]
+    return P.reshape(q.shape[:-1] + (3,)), skin.height(P)[1].reshape(q.shape[:-1] + (3,))
+
+
+def square(skin, deep=0.6):
+    """The handkerchief: a band of folded linen, rows downwards; its lower part, `deep` cm, is inside the pocket."""
+    U, V = np.meshgrid(np.linspace(0, 1, 33), np.linspace(0, 1, 13))
+    a, b, out = SQUARE
+    P, n = on_pocket(skin, a + (b - a) * U, WELT[2] + out - (out + deep) * V)
+    above = step((out + 0.2 - (out + deep) * V) / 0.5)                    # thicker where the welt no longer presses it flat
+    return P + n * (0.08 + 0.26 * above)[..., None]
 
 
 def button(centre, normal, r, thick, rings=9, spokes=33):
@@ -236,8 +266,8 @@ def shirt_front(d):
     """The front of the shirt, wide enough to vanish under the jacket on both sides."""
     from scipy.ndimage import gaussian_filter, gaussian_filter1d
     u, v = np.meshgrid(np.linspace(-1, 1, 97), np.linspace(0, 1, 118))
-    X = u * (11.2 + 4.2 * step((v * 39 - 22) / 9))                       # wider at the top, where one looks past it into the jacket
-    Y = 106.0 + v * (39 - 0.55 * np.clip(np.abs(X) - 7, 0, None))
+    X = u * (SHIRT[0] + SHIRT[1] * step((v * 39 - 22) / 9))
+    Y = 106.0 + v * (39 - SHIRT[2] * np.clip(np.abs(X) - 7, 0, None))
     Z = gaussian_filter1d(shirt_depth(X, Y), 5, axis=0, mode="nearest")
     # long soft folds hanging from the collar points towards the waist
     for x0, y0, x1, y1, w, h in ((3.6, 137, 1.6, 114, 0.9, 0.20), (5.4, 139, 4.4, 118, 1.0, 0.24), (-3.3, 137, -1.2, 113, 0.9, 0.20), (-5.6, 139, -4.0, 119, 1.0, 0.22), (7.0, 137, 6.6, 120, 1.1, 0.2), (-6.9, 137, -6.4, 121, 1.1, 0.2)):
@@ -252,6 +282,8 @@ def shirt_front(d):
         on = (X * s > roll_x(Y) + 0.8) & (X * s > 0)
         q = skin.drop(X[on], Y[on])
         need[on] = np.maximum(q[:, 2] + 0.65 + 0.5 * step((np.abs(X[on]) - 9) / 4) - Z[on], 0)
+        if SHIRT[3]:
+            Z[on] += np.minimum(q[:, 2] + SHIRT[3] - Z[on], 0) * step((np.abs(X[on]) - 8) / 4) * step((Y[on] - 130) / 6)
     for _ in range(30):
         need = np.maximum(gaussian_filter(need, 1.5), need * (np.abs(X) > roll_x(Y) + 0.8))
     return np.stack([X, Y, Z + gaussian_filter(need, 1.5)], -1)
@@ -296,6 +328,10 @@ def stand_band():
     a, b = to_centre(lo, n), to_centre(hi, n)
     w = np.linspace(0, 1, 9)[:, None, None]
     P = a[None] * (1 - w) + b[None] * w
+    if BAND_DEEP:
+        deep = 0.3 + (BAND_DEEP - 0.3) * step((a[:, 2:] + 8) / 5)
+        foot = a + unit([0, 0, -3.5] - a * [1, 0, 1]) * 0.45 * deep - [0, 1, 0] * deep
+        P = np.concatenate([foot * (1 - w[:-1]) + a * w[:-1], P + [0, 0.2, 0] * w])      # up to the fold, or a gap shows there
     return np.concatenate([P, P[:, -2::-1] * [-1, 1, 1]], 1)
 
 
@@ -327,22 +363,24 @@ def tie_blade():
     """The hanging blade: rows downwards from the knot, columns across."""
     nr, nc = 97, 33
     v, u = np.linspace(0, 1, nr), np.linspace(-1, 1, nc)
-    y = 141.2 - 34.0 * v
-    dist = 141.2 - y
-    half = np.interp(dist, [0, 1.0, 2.2, 4.5, 9, 16, 24, 33], [1.00, 1.12, 1.38, 1.80, 2.30, 2.80, 3.30, 3.80])
+    top, wide, drape, swings = BLADE
+    y = top - 34.0 * v
+    dist = top - y
+    half = np.interp(dist, *zip(*wide))
     from scipy.ndimage import gaussian_filter1d
     half = gaussian_filter1d(half, 4, mode="nearest")
-    sway = 0.25 * np.sin(dist / 33 * np.pi) - 0.05                     # it never hangs dead straight
+    sway = swings * np.sin(dist / 33 * np.pi) - 0.2 * swings           # it never hangs dead straight
     X = sway[:, None] + half[:, None] * u[None]
     Y = np.repeat(y[:, None], nc, 1)
-    Z = np.interp(y, *zip(*[(106, -14.6), (110, -16.0), (113.5, -17.0), (119, -17.15), (125, -16.65), (131, -15.75), (136, -14.75), (138.4, -14.15), (139.6, -13.70), (140.4, -13.30), (141.2, -12.80)]))
+    Z = np.interp(y, *zip(*[(BREAK_Y - 3.5, -14.6), (BREAK_Y + 0.5, -16.0), (BREAK_Y + 4, -17.0), (119, -17.15), (125, -16.65), (131, -15.75), (136, -14.75)]
+                           + [(h + (top - 141.2), z) for h, z in ((138.4, -14.15), (139.6, -13.70), (140.4, -13.30), (141.2, -12.80))]))
     Z = gaussian_filter1d(Z, 3, mode="nearest")[:, None] + 0.028 * X ** 2      # its upper end is inside the knot
     e = np.clip((np.abs(u) - 0.82) / 0.18, 0, 1)
     Z = Z + 0.22 * e ** 2                                                # folded edges
-    dim = np.exp(-(dist / 6.5) ** 1.5) * 0.62
+    dim = np.exp(-(dist / 6.5) ** 1.5) * 0.62 * drape
     Z = Z + dim[:, None] * np.exp(-((X - sway[:, None] - 0.05) / (0.34 + 0.05 * dist[:, None])) ** 2)      # the dimple
     for k, amp, spread in ((0.52, 0.20, 0.16), (-0.55, 0.17, 0.15)):   # pleats running out of the knot
-        Z -= amp * step((dist[:, None] - 0.5) / 1.8) * np.exp(-(dist[:, None] / 8.5) ** 1.6) * np.exp(-((u[None] - k) / spread) ** 2)
+        Z -= drape * amp * step((dist[:, None] - 0.5) / 1.8) * np.exp(-(dist[:, None] / 8.5) ** 1.6) * np.exp(-((u[None] - k) / spread) ** 2)
     return np.stack([X, Y, Z], -1)
 
 
@@ -350,9 +388,10 @@ def tie_knot():
     """Four-in-hand: rows downwards, columns from the wearer's right round the front to the left."""
     nr, nc = 41, 49
     v, u = np.linspace(0, 1, nr), np.linspace(-1, 1, nc)
-    y = 144.9 - 4.7 * v
-    half = np.interp(v, [0, 0.12, 0.35, 0.7, 0.92, 1], [1.80, 2.05, 1.98, 1.64, 1.42, 1.33])
-    deep = np.interp(v, [0, 0.12, 0.4, 0.75, 0.92, 1], [1.15, 1.55, 1.65, 1.56, 1.44, 1.32])
+    top, long, half, deep = KNOT
+    y = top - long * v
+    half = np.interp(v, [0, 0.12, 0.35, 0.7, 0.92, 1], half)
+    deep = np.interp(v, [0, 0.12, 0.4, 0.75, 0.92, 1], deep)
     from scipy.ndimage import gaussian_filter1d
     half, deep = gaussian_filter1d(half, 2.5, mode="nearest"), gaussian_filter1d(deep, 2.5, mode="nearest")
     a = u * np.pi / 2 * 1.12
@@ -378,7 +417,7 @@ def tie_knot():
     return np.concatenate([np.array(turn(P[0], 1, S[::-1])), P, np.array(turn(P[-1], -1, S))])
 
 
-def cuff(d, s, out=1.45, inside=3.2, less=0.85, room=0.40, wall=0.36):
+def cuff(d, s, out=CUFF, inside=3.2, less=0.85, room=0.40, wall=0.36):
     """Shirt cuff: rows towards the hand, columns round the wrist; sits inside the sleeve's end.
     room: at least so far off the wrist and the ball of the thumb; wall: at least so far inside the sleeve."""
     from scipy.ndimage import gaussian_filter1d, maximum_filter1d
@@ -420,6 +459,8 @@ if __name__ == "__main__":
         parts["cuff_" + n] = cuff(d, s)
         if s > 0:
             parts["welt"] = welt(d, sk)
+            if SQUARE:
+                parts["square"] = square(sk)
         # the upper button is closed and lies on the left front; the lower one shows on the right front
         y = BUTTON_Y if s > 0 else LOW_BUTTON_Y
         c = sk.drop(np.array([s * swing(y)]), np.array([y]))

@@ -4,8 +4,9 @@
 Slack alone does not make a tailor's sleeve: the cloth stays soft everywhere or crumples like paper. A sleeve that is pushed
 together buckles into a staggered net of hollows, and so vanilla's coats have it: each hollow with a short steep side above, a
 crease, and a long flat side below, pointed at both ends; where two meet there is an edge. They are laid out first, no two
-alike, deep over the crook of the arm and shallow towards the cuff. Then the cloth gets just the length that they need and
-settles over them (slack.py), which joins some of them and takes the hardness out.
+alike and none deep, and over them the few long folds that a pressed worsted sleeve shows: drags from the armpit, a break at
+the elbow. Then the cloth gets just the length that they need and settles over them (slack.py), which joins some of them and
+takes the hardness out.
 
 A place on the sleeve is given as the angle round the arm (0 outwards, 90 in front, 180 towards the body, -90 behind) and
 as cm along the arm below the shoulder joint (elbow 24.5, wrist 49). Both arms count the same way.
@@ -38,38 +39,53 @@ FORM = [(-6, 6.40, 7.0, 8.0, 8.6, 2.50), (2, 6.25, 7.0, 7.3, 8.4, 2.50), (6, 6.0
 # corner is (cm from the seam, in x and y), how sharp it is, and up to how many cm from the shoulder point along the seam.
 HEAD = dict(reach=5.5, corner=(1.0, -1.6), sharp=1.8, wide=(4.0, 13.0))
 
-# How deep the folds are (cm), by cm down the arm and angle.
+# How deep the hollows of the net are (cm), by cm down the arm and angle. The game's light falls steeply from above, so every
+# level hollow is a dark band on a hanging arm: they stay shallow, least so outside and behind, which the crossed arm shows.
 ANGLES = np.arange(-180, 181, 30.0)
 DOWN = np.arange(4, 41, 4.0)
 #                   -180  -150  -120   -90   -60   -30     0    30    60    90   120   150   180
-DEEP = np.array([(0.13, 0.20, 0.36, 0.36, 0.18, 0.00, 0.00, 0.11, 0.31, 0.38, 0.38, 0.20, 0.13),
-                 (0.37, 0.38, 0.54, 0.57, 0.51, 0.31, 0.31, 0.44, 0.62, 0.69, 0.57, 0.42, 0.37),
-                 (0.66, 0.66, 0.77, 0.86, 0.83, 0.86, 0.91, 1.00, 1.13, 1.13, 0.96, 0.70, 0.66),
-                 (0.80, 0.80, 0.89, 1.00, 1.01, 1.08, 1.14, 1.26, 1.37, 1.37, 1.14, 0.86, 0.80),
-                 (0.87, 0.86, 0.89, 0.95, 0.96, 1.03, 1.13, 1.09, 1.09, 1.08, 0.96, 0.89, 0.87),
-                 (0.80, 0.77, 0.73, 0.77, 0.73, 0.80, 0.93, 0.80, 0.75, 0.76, 0.73, 0.78, 0.80),
-                 (0.70, 0.66, 0.62, 0.66, 0.64, 0.72, 0.85, 0.74, 0.70, 0.70, 0.66, 0.68, 0.70),
-                 (0.50, 0.50, 0.52, 0.59, 0.60, 0.69, 0.78, 0.83, 0.84, 0.83, 0.72, 0.57, 0.50),
-                 (0.25, 0.25, 0.30, 0.35, 0.43, 0.53, 0.56, 0.61, 0.61, 0.56, 0.46, 0.33, 0.25),
-                 (0.12, 0.12, 0.13, 0.18, 0.23, 0.28, 0.28, 0.28, 0.28, 0.23, 0.18, 0.13, 0.12)])
+DEEP = np.array([(0.05, 0.10, 0.20, 0.20, 0.10, 0.00, 0.00, 0.05, 0.13, 0.16, 0.16, 0.08, 0.05),
+                 (0.16, 0.19, 0.30, 0.32, 0.29, 0.17, 0.15, 0.18, 0.26, 0.29, 0.24, 0.18, 0.16),
+                 (0.29, 0.33, 0.43, 0.48, 0.46, 0.48, 0.45, 0.42, 0.47, 0.47, 0.40, 0.29, 0.29),
+                 (0.35, 0.40, 0.50, 0.56, 0.57, 0.60, 0.56, 0.53, 0.58, 0.58, 0.48, 0.36, 0.35),
+                 (0.38, 0.43, 0.50, 0.53, 0.54, 0.58, 0.55, 0.46, 0.46, 0.45, 0.40, 0.37, 0.38),
+                 (0.35, 0.38, 0.41, 0.43, 0.41, 0.45, 0.46, 0.34, 0.32, 0.32, 0.31, 0.33, 0.35),
+                 (0.31, 0.33, 0.35, 0.37, 0.36, 0.40, 0.42, 0.31, 0.29, 0.29, 0.28, 0.29, 0.31),
+                 (0.22, 0.25, 0.29, 0.33, 0.34, 0.39, 0.38, 0.35, 0.35, 0.35, 0.30, 0.24, 0.22),
+                 (0.11, 0.12, 0.17, 0.20, 0.24, 0.30, 0.27, 0.26, 0.26, 0.24, 0.19, 0.14, 0.11),
+                 (0.05, 0.06, 0.07, 0.10, 0.13, 0.16, 0.14, 0.12, 0.12, 0.10, 0.08, 0.05, 0.05)])
 LEAN = np.array([-0.12, -0.53, -0.57, -0.47, -0.05, 0.26, 0.45, 0.53, 0.57, 0.62, 0.68, 0.47, -0.12])      # how steeply the creases slant, by angle: + falls outwards
 LESS = (18, 22, 28, 33), (1, 0.6, 0.6, 1)                  # share of that by cm down the arm: over the crook they lie more level
 # The net: cm down the arm of the first and the last row, from one to the next; how many hollows lie in a row; half a hollow's
 # length as a share of its room; how far out of place they lie (share of a row's step round and down), out of size and of slant
 # (spread); how high the crease bows (cm); how steeply the steep side falls, and how wide it may be (cm).
 NET = dict(first=6.2, last=37.5, gap=3.0, across=4, long=(0.85, 1.12), loose=(0.6, 0.6), uneven=0.4, astray=0.2, bow=(0.5, 1.8),
-           slope=(0.65, 0.9), steep=(0.7, 1.7))
+           slope=(0.45, 0.65), steep=(1.0, 2.3))
 LIFT = 0.4                                                 # by how much of the hollows' mean depth the cloth between them stands out
-SEED = {1: 8, -1: 27}                                      # another number, other folds: look at them from all sides, arms hanging and crossed
-# On the head there are only a few long ones, drawn by hand: a ridge from the shoulder point down behind the arm, which gives
-# the raised arm its edge, and two drags from the armpit. Three points (angle, cm), then height, width of the flat side, of the
-# steep side, depth of the hollow under it (as a share), width of the way out of that.
-RIDGES = {1: [(((2, -2.5), (-38, 3.2), (-82, 10.0)), 0.8, 4.6, 0.9, 0.7, 2.6),
-              (((112, 10.5), (70, 4.6), (30, -1.2)), 0.38, 3.4, 0.9, 0.6, 2.4),
-              (((-55, 19.0), (5, 14.4), (80, 9.4)), 0.62, 4.0, 1.0, 0.6, 2.4)],
+SEED = {1: 8, -1: 9}                                       # another number, other folds: look at them from all sides, arms hanging and crossed
+# The few folds that a good sleeve always has are drawn by hand over the net, which alone would crease it all over alike. Three
+# points (angle, cm), then height, width of the flat side, of the steep side, depth of the hollow beside it (as a share), width
+# of the way out of that. Points in the order of rising angle: the steep side lies below the line, in falling order above it.
+RIDGES = {1: [(((2, -2.5), (-38, 3.2), (-82, 10.0)), 0.8, 4.6, 0.9, 0.7, 2.6),            # from the shoulder point down behind the arm: the raised arm's edge
+              (((112, 10.5), (70, 4.6), (30, -1.2)), 0.38, 3.4, 0.9, 0.6, 2.4),           # over the front of the head
+              (((-20, 18.6), (46, 14.0), (114, 9.2)), 0.5, 4.6, 1.5, 0.55, 3.0),          # two long drags from the armpit down and outwards
+              (((-4, 25.4), (66, 20.0), (142, 16.4)), 0.52, 4.0, 1.5, 0.55, 2.8),
+              (((44, 22.8), (104, 24.2), (166, 25.4)), 0.32, 3.0, 2.0, 0.4, 3.0),         # the break at the elbow: two that open from the crook like a fan
+              (((26, 31.4), (84, 29.2), (148, 27.8)), 0.26, 3.0, 2.0, 0.4, 3.0),          # (level ones side by side look like rubber bands)
+              (((-20, 35.6), (56, 34.0), (136, 31.0)), 0.18, 3.8, 2.0, 0.4, 3.0),         # one turn round the quiet forearm
+              (((-134, 11.4), (-88, 15.0), (-40, 18.2)), 0.42, 4.2, 1.5, 0.5, 3.0),       # behind the upper arm
+              (((-116, 24.4), (-70, 22.0), (-20, 22.8)), 0.38, 3.4, 1.5, 0.5, 2.8),       # over the elbow and under it
+              (((-158, 26.8), (-110, 26.4), (-62, 29.0)), 0.3, 3.0, 1.6, 0.5, 2.8)],
           -1: [(((0, -2.4), (-42, 3.4), (-88, 10.6)), 0.72, 4.8, 0.9, 0.7, 2.6),
                (((116, 11.2), (66, 5.0), (24, -1.4)), 0.4, 3.6, 0.9, 0.6, 2.4),
-               (((-62, 12.6), (-10, 8.8), (46, 14.4)), 0.6, 4.0, 1.0, 0.6, 2.4)]}
+               (((-6, 20.4), (58, 14.6), (124, 9.6)), 0.52, 4.6, 1.5, 0.55, 3.0),
+               (((6, 25.2), (76, 19.6), (148, 16.4)), 0.5, 4.0, 1.5, 0.55, 2.8),
+               (((40, 22.4), (104, 23.4), (168, 25.0)), 0.32, 3.0, 2.0, 0.4, 3.0),
+               (((30, 31.0), (88, 28.6), (150, 27.2)), 0.26, 3.0, 2.0, 0.4, 3.0),
+               (((-10, 38.0), (60, 34.4), (140, 31.6)), 0.18, 3.8, 2.0, 0.4, 3.0),
+               (((-128, 10.4), (-84, 14.4), (-36, 18.8)), 0.42, 4.2, 1.5, 0.5, 3.0),
+               (((-126, 24.6), (-78, 21.6), (-26, 22.6)), 0.38, 3.4, 1.5, 0.5, 2.8),
+               (((-150, 27.4), (-104, 26.8), (-54, 29.4)), 0.3, 3.0, 1.6, 0.5, 2.8)]}
 
 
 # ---------------------------------------------------------------- form
