@@ -36,7 +36,9 @@ Two observer runs from 1946 (29 Dec 2026, 1d973c4a9, one each) with the grid for
 - Countries' own plants covered 56% of the need in 1991 with the grid, against 63 to 64% in three runs without (59% against 63 to 65% leaving out the USSR). Power missing below half of need: 2.1% of the need against 0.3 to 0.7%, mostly in the USSR. States under half their need: 98 against 52, 70 and 96, so that count alone proves nothing.
 - Likely cause, not shown: even prices take away the peaks that make investors build. It is one run with the grid; in 1960 it was no worse, and two of the three runs without are other builds.
 - AI investors didn't gather their plants: 567 state regions had one with the grid, 543 without.
-- 5 to 12% slower from the 1960s, level in 1946 to 1950. Pops were equal or up to 3% more, lines are about 2% of buildings, and the world had 139 to 143 countries against 127 to 128, so how much is the grid's is unknown.
+- The run with the grid was 5 to 12% slower from the 1960s, but the grid for everyone costs only 0.9% when timed on one and the same 1991 save (91.0 s against 90.3 s for players only). The rest came from the two worlds growing apart.
+
+Played as the USA from the 1991 save (740818daa, hands off for 10 months): 36 lines, all American. Then 20 combustion plant levels were ordered in Indiana alone. Eight months later Indiana sent out 5,841 instead of 1,665, and Illinois, New Jersey and Kansas received more with one new plant level between them. States under half their need went from 4 to 1, but not through Indiana alone: it added 3,400 of the 14,600 in new output, and the mainland's need fell by 68,000. The test shows that power travels, not how many orders it saves.
 
 An AI country's lines are removed at its next pass. An observer game has no grid, so test it by playing a country. If the cause is right, a player's own investors build less too: the player builds in fewer places, but may have to build more of the country's power.
 
