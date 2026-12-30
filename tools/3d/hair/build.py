@@ -45,7 +45,8 @@ def weights(d):
     return np.where(v > 0, top, -1), v / v.sum(1, keepdims=True)
 
 
-def write_mesh(path, shape, G):
+def write_mesh(path, shape, G, base=None):
+    """base: name of the mesh whose textures a shape file (no bones of its own) names"""
     root = pdxdata.Node("").set("pdxasset", "i", [1, 0])
     m = root.add("object").add(shape)
     g = m.add("mesh")
@@ -55,8 +56,11 @@ def write_mesh(path, shape, G):
     c = (lo + hi) / 2
     g.set("boundingsphere", "f", [*c.tolist(), float(np.linalg.norm(G["p"] - c, axis=1).max())])
     g.add("aabb").set("min", "f", lo.tolist()).set("max", "f", hi.tolist())
-    n = shape[:-5]
+    n = base or shape[:-5]
     g.add("material").set("shader", "s", ["portrait_hair"]).set("diff", "s", [n + "_diffuse.dds"]).set("n", "s", [n + "_normal.dds"]).set("spec", "s", [n + "_properties.dds"])
+    if base:
+        root.add("locator")
+        return Path(path).write_bytes(pdxdata.serialise(root))
     g.add("skin").set("bones", "i", [4]).set("ix", "i", G["ix"].ravel().tolist()).set("w", "f", G["w"].ravel().tolist())
     sk = m.add("skeleton")
     for i, b in enumerate(HEAD.skeleton.c):

@@ -1,7 +1,7 @@
 """Light and dark in hair, in numbers, ours beside vanilla's.   python measure.py ENTITY[,ENTITY...] [colour]
 texture: mean and spread of the diffuse inside the strand mask. picture: spread of brightness (natural logarithm) in the
 finished picture at the size of strands (under 0.25 cm), of locks (0.25 to 1.2 cm) and of the head (over 1.2 cm), and
-how much brighter the brightest twentieth is than the middle (highlight), from the front and both three-quarter sides."""
+how much brighter the brightest twentieth is than the middle (highlight), and the brightness itself (mean, middle), from the front and both three-quarter sides."""
 import sys
 
 import numpy as np
@@ -31,12 +31,12 @@ def spread(entity, colour="brown", size=(560, 640), zoom=1.75):
         blur = lambda s: gaussian_filter(np.where(m, lum, 0), s * px) / np.maximum(gaussian_filter(m.astype(float), s * px), 1e-3)
         a, b = blur(0.25 / 2), blur(1.2 / 2)
         v = lum[m]
-        out.append(((lum - a)[m].std(), (a - b)[m].std(), b[m].std(), np.percentile(v, 95) - np.median(v)))
+        out.append(((lum - a)[m].std(), (a - b)[m].std(), b[m].std(), np.percentile(v, 95) - np.median(v), np.exp(v).mean(), np.exp(np.median(v))))
     return np.mean(out, 0)
 
 
 if __name__ == "__main__":
-    print("%-40s %11s   %s" % ("", "texture", "strands locks  head  highlight"))
+    print("%-40s %11s   %s" % ("", "texture", "strands locks  head  highlight  mean light, middle"))
     for e in sys.argv[1].split(","):
         e = e if e.endswith("_entity") else e + "_entity"
-        print("%-40s %.2f +- %.2f   %.2f    %.2f   %.2f   %.2f" % (e[:-7], *texture(e), *spread(e, *sys.argv[2:3])))
+        print("%-40s %.2f +- %.2f   %.2f    %.2f   %.2f   %.2f   %.4f %.4f" % (e[:-7], *texture(e), *spread(e, *sys.argv[2:3])))
