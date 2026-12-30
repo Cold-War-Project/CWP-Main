@@ -158,7 +158,6 @@ Read this before a wide 1970s suit or a woman's suit. The narrow suit was made f
 ## What is open
 
 - Untested in game: the calmer sleeves, everything about the narrow suit (its own weaves and ties included), and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
-- Nobody wears the narrow suit until `portrait_modifiers` has an entry for `cwp_male_suits_narrow`.
 - The first suit has no `FACING` and no `BAND_DEEP`: looked at from the side, one sees through it behind the far lapel and at the skirt's front edge, and in `shackles_idle` through the back of the collar band. Switching the two on would mend it.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures.
 - How often it is worn. `cwp_modern_suit_clothes` has weight 4000 and competes with every other entry that is valid for the character. Portraits show officeholders indoors, so the winter overcoats (DLC) are only for western agitators without office, and the executives' fur-lined overcoat (DLC) only for capitalist pops:
