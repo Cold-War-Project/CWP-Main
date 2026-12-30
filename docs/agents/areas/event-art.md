@@ -113,7 +113,6 @@ Pictures that go together, so give an event all of them:
 | `conference` | 1 | International organization in session: delegates, name plates, microphones |
 | `ship_people` | 1 | Passenger or refugee ship of the 1940s-60s |
 | `kidnapping` | 1 | Political kidnapping or terrorism of the 1970s |
-| `high_speed_train` | 1 | Western high-speed train; until then every winner of `cwp_first.2` sees the Japanese one |
 
 ## Loading screens and backgrounds
 
