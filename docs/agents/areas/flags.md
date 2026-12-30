@@ -48,6 +48,8 @@ Each list in the generated file is the tag's CWP definitions from the table, the
 | 1700 | CWP national regime variants |
 | 2000 | `DEFAULT`: anarchy |
 
+Both vanilla flags have the same priority, so `coa_def_fascist_flag_trigger` leaves out communist countries itself. A people's democracy keeps `law_corporatized_unions` from its law package; with a council republic or a single party `coa_fascist_trigger` counts that as fascism.
+
 `DEFAULT` also holds the generic Islamic flag at 5, for vanilla lists outside the generated file (it only beats their base flag).
 
 ## Regime flags

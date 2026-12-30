@@ -24,6 +24,7 @@ blender portrait.py --res 432 --samples 64
 blender room.py
 python3 -B "$here/build.py" --raw "$raw"
 python3 -B "$here/room.py" --raw "$raw" --build
+python3 -B "$here/head.py"
 python3 -B "$here/figures.py" "$here/../../gfx/interface/cwp_ui"
 python3 -B "$here/poles.py" # all but the sheet of flags, see there
 python3 -B "$here/bloc.py"

@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from data import UNKNOWN, Report
-from layout import SCROLLBAR_WIDTH, fills_from_the_far_end, progress, text_align
+from layout import SCROLLBAR_WIDTH, fills_from_the_far_end, is_round, progress, text_align
 from sprites import SIMPLE, STRETCHED, TILED, Layer, TextureStore, draw_sprite, sample_layer
 from text import Run, TextEngine
 from tree import Widget
@@ -90,7 +90,7 @@ class Painter:
 		self._sprite(background, "texture", x - left * zoom, y - top * zoom, area, zoom, alpha, clip)
 
 	def _own_look(self, widget: Widget, x: float, y: float, zoom: float, alpha: float, clip: Box) -> None:
-		if widget.base == "progressbar" and "progresstexture" not in widget.props:
+		if is_round(widget):
 			self._pie(widget, x, y, zoom, alpha, clip)
 		elif widget.base == "progressbar":
 			self._progressbar(widget, x, y, zoom, alpha, clip)
@@ -262,6 +262,11 @@ class Painter:
 		"""gui_progresspie.shader: frame `frame` shows clockwise from the top as far as the progress goes."""
 		name = widget.props.get("texture")
 		texture = self.textures.get(name) if isinstance(name, str) and name and not name.startswith("[") else None
+		if widget.number("max", 1.0) != 1:
+			self.report.add(
+				"round bars whose `max` the game ignores: it draws the value from 0 to 1, divide it",
+				f"{widget.file}:{widget.line}",
+			)
 		if texture is None:
 			self._circle(x, y, widget.size, zoom, alpha, clip)
 			return

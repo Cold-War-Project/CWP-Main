@@ -25,6 +25,7 @@ Colours, contrast, halo and size can be changed in `build.py` and `post.py` with
 |---|---|
 | `bl.py` | Blender helpers: light, painted-metal materials, modelling, render to a raw `.npz` |
 | `sidebar.py` `lamps.py` `button.py` `clock.py` `portrait.py` | the models, one script for each group; the lit glass of the lamps and the hands and glass of the clock are drawn there in two dimensions |
+| `head.py` | the frame of the title bar of every wide window and the globe for that bar, each in both looks (numpy and Pillow, writes the textures itself; the globe is cut from the finished picture for the sidebar) |
 | `room.py` | the crisis room: hall, ring of light, table and telephone, rendered as layers of one picture, and its textures |
 | `marks.py` | flat signs for the world map, drawn with Pillow |
 | `figures.py` | the small missiles, aircraft, tanks, soldiers and ships of the window "The Military Balance", full and as empty outlines; its sign, the flag pin, the signs for a bomb, a rival and trouble, and the line of light. Pillow only, writes the textures itself |
@@ -54,6 +55,6 @@ Colours, contrast, halo and size can be changed in `build.py` and `post.py` with
 - **Button:** `cover_strip` has 8 frames of 112x112 from left to right, cover closed to open. The plate lies at the same place in every frame (19 to 93 across, 42 to 109 down); the free space above it is for the open cover. The large pictures (480x480) have the plate at 81 to 399 across, 182 to 465 down.
 - **Clock:** `face`, `hour`, one frame of `minute_strip` (18 frames of 148x148; frame 1 = 17 minutes to midnight, frame 18 = midnight), `glass`.
 - **Portrait:** the picture, `frame` above it. `mask` is the opening of the frame (white, transparent outside) for cutting a square portrait to the shape of the frame. `empty` and `silhouette` are already cut.
-- **Crisis room:** layers of one picture of 620x600, seen from one place. `hall` (the whole picture), `alarm` over it (the same hall in red light, fades in and out), the live map at 8, 12 (545x241), `light` at line 216, the two faces, `table` at line 400, `shade` over the shoulder on the right. From x 562 on the event's text covers the picture, which fades out there.
+- **Crisis room:** layers of one picture of 620x600, seen from one place. `hall` (the whole picture), `alarm` over it (the same hall in red light, fades in and out), the live map at 8, 12 (545x241), `light` at line 216, the two faces, `table` at line 400, `shade` over the shoulder on the right, `shade_left` (72x180 at 0, 420) between the face on the left and the table, against coats that would hang down beside it. From x 562 on the event's text covers the picture, which fades out there.
 - **Marks:** white with a dark edge; the game multiplies them with a colour.
 - **Figures:** white as well, facing right, tall ones 48x92 and wide ones 100x64. The frames of one file are looks of different times, from old to new: 2 warheads, 3 aircraft, 3 tanks, 2 warships.

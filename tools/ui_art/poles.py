@@ -155,6 +155,7 @@ def beam(size=(176, 600)):
     cone = smooth(half + 8 + 14 * down, half * 0.30, off) * (y < GROUND + 6)
     cone *= 0.50 - 0.18 * down
     spot = np.hypot((x - w / 2) / 66, (y - GROUND - 14) / 17)
+    cone *= smooth(0, 44, y)  # it comes out of the dark, not out of the window's frame
     cone = np.maximum(cone * smooth(GROUND + 14, GROUND - 4, y), 0.66 * smooth(1.25, 0.35, spot))
     img = np.ones((h, w, 4), np.float32) * np.array([1.0, 0.985, 0.94, 0], np.float32)
     img[..., 3] = cone

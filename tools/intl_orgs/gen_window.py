@@ -279,9 +279,10 @@ def vote_when(je, prop, flag):
     return f'''cwp_io_vote_entry = {{
         blockoverride "entry_visible" {{ visible = "[And(EqualTo_string(JournalEntryType.GetKey, '{je}'), GetGlobalVariable('{flag}').IsSet)]" }}
         blockoverride "entry_head" {{
-            small_flag = {{
-                datacontext = "[GetGlobalVariable('cwp_eur_ec_applicant').GetCountry]"
+            flowcontainer = {{
                 parentanchor = hcenter
+                margin_top = 8
+                small_flag = {{ datacontext = "[GetGlobalVariable('cwp_eur_ec_applicant').GetCountry]" }}
             }}
         }}
         {clock(prop)}
@@ -316,12 +317,12 @@ def apps(app, needed):
         veto = "\n".join(f'''cwp_io_vetoer = {{
             visible = "[And(Country.MakeScope.Var('cwp_un_vetoer_{n}').IsSet, EqualTo_CFixedPoint({var}_vetoed').GetValue, '(CFixedPoint)1'))]"
             tooltip = "cwp_io_vetoer_{n}_tt"
-            blockoverride "vetoer" {{ datacontext = "[Country.MakeScope.Var('cwp_un_vetoer_{n}').GetCountry]" }}
+            blockoverride "vetoer" {{ datacontext = "[Scope.GetCountry.MakeScope.Var('cwp_un_vetoer_{n}').GetCountry]" }}
         }}''' for n in range(1, 6))
-    line = line_at(needed, 240)
+    line = line_at(needed, 300)
     if app == "un":     # a government that claims a seat needs only a majority
-        line = (line_at(needed, 240, f'visible = "[Not({var}_majority\').IsSet)]"') + "\n"
-                + line_at(50.1, 240, f'visible = "[{var}_majority\').IsSet]"'))
+        line = (line_at(needed, 300, f'visible = "[Not({var}_majority\').IsSet)]"') + "\n"
+                + line_at(50.1, 300, f'visible = "[{var}_majority\').IsSet]"'))
     loan = ""
     if app == "imf_loan":
         loan = '''textbox = {
@@ -429,6 +430,7 @@ def raw(key):
 
                                 tiny_flag = {{ parentanchor = vcenter }}
                                 textbox = {{
+                                    parentanchor = vcenter
                                     autoresize = yes
                                     align = left|nobaseline
                                     using = fontsize_small

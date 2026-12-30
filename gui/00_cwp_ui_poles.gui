@@ -44,19 +44,21 @@ types cwp_ui_pole_parts {
 		color = { 0.04 0.04 0.06 0.62 }
 	}
 
+	### A round bar takes its value as 0 to 1 and ignores "max": divide by the full number
 	type cwp_pole_ring = animated_progresspie {
 		size = { 100% 100% }
 		alwaystransparent = yes
 		framesize = { 164 164 }
 		frame = 2
 		min = 0
+		max = 1
 	}
 
 	type cwp_pole_ring_number = textbox {
 		size = { 100% 100% }
 		align = center|nobaseline
 		alwaystransparent = yes
-		using = fontsize_small
+		block "ring_number_size" { using = fontsize_medium }
 	}
 
 	### One cause of its wish to leave, or one tie that is left: a sign, and lamps or a bar below it
@@ -122,7 +124,7 @@ types cwp_ui_pole_parts {
 	### Half of the switch for one colony: up for more autonomy, down for less
 	type cwp_pole_autonomy = button {
 		using = default_button
-		size = { 92 86 }
+		block "autonomy_size" { size = { 92 86 } }
 		block "autonomy_context" {}
 		block "autonomy_do" {
 			enabled = "[IsValid(DiplomaticAction.ExecuteAction)]"
@@ -150,7 +152,7 @@ types cwp_ui_pole_parts {
 	}
 
 	### The switch for one subject of ours, the country in the datacontext: the same actions as in the game's country panel.
-	### Where there is no higher step left, the upper key grants independence
+	### Where there is no higher step left, the upper key grants independence; where there is no lower one, it takes the whole height
 	type cwp_pole_autonomy_over = widget {
 		visible = "[Country.IsSubjectOf(GetPlayer.Self)]"
 		size = { 92 176 }
@@ -160,7 +162,7 @@ types cwp_ui_pole_parts {
 			datacontext = "[Country.GetSubjectType]"
 
 			cwp_pole_autonomy = {
-				visible = "[SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid]"
+				visible = "[And(SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid, SubjectType.GetLowerAutonomySubjectType(Country.Self).IsValid)]"
 				blockoverride "autonomy_context" {
 					datacontext = "[GetCountryDiplomaticAction('da_increase_autonomy_of_subject', GetPlayer.Self, Country.Self)]"
 				}
@@ -172,7 +174,33 @@ types cwp_ui_pole_parts {
 				}
 			}
 			cwp_pole_autonomy = {
-				visible = "[Not(SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid)]"
+				visible = "[And(SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid, Not(SubjectType.GetLowerAutonomySubjectType(Country.Self).IsValid))]"
+				blockoverride "autonomy_size" { size = { 92 176 } }
+				blockoverride "autonomy_context" {
+					datacontext = "[GetCountryDiplomaticAction('da_increase_autonomy_of_subject', GetPlayer.Self, Country.Self)]"
+				}
+				blockoverride "autonomy_sign" {
+					texture = "[SubjectType.GetHigherAutonomySubjectType(Country.Self).GetTexture]"
+				}
+				blockoverride "autonomy_arrow" {
+					texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+				}
+			}
+			cwp_pole_autonomy = {
+				visible = "[And(Not(SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid), SubjectType.GetLowerAutonomySubjectType(Country.Self).IsValid)]"
+				blockoverride "autonomy_context" {
+					datacontext = "[Country.GetSubjectPact.GetDiplomaticAction]"
+				}
+				blockoverride "autonomy_sign" {
+					texture = "gfx/interface/icons/war_goals/independence.dds"
+				}
+				blockoverride "autonomy_arrow" {
+					texture = "gfx/interface/icons/generic_icons/trend_up.dds"
+				}
+			}
+			cwp_pole_autonomy = {
+				visible = "[And(Not(SubjectType.GetHigherAutonomySubjectType(Country.Self).IsValid), Not(SubjectType.GetLowerAutonomySubjectType(Country.Self).IsValid))]"
+				blockoverride "autonomy_size" { size = { 92 176 } }
 				blockoverride "autonomy_context" {
 					datacontext = "[Country.GetSubjectPact.GetDiplomaticAction]"
 				}
@@ -203,7 +231,7 @@ types cwp_ui_pole_parts {
 	### step for independence
 	type cwp_pole_autonomy_own = widget {
 		visible = "[And(ObjectsEqual(Country.Self, GetPlayer.Self), Country.IsSubject)]"
-		size = { 92 86 }
+		size = { 92 176 }
 
 		widget = {
 			size = { 100% 100% }
@@ -212,6 +240,7 @@ types cwp_ui_pole_parts {
 
 			cwp_pole_autonomy = {
 				visible = "[SubjectType.GetHigherAutonomySubjectType(GetPlayer.Self).IsValid]"
+				blockoverride "autonomy_size" { size = { 92 176 } }
 				blockoverride "autonomy_context" {
 					datacontext = "[GetCountryDiplomaticAction('da_increase_autonomy_of_self', GetPlayer.Self, Country.Self)]"
 				}
@@ -224,6 +253,7 @@ types cwp_ui_pole_parts {
 			}
 			cwp_pole_autonomy = {
 				visible = "[Not(SubjectType.GetHigherAutonomySubjectType(GetPlayer.Self).IsValid)]"
+				blockoverride "autonomy_size" { size = { 92 176 } }
 				blockoverride "autonomy_context" {
 					datacontext = "[GetDiplomaticPlayType('dp_independence')]"
 				}

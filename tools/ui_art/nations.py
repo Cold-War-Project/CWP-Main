@@ -29,7 +29,7 @@ WALL = (1436, 600)
 PATCH = (450, 300)   # a flag on the wall, 300 x 200 on the screen at most
 # How far the union's flag has come off at each stage, as a part of the way from the lower right corner to the upper left
 PEEL = (0.17, 0.34, 0.51, 0.68, 0.84)
-FLAG, COLUMNS, ROWS = (240, 160), 8, 7
+FLAG, COLUMNS, ROWS = (240, 160), 8, 8
 
 
 # --- the wall
@@ -177,6 +177,28 @@ def assembly(s):
 SIGNS = (window, assembly)
 
 
+def plain():
+    """Over the color of a people whose flag we don't have: two white stripes and an open ring, which stand for no nation."""
+    s = Figure(FLAG)
+    s.box(0, 30, 240, 40)
+    s.box(0, 120, 240, 130)
+    s.disc(120, 80, 31)
+    s.disc(120, 80, 21, on=0)
+    img = np.ones(FLAG[::-1] + (4,), np.float32)
+    img[..., 3] = 0.88 * np.asarray(s.img.resize(FLAG, Image.BOX)).astype(np.float32) / 255
+    return img
+
+
+def disc(size=72):
+    """A dark ground for a white mark that hangs over the corner of a flag."""
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) + 0.5
+    r = np.hypot(x - size / 2, y - size / 2)
+    img = np.zeros((size, size, 4), np.float32)
+    img[..., :3] = (0.06 + 0.50 * smooth(size / 2 - 5.5, size / 2 - 3.5, r))[..., None]
+    img[..., 3] = 0.90 * smooth(size / 2 - 0.4, size / 2 - 2.0, r)
+    return img
+
+
 # --- the flags of the nations
 
 class Banner(Cloth):
@@ -287,6 +309,8 @@ def script(rows):
 
 def draw(out):
     write_dds(str(out / 'light.dds'), light())
+    write_dds(str(out / 'plain.dds'), plain())
+    write_dds(str(out / 'disc.dds'), disc())
     write_dds(str(out / 'bar_green.dds'), bar((0.28, 0.80, 0.42)))    # the green of the ring in poles.py
     for sign in SIGNS:
         s = Figure((96, 96))

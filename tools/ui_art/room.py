@@ -232,7 +232,7 @@ def soft(a, sigma):
 
 
 def build(raw, out):
-    """The layers as textures, twice the size on the screen; alarm and shade, which have no fine lines, once the size."""
+    """The layers as textures, twice the size on the screen; alarm and the shades, which have no fine lines, once the size."""
     import bc7
     import cv2
     import numpy as np
@@ -279,6 +279,11 @@ def build(raw, out):
     shade = np.zeros((HEIGHT, WIDTH, 4), np.float32)
     shade[..., 3] = 0.96 * ramp(300, 360, HEIGHT, 1)[:, None] * ramp(528, 574, WIDTH, 1) * fade(1)
     bc7.write(f'{out}/shade.dds', shade[300:, 528:])
+
+    # and under the table on the left, where a wide coat would hang down beside it: from 0, 420 on, 72 x 180
+    shade = np.zeros((HEIGHT, WIDTH, 4), np.float32)
+    shade[..., 3] = 0.96 * ramp(420, 456, HEIGHT, 1)[:, None] * (1 - ramp(28, 72, WIDTH, 1))
+    bc7.write(f'{out}/shade_left.dds', shade[420:, :72])
 
     # the hall under red alarm light, for the last steps before war. It fades in and out over the other one
     alarm = load(raw, 'alarm', 1)[..., :3].clip(0, 1) ** 1.06

@@ -48,12 +48,9 @@ def square_selection(w, h, name):
 
 @tex("selections/highlighted_circle_selection_big.dds", "selections/highlighted_circle_selection_small.dds")
 def circle_selection(w, h, name):
-    """The same for round fields: the upper third of the collar burns."""
+    """Round fields: the whole collar burns, evenly. A lit upper third alone looked like a ring cut off by something."""
     t = Tex(w, h, ss=3)
     c, r = w / 2, w / 2 - 7
     d = circle(t.x, t.y, c, c, r)
-    t.over(LAMP, line(t, d, 1.8) * 0.34)
-    a = np.abs(np.arctan2(t.x - c, c - t.y))
-    on = smooth(1.10, 0.85, a)
-    t.over(LAMP, on * 0.32 * np.exp(-np.square(d / 5)))
-    return t.over(CORE, on * line(t, d, 3.4))
+    t.over(LAMP, 0.32 * np.exp(-np.square(d / 5)))
+    return t.over(CORE, line(t, d, 6.0 if w > 128 else 4.4))

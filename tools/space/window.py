@@ -17,7 +17,7 @@ PLACES = {
 	"moon": (800, "moon", [("century_moonbase", 0, 0, 110, "base", "lunarcity"), ("century_mooncity", 0, 0, 110, "lunarcity", None)]),
 	"mars": (1010, "mars", [("century_marsbase", 0, 0, 110, "marsbase", None)]),
 	"belt": (1200, "beltmine", [("century_tugs", 2, 55, 50, "beltmine", None)]),
-	"outer": (1390, "grandtour", []),
+	"outer": (1380, "grandtour", []),
 }
 DARK_LIMIT = {"mars": 12}
 
@@ -99,9 +99,14 @@ def confirm(o, key, x, y, gui, shown):
 		button = {{
 			visible = "[Not(GetVariableSystem.HasValue('cwp_sp_sure', '{key}'))]"
 			size = {{ 100% 100% }}
-			alpha = 0.55
-			texture = "gfx/interface/icons/generic_icons/red_cross.dds"
+			texture = "{ART}bead_empty.dds"
 			onclick = "[GetVariableSystem.Set('cwp_sp_sure', '{key}')]"
+			icon = {{
+				parentanchor = center
+				size = {{ 14 14 }}
+				alwaystransparent = yes
+				texture = "gfx/interface/icons/generic_icons/red_cross.dds"
+			}}
 			tooltip = "[{sgui(gui, 'ExecuteTooltip')}]"
 		}}
 		button = {{
@@ -160,7 +165,7 @@ def card(o, r):
 		}}
 	""")
 	o(icon(f"m_{k}", 4, 4, 228, 84, at_least(state, 1)))
-	o(icon(f"m_{k}", 4, 14, 228, 84, eq(state, 0), "color = { 0.16 0.16 0.16 1 }\n"))
+	o(icon(f"m_{k}", 4, 14, 228, 84, eq(state, 0), "color = { 0.32 0.32 0.32 1 }\n"))
 	# Of a mine we can start one more while one is in service.
 	free = eq(state, 1)
 	if r["kind"] == "count":
@@ -224,8 +229,9 @@ def card(o, r):
 				size = {{ 100% 100% }}
 				alwaystransparent = yes
 				min = 0
-				max = {limit}
-				value = "[FixedPointToFloat({var(f'cwp_sp_dark_{k}')})]"
+				max = 1
+				# The engine takes the value as 0 to 1, whatever the maximum says
+				value = "[Multiply_float(FixedPointToFloat({var(f'cwp_sp_dark_{k}')}), '(float){1 / limit:.4f}')]"
 			}}
 		}}""")
 		confirm(o, k, 204, 102, f"cwp_sp_end_{k}_sgui", f"cwp_sp_on_{k}")
@@ -358,7 +364,9 @@ def place(o, space, number, d):
 			o(icon("bead", bx, by, 12, 12, at_least(value("cwp_sp_geo_taken"), n + 1)))
 		o("}")
 	for n, r in enumerate(mine):
-		ix, iy = 1 + (n % 4) * 27, top + (n // 4) * 27
+		# The low and the medium orbit lie so close together that their rows would meet
+		left, step = {"low": (0, 26), "medium": (11, 27)}.get(d, (1, 27))
+		ix, iy = left + (n % 4) * step, top + (n // 4) * 27
 		st = value(f"cwp_sp_state_{r['key']}")
 		o(icon(f"i_{r['key']}", ix, iy, 26, 26, eq(st, 3)))
 		o(icon(f"i_{r['key']}", ix, iy, 26, 26, eq(st, 4), "color = { 0.25 0.25 0.25 1 }\n"))
@@ -366,7 +374,7 @@ def place(o, space, number, d):
 	for n in range(10):
 		o(icon("drum", 0, 0, 11, 14, at_least(value(f"cwp_sp_factor_{d}"), n + 1)).replace("position = { 0 0 }\n", ""))
 	o("}")
-	wide = 2 if d in ("low", "medium") else 3
+	wide = 3
 	o(f"""widget = {{
 			position = {{ {55 - 16 * wide} 322 }}
 			size = {{ {32 * wide} 88 }}

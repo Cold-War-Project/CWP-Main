@@ -560,6 +560,11 @@ class Layout:
 		return max(value, lowest[axis] or 0.0)
 
 	def _cell(self, widget: Widget, along: int, room: Pair) -> _Cell:
+		if widget.base == "progressbar" and widget.pair("size") == [None, None] and self._policy(widget, along) in _GROWS:
+			self.report.add(
+				"progress bars that would grow: the game draws them about 116 x 16, give them a size",
+				f"{widget.file}:{widget.line}",
+			)
 		self.arrange(widget, room, only_size=True)
 		policy = self._policy(widget, along)
 		lowest, highest = self._limits(widget, room)
@@ -626,8 +631,15 @@ def fills_from_the_far_end(widget: Widget) -> bool:
 	return (widget.word("direction") == "vertical") != widget.flag("invertprogress")
 
 
+def is_round(widget: Widget) -> bool:
+	"""`animated_progresspie` is a progress bar with one `texture` for both ends."""
+	return widget.base == "progressbar" and "progresstexture" not in widget.props
+
+
 def progress(widget: Widget) -> float:
-	"""How full a progress bar is, 0 to 1."""
+	"""How full a progress bar is, 0 to 1. The game draws a round one from 0 to 1, whatever `min` and `max` say."""
+	if is_round(widget):
+		return min(1.0, max(0.0, widget.scope.number(widget.props.get("value"), 0.5, "value")))
 	low, high = widget.number("min", 0.0), widget.number("max", 1.0)
 	value = widget.scope.number(widget.props.get("value"), low + (high - low) * 0.5, "value")
 	return min(1.0, max(0.0, (value - low) / (high - low))) if high != low else 0.0

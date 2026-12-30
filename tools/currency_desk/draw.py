@@ -36,7 +36,7 @@ def coin(cx,cy,w=15,h=5.5,d=5,f=BR):
 def stack(cx,base,n,w=13): return ''.join(coin(cx,base-i*5.6,w,4.6,4.6) for i in range(n))
 def note(x,y,w,h,f=BR): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.5" fill="{f}" stroke="{DK}" stroke-width="1.3"/><circle cx="{x+w/2}" cy="{y+h/2}" r="{h*.27}" fill="none" stroke="{DK}" stroke-width="1.3"/>'
 def person(x,y,s=1,f=BR): return f'<g transform="translate({x} {y}) scale({s})"><circle cx="0" cy="-9" r="4" fill="{f}" stroke="{DK}" stroke-width="1"/><path d="M-6 9V1q0-5 6-5t6 5v8z" fill="{f}" stroke="{DK}" stroke-width="1"/></g>'
-def ingot(x,y,w=18,h=9,f='url(#gold)',op=1): return f'<path d="M{x} {y+h}L{x+3} {y}H{x+w-3}L{x+w} {y+h}Z" fill="{f}" stroke="#2a1b0c" stroke-width="1.1" opacity="{op}"/>'
+def ingot(x,y,w=18,h=9,f='url(#gold)',op=1,line='#2a1b0c'): return f'<path d="M{x} {y+h}L{x+3} {y}H{x+w-3}L{x+w} {y+h}Z" fill="{f}" stroke="{line}" stroke-width="1.1" opacity="{op}"/>'
 I={}
 I['tight']=coin(24,23,18,7,6)
 I['neutral']=stack(24,34,3,15)
@@ -274,7 +274,7 @@ def mooring():
     pos = [(9.5, 20), (-9.5, 20), (-28.5, 20), (0, 10), (-19, 10)]
     for n in range(6):
         LAYERS[f"ingots_{n}"] = "".join(ingot(466 + dx, 250 + dy, 18, 9, "url(#gold)" if n >= 3 else "#e07f2f") if i < n
-                                        else ingot(466 + dx, 250 + dy, 18, 9, "#1c120b")
+                                        else ingot(466 + dx, 250 + dy, 18, 9, "#1c120b", line="#a98f5c")
                                         for i, (dx, dy) in enumerate(pos))
 
 

@@ -186,7 +186,7 @@ def desk(t, bank, fx, gold):
         for n in range(7):
             t.layer(f"bank_{n}", eq("bank", n))
         t.spot(10, 180, 112, 90, "cwp_fx_bank_tt", more("bank", -1))
-        t.button("rescue", "buoy", 50, place="position = { 84 256 }")
+        t.button("rescue", "buoy", 50, place="position = { 40 264 }")
     t.put("}")
 
 
@@ -194,15 +194,15 @@ def strip(t, gold):
     t.put("", "# A run on the currency or thin gold: the months left and the ways out.",
           "widget = {", "size = { 530 96 }", f'visible = "[{flag("strip")}]"',
           "background = {", "using = entry_bg_simple", "}",
-          "widget = {", "position = { 14 6 }", "size = { 84 84 }", f'visible = "[{flag("counting")}]"',
+          "flowcontainer = {", "parentanchor = center", "direction = horizontal", "spacing = 24",
+          "ignoreinvisible = yes",
+          "widget = {", "size = { 84 84 }", f'visible = "[{flag("counting")}]"',
           'tooltip = "cwp_fx_left_tt"')
     t.ring("bad", "left_share", 80)
     t.put("textbox = {", "size = { 60 40 }", "parentanchor = center", "align = center|nobaseline",
-          'text = "cwp_fx_tab_left"', "using = fontsize_xl", "alwaystransparent = yes", "}", "}",
-          "flowcontainer = {", "parentanchor = center", "direction = horizontal", "spacing = 44",
-          "ignoreinvisible = yes")
+          'text = "cwp_fx_tab_left"', "using = fontsize_xl", "alwaystransparent = yes", "}", "}")
     for key, icon in [("devalue", "dev"), ("defend", "shield"), ("float", "float")] + ([("close", "close")] if gold else []):
-        t.put("widget = {", "size = { 76 76 }", f'visible = "[{shown(key)}]"')
+        t.put("widget = {", "size = { 76 76 }", "parentanchor = vcenter", f'visible = "[{shown(key)}]"')
         if key == "defend":
             glow(t, flag("defending"))
         t.button(key, icon, 66, ask=False)

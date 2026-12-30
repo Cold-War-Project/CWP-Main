@@ -26,6 +26,7 @@ types cwp_bal_types {
 		size = { 1432 50 }
 
 		icon = {
+			block "rank_line" {}
 			parentanchor = bottom|hcenter
 			size = { 1128 1 }
 			alwaystransparent = yes
@@ -329,7 +330,7 @@ types cwp_bal_types {
 		texture_density = 2
 	}
 
-	### A war: beside each leader's flag how much war support it has left. White while a battle is being fought
+	### A war: beside each leader's flag how much war support it has left. An amber sign between them while a battle is being fought
 	type cwp_bal_war_row = button {
 		using = default_button
 		size = { 252 34 }
@@ -355,7 +356,7 @@ types cwp_bal_types {
 			}
 			cwp_bal_camp_bar = {
 				position = { 41 7 }
-				size = { 75 10 }
+				size = { 69 10 }
 				alwaystransparent = yes
 				blockoverride "camp_bar_value" {
 					max = 100
@@ -370,8 +371,8 @@ types cwp_bal_types {
 			datacontext = "[War.GetDefenderLeader]"
 
 			cwp_bal_camp_bar = {
-				position = { 0 7 }
-				size = { 75 10 }
+				position = { 6 7 }
+				size = { 69 10 }
 				alwaystransparent = yes
 				blockoverride "camp_bar_value" {
 					invertprogress = yes
@@ -386,10 +387,11 @@ types cwp_bal_types {
 		}
 		icon = {
 			parentanchor = center
-			size = { 16 16 }
+			size = { 18 18 }
 			alwaystransparent = yes
 			visible = "[DataModelHasItems(War.GetActiveBattles)]"
 			texture = "gfx/interface/cwp_ui/marks/crisis.dds"
+			color = { 1.0 0.69 0.18 1 }
 			using = cwp_ui_blink
 		}
 	}
@@ -603,11 +605,11 @@ types cwp_bal_types {
 	type cwp_bal_site = widget {
 		size = { 44 64 }
 
-		### An air base, in the colour of the camp that owns it
+		### An air base, in the colour of the camp that owns it. A war or a bomb on the same state takes its place
 		widget = {
 			size = { 100% 100% }
 			alwaystransparent = yes
-			visible = "[StateRegion.GetLargestStateInRegion.MakeScope.Var('cwp_air_rw').IsSet]"
+			visible = "[And(StateRegion.GetLargestStateInRegion.MakeScope.Var('cwp_air_rw').IsSet, Not(Or(StateRegion.MakeScope.Var('cwp_bal_war').IsSet, StateRegion.MakeScope.Var('cwp_bal_bomb').IsSet)))]"
 			datacontext = "[StateRegion.GetLargestStateOwner]"
 
 			cwp_bal_site_airbase = {
@@ -624,10 +626,10 @@ types cwp_bal_types {
 		}
 
 		### A base abroad: the flag of the power that uses it, left of its pole for the West and right for the East. A warning
-		### sign: protests, or a date to leave
+		### sign: protests, or a date to leave. Away while a war is fought there
 		widget = {
 			size = { 100% 100% }
-			visible = "[StateRegion.GetLargestStateInRegion.MakeScope.Var('cwp_basing_power').IsSet]"
+			visible = "[And(StateRegion.GetLargestStateInRegion.MakeScope.Var('cwp_basing_power').IsSet, Not(StateRegion.MakeScope.Var('cwp_bal_war').IsSet))]"
 
 			widget = {
 				size = { 100% 100% }
@@ -749,8 +751,8 @@ types cwp_bal_types {
 		texture = "gfx/interface/cwp_ui/marks/bomb.dds"
 	}
 	type cwp_bal_site_airbase = icon {
-		position = { 15 25 }
-		size = { 14 14 }
+		position = { 16 26 }
+		size = { 12 12 }
 		alwaystransparent = yes
 		texture = "gfx/interface/cwp_ui/marks/airbase.dds"
 	}
@@ -806,14 +808,14 @@ cwp_ui_board = {
 	blockoverride "board_head" {
 		textbox = {
 			visible = "[GetGlobalVariable('cwp_bal_power_share').IsSet]"
-			position = { 4 0 }
+			position = { 12 0 }
 			size = { 124 48 }
 			align = right|nobaseline
 			text = "cwp_bal_money_w"
 			tooltip = "cwp_bal_money_w_tt"
 		}
 		widget = {
-			position = { 136 10 }
+			position = { 144 10 }
 			size = { 520 28 }
 			tooltip = "cwp_bal_power_share_tt"
 
@@ -844,14 +846,14 @@ cwp_ui_board = {
 		}
 		textbox = {
 			visible = "[GetGlobalVariable('cwp_bal_power_share').IsSet]"
-			position = { 664 0 }
+			position = { 672 0 }
 			size = { 124 48 }
 			align = left|nobaseline
 			text = "cwp_bal_money_e"
 			tooltip = "cwp_bal_money_e_tt"
 		}
 		cwp_ui_slot_coldwar_page = {
-			position = { 1028 2 }
+			position = { 1020 2 }
 		}
 	}
 
@@ -1204,6 +1206,9 @@ cwp_ui_board = {
 
 				cwp_bal_rank = {
 					visible = "[GetGlobalVariable('cwp_bal_ships_u').IsSet]"
+					blockoverride "rank_line" {
+						visible = "[GetGlobalVariable('cwp_bal_subs_u').IsSet]"
+					}
 					blockoverride "rank_west_there" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_ships_nw').GetValue, GetPlayer.MakeScope.Var('cwp_bal_ships_own_w').GetValue)))]"
 					}
@@ -1285,6 +1290,9 @@ cwp_ui_board = {
 
 				cwp_bal_rank = {
 					visible = "[GetGlobalVariable('cwp_bal_subs_u').IsSet]"
+					blockoverride "rank_line" {
+						visible = no
+					}
 					blockoverride "rank_west_there" {
 						datamodel = "[DataModelRepeatedItem(FixedPointToInt(Subtract_CFixedPoint(GetGlobalVariable('cwp_bal_subs_nw').GetValue, GetPlayer.MakeScope.Var('cwp_bal_subs_own_w').GetValue)))]"
 					}
@@ -1516,12 +1524,12 @@ cwp_ui_board = {
 							}
 						}
 						widget = {
-							size = { 30 28 }
+							size = { 38 28 }
 							visible = "[GetPlayer.MakeScope.Var('cwp_arms_suspended').IsSet]"
 
 							widget = {
-								position = { 0 6 }
-								size = { 24 16 }
+								position = { 0 4 }
+								size = { 30 20 }
 								datacontext = "[GetPlayer.MakeScope.Var('cwp_arms_suspended').GetCountry]"
 
 								cwp_bal_flag = {
@@ -1532,7 +1540,8 @@ cwp_ui_board = {
 								}
 								cwp_ui_lamp = {
 									parentanchor = top|right
-									position = { 6 -6 }
+									position = { 8 -4 }
+									size = { 14 14 }
 									blockoverride "lamp_red" {}
 								}
 							}

@@ -233,6 +233,44 @@ def crowds():
     return np.concatenate([crowd(step) for step in (1, 2, 3, 4)], 1)
 
 
+def crowd_small(size=(76, 52)):
+    """For a full row, 38 x 26 on the screen: one to four plain figures with a light edge."""
+    w, h = size
+    out = []
+    for n in (1, 2, 3, 4):
+        d = Shapes(size, 8)
+        for i in range(n):
+            x, up = w / 2 + (i - (n - 1) / 2) * 17, 0 if n < 3 or 0 < i < n - 1 else 4
+            d.oval(x, 13 + up, 5.4, 5.8)
+            d.box(x - 7.4, 21 + up, x + 7.4, h + 12, r=5)
+        out.append(outlined(d.done(), 0.78))
+    return np.concatenate(out, 1)
+
+
+def outlined(shape, grey):
+    """A light figure on a dark line, so that it stands out from the poles and from the square."""
+    dark = np.clip(post.blur(shape, 1.5) * 2.4, 0, 1)
+    img = np.zeros(shape.shape + (4,), np.float32)
+    img[..., 3] = np.maximum(shape, 0.92 * dark)
+    img[..., :3] = (grey * shape / np.maximum(img[..., 3], 1e-6))[..., None]
+    return img
+
+
+def tank_small(size=(72, 40)):
+    """The same for the tank, 36 x 20 on the screen."""
+    d = Shapes(size, 8)
+    d.box(5, 24, 61, 36, r=6)
+    d.poly([(4, 23), (11, 16), (55, 16), (62, 23)])
+    d.box(19, 7, 43, 17, r=3)
+    d.line([(42, 11.5), (68, 9.5)], 3.2)
+    shape = d.done()
+    gap = Shapes(size, 8)
+    gap.box(6, 22.6, 60, 24.4)
+    for x in (14, 24, 33, 42, 52):
+        gap.oval(x, 30, 2.7, 2.7)
+    return outlined(shape * (1 - 0.8 * gap.done()), 0.78)
+
+
 # --- the tank
 
 def tank(size=(240, 124)):
@@ -325,13 +363,13 @@ def broken():
     tone = np.where(post.blur(gap, 2.5) > 0.04, tone * 0.72, tone)
     steel = out.done() * gap
     # People on the crown
-    folk = Shapes(STRIP, 3)
+    folk = Shapes(STRIP, 4)
     for x in (92, 128, 262, 640, 672, 716, 860, 1010, 1254, 1290, 1328, 1370, 1980, 2024, 2060, 2210, 2254, 2560, 2602, 2700):
-        tall = rng.uniform(70, 84)
+        tall = rng.uniform(52, 63)
         y = TOP + 6 - tall
         r = tall * 0.083
         folk.oval(x, y + r, r, r * 1.15)
-        folk.poly([(x - r * 1.7, y + r * 2.5), (x + r * 1.7, y + r * 2.5), (x + r * 1.4, y + tall * 0.56), (x - r * 1.4, y + tall * 0.56)])
+        folk.box(x - r * 1.75, y + r * 2.4, x + r * 1.75, y + tall * 0.58, r=r * 0.9)
         for side in (-1, 1):
             folk.line([(x + side * r * 0.75, y + tall * 0.52), (x + side * r * rng.uniform(0.8, 1.6), TOP + 5)], r * 0.95)
             if rng.random() < 0.5:
@@ -340,7 +378,8 @@ def broken():
                 folk.line([(x + side * r * 1.5, y + r * 3.0), (x + side * r * 2.4, y + tall * 0.45)], r * 0.7)
     body = folk.done() * (1 - 0.0 * gap)
     lit = np.clip(body - post.shift(body, 0, 3), 0, 1)
-    tone = tone * (1 - body) + (0.05 + 0.36 * lit) * body
+    edge = np.clip(body - np.clip(post.blur(body, 1.6) * 1.9 - 0.9, 0, 1), 0, 1)
+    tone = tone * (1 - body) + (0.06 + 0.52 * np.maximum(lit, 0.62 * edge)) * body
     tone = tone * (1 - steel) + 0.30 * steel
     a = np.maximum(np.maximum(a, body), steel)
     rgb = tone[..., None] * np.array([1.0, 0.99, 0.965], np.float32)
@@ -598,6 +637,8 @@ def main():
     for strip in (wire, wall, broken):
         bc7.write(str(out / f'{strip.__name__}.dds'), strip())
     dds.write(str(out / 'tank.dds'), tank())
+    dds.write(str(out / 'crowd_small.dds'), crowd_small())
+    dds.write(str(out / 'tank_small.dds'), tank_small())
     dds.write(str(out / 'hole.dds'), hole())
     dds.write(str(out / 'hem.dds'), hem())
     for sign in SIGNS:

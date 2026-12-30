@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from data import UNKNOWN, Report, Scope  # noqa: E402
 from gui_parser import parse  # noqa: E402
-from layout import Layout  # noqa: E402
+from layout import Layout, progress  # noqa: E402
 from library import REPOSITORY, Folders, Library, Localization, read_text  # noqa: E402
 from paint import Painter  # noqa: E402
 from sprites import STRETCHED, TILED, Layer, Texture, TextureStore, draw_sprite  # noqa: E402
@@ -152,6 +152,14 @@ class ExampleWindow(unittest.TestCase):
 				self.assertEqual(tuple(pixels[row, column]), (255, 255, 255), (name, row))
 			for row in empty_rows:
 				self.assertEqual(tuple(pixels[row, column]), (0, 0, 0), (name, row))
+
+	def test_a_round_bar_ignores_max(self) -> None:
+		self.assertEqual(progress(self.named("round")), 1)
+		self.pixels()
+		self.assertTrue(any("`max`" in topic for topic in self.report.lines))
+
+	def test_a_bar_that_would_grow_is_reported(self) -> None:
+		self.assertEqual(len(next(lines for topic, lines in self.report.lines.items() if "would grow" in topic)), 1)
 
 	def test_picture(self) -> None:
 		pixels = self.pixels()

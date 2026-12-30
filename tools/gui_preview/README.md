@@ -92,7 +92,9 @@ and every panel on its `default` tab. For another tab set both:
 
 On the error stream it lists: braces that do not pair up, textures not found, text that does not fit its box (key, both
 widths), text boxes without a size, widgets that stick out of the window, unknown types and templates, conditions it
-assumed to be true, widgets of the file that `visible` hides, and values it had to make up.
+assumed to be true, widgets of the file that `visible` hides, and values it had to make up. Also two things the game does
+not do as written: a round bar (`animated_progresspie`) whose `max` is not 1, since the game always takes 0 to 1, and a progress bar
+without a size that is told to grow in an `hbox` or `vbox`.
 
 ## The data file
 
