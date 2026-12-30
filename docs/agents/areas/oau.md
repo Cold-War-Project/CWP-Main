@@ -20,7 +20,7 @@ Not built: the AI recognizing breakaways less, Morocco's withdrawal over Western
 ## Triggers other content may read (stable, `cwp_oau_triggers.txt`)
 
 No scope: `cwp_oau_conference_is_open`, `cwp_oau_is_founded`, `cwp_oau_is_union_government`, `cwp_oau_borders_in_force`, `cwp_oau_is_african_union`.
-Country: `cwp_oau_is_member`, `cwp_oau_is_host`, `cwp_oau_is_condemned`, `cwp_oau_is_suspended`, `cwp_oau_is_contributor`, `cwp_oau_is_liberation_target`, `cwp_oau_faces_secession`, `cwp_oau_breaks_borders`; during the conference `cwp_oau_supports_union`, `cwp_oau_supports_cooperation`.
+Country: `cwp_oau_is_member`, `cwp_oau_is_condemned`, `cwp_oau_is_suspended`, `cwp_oau_is_contributor`, `cwp_oau_is_liberation_target`, `cwp_oau_faces_secession`, `cwp_oau_breaks_borders`; during the conference `cwp_oau_supports_union`, `cwp_oau_supports_cooperation`.
 Do not write `cwp_oau_*` variables from other files. Full state layout: header of `common/scripted_effects/cwp_oau_effects.txt`.
 
 ## Files
