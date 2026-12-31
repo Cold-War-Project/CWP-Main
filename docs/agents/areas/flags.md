@@ -128,7 +128,7 @@ Defunct states that have their own tag (BIA Biafra with `sun_biafra`, KTA Katang
 
 ## Textured flags (Wikimedia Commons SVG -> DDS)
 
-Flags whose emblems patterns cannot draw use a whole-flag texture rendered from a Wikimedia Commons SVG. Public domain or CC0 only; anything else is skipped and stays on its pattern stand-in. Source page and licence for each flag are in `tools/flags/sources.tsv` and in the comment on its coat of arms.
+Flags whose emblems patterns cannot draw use a whole-flag texture rendered from a Wikimedia Commons SVG. Public domain, CC0, CC BY or CC BY-SA (`.claude/rules/gui-gfx.md`, "Outside art"); anything else is skipped and stays on its pattern stand-in. Source page and licence for each flag are in `tools/flags/sources.tsv` and in the comment on its coat of arms.
 
 ```bash
 python3 -I tools/flags/fetch_svg.py        # Commons API: licence check, download to ~/forge/flag-work/svg, sha256 into sources.tsv
@@ -140,7 +140,7 @@ python3 tools/flags/gen_flags.py           # only when the table gained a flag_d
 - Forge has no SVG library; snap Firefox in headless mode (`--screenshot`) is the rasteriser. Snap confinement needs the page, output and profile under `$HOME`, so the work folder is `~/forge/flag-work/` (outside the repo; downloaded SVGs are untrusted data, only shown through an `<img>`).
 - Wikimedia rate-limits downloads (HTTP 429, Retry-After 120 s); `fetch_svg.py` paces itself and is rerunnable, skipping rows already fetched.
 - Credits: every shipped texture is listed under `$TITLE_PROJECT_FLAG_SOURCES$` in `credits.txt` (Commons page and licence). Add a line there with each new texture. Licences were re-checked on Commons on 2026-11-17 (all public domain).
-- Not shipped until cleared: Ethiopia 1987-91 (`cwp_ETH_pdre`, CC BY-SA 3.0), which keeps its pattern stand-in, and the Commons file of Bulgaria 1948-67 (CC BY-SA 4.0); `cwp_BUL_peoples_republic` uses the project's own emblem instead. Attribution or share-alike files never ship without Jack's clearance.
+- Cleared by Jack (2026-12-31), not added yet: Ethiopia 1987-91 (`cwp_ETH_pdre`, CC BY-SA 3.0), which keeps its pattern stand-in, and the Commons file of Bulgaria 1948-67 (CC BY-SA 4.0); `cwp_BUL_peoples_republic` uses the project's own emblem instead. Attribution and share-alike files may ship with the author and licence in `credits.txt`.
 - To add a flag: add a row to `sources.tsv` (coa key, tag, label, Commons file page), run the scripts, look at the PNG in `~/forge/flag-work/png/`, and add a `flag_definition` to the table if the coat of arms is new.
 - Textures have one mip level (Pillow); five vanilla flag textures are the same, so the game accepts it. Sharpness at small sizes in game is unchecked.
 
