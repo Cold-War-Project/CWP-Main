@@ -79,7 +79,7 @@ def hit(boxes, link, t, o, d, far):
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def _light(P, N, boxes, link, t, rays, far, lift):
+def _light(P, N, boxes, link, t, rays, far, lift, turns):
     out = np.zeros(len(P), np.float32)
     m = len(rays)
     for i in prange(len(P)):
@@ -89,7 +89,7 @@ def _light(P, N, boxes, link, t, rays, far, lift):
         x /= np.sqrt((x * x).sum()) + 1e-12
         y = np.array([n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]])
         o = P[i] + n * lift
-        turn = (i * 0.7548776662466927) % 1.0 * 6.283185307179586
+        turn = turns[i] * 6.283185307179586
         c, s = np.cos(turn), np.sin(turn)
         free = 0
         for k in range(m):
@@ -101,13 +101,18 @@ def _light(P, N, boxes, link, t, rays, far, lift):
     return out
 
 
-def light(P, N, V, T, rays=64, near=1.0, far=22.0, lift=0.06):
-    """Share of the sky each point sees (cosine-weighted). Rays have different lengths, so that near things count most."""
+def light(P, N, V, T, rays=64, near=1.0, far=22.0, lift=0.06, at=None):
+    """Share of the sky each point sees (cosine-weighted). Rays have different lengths, so that near things count most.
+    at: column and row of each point in the texture. Each point turns its rays by another angle, which leaves a fine grain that the
+    bake smooths out; with the turn taken from the place, neighbours differ in both directions. By the points' order alone it would
+    beat with the length of the rows and leave waves."""
     k = np.arange(rays) + 0.5
     r, a = np.sqrt(k / rays), k * 2.399963229728653
     d = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - r * r)]
     L = near * (far / near) ** ((k * 0.6180339887498949) % 1.0)
-    return _light(np.ascontiguousarray(P, float), np.ascontiguousarray(N, float), *tree(V, T), d, L, lift)
+    x, y = at if at is not None else (np.arange(len(P)), 0)
+    turns = np.asarray(x * 0.7548776662466927 + y * 0.5698402909980532, float) % 1.0
+    return _light(np.ascontiguousarray(P, float), np.ascontiguousarray(N, float), *tree(V, T), d, L, lift, turns)
 
 
 @njit(parallel=True, cache=True, fastmath=True)

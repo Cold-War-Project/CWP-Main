@@ -5,6 +5,7 @@ Give each garment a work folder of its own in CWP_CLOTHES_WORK.
 
 Where only numbers differ, the garment's file is a call of `like`: the common file of the same name with those numbers.
 """
+import threads  # before numpy
 import ast
 import runpy
 import sys

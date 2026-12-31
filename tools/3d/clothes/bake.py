@@ -2,6 +2,7 @@
 diffuse, properties, and the mask that says where the game lays its cloth pattern.
 Step 6:  python3 bake.py OUT_DIR [size]
 """
+import threads  # before numpy
 import pickle
 import sys
 from pathlib import Path
@@ -340,19 +341,19 @@ def shading(tx, pieces):
         if arm:
             use &= kind >= 0
         few = pts & coarse
-        out[0, few] = light(tx.P[few], tx.N[few], V, T[use])
-        out[1, pts] = light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04)
+        out[0, few] = light(tx.P[few], tx.N[few], V, T[use], at=(tx.x[few] // 2, tx.y[few] // 2))
+        out[1, pts] = light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04, (tx.x[pts], tx.y[pts]))
         if not arm:                                                  # where the hanging sleeve touches the back it leaves a black spot, seen when the arm moves away
             touch = pts & (np.minimum(*(cKDTree(gamemesh.LOOP[s]).query(tx.P)[0] for s in (1, -1))) < 8)
             few, use = touch & coarse, use & ~of_limb
-            out[0, few] = 0.3 * out[0, few] + 0.7 * light(tx.P[few], tx.N[few], V, T[use])
-            out[1, touch] = 0.3 * out[1, touch] + 0.7 * light(tx.P[touch], tx.N[touch], V, T[use], 40, 0.25, 2.6, 0.04)
+            out[0, few] = 0.3 * out[0, few] + 0.7 * light(tx.P[few], tx.N[few], V, T[use], at=(tx.x[few] // 2, tx.y[few] // 2))
+            out[1, touch] = 0.3 * out[1, touch] + 0.7 * light(tx.P[touch], tx.N[touch], V, T[use], 40, 0.25, 2.6, 0.04, (tx.x[touch], tx.y[touch]))
     # the trousers: a hard black edge under the jacket would stay where it is while both move, so its shadow is only faint
     legs = np.char.startswith(names, "trousers")
     pts, use = legs[tx.piece], (kind < 0) | legs[np.maximum(kind, 0)]
     few = pts & coarse
-    out[0, few] = 0.25 * out[0, few] + 0.75 * light(tx.P[few], tx.N[few], V, T[use])
-    out[1, pts] = light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04)
+    out[0, few] = 0.25 * out[0, few] + 0.75 * light(tx.P[few], tx.N[few], V, T[use], at=(tx.x[few] // 2, tx.y[few] // 2))
+    out[1, pts] = light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04, (tx.x[pts], tx.y[pts]))
     im = tx.image(np.where(coarse, out[0], np.nan), np.nan)
     at = distance_transform_edt(np.isnan(im), return_indices=True)[1]
     out[0] = im[tuple(at)][tx.y, tx.x]

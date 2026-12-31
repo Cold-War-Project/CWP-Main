@@ -3,6 +3,7 @@
 Every part is a grid of points (rows, columns, xyz) in centimetres round the standing figure, laid on the
 folded jacket. Outlines are given as seen from the front, the wearer's left side; the right side is its mirror.
 """
+import threads  # before numpy
 import pickle
 
 import numpy as np

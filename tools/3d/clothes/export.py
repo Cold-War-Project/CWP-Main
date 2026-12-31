@@ -1,6 +1,7 @@
 """Writes the files the game loads: the mesh, its six body shapes and the .asset with one entity for each cloth.
 Step 5:  python3 export.py OUT_DIR
 """
+import threads  # before numpy
 import pickle
 import sys
 from pathlib import Path
