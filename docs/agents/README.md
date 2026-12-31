@@ -20,6 +20,8 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | [rebuild-crash-fix.md](rebuild-crash-fix.md) | Before changing override structure (`replace_paths`, `zz_vanilla_*.txt`, same-name overwrites): what the rebuild changed to stop the crash, and what must not be undone |
 | `areas/<area>.md` | The area or feature you are changing: its rules, decisions and open calls. Read only the ones your task touches |
 | `areas/preview-build.md` | You work on or play `major-update-preview`: what the build holds, what is switched off and how to switch it on |
+| `areas/clothes.md` | Clothes for characters: what vanilla lacks, how a garment is built, the scripts in `tools/3d/clothes` |
+| `areas/hair.md` | Haircuts, moustaches and eyebrows of our own: pieces, genes, the scripts in `tools/3d/hair` |
 | `areas/event-art.md` | Event pictures: the no-photographs rule, still format and sizes, which events still need a painting (`event-art-needed.tsv`) |
 | `areas/regional-struggles.md` | Regional struggles of the Cold War (`cwp_th_`): the monthly reading of influence, side and tension that other content reads, the four regional entries, policies, answers and crises |
 | `areas/communities-votes.md` | The European Communities' votes (`cwp_ecv_`): packages, votes by population, majority voting, the empty chair |
