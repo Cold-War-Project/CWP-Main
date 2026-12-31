@@ -11,12 +11,24 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Part | Files | Without it |
 |---|---|---|
 | Interface | `gfx/skins/cwp_war_room.skin` and the folder of that name: while the theme is on, a file there takes the place of the file with the same path under `gfx/interface/`, the mod's own included, wherever a `.gui` file names it | delete both and the first theme in the theme file |
-| Signs | 1,382 icons below `gfx/interface/`, nearly all listed in the tables in `tools/war_room_skin/signs/`: one set for both looks | `git revert -X ours` the commits "War room: a clearer sign for Create Army", "War room: the lens bar shows its signs" and "War room: one set of signs for both looks", in this order (tried on 25 December 2026). "Admit Local Leaders" keeps its sign, the game has no picture for it |
+| Signs | 1,385 icons below `gfx/interface/`, nearly all listed in the tables in `tools/war_room_skin/signs/`: one set for both looks | `git revert -X ours` the commits "War room: a clearer sign for Create Army", "War room: the lens bar shows its signs" and "War room: one set of signs for both looks", in this order (tried on 25 December 2026). "Admit Local Leaders" keeps its sign, the game has no picture for it |
 | Maps and scenes | 39 pictures below `gfx/interface/`: maps above journal entries (`illustrations/journal/`), the council room of a bloc, the ink stamp under a treaty, letter signs, battle markers. They show in both looks | delete them: the game's own pictures show again |
 | Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, six shaders in `gfx/FX/` | delete them and the other themes in the theme file; without `pdxborder.shader` alone, borders break into dots when zoomed far out; without `tree.shader` alone, snowy trees are white grain on the dark land |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
 | Badge of a superpower | `gui/shared/00_cwp_superpower_badge.gui`: the game's type `rank_badge` with a fifth picture, for both looks, and the war room's `flag/power_rank_05.dds` | delete both: superpowers show a bare number, as they did before |
 | Frame of a superpower's flag | the war room's `flag/flag_power_*.dds`, strips of five frames, the fifth with two lines. The strips of the old look hold four, and the game shows the fourth, the one of great powers, for a superpower too | cut the strips to four frames (`flag_power` in `tools/war_room_skin/look/gauges.py`): superpowers show the frame of great powers |
+
+**Color on the signs** (Jack, 31 December 2026: white icons stay, color where a value is clearly high or low, good or bad). Red is bad, amber is below normal or a high price, white is normal, green is good; blue on a sign with levels means a low price, as in the market's numbers. Shape or fill should tell the same as the color, for color-blind players. All in both looks:
+
+| Sign | Color |
+|---|---|
+| Standard of living | rim and plate: red to 9, amber to 14, white to 19 (Middling), green from 20 (Secure) |
+| Coins beside a price | 1 to 5 blue, 6 to 8 white, 9 to 13 amber. The two sort buttons of the treaty goods list use a white copy, `cwp_sort_by_price.dds`, kept by `PICTURES` in `tools/money_signs/prices.py` |
+| Popularity of a character | broken red heart from -25 down, green from 25 up: the type `cwp_popularity_heart` in `gui/shared/00_cwp_popularity_heart.gui`. `gui/character_panel.gui`, `politics_panel_overview.gui` and `pops_overview.gui` are vanilla's files for this one change. The text icon `@popularity!` stays white |
+| Battle conditions | green helps the side that has it, red hurts it. Aggressive maneuver does both and controlled retreat stays white. Read the modifiers before coloring a new one |
+| Attitudes of countries | belligerent, domineering, antagonistic, defiant and rebellious red, wary amber, cooperative, protective, loyal, genial and conciliatory green |
+
+White on purpose: literacy, GDP, population, legitimacy and the resources of the top bar, whose numbers or bars say it already.
 
 A skin holds **pictures only**. `.gui` files, fonts and text colours are shared by both looks, so a new window must work with both sets of pictures: use the templates and types of the game, no colours of its own behind text, and draw it once in each look.
 
@@ -47,7 +59,8 @@ Shipping routes are dark grey dashes instead of blue ones. What is drawn by othe
 1. Compare the six shaders with the new ones: `diff <vanilla>/gfx/FX/pdxterrain.shader gfx/FX/pdxterrain.shader`. If the game's file changed, copy the new one and put the lines marked `CWP` back in the same places. Then `tools/war_room_skin/shader_check.py` compiles them without the game.
 2. New or resized interface pictures: compare the game's `gfx/interface` with `tools/war_room_skin/vanilla_sizes.tsv`. A picture that the skin lacks shows as the game drew it, which is out of place but not broken. A picture that the game cuts into frames must have the game's new size. Then `tools/war_room_skin/places.py --game <game folder>` finds out again which pictures the theme can swap, and `build.py` paints what is missing.
 3. Compare `gui/shared/00_cwp_superpower_badge.gui` with the type `rank_badge` in the game's `gui/shared/flags.gui`.
-4. Look at the theme window, one journal entry, the budget and the zoomed-out map in both looks.
+4. Compare the three windows of the popularity heart (table above) with the game's.
+5. Look at the theme window, one journal entry, the budget and the zoomed-out map in both looks.
 
 ## Words
 
