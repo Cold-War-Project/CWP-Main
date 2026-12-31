@@ -199,7 +199,7 @@ All **untested in game**. Scripts: `tools/3d/clothes/field/`. Numbers beside van
 
 | Piece | Accessories | Points / triangles | Texture, px/cm |
 |---|---|---|---|
-| Field jacket with trousers and undershirt: four pockets, covered fastening, open collar, a cut between the American M-1951 and M-65 | `cwp_male_field_jacket_01_` + `olive`, `olive_drab`, `khaki`, `grey_green`, and in camouflage `leaf` (American, 1967), `tiger` (Southeast Asia), `lizard` (France, Portugal), `birch` (Soviet), `woodland` (American, 1981) | 6,447 / 11,261 | 2048; fronts 15, sleeves 13, back 9.5, trousers 9.5 in front, 6.5 behind |
+| Field jacket with trousers and undershirt: four pockets, covered fastening, open collar, a cut between the American M-1951 and M-65 | `cwp_male_field_jacket_01_` + `olive`, `olive_drab`, `khaki`, `grey_green`, and in camouflage `leaf` (American, 1967), `tiger` (Southeast Asia), `lizard` (France, Portugal), `birch` (Soviet), `woodland` (American, 1981) | 6,446 / 11,261 | 2048; fronts 15, sleeves 13, back 9.5, trousers 9.5 in front, 6.5 behind |
 | Beret | `cwp_male_beret_01_` + `black`, `maroon`, `green`, `olive`, `red`; `black_long_hair` for Guevara's curls; `black_with_jacket`, `olive_with_jacket`, `red_with_jacket` for guerrilla leaders | 2,194 / 4,057 | 1024; 28 |
 
 One jacket stands for all armies, and `woodland` for every four-colour print since the 1970s, the British one included. The prints are drawn by rule (`camo.py`), not from scans; the badge on the beret is invented. There is no woman's version: women among soldiers and officers wear vanilla's dress, as with vanilla's uniforms.
@@ -212,22 +212,22 @@ Who, where and from when stands in `common/scripted_triggers/cwp_portrait_field_
 
 | Who (men only) | Where | From when | In the field jacket |
 |---|---|---|---|
-| Soldiers (pops) | Countries that are not communist; communist ones too in a liberation war (`cwp_guerrilla_war`) | 1950 | 1 in 3, from 1992 1 in 2 |
+| Soldiers (pops) | Countries that are not communist; communist ones too in a liberation war (`cwp_guerrilla_war`) or a revolution | 1950 | 1 in 3, from 1992 1 in 2 |
 | | Communist countries | 1960 | the same |
 | | The Soviet army | 1968 only camouflage suits; 1980 | 1 in 12; then the same |
 | Officers (pops) | As the soldiers | as the soldiers | 1 in 7, from 1992 1 in 4; early Soviet ones 1 in 12 |
 | Generals who have arrived at a front; in a country that fights a liberation war or a revolution all generals and the politicians of the Armed Forces | As the soldiers | as the soldiers, Soviet ones 1980 | always |
 | Rulers, admirals, all other generals | | | never, they have [dress uniforms](clothes-officers.md) |
 | Fidel and Raúl Castro, Guevara, Sankara, Chávez; Saddam Hussein as ruler; Ortega while his country is communist or in a revolution or liberation war | | | always, as rulers too |
-| Guerrilla leaders under 60: agitators of the Armed Forces; agitators of the countryside with a revolutionary ideology; during a liberation war or a revolution every revolutionary | The Armed Forces' everywhere, the countryside's in Latin America, Africa, the Middle East, South and Southeast Asia | 1950 | 1 in 2 to 4 in 5, Viet Minh leaders 3 in 10 |
-| Revolutionary agitators under 45 | The same regions | 1959 | 1 in 6 |
+| Guerrilla leaders under 60: agitators of the Armed Forces; agitators of the countryside with a revolutionary ideology; during a liberation war or a revolution every revolutionary | The Armed Forces' everywhere, the countryside's in Latin America, Africa, the Middle East, South and Southeast Asia | as the soldiers | 1 in 2 to 4 in 5, Viet Minh leaders 3 in 10 |
+| Revolutionary agitators under 45 | The same regions | 1959, in communist countries as the soldiers | 1 in 6 |
 | Radical, pacifist, green and revolutionary agitators under 45, always bareheaded | The West and Japan | 1965 to 1994 | 1 in 6, of the trade unions and the countryside 1 in 9 |
 
 | Cloth | Who | From when | Share of the jackets |
 |---|---|---|---|
-| Plain, always exactly one | `olive_drab`: the USA until 1953, Japan, Korea, Taiwan, Greece, Turkey, Latin America until 1960. `khaki`: the Soviet army, Arab countries, Iran, Afghanistan, Pakistan, North Korea. `grey_green`: Central, Northern and Eastern Europe, Italy. `olive`: all others | 1950 | the rest |
+| Plain, always exactly one | `olive_drab`: the USA until 1953, Japan, South Korea, China and Taiwan while not communist (but not Hong Kong, Singapore and Macao), Greece, Turkey, Latin America until 1960. `khaki`: the Soviet army, Arab countries, Iran, Afghanistan, Pakistan, North Korea. `grey_green`: Central, Northern and Eastern Europe, Italy. `olive`: all others | 1950 | the rest |
 | `leaf` | USA | 1967 to 1981 | 2 in 7 |
-| `tiger` | Southeast Asia (but not India, for its hill peoples), not communist | 1962; 1976 | 3 in 8; 1 in 4 |
+| `tiger` | Southeast Asia (but not Singapore, nor India for its hill peoples), not communist | 1962; 1976 | 3 in 8; 1 in 4 |
 | `lizard` | France 1951 to 1962, Portugal 1961 to 1974 | | 4 in 9 |
 | | Portugal otherwise 1955 to 1994, Israel 1963 to 1968, Arab countries 1970 to 2004, Africa 1975 to 2004, guerrillas there 1961 to 2004 | | 1 in 4 |
 | `birch` | The Soviet Union as above, no generals | 1968; 1980 | all; 1 in 5 |
@@ -238,16 +238,16 @@ On the head, with the field jacket:
 
 | What | Who | How often |
 |---|---|---|
-| Nothing | Everyone in field dress | the rest: nearly all Americans, 3 in 4 in other Western armies and the Third World, 1 in 2 in Britain and France from the 1960s and in communist armies, 1 in 3 in Britain before and in India and Pakistan until 1984 |
-| Flat British helmet (vanilla's) | Pops of Britain, Canada, Australia, New Zealand and the like until 1959, of India and Pakistan until 1984 | nearly 1 in 2 |
+| Nothing | Everyone in field dress | the rest: nearly all Americans, 3 in 4 in other Western armies and the Third World, 1 in 2 in Britain and France from the 1960s and in communist armies, 1 in 3 in Britain before and in South Asia until 1984 |
+| Flat British helmet (vanilla's) | Pops of Britain, Canada, Australia, New Zealand and the like until 1959, of India, Pakistan and the rest of South Asia until 1984 | nearly 1 in 2 |
 | Round steel helmet with a star (vanilla's Japanese one of 1930, no DLC needed) | Pops of communist countries, China until its beret | nearly 1 in 2; the Soviet army 1 in 4 until 1979; all from 1992 2 in 5 |
 | Green sun helmet (vanilla's) | Communist Vietnam, its generals too; historical people never | the same; generals 1 in 2 |
 | Turban | Sikhs | always |
-| Black, maroon or green beret | Not communist and not the USA, from 1950, West Germany from March 1970, Japan from 1992. Red ones too in France from 1957 and in the Third World (but not New Zealand, for its Maori) from 1960; olive ones in Britain (for its khaki one) and from 1962 in France | 1 in 5; with red 1 in 4; France from 1962 and Britain from 1960 1 in 2, Britain before 1 in 4; India and Pakistan until 1984 1 in 5 |
+| Black, maroon or green beret | Not communist and not the USA, from 1950, West Germany from March 1970, Japan from 1992. Red ones too in France from 1957 and in the Third World (but not New Zealand, for its Maori) from 1960; olive ones in Britain (for its khaki one) and from 1962 in France | 1 in 5; with red 1 in 4; France from 1962 and Britain from 1960 1 in 2, Britain before 1 in 4; South Asia until 1984 1 in 5 |
 | | USA: green from September 1961, maroon from 1973, black from 1975 | 1 in 25 to 1 in 10 |
 | | USA, black for the whole army, June 2001 to June 2011 | 1 in 3 |
-| | Pops of communist countries from 1963: black, maroon; Cuba olive as well; China olive from May 2000. Generals only the olive one | 1 in 10; Cuba 1 in 5; China 1 in 2 |
-| Beret with the jacket | Invented guerrilla leaders from 1956 (black, olive, from 1970 red), not Iranians, Afghans and Kurds | 1 in 3 of the jackets, from 1970 1 in 2 |
+| | Pops of communist countries from 1963: black, maroon; in Latin America and the Caribbean, after Cuba's militia, olive as well; China olive from May 2000. Generals only the olive one | 1 in 10; Latin America 1 in 5; China 1 in 2 |
+| Beret with the jacket | Invented guerrilla leaders from 1956 (black, olive, from 1970 red), not Iranians, Afghans and Kurds | 3 in 7 of the jackets, from 1970 1 in 2; fewer where they also draw a hat of their people: Arabs 1 in 9 and 1 in 7, for the keffiyeh |
 | Their own beret | Guevara and Saddam Hussein (as ruler) black, Sankara maroon, Chávez red | always |
 | | Montgomery black **with every uniform, the officers' khaki tunic included**. A deliberate exception to "no beret with a dress tunic": it is how he was known | 49 in 50 |
 
@@ -280,7 +280,7 @@ Jacket: `run.py field STEP` in the usual order, `dyes MOD_ROOT` included (it has
 
 | | plain | fat | thin | old | thick |
 |---|---|---|---|---|---|
-| Field jacket | 754 | 1,201 | 1,715 | 1,453 | 783 |
+| Field jacket | 770 | 1,267 | 1,719 | 1,459 | 813 |
 | Narrow suit | 480 | 1,544 | | | |
 | First suit | 1,019 | 1,301 | | | |
 | Vanilla's coat 02 | 313 | 808 | | | |
@@ -295,7 +295,18 @@ The undershirt comes through the jacket nowhere, on 13 builds. The beret on 80 h
 | Our beret | | 48 / 90 | 120 / 702 | 830 / 1,993 |
 | Vanilla's beret | 469 / 622 | | | 1,060 / 1,914 |
 
-The rules were worked out with the officers' in place, in 607,000 cases from 1946 to 2040: every heritage and every culture they name, all 482 countries of the mod as western and as communist ones, pops with every number that matters, generals at home and at a front, admirals, politicians and rulers, liberation war and revolution, summer and winter; 145,000 of them again without the DLC. Every entry puts on one garment and at most one hat; all men of one army have the same plain cloth and the same choice of prints and hats; a hat that does not belong to the clothes, a uniform cap with field dress or a beret with a tunic, comes up in at most 5 of 1,000 portraits (but for Montgomery); no hair meets a hat it does not suit.
+The rules were worked out with the officers' in place, in 685,000 cases from 1946 to 2040: every heritage and every culture they name, all 482 countries of the mod as western and as communist ones, pops with every number that matters, generals at home and at a front, admirals, politicians and rulers, liberation war and revolution, summer and winter; 221,000 of them again without the DLC. Every entry puts on one garment and at most one hat; all men of one army have the same plain cloth and the same choice of prints and hats; a hat that does not belong to the clothes, a uniform cap with field dress or a beret with a tunic, comes up in at most 5 of 1,000 portraits (but for Montgomery); no hair meets a hat it does not suit.
+
+### What the common tools could take over
+
+The common files in `tools/3d/clothes` are unchanged; what is new lies in the copies in `field/`. Useful for every garment:
+
+- **Layers.** Cloth under a sewn-on piece is cut away or let down (`sunk`, `level` in `gamemesh.py`, `beneath` in `pieces.py`), and the layers stay in order when two body shapes add up (`Layers`). The common `keep_clear` pushes a part whose normals face the body the wrong way; `gamemesh.py` turns the collar's inside round for it.
+- **Sleeves.** Bone weights that change quickly in the crook of the arm (`CROOK`), a rounder shoulder and upper sleeve (`shaped` in `suit_drape.py`), folds of crossed arms kept quiet where hanging arms show them (`hanging` in `bake.py`).
+- **Skirts.** On a heavy man the skirt falls from the belly (`fallen`).
+- **Texture layout.** `tight.py` is the common search on rows of bits, so fast that thousands of orders can be tried.
+- **Preview.** `gameview.py` should draw a build outside the repo, and warn when a pattern texture is not 512 x 512 with ten mips.
+- **Checks.** What counts as covered skin as a setting of `poke.py` (here a wrapper). Used here, but not in the repo: checks for sewn-on pieces under the cloth, hovering buttons, hats on 80 heads and hair in front of a hat, and a model of the portrait rules that works out the cases above.
 
 ### What is weaker than vanilla, and what a launch must show
 
