@@ -460,6 +460,8 @@ def sky(tx, ao):
         m = tx.piece == i
         if p.name.startswith("sleeve"):
             much = 1 - (1 - kept) * smooth(*armpit, place(tx.P[m], p.side)[0])
+            if hasattr(p, "inner"):                                  # from this row on it is the inside: all of its shade
+                much = np.maximum(much, smooth(0, 0.3, tx.rc[m, 0] - p.inner))
             far[m], near[m] = 1 - (1 - far[m]) * much, 1 - (1 - near[m]) * much
         if p.name.startswith("facing"):
             far[m], near[m] = np.maximum(far[m], INSIDE[0]), np.maximum(near[m], INSIDE[1])

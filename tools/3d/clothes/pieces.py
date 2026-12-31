@@ -220,6 +220,8 @@ SINK = 0.75, 0.4, 1.6                                       # under lapels, coll
 OVER_SKIN = 1.6                                             # but beside the neck no closer to the skin than this: with arms or shoulders forward the collarbone came through the shirt; None: no limit
 TIE_ROOM = 0.35                                             # where the fronts are closed over the tie it lies at least so far behind them, on every build (gamemesh.py)
 ASIDE = 0.40                                                # the lower button is open: it lies clear of the left front, whose edge covered part of it
+SLEEVE_END = 1.1                                            # past its edge the end of a sleeve runs so many cm up into it to the shirt's cuff: one looks into a dark hollow. 0: straight
+#                                                             across, a flat ring in full light, like a washer
 SLEEVE_TRIANGLES = 1900
 SLEEVE_RELIEF = 0.55                                        # how much of a fold's height the mesh has; its light comes from the normal map
 TROUSER_TRIANGLES = 2260                                    # both legs
@@ -321,7 +323,7 @@ def build(d, parts):
         # Triangles must stay short: a sleeve bends far from the pose it is thinned in, and a long edge then cuts through the arm.
         rc, tri = thin.tube(low, SLEEVE_TRIANGLES, head, wrist, weight=seen, slim=1e-2)
         out.append(Piece("sleeve_" + tag, "wool", Q, m, use, side=s, r0=0, c0=0, K=K, flip=flip, cut=cut, wrap=True, dense=0.86, mesh=mesh,
-                         free=hemmed(rc, tri, na * K, np.r_[wrist, run], (2, 5))))
+                         free=hemmed(rc, tri, na * K, np.r_[wrist, run], (3 if SLEEVE_END else 2, 5))))
     # ------------------------------------------------ lapels and collar
     for s, tag in ((1, "l"), (-1, "r")):
         L = refine(parts["lapel_" + tag], 3)
@@ -418,7 +420,11 @@ def build(d, parts):
         Q[nr + 3] = Q[nr + 2] - e * 0.12 - ax * 0.05
         Q[nr + 4] = P[-1] - e * 1.5 - ax * 2.6
         m[nr + 3:nr + 5] = unit(-e + 0.3 * ax)
-        out.append(Piece("cuff_" + tag, "shirt", Q, m, use, lines([0.60 * (nr - 1), nr - 1.5, nr + 1, nr + 3, nr + 4]), np.linspace(0, nw - 1, 19), side=s, K=2, flip=flip, dense=0.8, wrap=True))
+        # its first line lies further up than the end of the sleeve reaches, or one sees bare skin between the two; and there is one half way, because
+        # a turned hand wrings the cuff, and one long stretch of it got so slim that the wrist came through
+        up = np.array((0.35, 0.68) if SLEEVE_END else (0.60,)) * (nr - 1)
+        out.append(Piece("cuff_" + tag, "shirt", Q, m, use, lines(up, [nr - 1.5, nr + 1, nr + 3, nr + 4]), np.linspace(0, nw - 1, 19), side=s, K=2, flip=flip, dense=0.8, wrap=True,
+                         within=up + 1 if SLEEVE_END else (0, 0)))      # above these rows the sleeve hides it (gamemesh.py)
     P = refine(parts["tie_blade"], 2)
     flip = sign_out(P, spine(P))
     Q, m, use, r0, c0 = extended(P, flip, ("c0", "c1"), 0.12, 0.75)
@@ -503,7 +509,7 @@ def rolled(facing, lapel, past=0.25):
 
 def sleeve_end(sleeve, cuff):
     """The last ring of the sleeve's hem goes in to the cuff, that of the cuff into the wrist. From the front one looks into the sleeve
-    of a raised or bent arm, and saw the background past the ends of both."""
+    of a raised or bent arm, and saw the background past the ends of both. The sleeve's goes in SLEEVE_END further up the arm."""
     from body import ROOT
     from gamefiles import read_mesh
     from stand import BODY, BODY_W, matrices, posed
@@ -511,16 +517,24 @@ def sleeve_end(sleeve, cuff):
     arm = posed(read_mesh(ROOT + "male_body/blendshapes/male_body_bs_shrink_arms.mesh")[0].p, BODY_W, matrices(**FLEX)), BODY.tri
     end = cuff.P[:-len(STEPS) - 2].mean(1)
     ax = unit(end[-1] - end[0])
-    for p, to, deep in ((sleeve, triangles_of(cuff), 0.2), (cuff, arm, 0.3)):
-        q = p.P[-1]
+    for p, to, deep, up in ((sleeve, triangles_of(cuff), 0.2, SLEEVE_END), (cuff, arm, 0.3, 0)):
+        q = p.P[-3] - up * ax if up else p.P[-1]
         e = q - end[-1] - ((q - end[-1]) @ ax)[:, None] * ax
         e /= np.linalg.norm(e, axis=1, keepdims=True)
         far = cast(q, -e, *to, 3.0)
         move = -e * np.where(far < 2.9, far + deep, 0)[:, None]
+        if up:
+            p.inner = len(p.P) - 3                                   # from this row on one sees its inside (bake.py)
         for P, n in ((p.P, p.n), p.mesh) if hasattr(p, "mesh") else ((p.P, p.n),):
-            P[-1] += move
+            if up:
+                P[-1] = q + move
+                P[-2] = (P[-3] + P[-1]) / 2
+            else:
+                P[-1] += move
             m = unit(np.cross(P[-1] - P[-2], np.gradient(P[-1], axis=0)) * p.flip)
             n[-1] = np.where(np.isfinite(m), m, n[-1])
+            if up:
+                n[-2] = n[-1]
 
 
 def foot(p, jacket, deep=0.30):

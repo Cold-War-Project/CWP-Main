@@ -32,7 +32,11 @@ CM_PER_REPEAT = 54.0                     # one repeat of the cloth pattern, as o
 # the elbow, in the crook and on its point: over how many cm each way the arm's bones change over, and how far past the joint
 CROOK = 3.0, 1.0
 POINT = 2.6, -2.6
+SIDES = 5.0                              # and at the sides, between the two, over so much more: with a hand at the ear single points stood out there like teeth
 HELD = 0.4                               # the sleeve keeps its form in this share of the bend that it was made in
+# The cloth's pattern lies on the sleeves as they are worn: in the crook on an arm with the first share of that bend (0 hangs), on the elbow's
+# point on one with the second (crossed arms), and there only by the third number; for the rest as the sleeve was made. None: all of it as made.
+PATTERN = 0.0, 1.94, 0.5
 # behind the armpit: the middle of the place where the cloth goes wholly with the arm, from the lower end of the back's armhole, and its reach
 PIT = (0, -0.6, 0), (3.0, 4.0, 3.0)
 COLLARBONE = (138, 142), (5, 13), (0.9, 0.12)      # beside the neck: from which height on, how far out, how much more of it there
@@ -41,11 +45,12 @@ LOOSER = dict(infant=0.6)
 # On these builds all cloth beside the neck stands so many cm further off it, or a raised arm lets the shoulder out between the two collars.
 BESIDE = dict(fat=0.9, infant=0.5)
 WHERE = [(50, 0), (72, 1), (100, 1), (130, 0)]      # at which angle round the neck (0 in front) how much of that
-SUNK = 0.15                              # and how much deeper there lies what the jacket's collar hides
+SUNK = 0.15, 0.40, 0.50                  # and how much deeper there lies what a collar hides: the jacket on the shoulder, its fronts beside the throat, the shirt's upper corner
 # How the game's poses lift a thigh, in degrees: raised, turned outward, spread. On every build the pocket flaps are lifted until they lie CLEAR cm
 # above the jacket then, but LIFT cm at most: in a deep fold under a belly they go in with the cloth, as real ones do.
 LEG = (17, 15, 8), (25, 5, 5)
 CLEAR, LIFT = 0.25, 0.5
+CUFF_ROOM = 0.9                          # inside the sleeve the shirt's cuff keeps on every build the room to the wrist that it has on the plain one, up to so many cm
 TIE_ROOM = 0.35                          # where the fronts are closed over the tie it stays as far behind them on every build as on the plain one, or so far
 
 
@@ -245,6 +250,19 @@ def four(W):
     return np.where(w > 0, ix, -1), w, D
 
 
+def round_arm(G, i, p):
+    """Of a sleeve's points: their numbers, how far past the elbow they lie (cm along the sleeve, by the cloth's own rows), and their place
+    round the arm, 1 in the crook, 0 on the elbow's point."""
+    _, (S, E, H) = arms(**FLEX)
+    m, side, mid = np.where(G["piece"] == i)[0], [p.side, 1, 1], cloth(p)[0].mean(1)
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]
+    far -= far[np.linalg.norm(mid - E * side, axis=1).argmin()]
+    row = np.clip(np.round(G["rc"][m, 0]).astype(int), 0, len(mid) - 1)
+    down, out = unit(np.gradient(mid, axis=0))[row], G["stand"][m] - mid[row]
+    out = unit(out - (out * down).sum(1, keepdims=True) * down)
+    return m, far[row], 0.5 + 0.5 * out @ (unit(unit(H - E) - unit(E - S)) * side)
+
+
 def elbows(G, pieces):
     """Sleeves that break at the elbow. arm_weights() changes over from upper arm to forearm within 11 cm in the crook and 5 on the
     elbow's point, vanilla's coats do so within 2 and 6: ours bent like a hose when the arms were crossed. On the point the change
@@ -252,18 +270,15 @@ def elbows(G, pieces):
     it keeps its form close to hanging, so that a hanging one gets no new crease, and all further bending goes by the new weights.
     The bake needs it as it was made: that stays in G["made"]."""
     G["made"] = {k: G[k] for k in ("p", "n", "ix", "w")}
-    W, (_, (S, E, H)) = G["W"].copy(), arms(**FLEX)
+    W = G["W"].copy()
     for i, p in enumerate(pieces):
         if p.name.startswith("sleeve"):
-            m, side, mid = np.where(G["piece"] == i)[0], [p.side, 1, 1], cloth(p)[0].mean(1)
-            far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]      # cm along the sleeve, by the cloth's own rows
-            far -= far[np.linalg.norm(mid - E * side, axis=1).argmin()]
-            row = np.clip(np.round(G["rc"][m, 0]).astype(int), 0, len(mid) - 1)
-            down, out = unit(np.gradient(mid, axis=0))[row], G["stand"][m] - mid[row]
-            out = unit(out - (out * down).sum(1, keepdims=True) * down)
-            k = np.clip(0.5 + 0.5 * out @ (unit(unit(H - E) - unit(E - S)) * side), 0, 1) ** 1.5      # 1 in the crook, 0 on the elbow's point
+            m, far, k = round_arm(G, i, p)
+            k = np.clip(k, 0, 1)
+            sides, k = 4 * k * (1 - k), k ** 1.5
             half, past = (k * a + (1 - k) * b for a, b in zip(CROOK, POINT))
-            e = step((far[row] - past + half) / (2 * half))
+            half = half + SIDES * sides
+            e = step((far - past + half) / (2 * half))
             up, el, fo = (BONES.index("bn_%s_%s" % ("l" if p.side > 0 else "r", b)) for b in ("deltoid", "elbow", "forearm"))
             arm, f = W[m][:, [up, el, fo]].sum(1), W[m, fo] / np.maximum(W[m, el] + W[m, fo], 1e-9)
             W[m, up], W[m, el], W[m, fo] = arm * (1 - e), arm * e * (1 - f), arm * e * f
@@ -274,6 +289,36 @@ def elbows(G, pieces):
     q[m] = np.einsum("vij,vj->vi", A[:, :3, :3], q[m]) + A[:, :3, 3]
     n[m] = back(unit(np.einsum("vb,bij,vj->vi", G["W"][m], M[:, :3, :3], n[m])), W[m], M)
     G.update(p=q, n=n, ix=ix, w=w, W=W)
+
+
+def pattern(G, pieces):
+    """The cloth's pattern on the sleeves once more. grain() has it from the half bent arm that a sleeve is made on: since the sleeve breaks
+    within a hand's breadth, a check in the crook of a hanging arm came out two thirds taller than its neighbours, and one on the point of a
+    crossed one by three quarters. Every triangle gets the size that it is mostly seen with. Shape and paint stay as they are."""
+    hangs, crossed, much = PATTERN
+
+    def worn(share):
+        B = blend(G["W"], matrices(**{a: b * share for a, b in FLEX.items()}))
+        return np.einsum("vij,vj->vi", B[:, :3, :3], G["p"]) + B[:, :3, 3]
+
+    def sizes(V, t):                                                 # the squares of two sides of every triangle, and between them their product
+        u, v = V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]
+        return np.stack([(u * u).sum(1), (u * v).sum(1), (v * v).sum(1)], 1)
+
+    A, B = worn(hangs), worn(crossed)
+    for i, p in enumerate(pieces):
+        if p.name.startswith("sleeve"):
+            m, _, k = round_arm(G, i, p)
+            t = G["tri"][G["piece"][G["tri"][:, 0]] == i]
+            k = step(2 * k[t - m[0]].mean(1) - 0.5)[:, None]
+            g = k * sizes(A, t) + (1 - k) * (much * sizes(B, t) + (1 - much) * sizes(G["stand"], t))
+            C, x = np.zeros((len(t), 3, 3)), np.sqrt(np.maximum(g[:, 0], 1e-10))
+            C[:, 1, 0], C[:, 2, 0], C[:, 2, 1] = x, g[:, 1] / x, np.sqrt(np.maximum(g[:, 2] - (g[:, 1] / x) ** 2, 1e-9))
+            old = G["uv1"][m] * CM_PER_REPEAT
+            new = flatten(C, t - m[0], old, 200)
+            a, b = new - new.mean(0), old - old.mean(0)
+            U, _, V = np.linalg.svd(a.T @ b)                         # turned and shifted back to where it lay
+            G["uv1"][m] = (a @ U @ np.diag([1, np.sign(np.linalg.det(U @ V))]) @ V + old.mean(0)) / CM_PER_REPEAT
 
 
 # ---------------------------------------------------------------- body shapes
@@ -451,6 +496,8 @@ def build(pieces, J, X):
     G["W"] = W
     G["n"] = back(G["stand_n"], W, M)
     elbows(G, pieces)
+    if PATTERN:
+        pattern(G, pieces)
     shapes(G, pieces)
     return G
 
@@ -544,7 +591,7 @@ def over_leg(G, P, pieces):
         own = own[face[own].all(1)]
         base = tri[np.isin(names[tri[:, 0]], ("front" + p.name[-2:], "back"))]      # the jacket round about, without its turned hem
         d, j = cKDTree(G["p"][m[face]]).query(G["p"][base].mean(1))
-        base = base[(d < 9) & (np.cross(*(G["p"][base[:, k]] - G["p"][base[:, 0]] for k in (1, 2))) * G["n"][m[face]][j] > 0).sum(1).astype(bool)]
+        base = base[(d < 9) & ((np.cross(*(G["p"][base[:, k]] - G["p"][base[:, 0]] for k in (1, 2))) * G["n"][m[face]][j]).sum(1) > 0)]
         b, on = np.unique(base, return_inverse=True)
         on = on.reshape(-1, 3)
         A, side = smoother(np.arange(len(m)), own), "bn_%s_" % ("l" if p.side > 0 else "r")
@@ -579,12 +626,16 @@ def over_leg(G, P, pieces):
 def beside(q, part, far):
     """The way of every point for `far` cm more room beside the neck. It dies away slowly, up to 22 cm out: within 4 cm the hidden edge of
     the fronts came out black through the jacket's own collar. That edge sinks a little too, but not as far out as the collar's rim lies:
-    there one would look in under it."""
+    there one would look in under it. Beside the throat, where raised shoulders put a crease into the collar, it sinks further, and so
+    does the upper corner of the shirt's front, which the shoulder lifts through the shirt's collar."""
     from suit_parts import off_neck
     out = np.hypot(q[:, 0], q[:, 2] + 3.5)
     way = off_neck(q, 1, WHERE) - q                                  # as long as WHERE says for this angle
     hidden = np.isin(part, ("front_l", "front_r", "back", "lining")) * np.linalg.norm(way, axis=1) * step((q[:, 1] - 143) / 2.5) * (1 - step((out - 10.5) / 2))
-    return way * (far * step((q[:, 1] - 139) / 5) * (1 - step((out - 13) / 9)))[:, None] - [0, SUNK, 0] * hidden[:, None]
+    throat = np.isin(part, ("front_l", "front_r")) * step((-6 - q[:, 2]) / 2) * step((q[:, 1] - 140.5) / 2) * (1 - step((out - 11) / 2))
+    corner = (part == "shirt_front") * step((q[:, 1] - 142) / 2) * step((np.abs(q[:, 0]) - 4) / 3)
+    down = SUNK[0] * hidden + SUNK[1] * throat + SUNK[2] * corner
+    return way * (far * step((q[:, 1] - 139) / 5) * (1 - step((out - 13) / 9)))[:, None] - [0, 1, 0] * down[:, None]
 
 
 def seated(G, pieces):
@@ -695,14 +746,14 @@ def shapes(G, pieces):
     groups = [(on & right, part(of("front_r", "back"))), (on & ~right & ~of("collar"), part(of("front_l", "back"))), (of("collar"), part(shell & ~sleeve)), (of("lining"), part(shell & ~sleeve))]
     groups = [(m, onto(q[m], q, t)) for m, t in groups]
     neck = onto(q[lapels], q, part(of("shirt_collar")))
-    wrists = []
+    wrists, (within, inside) = [], (G["rc"][:, 0] < np.array([getattr(p, "within", (0, 0)) for p in pieces])[G["piece"]].T)
     for s in (1, -1):
         E, H = (JOINT[j] * [s, 1, 1] for j in ("elbow", "wrist"))
         past = (q - H) @ (H - E) / np.linalg.norm(H - E)             # cm past the wrist
         m = (sleeve | cuff) & (q[:, 0] * s > 0)
         way = unit(q - H - past[:, None] * (H - E) / np.linalg.norm(H - E))
         outside = (G["n"] * way).sum(1) > 0.5
-        tight = m & cuff & outside                                   # the cuff lies closer to the wrist than the sleeve
+        tight = m & cuff & outside & ~within                         # the cuff lies closer to the wrist than the sleeve
         wrists.append((m, m & sleeve & (past > -7) & outside, tight, np.minimum(above(q[tight], way[tight], skin()), 0.35), np.where(cuff, 1.0, step((past + 8) / 5)), way))
     shirt = of("shirt_front")                                        # past the opening it stays behind the jacket
     behind = onto(q[shirt], q, part(of("front", "lapel", "collar")))
@@ -744,6 +795,9 @@ def shapes(G, pieces):
             lack = np.clip(0.45 - above((q + even)[near_end], way[near_end], skin(s)), 0, 2)
             lack = max(lack.max(), np.clip(off - above((q + even)[tight], way[tight], skin(s)), 0, 2).max())
             d[m] += ((even + way * lack - d) * k[:, None])[m]
+            i = m & inside                                           # in the sleeve the cuff keeps its room by itself: a stout forearm made all of it as wide
+            if i.any():
+                d[i] += way[i] * np.clip(np.minimum(above(q[i], way[i], skin()), CUFF_ROOM) - above((q + d)[i], way[i], skin(s)), 0, 2)[:, None]
         d[shirt] += (ride(behind, d) - d[shirt]) * under_it
         for k, p in enumerate(pieces):
             if p.kind == "button":
