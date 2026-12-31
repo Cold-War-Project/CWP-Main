@@ -5,6 +5,7 @@ import numpy as np
 from base import common
 
 BUTTONS = 138.4, 128.0, 117.6, 107.2, 96.8                           # heights of the front buttons
+DART = (8.1, 123.5), (8.5, 112.0), (9.0, 101.0), (9.7, 91.0)         # from under the breast pocket over the waist
 MINE = [("        X[self.front] = net(ctl, s_at, t_at, np.linspace(0, 1, nf + 1), np.linspace(0, 1, nu + 1))\n",
          "        X[self.front] = closed_front(X[self.low[-1, :nf + 1]], hf, seam)\n"),
         ("ctl[-1, 5], ctl[-1, 6] = (5.2, 146.9, 3.7), (0, 146.1, 5.3)", "ctl[-1, 5], ctl[-1, 6] = NECK_BACK[2], NECK_BACK[4]"),

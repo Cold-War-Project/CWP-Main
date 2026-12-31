@@ -15,7 +15,7 @@ import struct                                                        # noqa: E40
 
 import numpy as np                                                   # noqa: E402
 
-from cloths import BLACK, BLUE, BRASS, DRAB, DRILL, GREEN, KHAKI, LACE, OLIVE, RED, SILVER, SKY, STONE, WAVE, WHITE      # noqa: E402
+from cloths import BLACK, BLUE, BRASS, DRAB, DRILL, GREEN, KHAKI, LACE, OLIVE, RED, SILVER, SKY, STONE, WAVE, WAVE_BLUE, WHITE      # noqa: E402
 
 SHARED = "gfx/models/portraits/cwp_clothes/cloths"
 FOLDER = "gfx/models/portraits/cwp_clothes/officer_cloths"
@@ -23,13 +23,15 @@ FILE = "gfx/portraits/accessory_variations/cwp_clothes_officer_caps.txt"
 WOOL, NAP = 0.80, 0.78                                               # how light cloth is painted, the weave's mean shading (common dyes.py)
 lin = lambda c: np.asarray(c, float) ** 2.2
 gam = lambda c: np.clip(c, 0, 1) ** (1 / 2.2)
+MADDER = (0.405, 0.040, 0.062)                                       # the French army's red
 GILT, SILVERED, LEATHER, BROWN = ("lace", LACE), ("lace", (0.78, 0.78, 0.80)), ("leather", (0.052, 0.050, 0.050)), ("leather", (0.150, 0.085, 0.050))
 # crown, band, piping, strap; badge and buttons are brass but for those in SILVERY
 CAPS = dict(west_army_green=(GREEN, (0.170, 0.172, 0.135), GREEN, GILT), west_olive_drab=(DRAB, (0.170, 0.148, 0.098), DRAB, BROWN),
             west_khaki=(KHAKI, KHAKI, KHAKI, BROWN), west_khaki_red=(KHAKI, RED, KHAKI, LEATHER),
             west_tropical=(DRILL, DRILL, DRILL, BROWN), west_tropical_red=(DRILL, RED, DRILL, LEATHER), west_stone=(STONE, STONE, STONE, LEATHER),
             west_air_force=(BLUE, (0.070, 0.078, 0.105), BLUE, SILVERED), west_white=(WHITE, BLACK, WHITE, GILT),
-            soviet_army=(OLIVE, RED, RED, GILT), soviet_air_force=(OLIVE, SKY, SKY, GILT), soviet_parade=(WAVE, RED, RED, GILT), soviet_white=(WHITE, RED, RED, GILT))
+            soviet_army=(OLIVE, RED, RED, GILT), soviet_air_force=(OLIVE, SKY, SKY, GILT), soviet_parade=(WAVE, RED, RED, GILT), soviet_parade_air_force=(WAVE_BLUE, SKY, SKY, GILT),
+            soviet_white=(WHITE, RED, RED, GILT), kepi_general=(MADDER, (0.052, 0.054, 0.066), MADDER, GILT))
 SILVERY = "west_air_force",
 
 

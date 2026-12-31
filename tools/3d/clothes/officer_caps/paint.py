@@ -8,6 +8,7 @@ import numpy as np
 import dds
 from bake import Paint, bump, curvature, noise, smooth
 from dyes import WOOL
+from embroidery import embroider
 from export import tangents
 from gameview import HEAD
 from occlusion import light
@@ -68,23 +69,23 @@ def column(p, c):
 def sew(P, cap):
     """Seams, stitches, piping, the strap's keepers and the cord's twist."""
     n = len(P.tx.t)
-    P.piping, P.inner, P.loop = np.zeros(n), np.zeros(n), np.zeros(n)
+    P.piping, P.inner, P.gold = np.zeros(n), np.zeros(n), np.zeros(n)
     w = cap.welt
     for tag in ("front", "back"):
         s = P.sheet["side_" + tag]
         last = len(s.p.P) - 1
-        for c in (0, s.p.P.shape[1] - 1):
+        for c in () if cap.embroidered else (0, s.p.P.shape[1] - 1):      # a kepi's seams lie under its braid
             P.groove(s, column(s.p, c), 0.08, 0.05, 0.30)
         d = s.line(row(s.p, last))[0]
         P.dark[s.m] += 0.55 * bump(d - w * 1.25, 0.09)
         P.h[s.m] -= 0.05 * bump(d - w * 1.25, 0.09)
-        P.stitches(s, row(s.p, last), 0.62, 0.35, 0.022)
-        P.stitches(s, row(s.p, last), 1.15, 0.35, 0.022)
+        for gap in () if cap.embroidered else (0.62, 1.15):
+            P.stitches(s, row(s.p, last), gap, 0.35, 0.022)
         P.piping[s.m] = smooth(w * 1.25, w * 0.95, d) if cap.piped else 0
         d = s.line(row(s.p, 0))[0]
         P.dark[s.m] += 0.40 * bump(d, 0.10)
         s = P.sheet["band_" + tag]
-        for c in (0, s.p.P.shape[1] - 1):
+        for c in () if cap.embroidered else (0, s.p.P.shape[1] - 1):
             P.groove(s, column(s.p, c), 0.08, 0.05, 0.30)
         last = len(s.p.P) - 1
         P.inner[s.m] = smooth(s.p.inside + 0.8, s.p.inside - 0.8, s.r)
@@ -94,13 +95,14 @@ def sew(P, cap):
                 P.piping[s.m] = np.maximum(P.piping[s.m], smooth(0.24, 0.17, d))
                 P.h[s.m] += 0.12 * np.sqrt(np.clip(1 - (d / 0.22) ** 2, 0, 1))
                 P.dark[s.m] += 0.45 * bump(d - 0.25, 0.06)
-            else:
+            elif not cap.embroidered:
                 P.stitches(s, row(s.p, r), 0.30, 0.30, 0.018)
     s = P.sheet["top"]
     d = s.line(row(s.p, len(s.p.P) - 1), big=9.0)[0]
     P.dark[s.m] += 0.55 * bump(d - w * 1.25, 0.09)
     P.h[s.m] -= 0.05 * bump(d - w * 1.25, 0.09)
-    P.stitches(s, row(s.p, len(s.p.P) - 1), 0.62, 0.35, 0.022)
+    if not cap.embroidered:
+        P.stitches(s, row(s.p, len(s.p.P) - 1), 0.62, 0.35, 0.022)
     P.piping[s.m] = smooth(w * 1.25, w * 0.95, d) if cap.piped else 0
     s = P.sheet["peak"]
     d = s.line(row(s.p, 45))[0]
@@ -121,9 +123,11 @@ def sew(P, cap):
             P.dark[s.m] += 0.45 * bump(q - 0.38, 0.06)
     for k in "lr":
         s = P.sheet["button_" + k]
-        d = np.hypot(*(s.q - s.place([[0, 0]])[0]).T) / 0.82
+        d = np.hypot(*(s.q - s.place([[0, 0]])[0]).T) / cap.button
         P.h[s.m] += 0.02 * bump(d - 0.80, 0.04) + 0.03 * smooth(0.55, 0.35, d)
         P.dark[s.m] += 0.30 * bump(d - 0.86, 0.05)
+    if cap.embroidered:
+        embroider(P, cap, column, row)
 
 
 def shading(tx, ps):
@@ -179,6 +183,9 @@ def main(cap, ps, G, size, out):
     spec = spec + 0.3 * inner[:, 0]
     rough = rough - 0.25 * inner[:, 0]
     dyed = (strap | metal).astype(float)
+    gold = P.gold                                                    # wire, a little rougher than metal
+    col = col + (np.clip(0.86 * gilt, 0, 1) - col) * gold[:, None]
+    metalness, rough, spec, dyed = metalness + (1 - metalness) * gold, rough + (0.42 - rough) * gold, spec + (0.5 - spec) * gold, np.maximum(dyed, gold)
     if badge.any():                                                  # metal, with enamel where the badge's maker says so
         p = next(p for p in ps if p.stuff == "badge")
         m = np.nonzero(badge)[0]

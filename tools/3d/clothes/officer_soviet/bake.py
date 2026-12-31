@@ -9,18 +9,23 @@ import numpy as np
 
 from base import common
 from boards import plate
-from form import BREAK_Y, BUTTONS
+from form import BREAK_Y, BUTTONS, DART
+from patches import RELIEF, Apart
 from suit_parts import ORDER, R_FRONT, R_SMALL
 
 common(globals(), of="officer_west", lines=[
     ("from suit_parts import POCKET, R_FRONT, R_SMALL, TAB\n", ""),
-    ("common(globals(), lines=[\n", "common(globals(), lines=[\n    (\"legwork(P)\\n    rng\", \"legwork(P)\\n    sidepiping(P)\\n    rng\"),\n"),
+    ("common(globals(), lines=[\n", "common(globals(), lines=[\n    (\"legwork(P)\\n    rng\", \"legwork(P)\\n    sidepiping(P)\\n    rng\"),\n    %r,\n" % (RELIEF,)),
     ('"    mask = np.c_[P.wool * (1 - P.cord), tie, shirt, trim]  ', '"    mask = np.c_[P.wool, P.second, shirt, trim]  '),
     ('np.where(button | tab, 1.0, np.where(wool, P.trim, 0.0))', 'np.where(button, 1.0, np.where(wool, P.trim, 0.0))'),
     ("self.wide, self.cord = np.zeros(len(tx.t)), np.zeros((len(tx.t), 3)), np.zeros(len(tx.t)), np.zeros(len(tx.t))\n",
      "self.wide, self.cord = np.zeros(len(tx.t)), np.zeros((len(tx.t), 3)), np.zeros(len(tx.t)), np.zeros(len(tx.t))\n"
      "        self.second = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith((\"strap\", \"trousers\"))]).astype(float)      # the green slot\n")])
 from soviet_paint import MEDALS, cord, redstar, sidepiping, starred, turned_cuff      # noqa: E402,F401  (after it: the western file has medals of its own)
+
+
+class Texels(Apart, Texels):                                         # noqa: F821
+    pass
 
 
 def tailor(P, J):
@@ -36,7 +41,7 @@ def tailor(P, J):
         P.groove(f, along([up, up - 0.35 * nl, r0], [c0 + nf + 0.42 * ns, c0 + nf + 0.30 * ns, c0 + nf + 0.22 * ns]), 0.09, 0.045, 0.30)      # noqa: F821
         edge = f.p.P[:, c0, 1]
         P.rim(f, along([float(np.interp(BREAK_Y, edge[r0:up + 3 * 20], np.arange(r0, up + 3 * 20))), r0], c0, 120), 0.6, 0.6)      # noqa: F821
-        P.groove(f, np.array([f.at_xyz(x * s, y) for x, y in ((8.1, 123.5), (8.5, 112.0), (9.0, 101.0), (9.7, 91.0))]), 0.08, 0.045, 0.30)      # dart: from under the pocket over the waist
+        P.groove(f, np.array([f.at_xyz(x * s, y) for x, y in DART]), 0.08, 0.045, 0.30)
         d, u, _ = f.line(along(r0, [c0, c0 + nf + ns], 120))         # noqa: F821
         P.h[f.m] += 0.018 * smooth(4.6, 3.6, d)                      # noqa: F821
     f = P.sheet["front_l"]

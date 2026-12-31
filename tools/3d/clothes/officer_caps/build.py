@@ -1,6 +1,6 @@
 """Builds an officer's cap from its shapes (forms.py): pieces, game mesh, texture layout, textures and the files the game loads.
 
-    python3 build.py west MOD_ROOT [size]            west, soviet
+    python3 build.py west MOD_ROOT [size]            west, soviet, kepi
 
 A cap is one stiff thing on the head's bone, in the space of the head mesh; it has no body shapes, like the game's own. Pieces are
 grids as in the suits' pieces.py, so layout and painting tools are the suits'.
@@ -56,7 +56,7 @@ def pieces(cap):
     for front, tag in ((True, "front"), (False, "back")):
         t = around(front, 221)
         P = np.stack([cap.band_at(t, v / cap.band, o) for o, v in zip(off, h)])
-        out.append(sheet("band_" + tag, "band", P, [0, row(1), row(2.6), row(5), row(7), 71], FRONT if front else BACK, dense=1.0, inside=row(4)))
+        out.append(sheet("band_" + tag, "band", P, [0, row(1), row(2.6), row(5), row(7), 71], FRONT if front else BACK, dense=1.45 if cap.embroidered else 1.0, inside=row(4)))
     # crown: its side in two halves, its top; the welt between them stands out as a cord
     S, side = cap.profile()
     m = S.shape[1]
@@ -86,7 +86,7 @@ def pieces(cap):
     P[-1] = P[-1].mean(0)
     at = lambda c: len(r) - 1 - float(np.interp(c, r, np.arange(len(r))))      # rings count from the middle outwards
     spokes = np.r_[(2 * np.pi - 2 * SIDE) * BACK / 220, 2 * np.pi - 2 * SIDE + 2 * SIDE * FRONT[1:] / 220] / (2 * np.pi) * 256      # where the side has its columns, so that nothing gapes
-    out.append(sheet("top", "crown", P[::-1], [0, at(6.5), at(2.6), at(1.15), at(0.42), len(r) - 1], spokes, out=[0, 1, 0], dense=0.62, disc=np.array([0, 1.0, 0])))
+    out.append(sheet("top", "crown", P[::-1], [0, *(at(c) for c in cap.rings), len(r) - 1], spokes, out=[0, 1, 0], dense=0.62, disc=np.array([0, 1.0, 0])))
     # peak: the upper side goes round its edge, the underside is a piece of its own
     u = np.linspace(-1, 1, 161)
     u = np.sign(u) * (1 - (1 - np.abs(u)) ** 1.25)                   # closer together at the ends, where its edge turns
@@ -110,7 +110,7 @@ def pieces(cap):
     for s, k in ((1, "l"), (-1, "r")):
         q = np.radians(a) * s
         c = cap.strap_at(np.array([float(s)]), 0.5, thick + 0.02)[0]
-        P = dome(c, unit(np.array([np.sin(q), 0.04, -np.cos(q)])), 0.82, 0.42)
+        P = dome(c, unit(np.array([np.sin(q), 0.04, -np.cos(q)])), cap.button, 0.42 * cap.button / 0.82)
         out.append(sheet("button_" + k, "metal", P, [0, 8, 11, 12], np.linspace(0, 32, 11), out=[np.sin(q), 0, -np.cos(q)], dense=1.9, disc=np.array([0, 0, 1.0])))
     out += cap.badges(sheet)
     return out
@@ -143,7 +143,7 @@ def build(cap, seeds=range(3), tries=160):
     for d, p, k, (q, o) in zip(parts, ps, dens, place):
         uv.append(turned(d["flat"] * k, q) * scale + o)
         cm = d["flat"] - d["flat"].mean(0)
-        uv1.append((cm + [0, STRIPE.get(p.stuff, 0) * CM_PER_REPEAT]) / CM_PER_REPEAT)
+        uv1.append((cm + [0, STRIPE.get(p.stuff, STRIPE["strap"] if cap.embroidered else 0) * CM_PER_REPEAT]) / CM_PER_REPEAT)
         d["px"] = scale * k * 2048
     G = dict(p=np.concatenate([d["P"] for d in parts]), n=np.concatenate([d["N"] for d in parts]), uv=np.concatenate(uv), uv1=np.concatenate(uv1),
              tri=np.concatenate([d["tri"] + o for d, o in zip(parts, n0)]), piece=np.repeat(np.arange(len(parts)), np.diff(n0)), rc=np.concatenate([d["rc"] for d in parts]),

@@ -9,7 +9,8 @@ Read [clothes.md](clothes.md) first: how a garment works in the game, the steps,
 | Western tunic, about 1946 to 1990, with shirt, tie and trousers | `cwp_male_officer_tunic_west_01_` + `army_green`, `olive_drab`, `khaki`, `khaki_tabs`, `tropical`, `tropical_tabs`, `stone`, `air_force`, `navy`, `white` | 7,148 / 12,290, with collar tabs 7,300 / 12,506 | 2048 |
 | Western peaked cap | `cwp_male_cap_officer_west_01_` + `army_green`, `olive_drab`, `khaki`, `khaki_red`, `tropical`, `tropical_red`, `stone`, `air_force`, `white` | 948 / 1,505 | 512 |
 | Soviet tunic with a stand collar, 1943 to 1969, with trousers | `cwp_male_officer_tunic_soviet_01_` + `khaki`, `air_force`, `white` | 5,942 / 10,376 | 2048 |
-| Soviet peaked cap | `cwp_male_cap_officer_soviet_01_` + `army`, `air_force`, `parade`, `white` | 948 / 1,505 | 512 |
+| Soviet tunic with an open collar, from 1969, with shirt, tie and trousers | `cwp_male_officer_tunic_soviet_open_01_` + `service`, `service_air_force`, `parade`, `parade_air_force`, `parade_belt`, `parade_air_force_belt` | 6,969 / 11,992, with the gold belt 7,262 / 12,472 | 2048 |
+| Soviet peaked cap | `cwp_male_cap_officer_soviet_01_` + `army`, `air_force`, `parade`, `parade_air_force`, `white` | 948 / 1,505 | 512 |
 
 For comparison, vanilla: a whole US officer (coat, epaulettes, belt, legwear) 5,733 / 8,993 in several 512 textures, its peaked caps 928 to 1,125 / 1,280 to 1,530 at 512, our first suit 6,470 / 11,368.
 
@@ -20,43 +21,51 @@ One mesh serves many armies; cloth and colour tell them apart. No country's exac
 - `stone`: France from the 1980s. `air_force`: air forces.
 - `navy`, `white`: a stand-in for admirals. Western admirals wore a double-breasted navy coat, and whites with a stand collar.
 - Soviet, closed collar: `khaki` for the army (red piping), `air_force` the same cloth with light blue piping and band, `white` the summer tunic, which went out in 1958. This cut was worn until the rules of 1969 brought the open collar. Gold boards of a colonel, silver stars, dark blue trousers with piping.
-- Soviet caps: `army` khaki with a red band, `air_force` with a light blue one, `white` for the summer tunic, `parade` sea green with a red band for the dress uniform of 1969.
-- Guessed or from memory, not from a source: the white tunic's plain turned-up cuffs, the dark blue trousers. Breeches and high boots are left out: no portrait camera sees anything below 53 cm from the ground, so boots would never show; of breeches only the lower part of their flare would, in `camera_leader`.
+- Soviet, open collar: `service` is the everyday khaki with khaki shirt and olive tie, `parade` the sea-green dress uniform with white shirt and black tie; both have red piping and collar tabs. `service_air_force` and `parade_air_force` (blue) have light blue ones. With `_belt` the parade cloths wear the gold belt, which hides the third button: for parades. Without it: for walking out. Four buttons, no breast pockets, a red star order and four rows of ribbons.
+- Soviet caps: `army` khaki with a red band, `air_force` with a light blue one, `white` for the summer tunic, `parade` sea green with a red band and `parade_air_force` blue with a light blue one for the dress uniforms of 1969.
+- Guessed or from memory, not from a source: the white tunic's plain turned-up cuffs, the dark blue trousers (also those of the air force's everyday dress after 1969), gold stars on gold boards after 1969, the red line round the everyday tunic's cuffs, the parade tunic without belt for walking out, the air force's blue parade cap, the belt's weave and the form of its buckle. Breeches and high boots are left out: no portrait camera sees anything below 53 cm from the ground, so boots would never show; of breeches only the lower part of their flare would, in `camera_leader`.
 
 ## Wearing one
 
-- Tunics are in the clothes gene: `gene = cwp_modern_clothes`, `template = cwp_male_officer_tunics_west` (index 7) or `cwp_male_officer_tunics_soviet_closed` (index 8). Officers have the indexes 7 to 9; 3 to 6 and 10 to 12 belong to other garments.
+- Tunics are in the clothes gene: `gene = cwp_modern_clothes`, `template = cwp_male_officer_tunics_west` (index 7), `cwp_male_officer_tunics_soviet_closed` (index 8) or `cwp_male_officer_tunics_soviet_open` (index 9). The officers' indexes are 7 to 9; 3 to 6 and 10 to 12 belong to other garments.
 - Caps have a gene of their own, `cwp_officer_caps` (`common/genes/cwp_genes_officer_caps.txt`; templates `cwp_male_officer_caps_west` and `cwp_male_officer_caps_soviet`), because vanilla's `headgear` gene can only be added to by overwriting its file. A cap's entry belongs in the headgear group (`cwp_headgear.txt`), never inside a clothes entry. It holds two blocks: the cap, and `gene = headgear`, `template = no_headgear`, or vanilla's hat stays on.
 - Name the exact item with `accessory = ...` beside `gene` and `template`; no ranges are needed.
+- `cwp_commander_medals` in `cwp_accessories.txt` hangs vanilla's medals on senior generals and admirals. They do not fit over these tunics (lapel and coat cut through all five), and the tunics have ribbon rows of their own: whoever wears one must be left out there.
 - The caps set the tag `cap1`, which gives vanilla's hair that fits under a cap.
 
 ## How the scripts are laid out
 
-`tools/3d/clothes/officer_shared/` holds what all of them use, `officer_west/` the western tunic, `officer_soviet/` the closed Soviet one, `officer_caps/` all caps.
+`tools/3d/clothes/officer_shared/` holds what all of them use, `officer_west/` the western tunic, `officer_soviet/` the closed Soviet one, `officer_soviet_open/` the open one of 1969, `officer_caps/` all caps.
 
-- `garment.py`: `common(globals(), lines=[(old, new)], NUMBER=value)` runs the common file of the same name with other numbers and with pieces of its text exchanged. An old text that is not there exactly once stops the run, so a change of the common file cannot pass unnoticed. With `of="officer_west"` it takes the western tunic's file instead, which may itself be made this way: that is how the Soviet tunic is built. So after a change of `officer_west/` try the Soviet steps too.
+- `garment.py`: `common(globals(), lines=[(old, new)], NUMBER=value)` runs the common file of the same name with other numbers and with pieces of its text exchanged. An old text that is not there exactly once stops the run, so a change of the common file cannot pass unnoticed. With `of="officer_west"` it takes the western tunic's file instead, which may itself be made this way: that is how both Soviet tunics are built. So after a change of `officer_west/` try the Soviet steps too.
 - `cloths.py`: the colours of the cloths. Tunics and caps both read them, so they match.
 - `layout.py`: the common step, same result, several times faster. `occlusion.py`: the common shade calculation, faster, and each texel's rays are turned by chance; turned in a fixed order they drew a herringbone on curved collars. `ride.py`, `neck.py`: see below.
 - A tunic is built like a suit: `run.py officer_west STEP`, with `gamemesh draft` for a quick layout while the shape is not settled. A finished layout is kept (`layout.pkl` in the work folder) as long as the pieces stay the same, so a change of weights or body shapes needs only `gamemesh` and `export`; the textures stay valid.
-- `boards.py`: the hard shoulder boards, their stars, and the stripes of the pattern slots. `soviet_paint.py`: piping, starred buttons, medals, red star, cuffs.
+- `boards.py`: the hard shoulder boards, their stars, and the stripes of the pattern slots. `soviet_paint.py`: piping, starred buttons, medals, red star, cuffs. `pulls.py`: the folds on the fronts of both Soviet tunics. `patches.py`: blurs that keep to a piece's own patch of the texture (see below).
+- `officer_soviet_open/belt.py`: the gold belt and the mesh variant that wears it, in which the coat is drawn in under it. On the other builds the belt is let out until the coat stays under it everywhere (`let_out`, 0.1 cm at most).
 - Caps: `officer_caps/build.py west|soviet MOD_ROOT` (mesh and textures), then `colours.py MOD_ROOT` (palettes, variations). `forms.py` has the shapes as numbers. They are written as functions, not modelled by hand: mesh, texture layout and paint then share one set of coordinates, and a new shape is a line of numbers.
 
 **Slots of the pattern masks.** Tunic: red cloth, green tie, blue shirt, alpha everything with a colour of its own. The alpha pattern repeats once in 54 cm and has four stripes: collar tab, a free one, cuff braid, metal; `gamemesh.py` shifts each trimming into its stripe. Where an army has no braid it takes the cloth's colour and disappears. Cap: red crown, green band, blue piping, alpha strap, badge and buttons, so that their metal follows the uniform's. Medal ribbons, peak and enamel are painted in their final colours.
 
-The Soviet tunic has more colours than that, so its green slot is striped as well, and each stripe has another meaning in the two slots:
+The Soviet tunics have more colours than that, so their green slot is striped as well, and each stripe has another meaning in the two slots:
 
 | Stripe | Green slot, all cloth | Alpha slot |
 |---|---|---|
-| 0 | boards: ground, edge, stripes in the branch's colour | boards: lace |
+| 0 | boards: ground, edge, stripes in the branch's colour | boards: lace; the gold belt |
 | 1 | the trousers' own cloth | piping of their side seams |
-| 2 | tie (none on the closed tunic) | stars |
-| 3 | piping of collar and cuffs | buttons |
+| 2 | tie (none on the closed tunic) | stars: silver on the closed tunic, gold on the open one |
+| 3 | piping of collar and cuffs, ground of the collar tabs | buttons; edge and emblem of the collar tabs |
 
 The game lays the slots over each other in the order red, green, blue, alpha. **Keep each one full under the next**: where a lower one stops at the border of a higher one, a light line shows. The one exception is what is painted in its final colour, such as the gold cord on the collar tabs: the red slot must be empty there, or the cloth's colour multiplies the gold.
 
 ## What was learnt
 
 - **Things that lie on the coat (pockets, flaps, straps, ribbons).** Weights taken from the cloth below are not enough: over a raised thigh a pocket flap sank 2.5 cm into the coat of a heavy man. Two things cured it. The flap's rows and columns lie exactly where the coat's mesh has its own (`on_its_lines` in `pieces.py`), and its weights are solved for over all poses of the game (`ride.py`). Now 0.7 cm at worst, in `general_vs_left_napoleon`.
+- **Folds on a closed front.** The suit's folds ran as many near-level waves down to the hem, and white cloth looked crumpled. A tunic that is cut close shows two or three soft pulls at the waist button; everything else is at most half as deep, dies away towards the dart (a seam holds the cloth flat) and is gone in the skirt (`pulls.py`). Judge it in white, at portrait size.
+- **The mesh gets only the soft form of a fold.** Its rows lie almost 4 cm apart. Where one ran along the bottom of a pull, the mesh had an edge there, and the game's ambient shade drew it as a thin level line. The difference goes into the texture.
+- **The common blur leaks.** `Texels.blur` takes in what lies beside a piece on the texture. Along seams, on boards and tabs, and between the two halves of the belt the painted light came out up to a fifth too light or too dark. `patches.py` blurs each piece by itself, and `level` keeps two pieces from meeting at a seam in a step. Only the Soviet tunics use it so far; the common step would profit too.
+- **A shoulder board and a collar that lies down.** The board has to end beside the collar (`SHORTER` in `boards.py`). Reaching under it, its point was cut off by the collar's edge, and on heavy men the dark shade from under the collar came to light.
+- **A collar tab with straight ends** needs the collar laid flat (`tab` in `officer_soviet_open/suit_parts.py`). Along the collar's own rows, which follow its front edge there, it became a dagger. It lies 0.2 cm over the collar: at half of that the collar's bend cut into it on lean and heavy men.
 - **Turned edges** must move exactly like the cloth beside them on every body shape (`turned_edges` in `gamemesh.py`). Moved along their own normals, the front edge stood out from under the lapel on a heavy man.
 - **The neck of a heavy man.** The head has neck bones of its own that a garment cannot use, so in some poses skin rises beside the collar. Three things together cured it: more of the collarbone's weight beside the neck (`torso_weights`), all layers there moved off the skin alike on `fat` as far as the worst pose needs (`neck.clear`), and the edge where lapels and collar roll over smoothed on every body shape (`rolled`). What the coat hides of the shirt's collar moves like the coat over it, and lies deeper on `fat`.
 - **The bend of the elbow.** A crease deeper than about 0.1 cm there is a black dash on a hanging arm, visible at portrait size on light cloth. The creases are pressed out of the bend and its shade is lightened (`crook` in `bake.py`).
@@ -74,8 +83,12 @@ The game lays the slots over each other in the order red, green, blue, alpha. **
 
 ## Checks
 
+The builds below are at full strength, far beyond the game's: its genes give a body at most 0.45 of `fat`, 0.5 of `thick` or `thin`, and all of `gaunt` (`gene_bs_body_type` and `gene_height` in vanilla's `01_genes_morph.txt`). The pose with a sack belongs to pops alone.
+
 `poke.py ENTITY all`, skin pixels over 78 poses and six views, western tunic: plain 817, heavy 1,443, thin 939, old 771, thick 534, gaunt 756, child 1,034 (first suit 1,019 and 1,301, vanilla's coat 02 313 and 808, coat 01 1,445 and 3,718). The largest group on heavy men comes from the poses with a cane behind the back. The shirt does not come through the coat on any plain, thin, old or thick build; on heavy ones a line of a few pixels is left beside the collar (at worst 69 in a close view, old and heavy, `shackles_idle`).
 
-Soviet closed tunic: plain 109, heavy 1,207 (nearly all of it in the two poses with a cane behind the back), thin 57, old 82, thick 160, gaunt 34, child 98. Its sleeves end over the hand and its collar is closed, so there is less to look into; the liner never comes through.
+Soviet open tunic: plain 817, heavy 1,524, thin 939, old 782, thick 532, gaunt 755, child 1,044, with the gold belt the same within a dozen. Tabs and boards never sink in. The coat shows before the belt only in the pose with a sack. The shirt behaves as on the western tunic.
+
+Soviet closed tunic: plain 109, heavy 1,301 (nearly all of it in the two poses with a cane behind the back), thin 57, old 83, thick 160, gaunt 33, child 97. Its sleeves end over the hand and its collar is closed, so there is less to look into; the liner never comes through.
 
 Only a game launch can settle: how the cloths look in the game's own light, whether hair and hats of other genes stay away while a cap is worn, and whether the caps' gene is read without error lines.

@@ -1,4 +1,4 @@
-"""The shapes of the officers' caps: a western peaked cap, a Soviet one, and later a kepi. Every part is a surface given by two
+"""The shapes of the officers' caps: a western peaked cap, a Soviet one, a French general's kepi. Every part is a surface given by two
 numbers, so that the game mesh, the texture and the close-up all come from the same function.
 
 Positions are centimetres in the space of the game's head mesh: x to the wearer's left, y up, z to the back; `HEAD_AT` (stand.py)
@@ -34,6 +34,7 @@ class Cap:
     stand: tuple = (0.95, 0.75, 0.80)                                # how steeply the side starts from the band: front, side, back
     roll: tuple = (0.75, 0.95, 0.85)                                 # how far it has turned upright again where it reaches the rim
     crest: tuple = (1.55, 1.45, 1.25)                                # how high the top swells over the rim before it runs level
+    swell: float = 2.6                                               # within how many cm of the rim it has swollen to that; a kepi's top sinks in instead (crest below 0)
     middle: float = 10.2                                             # height of the middle of the top: it has to clear skull and hair
     dip: float = 0.12                                                # how far the top sinks between edge and middle
     hoop: float = 0.45                                               # how far everything is rounded
@@ -41,16 +42,26 @@ class Cap:
     # the peak: half angle at the band, length in front, slope below the level (degrees), curl
     peak: tuple = (63.0, 5.0, 41.0, 0.50)
     strap: tuple = (81.0, 0.35, 1.30, 0.17)                          # chin strap: angle of its buttons, height of its lower edge, width, thickness
+    button: float = 0.82                                             # radius of those buttons
+    loose: float = 1.0                                               # how uneven the crown's cloth lies
+    rings: tuple = (6.5, 2.6, 1.15, 0.42)                            # where the game mesh of the top has its rings, cm in from the rim
     badge: tuple = (6.0, 1.95, 2.35)                                 # height of its middle, half width, half height
 
     piped: bool = False                                              # coloured piping on rim and band
     corded: bool = False                                             # a twisted cord instead of a flat strap
+    embroidered: bool = False                                        # a general's kepi: oak leaves on the band, gold braid on the crown, a strap of gold lace
 
     # ---- frame
     def out(self, x, h, d):
         a = np.radians(self.tilt)
         x, h, d = np.broadcast_arrays(np.asarray(x, float), h, d)
         return np.stack([x, self.seat[0] + h * np.cos(a) - d * np.sin(a), self.seat[1] + h * np.sin(a) + d * np.cos(a)], -1)
+
+    def level(self, P):
+        """The other way round: x, h, d of points on the head."""
+        a = np.radians(self.tilt)
+        y, z = P[..., 1] - self.seat[0], P[..., 2] - self.seat[1]
+        return P[..., 0], y * np.cos(a) + z * np.sin(a), z * np.cos(a) - y * np.sin(a)
 
     def oval(self, t, half, front, back, k=2.0):
         """Outline round the head; t: angle from the front to the wearer's left."""
@@ -91,7 +102,7 @@ class Cap:
             mid = (self.rim[1] + self.rim[2]) / 2
             far = (1 - r) * self.rim[0]                              # cm in from the rim
             crest = self.three(t, self.crest)
-            h = self.middle + (h1 + crest - self.middle) * r ** 2.2 - crest * (1 - np.sqrt(np.clip(1 - np.clip(1 - far / 2.6, 0, 1) ** 2, 0, 1)))
+            h = self.middle + (h1 + crest - self.middle) * r ** 2.2 - crest * (1 - np.sqrt(np.clip(1 - np.clip(1 - far / self.swell, 0, 1) ** 2, 0, 1)))
             h = h - self.dip * np.sin(np.pi * np.clip((1 - r - 0.15) / 0.7, 0, 1)) ** 2
             B = np.stack([x1 * r, h, mid + (d1 - mid) * r], -1)
             P = np.concatenate([A, B[:, 1:]], 1)
@@ -152,12 +163,12 @@ class Cap:
     def slack(self, t, v, front=True):
         """Unevenness of the crown's side in cm; v: 0 at the band, 1 at the rim."""
         q = sum(a * np.sin(n * t + p + b * v) for n, a, p, b in ((3, 0.35, 0.4, 1.0), (5, 0.55, 2.1, -1.6), (8, 0.45, 4.0, 2.2), (13, 0.30, 1.2, -2.5), (21, 0.16, 5.2, 1.0)))
-        return 0.075 * q * np.sin(np.pi * np.clip(v, 0, 1)) ** 0.8 * (1 - 0.55 * np.cos(t))
+        return 0.075 * self.loose * q * np.sin(np.pi * np.clip(v, 0, 1)) ** 0.8 * (1 - 0.55 * np.cos(t))
 
     def slack_top(self, t, q):
         """The same for its top; q: 0 at the rim, 1 in the middle. It hangs a little between the hoop and the stiff front."""
         w = sum(a * np.sin(n * t + p + b * q) for n, a, p, b in ((2, 0.5, 0.8, 1.5), (3, 0.5, 2.6, -2.0), (5, 0.4, 4.4, 2.5), (9, 0.22, 0.9, -3.0)))
-        return 0.13 * w * np.clip(q / 0.35, 0, 1) ** 1.5 * np.clip((1 - q) / 0.5, 0, 1)
+        return 0.13 * self.loose * w * np.clip(q / 0.35, 0, 1) ** 1.5 * np.clip((1 - q) / 0.5, 0, 1)
 
     # ---- badge
     def surface(self, x, h):
@@ -192,7 +203,7 @@ class Cap:
         return self.out(P[..., 0], P[..., 1], P[..., 2]), (x, y)
 
     def badges(self, sheet):
-        return BADGES[self.key](self, sheet)
+        return BADGES[self.key](self, sheet) if self.key in BADGES else []
 
 
 def soft(a, b, x):
@@ -285,9 +296,12 @@ def soviet_badge(cap, sheet):
 
 BADGES = dict(west=west_badge, soviet=soviet_badge)
 WEST = Cap("cwp_male_cap_officer_west_01", "west", ("army_green", "olive_drab", "khaki", "khaki_red", "tropical", "tropical_red", "stone", "air_force", "white"))
-SOVIET = Cap("cwp_male_cap_officer_soviet_01", "soviet", ("army", "air_force", "parade", "white"), rim=(13.2, -14.7, 13.3), rise=(11.0, 8.9, 7.4), stand=(1.0, 0.8, 0.8), crest=(1.2, 1.3, 1.2),
+SOVIET = Cap("cwp_male_cap_officer_soviet_01", "soviet", ("army", "air_force", "parade", "parade_air_force", "white"), rim=(13.2, -14.7, 13.3), rise=(11.0, 8.9, 7.4), stand=(1.0, 0.8, 0.8), crest=(1.2, 1.3, 1.2),
              middle=10.3, dip=0.2, peak=(63.0, 4.9, 45.0, 0.45), badge=(4.9, 1.65, 2.0), piped=True, corded=True)
-CAPS = dict(west=WEST, soviet=SOVIET)
+# straight sides that lean in a little, a flat top sunk between them, a short flat peak
+KEPI = Cap("cwp_male_kepi_officer_01", "kepi", ("general",), band=4.9, lean=-0.16, rim=(8.75, -10.9, 10.7), rise=(10.3, 10.6, 11.4), stand=(0.36, 0.36, 0.36), roll=(0.25, 0.25, 0.25),
+           crest=(-0.75, -0.75, -0.75), swell=0.55, middle=10.2, dip=0.0, hoop=0.18, welt=0.12, peak=(58.0, 4.1, 29.0, 0.30), strap=(62.0, 0.30, 1.05, 0.12), button=0.62, loose=0.35, rings=(4.5, 1.35, 0.95, 0.30), embroidered=True)
+CAPS = dict(west=WEST, soviet=SOVIET, kepi=KEPI)
 
 
 def grid(f, a, b, *more):
@@ -307,8 +321,9 @@ def bare(cap, n=128):
     for s, k in ((1, "l"), (-1, "r")):
         a = np.radians(cap.strap[0]) * s
         c = cap.strap_at(np.array([float(s)]), 0.5, 0.40)[0]
-        parts["button_" + k] = dome(c, unit(np.array([np.sin(a), 0, -np.cos(a)])), 0.85, 0.40)
-    parts["badge"] = cap.badges(lambda name, kind, P, *a, **k: P)[0]
+        parts["button_" + k] = dome(c, unit(np.array([np.sin(a), 0, -np.cos(a)])), cap.button, 0.40 * cap.button / 0.82)
+    for P in cap.badges(lambda name, kind, P, *a, **k: P):
+        parts["badge"] = P
     return parts
 
 

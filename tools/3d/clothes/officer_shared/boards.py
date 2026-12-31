@@ -3,8 +3,10 @@ import numpy as np
 
 from surface import grid_normals, unit
 
-# Middle line (x, z) at the sleeve and at the collar, half width, where the point begins (share of the length)
+# Middle line (x, z) at the sleeve and at the collar, half width, where the point begins (share of the length): beside a stand collar,
+# and beside one that lies down on the shoulder
 BOARD = (21.75, -4.0), (9.15, -3.2), 2.95, 0.885
+SHORTER = (21.75, -4.0), (12.05, -3.35), 2.85, 0.855
 STRIPES = 1.05, 0.25                                                 # two of a senior officer: how far from the middle, half width
 STARS = (0.225, 1.05), (0.225, -1.05), (0.49, 0.0)                   # three of a colonel: share of the length, distance from the middle
 STAR = 1.0                                                           # their radius
@@ -12,10 +14,10 @@ BUTTON = 0.885                                                       # share of 
 THICK, BOW = 0.36, 0.34                                              # how thick a board is, how far its long edges bend down
 
 
-def board(skin, s):
+def board(skin, s, cut=BOARD):
     """A shoulder board: rows from the sleeve's seam to its point at the collar, columns from front to back. It is stiff: a single
     even curve that touches the shoulder where that is highest. skin: that side of the coat; s: 1 left, -1 right."""
-    (x0, z0), (x1, z1), wide, bend = BOARD
+    (x0, z0), (x1, z1), wide, bend = cut
     u, w = np.r_[np.linspace(0, bend, 34), np.linspace(bend, 1, 9)[1:]], np.linspace(-1, 1, 25)
     half = wide * np.where(u > bend, 1 - 0.95 * (u - bend) / (1 - bend), 1)
     X, Z = np.broadcast_to((x0 + (x1 - x0) * u)[:, None], (len(u), 25)), (z0 + (z1 - z0) * u)[:, None] + half[:, None] * w
@@ -48,9 +50,9 @@ def underside(p):
     return Piece("under" + p.name[-2:], "lining", Q, grid_normals(Q, -p.flip), None, r, [0, (nw - 1) / 2, nw - 1], side=p.side, K=1, flip=-p.flip, dense=0.45)
 
 
-def on_board(P, u, across, s):
+def on_board(P, u, across, s, cut=BOARD):
     """A point of the board, the way out of it and the way along it."""
-    (x0, _), (x1, _), wide, _ = BOARD
+    (x0, _), (x1, _), wide, _ = cut
     i = np.abs(np.abs(P[:, 12, 0]) - (x0 + (x1 - x0) * u)).argmin()
     j = np.interp(across, [-wide, wide], [0, 24])
     n = grid_normals(P)[i, int(round(j))]
@@ -79,7 +81,7 @@ def plate(P, s):
 
 def in_stripes(out, parts, pieces, stripes, braid_rows, repeat, piped=()):
     """Shifts the pattern coordinates (cm on the cloth) of what is trimmed into the middle of its stripe of the trimmings' patterns: boards
-    across it, tabs and a piped collar along it, sleeves with the piping of their cuffs, trousers with that of their side seams. A
+    and ties across it, tabs and a piped collar along it, sleeves with the piping of their cuffs, trousers with that of their side seams. A
     trouser leg is wider than a stripe and therefore pressed together a little; it has no pattern."""
     middle = lambda name: np.array([0, (stripes[name] + 0.5) / 4 * repeat])
     centre = lambda q: q - (q.min(0) + q.max(0)) / 2
@@ -93,6 +95,8 @@ def in_stripes(out, parts, pieces, stripes, braid_rows, repeat, piped=()):
             out[p.name] = centre(flat[:, ::-1] * [1, -1]) + middle("edging")
         elif p.name.startswith("tab"):
             out[p.name] = centre(flat) + middle("cuff")
+        elif p.name.startswith("tie"):
+            out[p.name] = centre(flat[:, ::-1] * [1, -1]) + middle("stars")
         elif p.name in piped:
             out[p.name] = centre(flat) + middle("cuff")
         elif p.name.startswith("trousers"):
@@ -104,6 +108,6 @@ def in_stripes(out, parts, pieces, stripes, braid_rows, repeat, piped=()):
             m = np.abs(r - (a + b) / 2) < 25
             v = v[m] - np.polyval(np.polyfit(r[m], v[m], 1), r[m]) + np.polyval(np.polyfit(r[m], v[m], 1), (a + b) / 2)
             out[p.name] = q + middle("cuff") - [0, v.mean()]
-        if p.name.startswith(("strap", "tab", "trousers")) or p.name in piped:
+        if p.name.startswith(("strap", "tab", "tie", "trousers")) or p.name in piped:
             print("  %s: within %.1f cm of its stripe's middle" % (p.name, np.ptp(out[p.name][:, 1]) / 2))
     return out
