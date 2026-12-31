@@ -1,8 +1,10 @@
 ﻿# Cold War Project: who can wear the field jacket, its cloths and the beret (docs/agents/areas/clothes.md).
-# Used only by the last sections of gfx/portraits/portrait_modifiers/cwp_clothes.txt and cwp_headgear.txt.
+# Used only by the last sections of cwp_clothes.txt, cwp_headgear.txt and cwp_hairstyles.txt in gfx/portraits/portrait_modifiers.
 # Culture zones, countries, characters and pops come from cwp_portrait_triggers.txt.
 #
 # The dates say from when to when a thing was in use. How often it is worn is decided by the weights there.
+#
+# cwp_portrait_field_dress is the one for other files: true for everyone whose field dress is settled.
 #
 # Naming:
 #   cwp_portrait_field_in_*        pop or character scope (both have an owner and a culture)
@@ -239,19 +241,77 @@ cwp_portrait_field_country_rebel = {
 	}
 }
 
-# Commanders of a coup or a rebel army (agitators of the Armed Forces), revolutionaries of the countryside, and in a country
-# that fights a liberation war or a revolution its soldiers and revolutionaries in politics. Old men keep their suit.
-cwp_portrait_field_guerrilla = {
+# Commanders in the field: generals who have arrived at a front, and in a country that fights a liberation war or a revolution
+# all its generals and the politicians of its Armed Forces. Rulers, admirals and all other generals keep their dress uniform.
+cwp_portrait_field_commander = {
 	cwp_portrait_character_adult_male = yes
+	cwp_portrait_field_known_in_olive = no
+	scope:character ?= {
+		cwp_portrait_field_in_issue = yes
+		is_ruler_of_own_country = no
+		NOT = { has_role_of_type = admiral }
+		OR = {
+			AND = {
+				has_role_of_type = general
+				is_on_front = yes
+			}
+			AND = {
+				owner ?= {
+					cwp_portrait_field_country_rebel = yes
+				}
+				OR = {
+					has_role_of_type = general
+					AND = {
+						has_role_of_type = politician
+						is_interest_group_type = ig_armed_forces
+					}
+				}
+			}
+		}
+	}
+}
+
+# Leaders the world knew in olive green: Castro and his brother, Guevara, Saddam Hussein, Sankara, Chavez, and Ortega until
+# he lost the election of 1990.
+cwp_portrait_field_known_in_olive = {
+	scope:character ?= {
+		OR = {
+			has_template = cwp_fig_CUB_fidel_castro
+			has_template = cwp_fig_CUB_raul_castro
+			has_template = cwp_fig_CUB_ernesto_guevara
+			has_template = cwp_fig_IRQ_saddam_hussein
+			has_template = cwp_fig_BKF_thomas_sankara
+			has_template = cwp_fig_VNZ_hugo_chavez
+			AND = {
+				has_template = cwp_fig_NIC_daniel_ortega
+				game_date < 1990.4.25
+			}
+		}
+	}
+}
+
+# Everyone whose field dress is settled before the rules draw anything. The weights of jacket and headgear are a thousand times
+# as high for them, which drowns every other uniform. Dress uniforms ask for "cwp_portrait_field_dress = no".
+# Guerrilla leaders and agitators below are not in it: they draw the jacket beside their civilian clothes.
+cwp_portrait_field_dress = {
+	OR = {
+		cwp_portrait_field_pop = yes
+		cwp_portrait_field_commander = yes
+		cwp_portrait_field_known_in_olive = yes
+	}
+}
+
+# Commanders of a coup or a rebel army (agitators of the Armed Forces), revolutionaries of the countryside, and in a country
+# that fights a liberation war or a revolution its revolutionaries in politics. Old men keep their suit.
+cwp_portrait_field_guerrilla = {
+	cwp_portrait_field_dress = no
+	cwp_portrait_character_adult_male = yes
+	cwp_portrait_character_military = no
 	cwp_portrait_character_monarch = no
 	cwp_portrait_character_clergy = no
 	cwp_portrait_character_business = no
 	scope:character ?= {
 		age < 60
-		NOR = {
-			has_role_of_type = general
-			has_role_of_type = admiral
-		}
 		OR = {
 			AND = {
 				has_role_of_type = agitator
@@ -267,25 +327,7 @@ cwp_portrait_field_guerrilla = {
 				owner ?= {
 					cwp_portrait_field_country_rebel = yes
 				}
-				OR = {
-					is_interest_group_type = ig_armed_forces
-					cwp_portrait_field_is_revolutionary = yes
-				}
-			}
-		}
-	}
-}
-
-# Generals who have arrived at a front, or who command in a liberation war or a revolution. All others, admirals, and politicians
-# and rulers from the Armed Forces keep their dress uniform.
-cwp_portrait_field_general = {
-	cwp_portrait_character_adult_male = yes
-	scope:character ?= {
-		has_role_of_type = general
-		OR = {
-			is_on_front = yes
-			owner ?= {
-				cwp_portrait_field_country_rebel = yes
+				cwp_portrait_field_is_revolutionary = yes
 			}
 		}
 	}
@@ -294,6 +336,7 @@ cwp_portrait_field_general = {
 # Young agitators in army surplus: revolutionaries of the Third World after Cuba, and the protest generation of the West
 # and Japan.
 cwp_portrait_field_agitator = {
+	cwp_portrait_field_dress = no
 	cwp_portrait_field_guerrilla = no
 	cwp_portrait_character_civilian = yes
 	cwp_portrait_character_adult_male = yes
@@ -335,31 +378,12 @@ cwp_portrait_field_is_protest_generation = {
 cwp_portrait_field_under_arms = {
 	OR = {
 		cwp_portrait_field_pop = yes
-		cwp_portrait_field_general = yes
+		cwp_portrait_field_commander = yes
 		cwp_portrait_field_guerrilla = yes
 	}
 }
 
-# Leaders the world knew in olive green: Castro and his brother, Guevara, Saddam Hussein, Sankara, Chavez, and Ortega until
-# he lost the election of 1990.
-cwp_portrait_field_known_in_olive = {
-	scope:character ?= {
-		OR = {
-			has_template = cwp_fig_CUB_fidel_castro
-			has_template = cwp_fig_CUB_raul_castro
-			has_template = cwp_fig_CUB_ernesto_guevara
-			has_template = cwp_fig_IRQ_saddam_hussein
-			has_template = cwp_fig_BKF_thomas_sankara
-			has_template = cwp_fig_VNZ_hugo_chavez
-			AND = {
-				has_template = cwp_fig_NIC_daniel_ortega
-				game_date < 1990.4.25
-			}
-		}
-	}
-}
-
-# Anyone who may be in a field jacket, once his army has one.
+# Anyone who may be in a field jacket, once his army has one. The known leaders do not ask their army.
 cwp_portrait_field_wearer = {
 	OR = {
 		cwp_portrait_field_under_arms = yes
@@ -380,13 +404,18 @@ cwp_portrait_field_wearer = {
 ####################
 
 cwp_portrait_field_cloth_olive = {
-	cwp_portrait_field_wearer = yes
 	OR = {
-		scope:pop ?= {
-			cwp_portrait_field_in_olive = yes
-		}
-		scope:character ?= {
-			cwp_portrait_field_in_olive = yes
+		cwp_portrait_field_known_in_olive = yes
+		AND = {
+			cwp_portrait_field_wearer = yes
+			OR = {
+				scope:pop ?= {
+					cwp_portrait_field_in_olive = yes
+				}
+				scope:character ?= {
+					cwp_portrait_field_in_olive = yes
+				}
+			}
 		}
 	}
 }
@@ -609,7 +638,7 @@ cwp_portrait_field_in_lizard_some = {
 cwp_portrait_field_cloth_birch = {
 	game_date >= 1968.1.1
 	cwp_portrait_field_under_arms = yes
-	cwp_portrait_field_general = no
+	cwp_portrait_field_commander = no
 	OR = {
 		scope:pop ?= {
 			cwp_portrait_field_in_soviet = yes
@@ -624,18 +653,72 @@ cwp_portrait_field_cloth_birch = {
 ### Headgear ###
 ################
 
-# Pops in field dress, but Sikhs keep the turban.
-cwp_portrait_field_pop_headgear = {
-	cwp_portrait_field_pop = yes
-	scope:pop ?= {
-		NOT = { religion = rel:sikh }
+cwp_portrait_field_sikh = {
+	OR = {
+		scope:pop ?= {
+			religion = rel:sikh
+		}
+		scope:character ?= {
+			religion = rel:sikh
+		}
 	}
 }
 
-# The flat British helmet: Britain and the other British peoples in the 1950s, India and Pakistan until about 1985. The game has
-# nothing like the rounder one that Britain had next, so its men are bareheaded or in a beret from then on.
+# Vanilla's African curls come through the felt of a beret, and the close crop that they get instead comes through helmets.
+cwp_portrait_field_african_descent = {
+	OR = {
+		scope:pop ?= {
+			culture = {
+				has_discrimination_trait_group = heritage_group_african
+			}
+		}
+		scope:character ?= {
+			culture = {
+				has_discrimination_trait_group = heritage_group_african
+			}
+		}
+	}
+}
+
+# Historical figures keep the hair of their own. It does not fit under every hat, so they get no beret unless known by it.
+cwp_portrait_field_own_hair = {
+	scope:character ?= {
+		is_historical = yes
+	}
+}
+
+# Everyone in field dress who gets a haircut for it.
+cwp_portrait_field_hair = {
+	cwp_portrait_field_dress = yes
+	cwp_portrait_field_own_hair = no
+}
+
+# Leaders known by their beret: Guevara, Saddam Hussein, Sankara, Chavez, and Montgomery.
+cwp_portrait_field_known_in_beret = {
+	scope:character ?= {
+		OR = {
+			has_template = cwp_fig_CUB_ernesto_guevara
+			has_template = cwp_fig_IRQ_saddam_hussein
+			has_template = cwp_fig_BKF_thomas_sankara
+			has_template = cwp_fig_VNZ_hugo_chavez
+			has_template = BOZ_bernard_montgomery
+		}
+	}
+}
+
+# Everyone else in field dress is bareheaded or draws a helmet or a beret. Sikhs keep the turban.
+cwp_portrait_field_headgear = {
+	cwp_portrait_field_dress = yes
+	cwp_portrait_field_sikh = no
+	cwp_portrait_field_known_in_beret = no
+}
+
+# Helmets are for pops only, except in Vietnam. The game has no American or later western one: those men go bareheaded or in a
+# beret until we have a helmet of our own.
+# The flat British helmet: Britain and the other British peoples in the 1950s, India and Pakistan until about 1985.
 cwp_portrait_field_helmet_british = {
-	cwp_portrait_field_pop_headgear = yes
+	cwp_portrait_field_headgear = yes
+	cwp_portrait_field_african_descent = no
 	scope:pop ?= {
 		OR = {
 			AND = {
@@ -666,43 +749,88 @@ cwp_portrait_field_helmet_british = {
 	}
 }
 
-# The green sun helmet of the Vietnamese communists.
+# The green sun helmet of the Vietnamese communists, generals included.
 cwp_portrait_field_helmet_vietnamese = {
-	cwp_portrait_field_pop_headgear = yes
-	scope:pop ?= {
-		owner ?= {
-			cwp_portrait_country_communist = yes
+	cwp_portrait_field_headgear = yes
+	cwp_portrait_uniform_communist = yes
+	OR = {
+		scope:pop ?= {
+			culture = {
+				has_discrimination_trait = heritage_vietnamese
+			}
 		}
-		culture = {
-			has_discrimination_trait = heritage_vietnamese
+		scope:character ?= {
+			culture = {
+				has_discrimination_trait = heritage_vietnamese
+			}
 		}
 	}
 }
 
-# The round steel helmet of all the others.
-cwp_portrait_field_helmet = {
-	cwp_portrait_field_pop_headgear = yes
-	cwp_portrait_uniform_britain = no
+# The round steel helmet with the star: the Soviet Union and the other communist armies, China until its beret. It is a Japanese
+# one of 1930, so nobody else wears it.
+cwp_portrait_field_helmet_round = {
+	cwp_portrait_field_headgear = yes
+	cwp_portrait_field_african_descent = no
+	cwp_portrait_pop_military = yes
+	cwp_portrait_uniform_communist = yes
 	cwp_portrait_field_helmet_british = no
 	cwp_portrait_field_helmet_vietnamese = no
+	cwp_portrait_field_beret_china = no
+}
+
+# Men who may draw one of these helmets.
+cwp_portrait_field_helmet_any = {
+	OR = {
+		cwp_portrait_field_helmet_british = yes
+		cwp_portrait_field_helmet_vietnamese = yes
+		cwp_portrait_field_helmet_round = yes
+	}
+}
+
+# Men whose army had a helmet that we cannot show, and no beret for everyday.
+cwp_portrait_field_helmet_missing = {
+	cwp_portrait_field_headgear = yes
+	cwp_portrait_field_helmet_any = no
+	cwp_portrait_field_beret_everyday = no
+	cwp_portrait_field_beret_china = no
 }
 
 cwp_portrait_field_beret_regular = {
-	OR = {
-		cwp_portrait_field_pop_headgear = yes
-		cwp_portrait_field_general = yes
-	}
+	cwp_portrait_field_headgear = yes
+	cwp_portrait_field_own_hair = no
 }
 
-# All armies but the American and the communist ones. Berets became usual in the years after the war; British tank crews,
-# paratroopers and commandos already had theirs.
+# All armies but the American and the communist ones.
 cwp_portrait_field_beret_west = {
 	cwp_portrait_field_beret_regular = yes
 	cwp_portrait_uniform_usa = no
 	cwp_portrait_uniform_communist = no
+	NOR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_no_beret_yet = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_no_beret_yet = yes
+		}
+	}
+}
+
+# Armies that came late to the beret: West Germany in March 1970, Japan in the 1990s.
+cwp_portrait_field_in_no_beret_yet = {
 	OR = {
-		game_date >= 1950.1.1
-		cwp_portrait_uniform_britain = yes
+		AND = {
+			game_date < 1970.3.2
+			owner ?= {
+				c:GER ?= this
+			}
+		}
+		AND = {
+			game_date < 1992.1.1
+			owner ?= {
+				c:JAP ?= this
+			}
+		}
 	}
 }
 
@@ -714,7 +842,8 @@ cwp_portrait_field_beret_usa = {
 # Naval infantry, tank crews and paratroopers, but not their generals.
 cwp_portrait_field_beret_communist = {
 	game_date >= 1963.1.1
-	cwp_portrait_field_pop_headgear = yes
+	cwp_portrait_field_beret_regular = yes
+	cwp_portrait_pop_military = yes
 	cwp_portrait_uniform_communist = yes
 }
 
@@ -722,10 +851,7 @@ cwp_portrait_field_beret_communist = {
 cwp_portrait_field_beret_everyday = {
 	cwp_portrait_field_beret_regular = yes
 	OR = {
-		AND = {
-			game_date >= 1950.1.1
-			cwp_portrait_uniform_britain = yes
-		}
+		cwp_portrait_uniform_britain = yes
 		scope:pop ?= {
 			cwp_portrait_field_in_beret_everyday = yes
 		}
@@ -810,7 +936,7 @@ cwp_portrait_field_in_beret_red = {
 cwp_portrait_field_beret_guerrilla = {
 	game_date >= 1956.1.1
 	cwp_portrait_field_guerrilla = yes
-	cwp_portrait_field_known_in_olive = no
+	cwp_portrait_field_own_hair = no
 	scope:character ?= {
 		culture = {
 			NOT = { has_discrimination_trait = heritage_iranian }
@@ -822,6 +948,7 @@ cwp_portrait_field_beret_guerrilla = {
 cwp_portrait_field_militant = {
 	game_date >= 1966.1.1
 	cwp_portrait_field_agitator = yes
+	cwp_portrait_field_own_hair = no
 	scope:character ?= {
 		cwp_portrait_field_is_protest_generation = yes
 	}
