@@ -25,9 +25,9 @@ Paths are relative to the mod root. The vanilla game folder (read only) and the 
 4. **Encoding.** `.txt`, `.yml`, `.gui` files are UTF-8 **with BOM** (`EF BB BF`). Keep each file's existing line endings (most files are LF; a few, such as three `common/history` files, are CRLF: check with `file`). Tabs for indentation. PowerShell's `WriteAllText` with a no-BOM encoding strips the BOM: re-add it. Three files have no BOM on purpose and stay that way: the two in `common/coat_of_arms/template_lists/` and the generated `map_data/province_terrains.txt`. `.metadata/metadata.json` is plain JSON without BOM. The modding guide's `add_bom.py` does not know about those three files: give it the files you created, never the mod root.
 5. **Every key needs its other halves.** A new object usually needs: localization (`localization/english/cwp/...`), an icon path that exists, and every reference it makes (technology, building, goods, law...) must resolve to something defined in the mod, not in vanilla.
 6. **No Victorian leftovers.** References to vanilla-only content (1836 countries, journal entries, techs, buildings, laws, DLC flavour) are removed or remapped to mod content, not kept alive.
-7. **Clean error.log is the acceptance test.** A change is not done until a game launch shows no new lines. See `.claude/reference/debugging.md` for the triage workflow and the list of engine-side lines to ignore.
+7. **Clean error.log is the acceptance test for a release.** Changes are collected and launched together (`AGENTS.md`, "Game testing"), so hand yours over with the static checks passed and marked untested in game. See `.claude/reference/debugging.md` for the triage workflow and the list of engine-side lines to ignore.
 8. **Back up before bulk edits** (more than a handful of files, or any scripted rewrite): in git, commit first; in a mod folder outside git, copy into `_cold_war_backups/`. Make bulk-edit scripts rerunnable and keep them in the scratchpad, not in the mod.
-9. **Binary map files are off limits** (`provinces.png`, `heightmap.*`, `rivers.png`, `nodes.dat`, `*.bin`). They are edited in the in-game map editor. Text map data is fine.
+9. **Binary map files are off limits** (`provinces.png`, `heightmap.*`, `rivers.png`, `nodes.dat`, `*.bin`). They are edited in the in-game map editor, which a map project approved by the maintainers may do. Text map data is fine.
 10. **Delete an entry or file together with everything that references it** (list entries, loc, history, on_actions): grep the key first, and name the deletion in your report. If vanilla or the engine may still reference the key, stub it instead (`docs/agents/rebuild-crash-fix.md`, R6). Content already committed to git can be restored, so deleting it needs no approval. Dropping a whole feature is the maintainers' decision (`AGENTS.md`, working rule 4), and in a mod folder outside git, ask first.
 
 ## How this mod overrides vanilla
@@ -65,7 +65,7 @@ Naming: new mod-only files are prefixed `cwp_`; files in `replace_paths` folders
 3. Copy structure from a working example in the mod (or vanilla), then change content. Do not invent structure.
 4. Look up every engine name you write (rule 2) as you write it, not afterwards.
 5. After editing, run `python ".claude/tools/check_mod.py" <paths you touched>` (BOM, brace balance, loc syntax, duplicate keys), then check by hand that every new key has loc and every referenced key exists in the mod (`Grep` it). For content, also run the content checker (below).
-6. Get a game launch and read `logs/error.log`; fix what the change introduced. Without a game install, hand the branch over and maintainers launch it (`AGENTS.md`, "Game testing"). Until a launch has run, say plainly that the change is untested in game, and name anything that rests on a guide statement marked [WIKI] or [VERIFY].
+6. Hand the branch over for the next combined game test (`AGENTS.md`, "Game testing"). If you have the game, launch it, read `logs/error.log` and fix what the change introduced. Until a launch has run, say plainly that the change is untested in game, and name anything that rests on a guide statement marked [WIKI] or [VERIFY].
 7. Before reporting or queuing the work, have an independent subagent review it (`AGENTS.md` working rule 6).
 
 Research, bulk lookups, log triage and batch edits can be handed to sub-agents at any of these steps; the review cannot be skipped. See "Sub-agents".
@@ -129,7 +129,7 @@ Sub-agents (the Agent tool) suit this mod's work: it means searching megabytes o
 
 The two required rows are the project's rule that no agent grades its own work (`AGENTS.md`, working rule 6). Brief the reviewer with the goal, the diff and the rules, not your conclusion, so it reads the work fresh. Planners for major content each get the same brief and do not see each other's drafts; the judge gets the brief and both drafts, unlabelled by author. One review round is enough unless the fixes were large (working rule 6).
 
-Run independent agents in parallel, in one message, and no more than three at once. Do the work directly when it is one or two searches, when the next step depends on having read the material yourself, or when it turns on a decision the user has to make.
+Run independent agents in parallel, in one message, and normally no more than three at once, to hold down cost (more when a maintainer asks for a big push). Do the work directly when it is one or two searches, when the next step depends on having read the material yourself, or when it turns on a decision the user has to make.
 
 **Brief every agent completely.** It starts with none of this conversation and may not have this file in view. Each prompt gives:
 

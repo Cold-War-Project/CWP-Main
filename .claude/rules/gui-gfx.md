@@ -11,20 +11,20 @@ paths:
 
 # GUI, graphics, audio
 
-**Check every on-screen change in the real GUI**: get an in-game screenshot (maintainers book one with `cwp-gui-batch`, `docs/agents/forge-testing.md`) and read it before the change lands, so nothing overflows or overlaps.
+**Check every on-screen change in the real GUI**: get an in-game screenshot (maintainers book one with `cwp-gui-batch`, `docs/agents/forge-testing.md`) and read it before the change is released, so nothing overflows or overlaps.
 
 ## What the mod ships
 
 - `gfx/interface/icons/`: `building_icons`, `generic_icons`, `goods_icons`, `invention_icons`, `lens_toolbar_icons`, `production_method_icons`.
 - `gfx/map/`: `air_graphics`, `army_dioramas`, `city_data` (`city_centerpiece`, `city_types`, `city_vfx`), `fleet_dioramas`, `fleet_entities`, `front_entities`, `spline_network`.
 - `gfx/models/buildings`, `gfx/portraits/portrait_animations`, `gfx/portraits/portrait_modifiers`.
-- **The interface is mostly vanilla.** `gui/` holds a few mod files (`git ls-files gui`). Add only small new files, not copies of whole vanilla windows.
+- **The interface is mostly vanilla.** `gui/` holds a few mod files (`git ls-files gui`). Prefer small new files. Copy a whole vanilla window only when a fix or feature needs it: start from the current game version's file, mark every change with `CWP`, and say "same-name overwrite" in the first line. `git grep -il "same-name overwrite" -- gui` then lists them all, because each copy has to be compared with vanilla again after a game patch.
 
 Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fleet_entities`, `front_entities`, `spline_network/military_route_graphics`, `spline_network/route_graphics`, `gfx/portraits/portrait_animations`, `portrait_modifiers`.
 
 ## Textures and icons
 
-- Format: `.dds` (vanilla also reads `.png`/`.tga` in places; stay with `.dds`). Agents can inspect, size-check, crop and convert images (`python3` with Pillow) and see them in game (`vic-shot`), but do not generate pictures with AI. Icons can be made from openly licensed pictures with `tools/icon_art/` (record the source in `gfx/interface/icons/icon_sources.csv`, see its README). When other art is missing, point the entry at an existing placeholder (`gfx/interface/icons/invention_icons/invention_placeholder.dds`) and list the placeholders in the PR. A replacement texture must keep vanilla's dimensions.
+- Format: `.dds` (vanilla also reads `.png`/`.tga` in places; stay with `.dds`). Agents can inspect, size-check, crop and convert images (`python3` with Pillow) and see them in game (`vic-shot`), and paintings made with an image generator are fine for event pictures and loading screens (`docs/agents/areas/event-art.md`). Generated icons and other generated art need the maintainers' yes first. Icons can be made from openly licensed pictures with `tools/icon_art/` (record the source in `gfx/interface/icons/icon_sources.csv`, see its README). When other art is missing, point the entry at an existing placeholder (`gfx/interface/icons/invention_icons/invention_placeholder.dds`) and list the placeholders in the PR. A replacement texture must keep vanilla's dimensions.
 - Paths in script are relative to the game root, forward slashes, quoted: `"gfx/interface/icons/goods_icons/steel.dds"`. A mod file at the same relative path as a vanilla texture replaces it. **A path that exists in neither the mod nor vanilla logs an error and shows a blank or pink square:** check with Glob in both trees before writing a path. Vanilla also includes `game/dlc/*/gfx`; search there too.
 - Vanilla icon folders (`gfx/interface/icons/`): `building_icons` (+`backgrounds`), `goods_icons`, `production_method_icons`, `invention_icons`, `law_icons`, `institution_icons`, `ig_icons`, `ig_trait_icons`, `ideology_icons`, `character_trait_icons`, `event_icons`, `timed_modifier_icons`, `state_trait_icons`, `decree`, `war_goals`, `military_icons`, `ships`, `company_icons`, `religion_icons`, `pops_icons`, `politics_icons`, `diplomatic_action_icons`, `diplomatic_treaties_articles_icons`, `principles_icons`, `generic_icons`, and more.
 - Event pictures are videos referenced by name: `event_image = { video = "unspecific_automobile" }`; names are aliases in `gfx/media_aliases/media_aliases.txt` (the `.bk2` files are in `gfx/event_pictures`). Use an existing alias, or a still painting: `event_image = { texture = "gfx/event_pictures/cwp/<name>.dds" }` (format and rules: `docs/agents/areas/event-art.md`).
@@ -51,7 +51,10 @@ Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fl
 ## Models (`gfx/models`)
 
 - `.mesh` and `.anim` are binary. `.asset` files are text: `pdxmesh = { name = "x_mesh" file = "x.mesh" meshsettings = { texture_diffuse = "..." shader = "standard" } }` and `entity = { name = "x_entity" pdxmesh = "x_mesh" ... }`. Script and map data refer to **entity** and **mesh names**, not file names.
-- Reusing vanilla meshes under new entity names is possible in a new `.asset` file. New static models (no skeletons or animation yet) can be made with Blender and the scripts in `tools/3d`; paths, conventions and licence rules are in `docs/agents/areas/models-3d.md`. Never edit or commit Paradox's own meshes.
+- Reusing vanilla meshes under new entity names is possible in a new `.asset` file. New static models can be made with Blender and the scripts in `tools/3d`; paths, conventions and licence rules are in `docs/agents/areas/models-3d.md`. The game's own meshes and textures may go in the repo when we changed them, and unchanged ones when that serves a purpose; otherwise reuse them by name.
+- **Outside art, one rule for flags, icons, models and pictures:** public domain, CC0, CC BY (or plain attribution) and CC BY-SA are all fine. Record the source, author and licence where that kind of art keeps its list, and credit the author in `credits.txt` (CC BY-SA: name the licence there too, and say that our changed version carries the same one). Never non-commercial, no-derivatives, "editorial" or "personal use" licences, and nothing ripped from another game.
+- **What may go in the repo** (Jack, 2026-12-31): changed vanilla files; selected unchanged vanilla files or assets when they serve a purpose; assets from another mod whose makers gave permission (note who and when beside the source); real logos, trademarks and liveries from outside sources (take one down if its owner complains). What stays out is wholesale copying: the whole game or large parts of it, another game's assets, or another mod's assets without permission.
+- **Screenshots of the mod** may go on GitHub, in pull requests and guides, also when they show the game's art. The privacy rules still hold: nothing personal in the picture.
 
 ## Portraits (`gfx/portraits`)
 
