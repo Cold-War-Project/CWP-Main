@@ -5,7 +5,7 @@
 
 VIC3 names the folder `game` of the installed game (read only). Rule: within a group of portrait_modifiers the highest weight wins,
 equal weights draw lots; then the numbers in the gene template are the shares. Everybody owns every DLC here; --no-dlc: none.
-Laws and single religions count as no, so monarchies, theocracies and Sikhs are not tried.
+Laws count as no unless the person says otherwise (`theocracy`), single religions too (`faith`), so the tables here try neither.
 """
 import collections
 import glob
@@ -104,6 +104,12 @@ def one(k, op, v, w, scope):
         return v[3:] == w["culture"]
     if k.startswith("cu:"):
         return k[3:] == w["culture"]
+    if k.startswith("c:") and v == "this":
+        return k[2:] == w.get("tag")
+    if v == "this" and k.startswith("rel:") or k == "religion":
+        return (k[4:] if v == "this" else v[4:]) == w.get("faith")
+    if k == "has_law_or_variant" and v == "law_type:law_theocracy":
+        return w.get("theocracy", False)
     if k == "is_pop_type":
         return w.get("pop") == v
     if k == "has_role_of_type":
@@ -119,7 +125,7 @@ def one(k, op, v, w, scope):
     if k == "has_dlc_feature":
         return "--no-dlc" not in sys.argv
     if k == "is_adult":
-        return v == "yes"
+        return w.get("is_adult", True) == (v == "yes")
     if k in ("is_historical", "is_female", "is_ruler_of_own_country"):
         return w.get(k, False) == (v == "yes")
     UNKNOWN[k] += 1                                                  # no for everybody
