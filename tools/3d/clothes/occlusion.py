@@ -4,31 +4,45 @@ import numpy as np
 from numba import njit, prange
 
 
+@njit(cache=True)
+def _build(lo, hi, leaf):
+    n = len(lo)
+    mid = (lo + hi) / 2
+    order = np.arange(n)
+    boxes, link = np.empty((2 * n + 1, 6)), np.zeros((2 * n + 1, 2), np.int64)
+    todo = np.empty((128, 4), np.int64)
+    todo[0] = 0, n, -1, 0
+    top, count = 1, 0
+    while top:
+        top -= 1
+        i, j, parent, side = todo[top]
+        k = count
+        count += 1
+        o = order[i:j]
+        for a in range(3):
+            boxes[k, a], boxes[k, a + 3] = lo[o, a].min(), hi[o, a].max()
+        if parent >= 0:
+            link[parent, side] = k
+        if j - i <= leaf:
+            link[k, 0], link[k, 1] = -(i + 1), j - i
+            continue
+        axis, wide = 0, -1.0
+        for a in range(3):
+            q = mid[o, a]
+            if q.max() - q.min() > wide:
+                axis, wide = a, q.max() - q.min()
+        m = (j - i) // 2
+        order[i:j] = o[np.argsort(mid[o, axis])]
+        todo[top], todo[top + 1] = (i, i + m, k, 0), (i + m, j, k, 1)
+        top += 2
+    return boxes[:count], link[:count], order
+
+
 def tree(V, T, leaf=4):
     """Box tree over triangles: (boxes (n, 6), children/first (n, 2), triangles as corner + two edges)."""
     a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
-    lo, hi = np.minimum(np.minimum(a, b), c), np.maximum(np.maximum(a, b), c)
-    mid = (lo + hi) / 2
-    order = np.arange(len(T))
-    boxes, link, todo = [], [], [(0, len(T), -1, 0)]
-    while todo:
-        i, j, parent, side = todo.pop()
-        k = len(boxes)
-        o = order[i:j]
-        boxes.append(np.r_[lo[o].min(0), hi[o].max(0)])
-        link.append([0, 0])
-        if parent >= 0:
-            link[parent][side] = k
-        if j - i <= leaf:
-            link[k] = [-(i + 1), j - i]
-            continue
-        axis = np.argmax(np.ptp(mid[o], axis=0))
-        m = (j - i) // 2
-        order[i:j] = o[np.argpartition(mid[o, axis], m)]
-        todo.append((i, i + m, k, 0))
-        todo.append((i + m, j, k, 1))
-    t = np.c_[a, b - a, c - a][order]
-    return np.array(boxes), np.array(link, np.int64), t
+    boxes, link, order = _build(np.minimum(np.minimum(a, b), c), np.maximum(np.maximum(a, b), c), leaf)
+    return boxes, link, np.c_[a, b - a, c - a][order]
 
 
 @njit(cache=True, fastmath=True)

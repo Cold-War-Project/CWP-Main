@@ -65,6 +65,11 @@ def pulled(*path):
     return [(x, y + (BUTTON_Y - 107.4)) for x, y in path]
 
 
+# How high the drawn folds are, as a share of the heights below, and the fine creases between them: greatest height (cm) and how
+# lively. In full they looked like stains round the button on light cloth in a hard light.
+HIGH = 0.7
+FINE = 0.14, 1.0
+
 # trunk: front edge at 0, side seam to the back at about 27, centre back at about 51 (cm round the body)
 FRONT = [
     # the closed button pulls: soft folds to the chest, the side and the hip
@@ -121,7 +126,7 @@ def trunk(q, side, seed=11, waist=1.0):
         p = np.asarray(f["path"], float)
         p = p + rng.normal(0, 0.55, 2) + np.outer(np.linspace(0, 1, len(p)), rng.normal(0, 0.9, 2))
         k = dict(f, path=p)
-        k["height"] = f["height"] * rng.uniform(0.65, 1.15) * (waist if np.asarray(f["path"])[:, 1].mean() > 92 else 1)
+        k["height"] = f["height"] * rng.uniform(0.65, 1.15) * (waist if np.asarray(f["path"])[:, 1].mean() > 92 else 1) * HIGH
         h += fold(q, **k)
     return h.reshape(shape)
 
@@ -163,7 +168,7 @@ def crumple(q, use, extra, reach, steps=1500, bend=160.0, give=0.10, seed=3):
     return h
 
 
-def creases(q, use, quiet, side, reach=0.2, much=1.5, back=False, cell=0.25, **how):
+def creases(q, use, quiet, side, reach=FINE[0], much=FINE[1], back=False, cell=0.25, **how):
     """Heights of the finer creases of one front (side 1 or -1) or of the back (side 0): the cloth gets a little more
     length than room round the closed button, under the arms, at the waist and in the small of the back.
     The sheet is simulated on an even grid of its own and laid back on the piece."""

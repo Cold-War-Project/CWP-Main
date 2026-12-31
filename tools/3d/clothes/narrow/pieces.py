@@ -1,11 +1,11 @@
-"""The narrow suit's mesh: the fronts have a facing, slimmer sleeves and legs do with fewer triangles. The shirt front lies midway
-between skin and jacket, and the pocket flaps close down to the jacket at their edges."""
+"""The narrow suit's pieces: its low pocket flaps lie as close at the corners as elsewhere, and the front of its shirt midway between skin
+and jacket."""
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
 from run import like
 
-like(globals(), FACING=(0, 9, 21), SLEEVE_TRIANGLES=1920, TROUSER_TRIANGLES=2310)
+like(globals(), FLAP_LINES=(0.0, 0.26, 0.66, 0.93))
 common = build
 
 
@@ -17,9 +17,6 @@ def build(d, parts):
         parts[k] = P - grid_normals(P, sign_out(P, spine(P))) * (0.10 * v ** 2 * abs(2 * u - 1) ** 3)[..., None]
     out = common(d, parts)
     between(out)
-    for p in out:
-        if p.name.startswith("flap"):
-            foot(p, out)
     return out
 
 
@@ -46,19 +43,3 @@ def between(pieces, most=0.5):
         rise = np.where((up < 4) & (down < 4), np.clip((up - down) / 2, 0, most), 0)
         p.P = p.P + p.n * gaussian_filter(rise.reshape(p.P.shape[:2]), 6)[..., None]
         p.n = grid_normals(p.P, p.flip)
-
-
-def foot(p, pieces, deep=0.30):
-    """Draws the edge of a flap down into the jacket: else one sees the background between the two at the outline."""
-    jacket = layers(pieces, ("front", "back"), 1)
-    (r0, c0), (nr, nc) = (p.r0, p.c0), p.core
-    inner = np.clip(np.arange(p.P.shape[0]), r0, r0 + nr - 1)[:, None], np.clip(np.arange(p.P.shape[1]), c0, c0 + nc - 1)[None]
-    m = p.n[inner]                                                   # the way down is that of the cloth inside the edge
-    ring = np.zeros(p.P.shape[:2], int)
-    for k, a in ((1, 1), (2, 0)):
-        ring[[a, -1 - a]], ring[:, [a, -1 - a]] = np.maximum(ring[[a, -1 - a]], k), np.maximum(ring[:, [a, -1 - a]], k)
-    e = p.use & (ring == 2)
-    far = cast(p.P[e] + m[e], -m[e], *jacket, 4.0)
-    down = np.zeros(p.P.shape[:2])
-    down[e] = np.where(far < 4, np.maximum(far - 1 + deep, 0), 0)
-    p.P = np.where(p.use[..., None], p.P - m * down[..., None], p.P)

@@ -47,11 +47,10 @@ SUITS = dict(navy=("cwp_wool_worsted", NAP, (0.120, 0.136, 0.190), None),
              wide_bottle_green=("cwp_wool_worsted", NAP, (0.120, 0.172, 0.142), None),
              wide_grey_check=("cwp_wool_plaid", NAP, (0.390, 0.392, 0.395), (0.205, 0.208, 0.220), (0.215, 0.265, 0.360)),
              wide_dark_grey=("cwp_wool_worsted", NAP, (0.232, 0.235, 0.244), None))
-WHITE, CREAM, BLUE, STRIPE = (1, 1, 0.985), (0.985, 0.96, 0.89), (0.83, 0.90, 0.975), (0.52, 0.63, 0.80)
-# the wide suit's cream and pale blue. In the light of a portrait the two above are as white as white: a sunlit shirt is over-exposed.
-# These are deep enough to keep their colour there, and with little green, or the light would make them lemon and turquoise
-ECRU, PALE = (0.91, 0.815, 0.69), (0.62, 0.72, 0.90)
-SAND, SKY, MARINE = (0.68, 0.53, 0.36), (0.46, 0.58, 0.77), (0.25, 0.40, 0.66)      # its soft stripes: on cream, on pale blue, on white
+# Shirts. In the light of a portrait a sunlit shirt is over-exposed: a cream or a pale blue as one would dye it is as white as white there. These
+# are deep enough to keep their colour, and have little green in them, or the light would make them lemon and turquoise.
+WHITE, CREAM, BLUE = (1, 1, 0.985), (0.91, 0.815, 0.69), (0.62, 0.72, 0.90)
+STRIPE, SAND, SKY, MARINE = (0.52, 0.63, 0.80), (0.68, 0.53, 0.36), (0.46, 0.58, 0.77), (0.25, 0.40, 0.66)      # their stripes: on white, on cream, on pale blue; on the wide suit's white
 # tie, its figure, shirt; if there are any: the tie's second figure, the shirt's stripes
 OUTFITS = dict(burgundy=((0.290, 0.085, 0.110), (0.58, 0.50, 0.38), WHITE), navy=((0.105, 0.130, 0.225), (0.50, 0.53, 0.58), WHITE),
                green=((0.105, 0.185, 0.140), (0.54, 0.47, 0.29), CREAM), steel=((0.255, 0.310, 0.390), (0.13, 0.16, 0.25), WHITE),
@@ -66,12 +65,12 @@ OUTFITS = dict(burgundy=((0.290, 0.085, 0.110), (0.58, 0.50, 0.38), WHITE), navy
                pewter=((0.345, 0.350, 0.365), (0.15, 0.16, 0.20), WHITE), wine_on_blue=((0.195, 0.062, 0.082), (0.30, 0.34, 0.44), BLUE),
                # of the wide suit: each in three colours
                maroon=((0.228, 0.060, 0.080), (0.085, 0.100, 0.190), WHITE, (0.64, 0.58, 0.45), MARINE), midnight=((0.085, 0.105, 0.200), (0.330, 0.095, 0.120), WHITE, (0.58, 0.61, 0.67), MARINE),
-               rust=((0.268, 0.122, 0.078), (0.150, 0.095, 0.075), ECRU, (0.72, 0.60, 0.41), SAND), cocoa=((0.205, 0.130, 0.090), (0.345, 0.200, 0.115), ECRU, (0.70, 0.60, 0.42), SAND),
-               amber=((0.312, 0.228, 0.112), (0.215, 0.125, 0.075), ECRU, (0.78, 0.70, 0.52), SAND), pine=((0.075, 0.155, 0.110), (0.380, 0.305, 0.150), ECRU, (0.66, 0.63, 0.49), SAND),
+               rust=((0.268, 0.122, 0.078), (0.150, 0.095, 0.075), CREAM, (0.72, 0.60, 0.41), SAND), cocoa=((0.205, 0.130, 0.090), (0.345, 0.200, 0.115), CREAM, (0.70, 0.60, 0.42), SAND),
+               amber=((0.312, 0.228, 0.112), (0.215, 0.125, 0.075), CREAM, (0.78, 0.70, 0.52), SAND), pine=((0.075, 0.155, 0.110), (0.380, 0.305, 0.150), CREAM, (0.66, 0.63, 0.49), SAND),
                tin=((0.330, 0.338, 0.356), (0.110, 0.130, 0.230), WHITE, (0.300, 0.085, 0.110), MARINE), azure=((0.112, 0.150, 0.238), (0.070, 0.085, 0.165), WHITE, (0.56, 0.64, 0.77), MARINE),
                grape=((0.220, 0.095, 0.165), (0.075, 0.075, 0.125), WHITE, (0.60, 0.52, 0.58), MARINE), coal=((0.090, 0.090, 0.098), (0.290, 0.295, 0.310), WHITE, (0.60, 0.60, 0.62), MARINE),
-               crimson=((0.305, 0.070, 0.085), (0.080, 0.095, 0.180), PALE, (0.66, 0.66, 0.68), SKY))
-SHIRTS = dict(white=(WHITE, MARINE), cream=(ECRU, SAND), blue=(PALE, SKY))      # in WORN, "maroon/cream" is that outfit with another shirt
+               crimson=((0.305, 0.070, 0.085), (0.080, 0.095, 0.180), BLUE, (0.66, 0.66, 0.68), SKY))
+SHIRTS = dict(white=(WHITE, MARINE), cream=(CREAM, SAND), blue=(BLUE, SKY))      # in WORN, "maroon/cream" is that outfit with another shirt
 WORN = dict(navy="burgundy navy steel red silver burgundy plum ochre", charcoal="burgundy navy steel red silver black plum green",
             grey_pinstripe="burgundy navy steel red silver black plum navy", mid_grey="burgundy navy green red black steel plum brown",
             brown="burgundy navy green ochre brown black green red",
@@ -231,7 +230,7 @@ def patterns(out):
     pattern(out, "cwp_silk_knit", None, (0.016 * loops, 5.4), matt)
     pattern(out, "cwp_wool_glen", glen(), None, None)
     shiny = props.copy()                                             # hard-twisted yarns with mohair in them: hardly any nap, a faint sheen
-    shiny[..., 1], shiny[..., 2], shiny[..., 3] = 0.10, 0.20, 0.60 + (props[..., 3] - 0.80)
+    shiny[..., 1], shiny[..., 2], shiny[..., 3] = 0.10, 0.12, 0.70 + (props[..., 3] - 0.80)
     pattern(out, "cwp_wool_sharkskin", sharkskin(), (0.4 * h, size), shiny)
     weave = 0.0016 * (wave(64 * x) + wave(64 * y))
     pattern(out, "cwp_cotton_poplin", np.zeros((N, N)), (weave, 5.4), cotton)
@@ -264,7 +263,7 @@ def palette(path, suit):
         c[4:8] = gam(lin(tie) / lin(SILK))
         c[5] = gam(lin(tie2) / lin(SILK))
         c[8:12] = shirt
-        c[9] = STRIPE
+        c[9] = {CREAM: SAND, BLUE: SKY}.get(shirt, STRIPE)
         if more:
             c[7], c[9] = gam(lin(more[0]) / lin(SILK)), more[1]
         if other:
