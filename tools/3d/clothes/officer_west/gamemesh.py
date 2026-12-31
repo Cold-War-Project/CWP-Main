@@ -131,9 +131,9 @@ def shapes(G, pieces):
     np.maximum.at(near, key[front], own[key[front]].max(1)[:, None])
     print("  front and back under the collar on fat: %d of %d points stood out, pressed in by up to %.2f cm" % ((up < 0).sum(), len(m), own.max()))
     P[shell] -= (n * np.maximum(own, SIDE * near)[key, None])[shell]
-    for part in ("shirt_collar_l", "shirt_collar_r"):
-        m = np.where(name == part)[0]
-        edge = np.unique(col[m])[-3]                                 # the last two columns are the edge's thickness: they go with it
+    for part in ("shirt_collar_l", "shirt_collar_r", "shirt_front"):
+        m = np.where((name == part) & ((part != "shirt_front") | (V[:, 1] > 137)))[0]      # of the shirt's front the corners beside the neck
+        edge = np.unique(col[m])[-3] if part != "shirt_front" else np.inf      # a collar's last two columns are its edge's thickness: they go with it
         like_edge = np.array([np.argmin(np.abs(G["rc"][m, 0] - a) * 1e3 + np.abs(col[m] - min(b, edge))) for a, b in G["rc"][m]])
         hidden = cast(V[m] + N[m] * 0.02, N[m], V, coat, 3.0) < 3.0  # noqa: F821
         for s, (P, n) in G["shapes"].items():
