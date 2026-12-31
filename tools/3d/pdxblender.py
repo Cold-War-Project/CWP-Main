@@ -4,12 +4,21 @@ Blender is right-handed with z up, the game left-handed with y up, so a point (x
 in Blender is (x, z, y) in the game. Vehicles face -y in Blender (-z in the game).
 Skeletons and animation are not written.
 """
+import math
+import ctypes
+import os
 from pathlib import Path
 
 import bpy
 import numpy as np
 
 import pdxdata
+
+if os.name == "nt" and bpy.app.background:
+    # Builds and renders often run a dozen at a time: they give way to whatever else the PC is doing.
+    kernel = ctypes.windll.kernel32
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel.SetPriorityClass(ctypes.c_void_p(kernel.GetCurrentProcess()), 0x4000)  # below normal
 
 
 def _corners(obj):
@@ -66,7 +75,8 @@ def export_shapes(path, shapes, percent, locators=None):
 
     shapes   (shape name, level of detail, Blender objects, three texture files, shader)
     percent  share of the screen's height below which each level takes over; 0 for the first
-    locators {name: (x, y, z)} in Blender space, facing -y; a fourth value turns one: 180 (aft) or "up"
+    locators {name: (x, y, z)} in Blender space, facing -y; a fourth value turns one: 180 (aft), "up", or
+        ("raised", degrees) for a gun's barrel
     """
     root = pdxdata.Node("").set("pdxasset", "i", [1, 0])
     holder = root.add("object")
@@ -92,6 +102,12 @@ def export_shapes(path, shapes, percent, locators=None):
         print("%s: %d vertices, %d triangles" % (name, len(data), len(tris) // 3))
     spots = root.add("locator")
     for name, (x, y, z, *turn) in (locators or {}).items():
+        if turn and isinstance(turn[0], tuple):
+            half = math.radians(turn[0][1]) / 2
+            c, s = math.cos(2 * half), math.sin(2 * half)
+            spot = spots.add(name).set("p", "f", [x, z, y]).set("q", "f", [-math.sin(half), 0, 0, -math.cos(half)])
+            spot.set("tx", "f", [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, x, z, y, 1])
+            continue
         if turn:  # only the matrix, like vanilla's modular warships
             axes = {180: [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0], "up": [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0]}[turn[0]]
             spots.add(name).set("tx", "f", [*axes, x, z, y, 1])
