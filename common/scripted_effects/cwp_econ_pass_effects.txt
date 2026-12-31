@@ -1,0 +1,1464 @@
+﻿# Cold War Project: economy rework Phase 3b.2 - Monthly urbanization, state-SoL order scaling, and public service outcomes.
+
+# State scope (called from on_monthly_pulse_state).
+cwp_econ_monthly_state = {
+	cwp_econ_urbanization_turn = yes
+	cwp_econ_urbanization_repin = yes
+	cwp_econ_update_order_scale = yes
+	set_variable = { name = cwp_econ_reach value = cwp_econ_reach }
+	cwp_econ_healthcare_outcomes = yes
+	cwp_econ_education_outcomes = yes
+	cwp_econ_public_security_outcomes = yes
+	remove_variable = cwp_econ_reach
+	if = {
+		limit = { NOT = { has_variable = cwp_econ_pass_started } }
+		set_variable = cwp_econ_pass_started
+	}
+}
+
+# State scope: quarterly urbanization X calculation with asymmetric smoothing (15% up, 6% down).
+cwp_econ_urbanization_turn = {
+	if = {
+		limit = { NOT = { has_variable = cwp_econ_urb_stored } }
+		set_variable = { name = cwp_econ_urb_stored value = cwp_econ_urbanization_x }
+		set_variable = { name = cwp_econ_urb_clock value = { integer_range = { min = 0 max = 2 } } }
+	}
+	else = {
+		change_variable = { name = cwp_econ_urb_clock add = 1 }
+		if = {
+			limit = { var:cwp_econ_urb_clock >= 3 }
+			set_variable = { name = cwp_econ_urb_clock value = 0 }
+			set_variable = { name = cwp_econ_urb_x value = cwp_econ_urbanization_x }
+			if = {
+				limit = { var:cwp_econ_urb_x > var:cwp_econ_urb_stored }
+				change_variable = { name = cwp_econ_urb_stored add = { value = var:cwp_econ_urb_x subtract = var:cwp_econ_urb_stored multiply = cwp_econ_param_urb_smooth_up } }
+			}
+			else = {
+				change_variable = { name = cwp_econ_urb_stored add = { value = var:cwp_econ_urb_x subtract = var:cwp_econ_urb_stored multiply = cwp_econ_param_urb_smooth_down } }
+			}
+			remove_variable = cwp_econ_urb_x
+		}
+	}
+}
+
+# State scope: pin state_urbanization_per_level_add to T = total_urbanization / (stored_X / 2000), only when T moved.
+cwp_econ_urbanization_repin = {
+	if = {
+		limit = {
+			has_variable = cwp_econ_urb_stored
+			total_urbanization > 0
+		}
+		set_variable = { name = cwp_econ_urb_t value = cwp_econ_urbanization_threshold }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_modifier = cwp_econ_urbanization_threshold }
+					NOT = { has_variable = cwp_econ_urb_t_applied }
+					var:cwp_econ_urb_t >= { value = var:cwp_econ_urb_t_applied add = cwp_econ_param_urb_repin_tolerance }
+					var:cwp_econ_urb_t <= { value = var:cwp_econ_urb_t_applied subtract = cwp_econ_param_urb_repin_tolerance }
+				}
+			}
+			if = {
+				limit = { has_modifier = cwp_econ_urbanization_threshold }
+				remove_modifier = cwp_econ_urbanization_threshold
+			}
+			add_modifier = {
+				name = cwp_econ_urbanization_threshold
+				multiplier = { value = var:cwp_econ_urb_t subtract = 100 }
+			}
+			set_variable = { name = cwp_econ_urb_t_applied value = var:cwp_econ_urb_t }
+		}
+		remove_variable = cwp_econ_urb_t
+	}
+	else_if = {
+		limit = { has_modifier = cwp_econ_urbanization_threshold }
+		remove_modifier = cwp_econ_urbanization_threshold
+		if = {
+			limit = { has_variable = cwp_econ_urb_t_applied }
+			remove_variable = cwp_econ_urb_t_applied
+		}
+	}
+}
+
+# State scope (Pattern 4 Revised): scale building_urban_center throughput by state average_sol / 24 (clamped 0.75..2.0).
+cwp_econ_update_order_scale = {
+	set_variable = { name = cwp_econ_os value = cwp_econ_order_scale }
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_econ_os_applied }
+				var:cwp_econ_os >= { value = var:cwp_econ_os_applied add = cwp_econ_param_order_scale_tolerance }
+				var:cwp_econ_os <= { value = var:cwp_econ_os_applied subtract = cwp_econ_param_order_scale_tolerance }
+			}
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_urban_center_orders }
+			remove_modifier = cwp_econ_urban_center_orders
+		}
+		if = {
+			limit = {
+				OR = {
+					var:cwp_econ_os >= 1.01
+					var:cwp_econ_os <= 0.99
+				}
+			}
+			add_modifier = {
+				name = cwp_econ_urban_center_orders
+				multiplier = { value = var:cwp_econ_os subtract = 1 }
+			}
+		}
+		set_variable = { name = cwp_econ_os_applied value = var:cwp_econ_os }
+	}
+	remove_variable = cwp_econ_os
+}
+
+# State scope: compute healthcare coverage, step, effective funding, smoothed outcome strengths, and apply modifiers.
+cwp_econ_healthcare_outcomes = {
+	set_variable = { name = cwp_econ_healthcare_coverage value = cwp_econ_healthcare_coverage }
+	set_variable = { name = cwp_econ_healthcare_step value = cwp_econ_healthcare_step }
+	set_variable = { name = cwp_econ_healthcare_effective value = { value = var:cwp_econ_healthcare_step multiply = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
+	set_variable = { name = cwp_econ_healthcare_reapply value = 0 }
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_no_health_system_s_wealth
+			owner = { NOT = { has_law_or_variant = law_type:law_no_health_system } }
+		}
+		set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		remove_variable = cwp_econ_law_no_health_system_s_wealth
+		if = {
+			limit = { has_variable = cwp_econ_law_no_health_system_s_wealth_applied }
+			remove_variable = cwp_econ_law_no_health_system_s_wealth_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_charitable_health_system_s_flat
+			owner = { NOT = { has_law_or_variant = law_type:law_charitable_health_system } }
+		}
+		set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		remove_variable = cwp_econ_law_charitable_health_system_s_flat
+		if = {
+			limit = { has_variable = cwp_econ_law_charitable_health_system_s_flat_applied }
+			remove_variable = cwp_econ_law_charitable_health_system_s_flat_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_charitable_health_system_s_wealth
+			owner = { NOT = { has_law_or_variant = law_type:law_charitable_health_system } }
+		}
+		set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		remove_variable = cwp_econ_law_charitable_health_system_s_wealth
+		if = {
+			limit = { has_variable = cwp_econ_law_charitable_health_system_s_wealth_applied }
+			remove_variable = cwp_econ_law_charitable_health_system_s_wealth_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_public_health_insurance_s_flat
+			owner = { NOT = { has_law_or_variant = law_type:law_public_health_insurance } }
+		}
+		set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		remove_variable = cwp_econ_law_public_health_insurance_s_flat
+		if = {
+			limit = { has_variable = cwp_econ_law_public_health_insurance_s_flat_applied }
+			remove_variable = cwp_econ_law_public_health_insurance_s_flat_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_mixed_healthcare_s_flat
+			owner = { NOT = { has_law_or_variant = law_type:law_mixed_healthcare } }
+		}
+		set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		remove_variable = cwp_econ_law_mixed_healthcare_s_flat
+		if = {
+			limit = { has_variable = cwp_econ_law_mixed_healthcare_s_flat_applied }
+			remove_variable = cwp_econ_law_mixed_healthcare_s_flat_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_mixed_healthcare_s_wealth
+			owner = { NOT = { has_law_or_variant = law_type:law_mixed_healthcare } }
+		}
+		set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		remove_variable = cwp_econ_law_mixed_healthcare_s_wealth
+		if = {
+			limit = { has_variable = cwp_econ_law_mixed_healthcare_s_wealth_applied }
+			remove_variable = cwp_econ_law_mixed_healthcare_s_wealth_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_private_health_insurance_s_flat
+			owner = { NOT = { has_law_or_variant = law_type:law_private_health_insurance } }
+		}
+		set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		remove_variable = cwp_econ_law_private_health_insurance_s_flat
+		if = {
+			limit = { has_variable = cwp_econ_law_private_health_insurance_s_flat_applied }
+			remove_variable = cwp_econ_law_private_health_insurance_s_flat_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_private_health_insurance_s_wealth
+			owner = { NOT = { has_law_or_variant = law_type:law_private_health_insurance } }
+		}
+		set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		remove_variable = cwp_econ_law_private_health_insurance_s_wealth
+		if = {
+			limit = { has_variable = cwp_econ_law_private_health_insurance_s_wealth_applied }
+			remove_variable = cwp_econ_law_private_health_insurance_s_wealth_applied
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_no_health_system } }
+		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_no_health_system_s_wealth } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_no_health_system_s_wealth value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_no_health_system_s_wealth value = cwp_econ_curve_law_no_health_system_wealth }
+			}
+		}
+		change_variable = { name = cwp_econ_law_no_health_system_s_wealth add = { value = cwp_econ_curve_law_no_health_system_wealth subtract = var:cwp_econ_law_no_health_system_s_wealth multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_no_health_system_wealth }
+						var:cwp_econ_law_no_health_system_s_wealth > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_no_health_system_s_wealth_applied }
+					var:cwp_econ_law_no_health_system_s_wealth >= { value = var:cwp_econ_law_no_health_system_s_wealth_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_no_health_system_s_wealth <= { value = var:cwp_econ_law_no_health_system_s_wealth_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_charitable_health_system } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_healthcare_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_charitable_health_system_s_flat } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_charitable_health_system_s_flat value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_charitable_health_system_s_flat value = cwp_econ_curve_law_charitable_health_system_flat }
+			}
+		}
+		change_variable = { name = cwp_econ_law_charitable_health_system_s_flat add = { value = cwp_econ_curve_law_charitable_health_system_flat subtract = var:cwp_econ_law_charitable_health_system_s_flat multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_charitable_health_system_flat }
+						var:cwp_econ_law_charitable_health_system_s_flat > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_charitable_health_system_s_flat_applied }
+					var:cwp_econ_law_charitable_health_system_s_flat >= { value = var:cwp_econ_law_charitable_health_system_s_flat_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_charitable_health_system_s_flat <= { value = var:cwp_econ_law_charitable_health_system_s_flat_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_charitable_health_system_s_wealth } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_charitable_health_system_s_wealth value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_charitable_health_system_s_wealth value = cwp_econ_curve_law_charitable_health_system_wealth }
+			}
+		}
+		change_variable = { name = cwp_econ_law_charitable_health_system_s_wealth add = { value = cwp_econ_curve_law_charitable_health_system_wealth subtract = var:cwp_econ_law_charitable_health_system_s_wealth multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_charitable_health_system_wealth }
+						var:cwp_econ_law_charitable_health_system_s_wealth > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_charitable_health_system_s_wealth_applied }
+					var:cwp_econ_law_charitable_health_system_s_wealth >= { value = var:cwp_econ_law_charitable_health_system_s_wealth_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_charitable_health_system_s_wealth <= { value = var:cwp_econ_law_charitable_health_system_s_wealth_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_public_health_insurance } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_healthcare_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_public_health_insurance_s_flat } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_public_health_insurance_s_flat value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_public_health_insurance_s_flat value = cwp_econ_curve_law_public_health_insurance_flat }
+			}
+		}
+		change_variable = { name = cwp_econ_law_public_health_insurance_s_flat add = { value = cwp_econ_curve_law_public_health_insurance_flat subtract = var:cwp_econ_law_public_health_insurance_s_flat multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_public_health_insurance_flat }
+						var:cwp_econ_law_public_health_insurance_s_flat > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_public_health_insurance_s_flat_applied }
+					var:cwp_econ_law_public_health_insurance_s_flat >= { value = var:cwp_econ_law_public_health_insurance_s_flat_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_public_health_insurance_s_flat <= { value = var:cwp_econ_law_public_health_insurance_s_flat_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_mixed_healthcare } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_healthcare_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_mixed_healthcare_s_flat } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_mixed_healthcare_s_flat value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_mixed_healthcare_s_flat value = cwp_econ_curve_law_mixed_healthcare_flat }
+			}
+		}
+		change_variable = { name = cwp_econ_law_mixed_healthcare_s_flat add = { value = cwp_econ_curve_law_mixed_healthcare_flat subtract = var:cwp_econ_law_mixed_healthcare_s_flat multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_mixed_healthcare_flat }
+						var:cwp_econ_law_mixed_healthcare_s_flat > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_mixed_healthcare_s_flat_applied }
+					var:cwp_econ_law_mixed_healthcare_s_flat >= { value = var:cwp_econ_law_mixed_healthcare_s_flat_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_mixed_healthcare_s_flat <= { value = var:cwp_econ_law_mixed_healthcare_s_flat_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_mixed_healthcare_s_wealth } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_mixed_healthcare_s_wealth value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_mixed_healthcare_s_wealth value = cwp_econ_curve_law_mixed_healthcare_wealth }
+			}
+		}
+		change_variable = { name = cwp_econ_law_mixed_healthcare_s_wealth add = { value = cwp_econ_curve_law_mixed_healthcare_wealth subtract = var:cwp_econ_law_mixed_healthcare_s_wealth multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_mixed_healthcare_wealth }
+						var:cwp_econ_law_mixed_healthcare_s_wealth > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_mixed_healthcare_s_wealth_applied }
+					var:cwp_econ_law_mixed_healthcare_s_wealth >= { value = var:cwp_econ_law_mixed_healthcare_s_wealth_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_mixed_healthcare_s_wealth <= { value = var:cwp_econ_law_mixed_healthcare_s_wealth_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_private_health_insurance } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_healthcare_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_private_health_insurance_s_flat } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_private_health_insurance_s_flat value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_private_health_insurance_s_flat value = cwp_econ_curve_law_private_health_insurance_flat }
+			}
+		}
+		change_variable = { name = cwp_econ_law_private_health_insurance_s_flat add = { value = cwp_econ_curve_law_private_health_insurance_flat subtract = var:cwp_econ_law_private_health_insurance_s_flat multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_private_health_insurance_flat }
+						var:cwp_econ_law_private_health_insurance_s_flat > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_private_health_insurance_s_flat_applied }
+					var:cwp_econ_law_private_health_insurance_s_flat >= { value = var:cwp_econ_law_private_health_insurance_s_flat_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_private_health_insurance_s_flat <= { value = var:cwp_econ_law_private_health_insurance_s_flat_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_private_health_insurance_s_wealth } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_private_health_insurance_s_wealth value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_private_health_insurance_s_wealth value = cwp_econ_curve_law_private_health_insurance_wealth }
+			}
+		}
+		change_variable = { name = cwp_econ_law_private_health_insurance_s_wealth add = { value = cwp_econ_curve_law_private_health_insurance_wealth subtract = var:cwp_econ_law_private_health_insurance_s_wealth multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_private_health_insurance_wealth }
+						var:cwp_econ_law_private_health_insurance_s_wealth > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_private_health_insurance_s_wealth_applied }
+					var:cwp_econ_law_private_health_insurance_s_wealth >= { value = var:cwp_econ_law_private_health_insurance_s_wealth_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_private_health_insurance_s_wealth <= { value = var:cwp_econ_law_private_health_insurance_s_wealth_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_econ_tmp_e }
+		remove_variable = cwp_econ_tmp_e
+	}
+	if = {
+		limit = { var:cwp_econ_healthcare_reapply = 1 }
+		if = {
+			limit = { has_modifier = cwp_econ_law_no_health_system_wealth }
+			remove_modifier = cwp_econ_law_no_health_system_wealth
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_charitable_health_system_flat }
+			remove_modifier = cwp_econ_law_charitable_health_system_flat
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_charitable_health_system_wealth }
+			remove_modifier = cwp_econ_law_charitable_health_system_wealth
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_public_health_insurance_flat }
+			remove_modifier = cwp_econ_law_public_health_insurance_flat
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_mixed_healthcare_flat }
+			remove_modifier = cwp_econ_law_mixed_healthcare_flat
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_mixed_healthcare_wealth }
+			remove_modifier = cwp_econ_law_mixed_healthcare_wealth
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_private_health_insurance_flat }
+			remove_modifier = cwp_econ_law_private_health_insurance_flat
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_private_health_insurance_wealth }
+			remove_modifier = cwp_econ_law_private_health_insurance_wealth
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_no_health_system } }
+			if = {
+				limit = { var:cwp_econ_law_no_health_system_s_wealth > 0.001 }
+				add_modifier = { name = cwp_econ_law_no_health_system_wealth multiplier = var:cwp_econ_law_no_health_system_s_wealth }
+			}
+			set_variable = { name = cwp_econ_law_no_health_system_s_wealth_applied value = var:cwp_econ_law_no_health_system_s_wealth }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_charitable_health_system } }
+			if = {
+				limit = { var:cwp_econ_law_charitable_health_system_s_flat > 0.001 }
+				add_modifier = { name = cwp_econ_law_charitable_health_system_flat multiplier = var:cwp_econ_law_charitable_health_system_s_flat }
+			}
+			set_variable = { name = cwp_econ_law_charitable_health_system_s_flat_applied value = var:cwp_econ_law_charitable_health_system_s_flat }
+			if = {
+				limit = { var:cwp_econ_law_charitable_health_system_s_wealth > 0.001 }
+				add_modifier = { name = cwp_econ_law_charitable_health_system_wealth multiplier = var:cwp_econ_law_charitable_health_system_s_wealth }
+			}
+			set_variable = { name = cwp_econ_law_charitable_health_system_s_wealth_applied value = var:cwp_econ_law_charitable_health_system_s_wealth }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_public_health_insurance } }
+			if = {
+				limit = { var:cwp_econ_law_public_health_insurance_s_flat > 0.001 }
+				add_modifier = { name = cwp_econ_law_public_health_insurance_flat multiplier = var:cwp_econ_law_public_health_insurance_s_flat }
+			}
+			set_variable = { name = cwp_econ_law_public_health_insurance_s_flat_applied value = var:cwp_econ_law_public_health_insurance_s_flat }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_mixed_healthcare } }
+			if = {
+				limit = { var:cwp_econ_law_mixed_healthcare_s_flat > 0.001 }
+				add_modifier = { name = cwp_econ_law_mixed_healthcare_flat multiplier = var:cwp_econ_law_mixed_healthcare_s_flat }
+			}
+			set_variable = { name = cwp_econ_law_mixed_healthcare_s_flat_applied value = var:cwp_econ_law_mixed_healthcare_s_flat }
+			if = {
+				limit = { var:cwp_econ_law_mixed_healthcare_s_wealth > 0.001 }
+				add_modifier = { name = cwp_econ_law_mixed_healthcare_wealth multiplier = var:cwp_econ_law_mixed_healthcare_s_wealth }
+			}
+			set_variable = { name = cwp_econ_law_mixed_healthcare_s_wealth_applied value = var:cwp_econ_law_mixed_healthcare_s_wealth }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_private_health_insurance } }
+			if = {
+				limit = { var:cwp_econ_law_private_health_insurance_s_flat > 0.001 }
+				add_modifier = { name = cwp_econ_law_private_health_insurance_flat multiplier = var:cwp_econ_law_private_health_insurance_s_flat }
+			}
+			set_variable = { name = cwp_econ_law_private_health_insurance_s_flat_applied value = var:cwp_econ_law_private_health_insurance_s_flat }
+			if = {
+				limit = { var:cwp_econ_law_private_health_insurance_s_wealth > 0.001 }
+				add_modifier = { name = cwp_econ_law_private_health_insurance_wealth multiplier = var:cwp_econ_law_private_health_insurance_s_wealth }
+			}
+			set_variable = { name = cwp_econ_law_private_health_insurance_s_wealth_applied value = var:cwp_econ_law_private_health_insurance_s_wealth }
+		}
+	}
+	remove_variable = cwp_econ_healthcare_reapply
+	remove_variable = cwp_econ_healthcare_coverage
+	remove_variable = cwp_econ_healthcare_step
+	remove_variable = cwp_econ_healthcare_effective
+}
+
+# State scope: compute education coverage, step, effective funding, smoothed outcome strengths, and apply modifiers.
+cwp_econ_education_outcomes = {
+	set_variable = { name = cwp_econ_education_coverage value = cwp_econ_education_coverage }
+	set_variable = { name = cwp_econ_education_step value = cwp_econ_education_step }
+	set_variable = { name = cwp_econ_education_effective value = { value = var:cwp_econ_education_step multiply = var:cwp_econ_education_coverage multiply = var:cwp_econ_reach } }
+	set_variable = { name = cwp_econ_education_reapply value = 0 }
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_religious_schools_s_access
+			owner = { NOT = { has_law_or_variant = law_type:law_religious_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_religious_schools_s_access
+		if = {
+			limit = { has_variable = cwp_econ_law_religious_schools_s_access_applied }
+			remove_variable = cwp_econ_law_religious_schools_s_access_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_religious_schools_s_wealth
+			owner = { NOT = { has_law_or_variant = law_type:law_religious_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_religious_schools_s_wealth
+		if = {
+			limit = { has_variable = cwp_econ_law_religious_schools_s_wealth_applied }
+			remove_variable = cwp_econ_law_religious_schools_s_wealth_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_religious_schools_s_literacy
+			owner = { NOT = { has_law_or_variant = law_type:law_religious_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_religious_schools_s_literacy
+		if = {
+			limit = { has_variable = cwp_econ_law_religious_schools_s_literacy_applied }
+			remove_variable = cwp_econ_law_religious_schools_s_literacy_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_public_schools_s_access
+			owner = { NOT = { has_law_or_variant = law_type:law_public_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_public_schools_s_access
+		if = {
+			limit = { has_variable = cwp_econ_law_public_schools_s_access_applied }
+			remove_variable = cwp_econ_law_public_schools_s_access_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_public_schools_s_literacy
+			owner = { NOT = { has_law_or_variant = law_type:law_public_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_public_schools_s_literacy
+		if = {
+			limit = { has_variable = cwp_econ_law_public_schools_s_literacy_applied }
+			remove_variable = cwp_econ_law_public_schools_s_literacy_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_mixed_schools_s_access
+			owner = { NOT = { has_law_or_variant = law_type:law_mixed_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_mixed_schools_s_access
+		if = {
+			limit = { has_variable = cwp_econ_law_mixed_schools_s_access_applied }
+			remove_variable = cwp_econ_law_mixed_schools_s_access_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_mixed_schools_s_wealth
+			owner = { NOT = { has_law_or_variant = law_type:law_mixed_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_mixed_schools_s_wealth
+		if = {
+			limit = { has_variable = cwp_econ_law_mixed_schools_s_wealth_applied }
+			remove_variable = cwp_econ_law_mixed_schools_s_wealth_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_mixed_schools_s_literacy
+			owner = { NOT = { has_law_or_variant = law_type:law_mixed_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_mixed_schools_s_literacy
+		if = {
+			limit = { has_variable = cwp_econ_law_mixed_schools_s_literacy_applied }
+			remove_variable = cwp_econ_law_mixed_schools_s_literacy_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_private_schools_s_access
+			owner = { NOT = { has_law_or_variant = law_type:law_private_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_private_schools_s_access
+		if = {
+			limit = { has_variable = cwp_econ_law_private_schools_s_access_applied }
+			remove_variable = cwp_econ_law_private_schools_s_access_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_private_schools_s_wealth
+			owner = { NOT = { has_law_or_variant = law_type:law_private_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_private_schools_s_wealth
+		if = {
+			limit = { has_variable = cwp_econ_law_private_schools_s_wealth_applied }
+			remove_variable = cwp_econ_law_private_schools_s_wealth_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_private_schools_s_literacy
+			owner = { NOT = { has_law_or_variant = law_type:law_private_schools } }
+		}
+		set_variable = { name = cwp_econ_education_reapply value = 1 }
+		remove_variable = cwp_econ_law_private_schools_s_literacy
+		if = {
+			limit = { has_variable = cwp_econ_law_private_schools_s_literacy_applied }
+			remove_variable = cwp_econ_law_private_schools_s_literacy_applied
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_religious_schools } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_religious_schools_s_access } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_religious_schools_s_access value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_religious_schools_s_access value = cwp_econ_curve_law_religious_schools_access }
+			}
+		}
+		change_variable = { name = cwp_econ_law_religious_schools_s_access add = { value = cwp_econ_curve_law_religious_schools_access subtract = var:cwp_econ_law_religious_schools_s_access multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_religious_schools_access }
+						var:cwp_econ_law_religious_schools_s_access > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_religious_schools_s_access_applied }
+					var:cwp_econ_law_religious_schools_s_access >= { value = var:cwp_econ_law_religious_schools_s_access_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_religious_schools_s_access <= { value = var:cwp_econ_law_religious_schools_s_access_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_education_coverage multiply = var:cwp_econ_reach } }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_religious_schools_s_wealth } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_religious_schools_s_wealth value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_religious_schools_s_wealth value = cwp_econ_curve_law_religious_schools_wealth }
+			}
+		}
+		change_variable = { name = cwp_econ_law_religious_schools_s_wealth add = { value = cwp_econ_curve_law_religious_schools_wealth subtract = var:cwp_econ_law_religious_schools_s_wealth multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_religious_schools_wealth }
+						var:cwp_econ_law_religious_schools_s_wealth > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_religious_schools_s_wealth_applied }
+					var:cwp_econ_law_religious_schools_s_wealth >= { value = var:cwp_econ_law_religious_schools_s_wealth_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_religious_schools_s_wealth <= { value = var:cwp_econ_law_religious_schools_s_wealth_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_religious_schools_s_literacy } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_religious_schools_s_literacy value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_religious_schools_s_literacy value = cwp_econ_curve_law_religious_schools_literacy }
+			}
+		}
+		change_variable = { name = cwp_econ_law_religious_schools_s_literacy add = { value = cwp_econ_curve_law_religious_schools_literacy subtract = var:cwp_econ_law_religious_schools_s_literacy multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_religious_schools_literacy }
+						var:cwp_econ_law_religious_schools_s_literacy > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_religious_schools_s_literacy_applied }
+					var:cwp_econ_law_religious_schools_s_literacy >= { value = var:cwp_econ_law_religious_schools_s_literacy_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_religious_schools_s_literacy <= { value = var:cwp_econ_law_religious_schools_s_literacy_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_public_schools } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_public_schools_s_access } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_public_schools_s_access value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_public_schools_s_access value = cwp_econ_curve_law_public_schools_access }
+			}
+		}
+		change_variable = { name = cwp_econ_law_public_schools_s_access add = { value = cwp_econ_curve_law_public_schools_access subtract = var:cwp_econ_law_public_schools_s_access multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_public_schools_access }
+						var:cwp_econ_law_public_schools_s_access > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_public_schools_s_access_applied }
+					var:cwp_econ_law_public_schools_s_access >= { value = var:cwp_econ_law_public_schools_s_access_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_public_schools_s_access <= { value = var:cwp_econ_law_public_schools_s_access_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_public_schools_s_literacy } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_public_schools_s_literacy value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_public_schools_s_literacy value = cwp_econ_curve_law_public_schools_literacy }
+			}
+		}
+		change_variable = { name = cwp_econ_law_public_schools_s_literacy add = { value = cwp_econ_curve_law_public_schools_literacy subtract = var:cwp_econ_law_public_schools_s_literacy multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_public_schools_literacy }
+						var:cwp_econ_law_public_schools_s_literacy > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_public_schools_s_literacy_applied }
+					var:cwp_econ_law_public_schools_s_literacy >= { value = var:cwp_econ_law_public_schools_s_literacy_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_public_schools_s_literacy <= { value = var:cwp_econ_law_public_schools_s_literacy_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_mixed_schools } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_mixed_schools_s_access } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_mixed_schools_s_access value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_mixed_schools_s_access value = cwp_econ_curve_law_mixed_schools_access }
+			}
+		}
+		change_variable = { name = cwp_econ_law_mixed_schools_s_access add = { value = cwp_econ_curve_law_mixed_schools_access subtract = var:cwp_econ_law_mixed_schools_s_access multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_mixed_schools_access }
+						var:cwp_econ_law_mixed_schools_s_access > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_mixed_schools_s_access_applied }
+					var:cwp_econ_law_mixed_schools_s_access >= { value = var:cwp_econ_law_mixed_schools_s_access_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_mixed_schools_s_access <= { value = var:cwp_econ_law_mixed_schools_s_access_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_education_coverage multiply = var:cwp_econ_reach } }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_mixed_schools_s_wealth } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_mixed_schools_s_wealth value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_mixed_schools_s_wealth value = cwp_econ_curve_law_mixed_schools_wealth }
+			}
+		}
+		change_variable = { name = cwp_econ_law_mixed_schools_s_wealth add = { value = cwp_econ_curve_law_mixed_schools_wealth subtract = var:cwp_econ_law_mixed_schools_s_wealth multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_mixed_schools_wealth }
+						var:cwp_econ_law_mixed_schools_s_wealth > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_mixed_schools_s_wealth_applied }
+					var:cwp_econ_law_mixed_schools_s_wealth >= { value = var:cwp_econ_law_mixed_schools_s_wealth_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_mixed_schools_s_wealth <= { value = var:cwp_econ_law_mixed_schools_s_wealth_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_mixed_schools_s_literacy } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_mixed_schools_s_literacy value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_mixed_schools_s_literacy value = cwp_econ_curve_law_mixed_schools_literacy }
+			}
+		}
+		change_variable = { name = cwp_econ_law_mixed_schools_s_literacy add = { value = cwp_econ_curve_law_mixed_schools_literacy subtract = var:cwp_econ_law_mixed_schools_s_literacy multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_mixed_schools_literacy }
+						var:cwp_econ_law_mixed_schools_s_literacy > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_mixed_schools_s_literacy_applied }
+					var:cwp_econ_law_mixed_schools_s_literacy >= { value = var:cwp_econ_law_mixed_schools_s_literacy_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_mixed_schools_s_literacy <= { value = var:cwp_econ_law_mixed_schools_s_literacy_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_private_schools } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_private_schools_s_access } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_private_schools_s_access value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_private_schools_s_access value = cwp_econ_curve_law_private_schools_access }
+			}
+		}
+		change_variable = { name = cwp_econ_law_private_schools_s_access add = { value = cwp_econ_curve_law_private_schools_access subtract = var:cwp_econ_law_private_schools_s_access multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_private_schools_access }
+						var:cwp_econ_law_private_schools_s_access > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_private_schools_s_access_applied }
+					var:cwp_econ_law_private_schools_s_access >= { value = var:cwp_econ_law_private_schools_s_access_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_private_schools_s_access <= { value = var:cwp_econ_law_private_schools_s_access_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_education_coverage multiply = var:cwp_econ_reach } }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_private_schools_s_wealth } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_private_schools_s_wealth value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_private_schools_s_wealth value = cwp_econ_curve_law_private_schools_wealth }
+			}
+		}
+		change_variable = { name = cwp_econ_law_private_schools_s_wealth add = { value = cwp_econ_curve_law_private_schools_wealth subtract = var:cwp_econ_law_private_schools_s_wealth multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_private_schools_wealth }
+						var:cwp_econ_law_private_schools_s_wealth > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_private_schools_s_wealth_applied }
+					var:cwp_econ_law_private_schools_s_wealth >= { value = var:cwp_econ_law_private_schools_s_wealth_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_private_schools_s_wealth <= { value = var:cwp_econ_law_private_schools_s_wealth_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_private_schools_s_literacy } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_private_schools_s_literacy value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_private_schools_s_literacy value = cwp_econ_curve_law_private_schools_literacy }
+			}
+		}
+		change_variable = { name = cwp_econ_law_private_schools_s_literacy add = { value = cwp_econ_curve_law_private_schools_literacy subtract = var:cwp_econ_law_private_schools_s_literacy multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_private_schools_literacy }
+						var:cwp_econ_law_private_schools_s_literacy > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_private_schools_s_literacy_applied }
+					var:cwp_econ_law_private_schools_s_literacy >= { value = var:cwp_econ_law_private_schools_s_literacy_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_private_schools_s_literacy <= { value = var:cwp_econ_law_private_schools_s_literacy_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_education_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_econ_tmp_e }
+		remove_variable = cwp_econ_tmp_e
+	}
+	if = {
+		limit = { var:cwp_econ_education_reapply = 1 }
+		if = {
+			limit = { has_modifier = cwp_econ_law_religious_schools_access }
+			remove_modifier = cwp_econ_law_religious_schools_access
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_religious_schools_wealth }
+			remove_modifier = cwp_econ_law_religious_schools_wealth
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_religious_schools_literacy }
+			remove_modifier = cwp_econ_law_religious_schools_literacy
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_public_schools_access }
+			remove_modifier = cwp_econ_law_public_schools_access
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_public_schools_literacy }
+			remove_modifier = cwp_econ_law_public_schools_literacy
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_mixed_schools_access }
+			remove_modifier = cwp_econ_law_mixed_schools_access
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_mixed_schools_wealth }
+			remove_modifier = cwp_econ_law_mixed_schools_wealth
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_mixed_schools_literacy }
+			remove_modifier = cwp_econ_law_mixed_schools_literacy
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_private_schools_access }
+			remove_modifier = cwp_econ_law_private_schools_access
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_private_schools_wealth }
+			remove_modifier = cwp_econ_law_private_schools_wealth
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_private_schools_literacy }
+			remove_modifier = cwp_econ_law_private_schools_literacy
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_religious_schools } }
+			if = {
+				limit = { var:cwp_econ_law_religious_schools_s_access > 0.001 }
+				add_modifier = { name = cwp_econ_law_religious_schools_access multiplier = var:cwp_econ_law_religious_schools_s_access }
+			}
+			set_variable = { name = cwp_econ_law_religious_schools_s_access_applied value = var:cwp_econ_law_religious_schools_s_access }
+			if = {
+				limit = { var:cwp_econ_law_religious_schools_s_wealth > 0.001 }
+				add_modifier = { name = cwp_econ_law_religious_schools_wealth multiplier = var:cwp_econ_law_religious_schools_s_wealth }
+			}
+			set_variable = { name = cwp_econ_law_religious_schools_s_wealth_applied value = var:cwp_econ_law_religious_schools_s_wealth }
+			if = {
+				limit = { var:cwp_econ_law_religious_schools_s_literacy > 0.001 }
+				add_modifier = { name = cwp_econ_law_religious_schools_literacy multiplier = var:cwp_econ_law_religious_schools_s_literacy }
+			}
+			set_variable = { name = cwp_econ_law_religious_schools_s_literacy_applied value = var:cwp_econ_law_religious_schools_s_literacy }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_public_schools } }
+			if = {
+				limit = { var:cwp_econ_law_public_schools_s_access > 0.001 }
+				add_modifier = { name = cwp_econ_law_public_schools_access multiplier = var:cwp_econ_law_public_schools_s_access }
+			}
+			set_variable = { name = cwp_econ_law_public_schools_s_access_applied value = var:cwp_econ_law_public_schools_s_access }
+			if = {
+				limit = { var:cwp_econ_law_public_schools_s_literacy > 0.001 }
+				add_modifier = { name = cwp_econ_law_public_schools_literacy multiplier = var:cwp_econ_law_public_schools_s_literacy }
+			}
+			set_variable = { name = cwp_econ_law_public_schools_s_literacy_applied value = var:cwp_econ_law_public_schools_s_literacy }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_mixed_schools } }
+			if = {
+				limit = { var:cwp_econ_law_mixed_schools_s_access > 0.001 }
+				add_modifier = { name = cwp_econ_law_mixed_schools_access multiplier = var:cwp_econ_law_mixed_schools_s_access }
+			}
+			set_variable = { name = cwp_econ_law_mixed_schools_s_access_applied value = var:cwp_econ_law_mixed_schools_s_access }
+			if = {
+				limit = { var:cwp_econ_law_mixed_schools_s_wealth > 0.001 }
+				add_modifier = { name = cwp_econ_law_mixed_schools_wealth multiplier = var:cwp_econ_law_mixed_schools_s_wealth }
+			}
+			set_variable = { name = cwp_econ_law_mixed_schools_s_wealth_applied value = var:cwp_econ_law_mixed_schools_s_wealth }
+			if = {
+				limit = { var:cwp_econ_law_mixed_schools_s_literacy > 0.001 }
+				add_modifier = { name = cwp_econ_law_mixed_schools_literacy multiplier = var:cwp_econ_law_mixed_schools_s_literacy }
+			}
+			set_variable = { name = cwp_econ_law_mixed_schools_s_literacy_applied value = var:cwp_econ_law_mixed_schools_s_literacy }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_private_schools } }
+			if = {
+				limit = { var:cwp_econ_law_private_schools_s_access > 0.001 }
+				add_modifier = { name = cwp_econ_law_private_schools_access multiplier = var:cwp_econ_law_private_schools_s_access }
+			}
+			set_variable = { name = cwp_econ_law_private_schools_s_access_applied value = var:cwp_econ_law_private_schools_s_access }
+			if = {
+				limit = { var:cwp_econ_law_private_schools_s_wealth > 0.001 }
+				add_modifier = { name = cwp_econ_law_private_schools_wealth multiplier = var:cwp_econ_law_private_schools_s_wealth }
+			}
+			set_variable = { name = cwp_econ_law_private_schools_s_wealth_applied value = var:cwp_econ_law_private_schools_s_wealth }
+			if = {
+				limit = { var:cwp_econ_law_private_schools_s_literacy > 0.001 }
+				add_modifier = { name = cwp_econ_law_private_schools_literacy multiplier = var:cwp_econ_law_private_schools_s_literacy }
+			}
+			set_variable = { name = cwp_econ_law_private_schools_s_literacy_applied value = var:cwp_econ_law_private_schools_s_literacy }
+		}
+	}
+	remove_variable = cwp_econ_education_reapply
+	remove_variable = cwp_econ_education_coverage
+	remove_variable = cwp_econ_education_step
+	remove_variable = cwp_econ_education_effective
+}
+
+# State scope: compute public_security coverage, step, effective funding, smoothed outcome strengths, and apply modifiers.
+cwp_econ_public_security_outcomes = {
+	set_variable = { name = cwp_econ_public_security_coverage value = cwp_econ_public_security_coverage }
+	set_variable = { name = cwp_econ_public_security_step value = cwp_econ_public_security_step }
+	set_variable = { name = cwp_econ_public_security_effective value = { value = var:cwp_econ_public_security_step multiply = var:cwp_econ_public_security_coverage multiply = var:cwp_econ_reach } }
+	set_variable = { name = cwp_econ_public_security_reapply value = 0 }
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_local_police_s_turmoil
+			owner = { NOT = { has_law_or_variant = law_type:law_local_police } }
+		}
+		set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		remove_variable = cwp_econ_law_local_police_s_turmoil
+		if = {
+			limit = { has_variable = cwp_econ_law_local_police_s_turmoil_applied }
+			remove_variable = cwp_econ_law_local_police_s_turmoil_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_dedicated_police_s_turmoil
+			owner = { NOT = { has_law_or_variant = law_type:law_dedicated_police } }
+		}
+		set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		remove_variable = cwp_econ_law_dedicated_police_s_turmoil
+		if = {
+			limit = { has_variable = cwp_econ_law_dedicated_police_s_turmoil_applied }
+			remove_variable = cwp_econ_law_dedicated_police_s_turmoil_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_dedicated_police_s_radicals
+			owner = { NOT = { has_law_or_variant = law_type:law_dedicated_police } }
+		}
+		set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		remove_variable = cwp_econ_law_dedicated_police_s_radicals
+		if = {
+			limit = { has_variable = cwp_econ_law_dedicated_police_s_radicals_applied }
+			remove_variable = cwp_econ_law_dedicated_police_s_radicals_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_militarized_police_s_turmoil
+			owner = { NOT = { has_law_or_variant = law_type:law_militarized_police } }
+		}
+		set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		remove_variable = cwp_econ_law_militarized_police_s_turmoil
+		if = {
+			limit = { has_variable = cwp_econ_law_militarized_police_s_turmoil_applied }
+			remove_variable = cwp_econ_law_militarized_police_s_turmoil_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_militarized_police_s_radicals
+			owner = { NOT = { has_law_or_variant = law_type:law_militarized_police } }
+		}
+		set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		remove_variable = cwp_econ_law_militarized_police_s_radicals
+		if = {
+			limit = { has_variable = cwp_econ_law_militarized_police_s_radicals_applied }
+			remove_variable = cwp_econ_law_militarized_police_s_radicals_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_militarized_police_s_mortality
+			owner = { NOT = { has_law_or_variant = law_type:law_militarized_police } }
+		}
+		set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		remove_variable = cwp_econ_law_militarized_police_s_mortality
+		if = {
+			limit = { has_variable = cwp_econ_law_militarized_police_s_mortality_applied }
+			remove_variable = cwp_econ_law_militarized_police_s_mortality_applied
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_law_militarized_police_s_radicalism
+			owner = { NOT = { has_law_or_variant = law_type:law_militarized_police } }
+		}
+		set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		remove_variable = cwp_econ_law_militarized_police_s_radicalism
+		if = {
+			limit = { has_variable = cwp_econ_law_militarized_police_s_radicalism_applied }
+			remove_variable = cwp_econ_law_militarized_police_s_radicalism_applied
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_local_police } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_local_police_s_turmoil } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_local_police_s_turmoil value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_local_police_s_turmoil value = cwp_econ_curve_law_local_police_turmoil }
+			}
+		}
+		change_variable = { name = cwp_econ_law_local_police_s_turmoil add = { value = cwp_econ_curve_law_local_police_turmoil subtract = var:cwp_econ_law_local_police_s_turmoil multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_local_police_turmoil }
+						var:cwp_econ_law_local_police_s_turmoil > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_local_police_s_turmoil_applied }
+					var:cwp_econ_law_local_police_s_turmoil >= { value = var:cwp_econ_law_local_police_s_turmoil_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_local_police_s_turmoil <= { value = var:cwp_econ_law_local_police_s_turmoil_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_dedicated_police } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_dedicated_police_s_turmoil } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_dedicated_police_s_turmoil value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_dedicated_police_s_turmoil value = cwp_econ_curve_law_dedicated_police_turmoil }
+			}
+		}
+		change_variable = { name = cwp_econ_law_dedicated_police_s_turmoil add = { value = cwp_econ_curve_law_dedicated_police_turmoil subtract = var:cwp_econ_law_dedicated_police_s_turmoil multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_dedicated_police_turmoil }
+						var:cwp_econ_law_dedicated_police_s_turmoil > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_dedicated_police_s_turmoil_applied }
+					var:cwp_econ_law_dedicated_police_s_turmoil >= { value = var:cwp_econ_law_dedicated_police_s_turmoil_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_dedicated_police_s_turmoil <= { value = var:cwp_econ_law_dedicated_police_s_turmoil_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_dedicated_police_s_radicals } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_dedicated_police_s_radicals value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_dedicated_police_s_radicals value = cwp_econ_curve_law_dedicated_police_radicals }
+			}
+		}
+		change_variable = { name = cwp_econ_law_dedicated_police_s_radicals add = { value = cwp_econ_curve_law_dedicated_police_radicals subtract = var:cwp_econ_law_dedicated_police_s_radicals multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_dedicated_police_radicals }
+						var:cwp_econ_law_dedicated_police_s_radicals > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_dedicated_police_s_radicals_applied }
+					var:cwp_econ_law_dedicated_police_s_radicals >= { value = var:cwp_econ_law_dedicated_police_s_radicals_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_dedicated_police_s_radicals <= { value = var:cwp_econ_law_dedicated_police_s_radicals_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { owner = { has_law_or_variant = law_type:law_militarized_police } }
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_militarized_police_s_turmoil } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_militarized_police_s_turmoil value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_militarized_police_s_turmoil value = cwp_econ_curve_law_militarized_police_turmoil }
+			}
+		}
+		change_variable = { name = cwp_econ_law_militarized_police_s_turmoil add = { value = cwp_econ_curve_law_militarized_police_turmoil subtract = var:cwp_econ_law_militarized_police_s_turmoil multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_militarized_police_turmoil }
+						var:cwp_econ_law_militarized_police_s_turmoil > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_militarized_police_s_turmoil_applied }
+					var:cwp_econ_law_militarized_police_s_turmoil >= { value = var:cwp_econ_law_militarized_police_s_turmoil_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_militarized_police_s_turmoil <= { value = var:cwp_econ_law_militarized_police_s_turmoil_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_militarized_police_s_radicals } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_militarized_police_s_radicals value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_militarized_police_s_radicals value = cwp_econ_curve_law_militarized_police_radicals }
+			}
+		}
+		change_variable = { name = cwp_econ_law_militarized_police_s_radicals add = { value = cwp_econ_curve_law_militarized_police_radicals subtract = var:cwp_econ_law_militarized_police_s_radicals multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_militarized_police_radicals }
+						var:cwp_econ_law_militarized_police_s_radicals > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_militarized_police_s_radicals_applied }
+					var:cwp_econ_law_militarized_police_s_radicals >= { value = var:cwp_econ_law_militarized_police_s_radicals_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_militarized_police_s_radicals <= { value = var:cwp_econ_law_militarized_police_s_radicals_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_militarized_police_s_mortality } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_militarized_police_s_mortality value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_militarized_police_s_mortality value = cwp_econ_curve_law_militarized_police_mortality }
+			}
+		}
+		change_variable = { name = cwp_econ_law_militarized_police_s_mortality add = { value = cwp_econ_curve_law_militarized_police_mortality subtract = var:cwp_econ_law_militarized_police_s_mortality multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_militarized_police_mortality }
+						var:cwp_econ_law_militarized_police_s_mortality > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_militarized_police_s_mortality_applied }
+					var:cwp_econ_law_militarized_police_s_mortality >= { value = var:cwp_econ_law_militarized_police_s_mortality_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_militarized_police_s_mortality <= { value = var:cwp_econ_law_militarized_police_s_mortality_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		}
+		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_law_militarized_police_s_radicalism } }
+			if = {
+				limit = { has_variable = cwp_econ_pass_started }
+				set_variable = { name = cwp_econ_law_militarized_police_s_radicalism value = 0 }
+			}
+			else = {
+				set_variable = { name = cwp_econ_law_militarized_police_s_radicalism value = cwp_econ_curve_law_militarized_police_radicalism }
+			}
+		}
+		change_variable = { name = cwp_econ_law_militarized_police_s_radicalism add = { value = cwp_econ_curve_law_militarized_police_radicalism subtract = var:cwp_econ_law_militarized_police_s_radicalism multiply = cwp_econ_param_coverage_smooth } }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						NOT = { has_modifier = cwp_econ_law_militarized_police_radicalism }
+						var:cwp_econ_law_militarized_police_s_radicalism > 0.001
+					}
+					NOT = { has_variable = cwp_econ_law_militarized_police_s_radicalism_applied }
+					var:cwp_econ_law_militarized_police_s_radicalism >= { value = var:cwp_econ_law_militarized_police_s_radicalism_applied add = cwp_econ_param_strength_tolerance }
+					var:cwp_econ_law_militarized_police_s_radicalism <= { value = var:cwp_econ_law_militarized_police_s_radicalism_applied subtract = cwp_econ_param_strength_tolerance }
+				}
+			}
+			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_econ_tmp_e }
+		remove_variable = cwp_econ_tmp_e
+	}
+	if = {
+		limit = { var:cwp_econ_public_security_reapply = 1 }
+		if = {
+			limit = { has_modifier = cwp_econ_law_local_police_turmoil }
+			remove_modifier = cwp_econ_law_local_police_turmoil
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_dedicated_police_turmoil }
+			remove_modifier = cwp_econ_law_dedicated_police_turmoil
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_dedicated_police_radicals }
+			remove_modifier = cwp_econ_law_dedicated_police_radicals
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_militarized_police_turmoil }
+			remove_modifier = cwp_econ_law_militarized_police_turmoil
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_militarized_police_radicals }
+			remove_modifier = cwp_econ_law_militarized_police_radicals
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_militarized_police_mortality }
+			remove_modifier = cwp_econ_law_militarized_police_mortality
+		}
+		if = {
+			limit = { has_modifier = cwp_econ_law_militarized_police_radicalism }
+			remove_modifier = cwp_econ_law_militarized_police_radicalism
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_local_police } }
+			if = {
+				limit = { var:cwp_econ_law_local_police_s_turmoil > 0.001 }
+				add_modifier = { name = cwp_econ_law_local_police_turmoil multiplier = var:cwp_econ_law_local_police_s_turmoil }
+			}
+			set_variable = { name = cwp_econ_law_local_police_s_turmoil_applied value = var:cwp_econ_law_local_police_s_turmoil }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_dedicated_police } }
+			if = {
+				limit = { var:cwp_econ_law_dedicated_police_s_turmoil > 0.001 }
+				add_modifier = { name = cwp_econ_law_dedicated_police_turmoil multiplier = var:cwp_econ_law_dedicated_police_s_turmoil }
+			}
+			set_variable = { name = cwp_econ_law_dedicated_police_s_turmoil_applied value = var:cwp_econ_law_dedicated_police_s_turmoil }
+			if = {
+				limit = { var:cwp_econ_law_dedicated_police_s_radicals > 0.001 }
+				add_modifier = { name = cwp_econ_law_dedicated_police_radicals multiplier = var:cwp_econ_law_dedicated_police_s_radicals }
+			}
+			set_variable = { name = cwp_econ_law_dedicated_police_s_radicals_applied value = var:cwp_econ_law_dedicated_police_s_radicals }
+		}
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_militarized_police } }
+			if = {
+				limit = { var:cwp_econ_law_militarized_police_s_turmoil > 0.001 }
+				add_modifier = { name = cwp_econ_law_militarized_police_turmoil multiplier = var:cwp_econ_law_militarized_police_s_turmoil }
+			}
+			set_variable = { name = cwp_econ_law_militarized_police_s_turmoil_applied value = var:cwp_econ_law_militarized_police_s_turmoil }
+			if = {
+				limit = { var:cwp_econ_law_militarized_police_s_radicals > 0.001 }
+				add_modifier = { name = cwp_econ_law_militarized_police_radicals multiplier = var:cwp_econ_law_militarized_police_s_radicals }
+			}
+			set_variable = { name = cwp_econ_law_militarized_police_s_radicals_applied value = var:cwp_econ_law_militarized_police_s_radicals }
+			if = {
+				limit = { var:cwp_econ_law_militarized_police_s_mortality > 0.001 }
+				add_modifier = { name = cwp_econ_law_militarized_police_mortality multiplier = var:cwp_econ_law_militarized_police_s_mortality }
+			}
+			set_variable = { name = cwp_econ_law_militarized_police_s_mortality_applied value = var:cwp_econ_law_militarized_police_s_mortality }
+			if = {
+				limit = { var:cwp_econ_law_militarized_police_s_radicalism > 0.001 }
+				add_modifier = { name = cwp_econ_law_militarized_police_radicalism multiplier = var:cwp_econ_law_militarized_police_s_radicalism }
+			}
+			set_variable = { name = cwp_econ_law_militarized_police_s_radicalism_applied value = var:cwp_econ_law_militarized_police_s_radicalism }
+		}
+	}
+	remove_variable = cwp_econ_public_security_reapply
+	remove_variable = cwp_econ_public_security_coverage
+	remove_variable = cwp_econ_public_security_step
+	remove_variable = cwp_econ_public_security_effective
+}
