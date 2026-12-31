@@ -9,11 +9,12 @@ spline_network.splnet (gfx/map/spline_network) and generated_map_object_locators
 run again: the three copies are always made from DIR, and map_data edits already there are left alone.
 
 The method, the province ids, the crossings, splnet.py and network.json (route points, sailing lanes and port places) are
-Matti's, tested in game on 1.15.3 (5 December 2026). The one change to that network: the lane past Sault Ste. Marie runs
-through the canal model, which stands on the American side. See docs/agents/areas/great-lakes.md. Needs numpy and Pillow.
+Matti's, tested in game on 1.15.3 (5 December 2026). The one change to that network: the lanes past Sault Ste.
+Marie and Detroit follow the canal models there (THROUGH). See docs/agents/areas/great-lakes.md. Needs numpy and Pillow.
 """
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -39,7 +40,9 @@ LAKES = {  # province: (sea state, id)
 }
 ONTARIO, ERIE, HURON, MICHIGAN, SUPERIOR = LAKES
 GULF = 0x74FBFB
-SOO = (2173.8, 2647.9)  # middle of the Soo Locks model, on the lane from Lake Superior to Lake Huron
+
+# lanes led through the model of their canal: ends, route in routes.json
+THROUGH = {(ERIE, HURON): "detroit_river", (HURON, SUPERIOR): "st_marys"}
 
 # from, to, name in adjacencies.csv, start and stop (y from the bottom), comment
 CROSSINGS = [
@@ -198,18 +201,26 @@ def port_pictures(world, net, text):
     return header("generated_map_object_locators_port.txt") + text[:at] + out + text[at:]
 
 
-def lanes(net, spl, soo=True):
+def lanes(net, spl, through=THROUGH):
     """Adds the naval splines, the lanes fleets sail along."""
     for anchor, place in net["ends"].items():
         assert int(anchor) not in spl.anchors, anchor
         spl.anchors[int(anchor)] = tuple(place)
-    huron, superior = (Splnet.naval_id(LAKES[p][1]) for p in (HURON, SUPERIOR))
+    routes = json.loads((HERE / "routes.json").read_text())
+    by_ends = {tuple(Splnet.naval_id(LAKES[p][1]) for p in ends): name for ends, name in through.items()}
     for kind, a, b, points in net["lanes"]:
         assert lookup_key(a, b, kind) not in spl.lookup
-        if soo and (a, b) == (huron, superior):
-            at = next(i for i, p in enumerate(points) if p[0] < SOO[0])  # the lane runs west
-            points = points[:at] + [SOO] + points[at:]
+        if (a, b) in by_ends:
+            canal = [(x, MAP_H - y) for x, y in routes[by_ends.pop((a, b))]]
+            start = net["ends"][str(a)]
+            if math.dist(start, canal[0]) > math.dist(start, canal[-1]):
+                canal.reverse()
+            near = [min(math.dist(p, q) for q in canal) for p in points]
+            at = near.index(min(near))
+            assert near[at] < 6 and sorted(near)[1] > 6, "one point of the lane gives way to the canal"
+            points = points[:at] + canal + points[at + 1:]
         spl.add_strip(kind, a, b, points)
+    assert not by_ends, by_ends
     print("%d lanes added" % len(net["lanes"]))
 
 
