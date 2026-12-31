@@ -307,6 +307,10 @@ def entity(batch, c, name, kind, pal=None, row=0.0, palette=0, folder=None, patt
                 mat["pat"][i] = [rng(first(l, "scale")), math.radians(rng(first(l, "rotation"))), rng(first(off, "x")), rng(first(off, "y")),
                                  batch.texture(game_path(first(x, "colormask")), False), batch.texture(game_path(first(x, "normal")), False),
                                  batch.texture(game_path(first(x, "properties")), False), 0]
+                for j in (4, 5, 6):
+                    lv = batch.levels[int(mat["pat"][i][j])]
+                    if lv[0].shape[:2] != (512, 512) or len(lv) != 10:
+                        print("  warning: a pattern of %s is %d x %d with %d mips; the game wants 512 x 512 with ten" % (name, *lv[0].shape[1::-1], len(lv)))
             pals = every(var, "color_palette")
             im = dds(str(game_path(first(pals[palette % len(pals)], "texture"))))[0][0]
             r = im[min(im.shape[0] - 1, int(row * im.shape[0]))]
