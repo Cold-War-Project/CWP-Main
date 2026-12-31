@@ -43,7 +43,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
 
 ## Making one
 
-Needs Python with `numpy`, `scipy`, `numba`, `pillow` and `trimesh` with `rtree`. `CWP_PORTRAITS` points at the unpacked `game/gfx/models/portraits` (reference snapshots, never in the repo), `CWP_CLOTHES_WORK` at an empty folder outside the repo. About twelve minutes in all, half of it the search for a tight texture layout; every random number has a fixed seed. Run in `tools/3d/clothes`, in this order:
+Needs Python with `numpy`, `scipy`, `numba`, `pillow` and `trimesh` with `rtree`. `CWP_PORTRAITS` points at the unpacked `game/gfx/models/portraits` (reference snapshots, never in the repo), `CWP_CLOTHES_WORK` at an empty folder outside the repo. A few minutes in all; every random number has a fixed seed. Run in `tools/3d/clothes`, in this order:
 
 | Step | Command | Does |
 |---|---|---|
