@@ -418,6 +418,11 @@ cwp_air_count_carriers = {
 
 # Front scope: who holds the air
 cwp_air_solve = {
+	set_local_variable = { name = cwp_air_soft value = 0 }
+	if = {
+		limit = { scope:cwp_air_war = { cwp_air_war_is_softened = yes } }
+		set_local_variable = { name = cwp_air_soft value = 1 }
+	}
 	cwp_air_solve_flying = { S = a }
 	cwp_air_solve_flying = { S = d }
 	cwp_air_solve_ground = { S = a E = d }
@@ -554,11 +559,9 @@ cwp_air_solve_step = {
 # Front scope
 cwp_air_apply = {
 	set_local_variable = { name = cwp_air_scale value = cwp_air_effect_scale }
-	set_local_variable = { name = cwp_air_soft value = 0 }
 	if = {
-		limit = { scope:cwp_air_war = { cwp_air_war_is_softened = yes } }
+		limit = { local_var:cwp_air_soft = 1 }
 		change_local_variable = { name = cwp_air_scale multiply = 0.5 }
-		set_local_variable = { name = cwp_air_soft value = 1 }
 	}
 	every_military_formation = {
 		limit = { is_army = yes }
@@ -584,6 +587,7 @@ cwp_air_mark_general = {
 			NOT = {
 				AND = {
 					has_variable = cwp_air_mark
+					has_variable = cwp_air_kind
 					var:cwp_air_mark = local_var:cwp_air_mark_$S$
 				}
 			}
@@ -645,7 +649,7 @@ cwp_air_add_step = {
 }
 
 # What the generals of a side get: 5 supremacy, 4 superiority, 3 and 2 the enemy's, 1 denial, 0 nothing. The mark holds that and
-# the step of the side that holds the air, in tens
+# the step of the side that holds the air, in tens, and 100 more in a softened war
 cwp_air_solve_mark = {
 	set_local_variable = { name = cwp_air_kind_$S$ value = 0 }
 	set_local_variable = { name = cwp_air_bonus_step_$S$ value = 0 }
@@ -667,6 +671,10 @@ cwp_air_solve_mark = {
 		name = cwp_air_mark_$S$
 		value = { value = local_var:cwp_air_bonus_step_$S$ multiply = 10 add = local_var:cwp_air_kind_$S$ }
 	}
+	if = {
+		limit = { local_var:cwp_air_soft = 1 }
+		change_local_variable = { name = cwp_air_mark_$S$ add = 100 }
+	}
 }
 
 # Only a general who carries one of our modifiers is looked at
@@ -674,6 +682,10 @@ cwp_air_clear_general = {
 	if = {
 		limit = { has_variable = cwp_air_mark }
 		remove_variable = cwp_air_mark
+		if = {
+			limit = { has_modifier = cwp_air_denial }
+			remove_modifier = cwp_air_denial
+		}
 	}
 	if = {
 		limit = { has_variable = cwp_air_kind }

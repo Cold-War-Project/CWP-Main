@@ -56,9 +56,10 @@ Units, ships, mobilization, commanders, and the AI's army and navy sizing. The h
 |---|---|---|---|---|
 | 1946 to 1950s | 12% | 17% | 3% | 68% |
 | Main battle tanks, heavy jets | 17% | 16% | 5% | 62% |
-| Composite armor, stealth | 19% | 15% | 7% | 59% |
+| Composite armor, stealth | 19% | 15% | 8% | 58% |
+| Network-centric warfare | 18% | 14% | 10% | 58% |
 
-Since 31 Dec 2026 the aircraft weight rises further with each step of air power ([air-power.md](air-power.md)): +3 at `multi_role_jets` (was 2), +2 at `cruise_missiles`, +3 at `network_centric_warfare`. By weight that is about 10% aircraft in the 2000s instead of 7%.
+Since 31 Dec 2026 the aircraft weight rises further with each step of air power ([air-power.md](air-power.md)): +3 at `multi_role_jets` (was 2), +2 at `cruise_missiles`, +3 at `network_centric_warfare`.
 
 History to compare with: about a quarter of the Soviet Army's 210 divisions in the mid-1980s were tank divisions and the rest motor rifle ([Soviet Army](https://en.wikipedia.org/wiki/Soviet_Army)); the US Army has 16 armored brigade combat teams of 59, each with one artillery battalion beside three maneuver battalions and a cavalry squadron, so artillery is about a fifth of its combat battalions ([CRS IF10571](https://www.everycrsreport.com/reports/IF10571.html)). The aircraft share has no direct counterpart, because air forces are not counted in battalions; it is set by supply. Rich smaller countries get about 7% armor, minor powers 3 to 4%.
 
