@@ -8,13 +8,13 @@ import math
 
 import numpy as np
 
-from soldiers import Base, Paint, Ring, blurred, ease, filled, unit
+from soldiers import KEEP_FINE, Base, Paint, Ring, blurred, ease, filled, unit
 
 SOURCE = "european/military_infantry_european_t3"
 SIZE = 512
 CHARTS = {  # the kit's half of the texture
     "helmet": (4, 0, 256, 256), "pack": (264, 0, 200, 200), "canteen": (264, 204, 110, 110), "tool": (378, 204, 90, 130),
-    "roll": (4, 260, 256, 90), "rim": (4, 354, 256, 40),
+    "roll": (4, 260, 256, 90), "rim": (4, 354, 256, 40), "handle": (4, 398, 60, 60),
 }
 # The game's uv islands that stay, by their middle in 1024ths of its texture
 ISLANDS = {"head": (574, 441), "front": (260, 859), "back": (237, 157), "trousers": (210, 505), "shin": (841, 202), "sole": (1004, 417), "arm": (853, 554),
@@ -132,10 +132,17 @@ def kit(body, man):
     body.tube("roll", [Ring(2, (x, ROLL[1], ROLL[2]), r, r, power=2.0) for x, r in ends], (8, 6, 4)[level], LOAD, across=(0, 0, 1), ahead=(0, 1, 0), caps=(True, True), crease=50)
     jacket = ("front", "back")
     if level < 2:
-        for name, turn, z, wide, high, deep, taper in (("canteen", -2.10, 0.592, 0.056, 0.072, 0.034, 0.76), ("tool", 2.20, 0.588, 0.054, 0.090, 0.017, 0.84)):
-            way = np.array((math.sin(turn), -math.cos(turn), 0))
-            p = man.hit((0, 0.01, z), way, jacket)[0]
-            body.box(name, p - way * 0.003, np.cross((0, 0, 1), way), (0, 0, 1), way, wide, high, deep, {"pelvis": 0.8, "r_hip" if turn < 0 else "l_hip": 0.2}, taper=taper, lid=0.92)
+        up, sides = np.array((0, 0, 1.0)), (10, 6)[level]
+        way = np.array((math.sin(-2.10), -math.cos(-2.10), 0))                              # bottle in its cover, on the right
+        p, hold = man.hit((0, 0.01, 0.592), way, jacket)[0] + way * 0.012, {"pelvis": 0.8, "r_hip": 0.2}
+        rings = [Ring(k, p + up * h, w, d, power=2.3) for k, h, w, d in ((1, 0.040, 0.007, 0.007), (1, 0.029, 0.0075, 0.0075), (1, 0.027, 0.022, 0.012), (0, 0.016, 0.0275, 0.0155),
+                                                                       (1, -0.022, 0.0275, 0.0165), (1, -0.034, 0.021, 0.012))]
+        body.tube("canteen", rings, sides, hold, across=np.cross(up, way), ahead=way, caps=(True, True), crease=50)
+        way = np.array((math.sin(2.20), -math.cos(2.20), 0))                                # folded spade, on the left
+        p, hold = man.hit((0, 0.01, 0.588), way, jacket)[0], {"pelvis": 0.8, "l_hip": 0.2}
+        body.box("tool", p - way * 0.003, np.cross(up, way), up, way, 0.054, 0.078, 0.017, hold, taper=0.84, lid=0.92)
+        rings = [Ring(2, p + way * 0.008 + up * h, 0.0058, 0.0058, power=2.0) for h in (-0.036, -0.105)]
+        body.tube("handle", rings, (6, 4)[level], hold, across=np.cross(up, way), ahead=way, caps=(False, True))
 
 
 # ---------------------------------------------------------------- painting
@@ -209,8 +216,8 @@ def paint_base(p: Paint, man):
     flat = man.texture("normal")
     nx, ny = flat[..., 1] / 127.5 - 1, flat[..., 3] / 127.5 - 1
     up = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0.1, 1))
-    keep = (1 - own - tache)[::2, ::2]
-    return own, (-nx / up * keep, ny / up * keep)
+    sx, sy, keep = -nx / up, ny / up, 1 - own - tache
+    return own, (doubled(sx) * keep, doubled(sy) * keep) if KEEP_FINE else (sx * keep[::2, ::2], sy * keep[::2, ::2])
 
 
 def paint_jacket(p, x, y, z, a, jacket):
@@ -240,30 +247,42 @@ def paint_jacket(p, x, y, z, a, jacket):
     p.mix(1 - ease(belt, -0.0008, 0.0008), WEB, 222, 90)
     p.height += np.where(on, 0.0022, 0)
     p.groove(jacket, belt + 0.0030, 0.0008, 0.0005, 0.82)
+    way = np.arctan2(x, -y) * 0.095
+    for row in (-0.0062, 0.0062):                                                           # eyelets
+        p.dot(on, np.hypot((way / 0.0125 % 1 - 0.5) * 0.0125, z - BELT_Z - row), 0.0013, (52, 50, 38), -0.0008)
     buckle = np.where(front, p.rect(x, z, -0.014, 0.014, BELT_Z - 0.011, BELT_Z + 0.011, 0.002), 1)
-    p.mix(1 - ease(buckle, -0.001, 0.001), (74, 72, 58), 130, 130, 110)
+    p.mix(1 - ease(buckle, -0.001, 0.001), (112, 106, 82), 110, 140, 150)
+    p.groove(front & (buckle < 0), np.abs(x) - 0.004, 0.0010, 0.0010, 0.5)
     p.groove(front, buckle, 0.0012, 0.001, 0.5)
     # Braces, painted on so that they follow the cloth: from the pouches over the shoulders to the pack, and from the belt up to it.
     lane = a - np.interp(z, (0.66, 0.74, 0.84), (0.050, 0.053, 0.060))
-    where = jacket & (z > BELT_Z + 0.013) & (z < 0.872) & (np.abs(p.n[..., 0]) < 0.85)
+    where = jacket & (z > BELT_Z + 0.013) & (a < 0.074) & (np.abs(p.n[..., 0]) < 0.9)
     brace = np.where(where, np.abs(lane) - 0.0088, 1)
-    p.shade(np.where(where, np.exp(-(np.maximum(brace, 0) / 0.0035) ** 2), 0), 0.55)
-    inside = 1 - ease(brace, -0.0008, 0.0008)
+    p.shade(np.where(where, np.exp(-(np.maximum(brace, 0) / 0.0040) ** 2), 0), 0.68)
+    inside = 1 - ease(brace, -0.0016, 0.0014)
     p.mix(inside, tuple(0.88 * c for c in WEB), 222, 90)
     p.height += inside * 0.0026
-    p.groove(brace < 0, brace + 0.0024, 0.0008, 0.0005, 0.80)
+    p.groove(brace < 0, brace + 0.0032, 0.0011, 0.0005, 0.86)
     slider = np.where(front & (brace < 0.0015), np.abs(z - 0.792) - 0.0055, 1)
     p.mix(1 - ease(slider, -0.0008, 0.0008), (84, 80, 60), 130, 130, 100)
     p.groove(slider < 0.01, slider, 0.0012, 0.0012, 0.5)
     # Shoulder tab: undyed cloth that takes the country's first colour.
-    tab = np.where(p.on("front", "back", "arm") & (z > 0.80) & (p.n[..., 2] > 0.3), p.rect(a, y, 0.078, 0.122, 0.006, 0.027, 0.003), 1)
-    p.patch(tab < 0.01, tab, 0.0016, 0.003, 0.6)
+    tab = np.where(p.on("front", "back", "arm") & (z > 0.80) & (p.n[..., 2] > 0.3), p.rect(a, y, 0.075, 0.121, 0.006, 0.027, 0.003), 1)
+    p.patch(tab < 0.004, tab, 0.0016, 0.003, 0.7)
     inside = 1 - ease(tab, -0.0010, 0.0006)
     p.mix(inside ** 2 * 0.9, (190, 186, 174))
     p.tint[..., 0] = np.maximum(p.tint[..., 0], inside * 0.86)
+    sleeve, shoulder, elbow, hand = p.on("arm"), np.array((0.106, 0.019, 0.799)), np.array((0.199, 0.013, 0.705)), np.array((0.299, -0.035, 0.593))
+    p.limb_folds(sleeve, shoulder, elbow, (0.7, 0, 0.7), 0.042, random_folds(rng, 8, (0.72, 1.0), (0, 360), (0.06, 0.22), 0.0050, 0.0040))
+    p.limb_folds(sleeve, elbow, hand, (0.7, 0, 0.7), 0.038, random_folds(rng, 8, (0.0, 0.28), (0, 360), (0.06, 0.22), 0.0050, 0.0040))
+    p.limb_folds(sleeve, elbow, hand, (0.7, 0, 0.7), 0.034, random_folds(rng, 6, (0.45, 0.85), (0, 360), (0.05, 0.2), 0.0045, 0.0026))
+    p.groove(jacket & (z > 0.80) & (a > 0.045) & (brace > 0.003) & (tab > 0.002), y - 0.014, 0.0012, 0.0008, 0.80)            # shoulder seam
+    p.groove(p.on("back") & (a < 0.10) & (brace > 0.003), z - 0.800 + 0.12 * a, 0.0012, 0.0008, 0.80)         # yoke
+    p.groove(jacket & (a < 0.055) & (z > 0.84), z - 0.8745, 0.0014, 0.0010, 0.72)           # foot of the collar
     # Cuffs, and pouches of canvas where the leather ones sat.
     wrist = np.where(p.on("arm"), (a - 0.296) * 0.80 - (z - 0.602) * 0.60, -1)
     p.patch(p.on("arm"), np.abs(wrist + 0.004) - 0.011, 0.0016, 0.003, 0.68)
+    p.dot(sleeve & (p.n[..., 1] > 0.1), np.hypot(wrist + 0.004, z - 0.603), 0.0034, BUTTON, 0.0012, rough=150)
     pouch = p.on("pouch")
     p.mix(pouch, tuple(np.array(WEB) * 0.93), 222, 90, 0)
     p.shade(np.where(pouch, ease(0.648 - z, 0, 0.03), 0), 0.80)
@@ -274,9 +293,22 @@ def paint_jacket(p, x, y, z, a, jacket):
     p.shade(np.where(pouch, ease(z, 0.641, 0.645), 0), 1.10)
     p.groove(pouch, z - 0.6410, 0.0022, 0.0020, 0.45)
     p.groove(pouch, z - 0.6465, 0.0008, 0.0005, 0.85)
+    for middle in (0.034, 0.067):                                                           # tongue of each flap, loop on the belt
+        tongue = np.where(pouch & (z > 0.640), np.abs(a - middle) - 0.0045, 1)
+        p.patch(pouch & (z > 0.640), tongue, 0.0012, 0, 0.72)
+    p.groove(pouch & (z < 0.640), np.minimum(np.abs(a - 0.0235), np.abs(a - 0.0790)), 0.0007, 0.0005, 0.82)
     p.groove(pouch, a - 0.0475, 0.0018, 0.0016, 0.5)
     p.shade(np.where(pouch, np.maximum(1 - ease(a, 0.016, 0.021), ease(a, 0.085, 0.092)), 0), 0.58)
     p.groove(pouch, z - 0.6165, 0.0030, 0.001, 0.55)
+    gap = pouch & (a < 0.0175)                                                              # between the pouches: belt and buckle
+    p.mix(gap, OLIVE, 222, 90)
+    p.shade(gap, 0.75)
+    p.mix(gap & (np.abs(z - BELT_Z) < 0.0130), WEB, 222, 90)
+    buckle = np.where(gap, p.rect(x, z, -0.0125, 0.0125, BELT_Z - 0.0115, BELT_Z + 0.0115, 0.002), 1)
+    p.mix(1 - ease(buckle, -0.0008, 0.0008), (122, 114, 86), 110, 140, 150)
+    p.height += np.where(buckle < 0, 0.0014, 0)
+    p.groove(gap, buckle, 0.0011, 0.0010, 0.45)
+    p.groove(buckle < -0.002, np.abs(x) - 0.004, 0.0009, 0.0010, 0.5)
 
 
 def paint_legs(p, x, y, z, legs, shin, own):
@@ -288,6 +320,11 @@ def paint_legs(p, x, y, z, legs, shin, own):
     p.limb_folds(shin, knee, foot, ahead, 0.050, random_folds(rng, 12, (0.55, 0.92), (0, 360), (0.05, 0.22), 0.0055, 0.0050))
     p.limb_folds(legs | shin, knee + (0, 0, 0.035), foot + (0, 0, 0.045), ahead, 0.049, random_folds(rng, 9, (0.1, 0.9), (0, 360), (0.15, 0.45), 0.0065, 0.0040))
     own[:] = np.maximum(own, seam)
+    hip = np.array((0.064, 0.0, 0.50))
+    p.limb_folds(legs, hip, knee + (0, -0.010, 0.030), ahead, 0.052, random_folds(rng, 7, (0.78, 1.0), (100, 260), (0.03, 0.14), 0.0055, 0.0042))
+    p.limb_folds(legs, hip, knee + (0, -0.010, 0.030), ahead, 0.052, random_folds(rng, 5, (0.80, 0.98), (-60, 60), (0.03, 0.12), 0.0050, 0.0026))
+    p.limb_folds(legs, hip, knee, ahead, 0.056, random_folds(rng, 6, (0.02, 0.22), (110, 250), (0.10, 0.25), 0.0060, 0.0036))
+    p.groove(legs & (p.n[..., 0] * np.sign(x) > 0.5) & (z < 0.372), y - 0.004, 0.0011, 0.0007, 0.82)
     p.shade(np.where(shin, 1 - ease(z, BLOUSE, 0.176), 0), 0.55)
     out = legs & (p.n[..., 0] * np.sign(x) > 0.35)                                          # thigh pockets
     p.patch(out, p.rect(y, z, -0.034, 0.034, 0.372, 0.440, 0.004), 0.0030, 0.0035, 0.58)
@@ -305,6 +342,9 @@ def paint_boots(p, x, y, z, old, own):
     p.colour[p.on("sole")] = DARK
     p.colour[boot] *= (1 + 0.10 * p.noise(0.02, 41) + 0.07 * p.noise(0.006, 42))[boot][:, None]
     p.groove(boot, z - 0.012, 0.0022, 0.0012, 0.5)
+    p.groove(boot & (z < 0.05), y + 0.066 - 5 * np.maximum(a - 0.081, 0) ** 2, 0.0015, 0.0012, 0.55)  # toe cap
+    p.groove(boot & (z < 0.075) & (z > 0.012), y - 0.028, 0.0012, 0.0010, 0.65)             # heel
+    p.shade(boot & (z < 0.012), 0.55)
     laces = boot & (p.n[..., 1] < -0.35) & (z > 0.050)
     middle = 0.0815
     tongue = np.where(laces, np.abs(a - middle) - 0.0090, 1)
@@ -429,10 +469,19 @@ def paint_bags(p, x, y, z):
     p.dot(tool, np.hypot((p.s - 0.5) * 0.092, (p.t - 0.31) * 0.130), 0.0036, (88, 80, 52), 0.0016, metal=130)
     p.groove(tool, (np.abs(p.s - 0.5) - 0.24) * 0.092, 0.001, 0.0006, 0.72)
     can = p.on("canteen")
-    p.patch(can, edge(can, 0.0, 1.0, 0.0, 0.46, 0.128, 0.142), 0.0018, 0.003, 0.55)
-    p.groove(can, (p.s - 0.5) * 0.128, 0.0012, 0.0010, 0.65)
-    for s in (0.40, 0.60):
-        p.dot(can, np.hypot((p.s - s) * 0.128, (p.t - 0.42) * 0.142), 0.0034, (88, 80, 52), 0.0016, metal=130)
+    cap = can & (p.t < 0.17)
+    flap = np.where(can, (p.t - 0.47 - 0.05 * np.cos(p.s * 4 * math.pi)) * 0.11, 1)         # two flaps, snapped together in front
+    p.patch(can, flap, 0.0020, 0.003, 0.55)
+    middle = np.abs(p.s - 0.5) * 0.14
+    p.groove(can, middle * np.where(p.t < 0.5, 1, 9), 0.0010, 0.0010, 0.6)
+    for side in (-1, 1):
+        p.dot(can, np.hypot((p.s - 0.5) * 0.14 - side * 0.009, (p.t - 0.42) * 0.11), 0.0032, (88, 80, 52), 0.0016, metal=130)
+    p.groove(can, (p.t - 0.86) * 0.11, 0.0012, 0.0008, 0.7)
+    p.mix(cap, (34, 34, 32), 150, 110)
+    wood = p.on("handle")
+    p.mix(wood, (104, 78, 50), 180, 90, 0)
+    p.colour[wood] *= (1 + 0.12 * p.noise(0.004, 47, (1, 1, 8)))[wood][:, None]
+    p.mix(wood & (p.t < 0.14), (60, 62, 52), 140, 120, 100)
 
     roll = p.on("roll")
     p.mix(roll, (206, 202, 188), 214, 95, 0)                                               # pale, for the country's colour
@@ -445,7 +494,7 @@ def paint_bags(p, x, y, z):
     ends = roll & (np.abs(p.n[..., 0]) > 0.8)
     ring = np.hypot(y - ROLL[1], z - ROLL[2])
     p.groove(ends, np.abs((ring / 0.0050 + np.arctan2(z - ROLL[2], y - ROLL[1]) / 6.283) % 1 - 0.5) * 0.0050, 0.0012, 0.0012, 0.55)
-    for a in (-0.047, 0.047):
+    for a in (-0.036, 0.036):
         d_ = np.where(roll & ~ends, np.abs(x - a) - 0.0055, 1)
         p.patch(roll, d_, 0.0018, 0, 0.5)
         hit = 1 - ease(d_, -0.001, 0.0006)

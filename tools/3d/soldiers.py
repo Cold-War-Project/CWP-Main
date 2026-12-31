@@ -33,6 +33,7 @@ RIFLES = {"cwp_rifle_battle": "rifle_battle", "cwp_rifle_curved": "rifle_curved"
 ARMS = "cwp_infantry_arms_01"
 SWAP = [0, 2, 1]          # the game's y is Blender's z
 FINE = 2                  # the atlas is painted this much larger and then shrunk
+KEEP_FINE = True          # False: soldiers' textures at half the size, 1024 x 512, as sharp as vanilla's
 PERCENT = (0.0, 5.0, 3.0)  # as vanilla's infantry
 
 
@@ -284,9 +285,6 @@ class Body:
             shares = weights
         else:  # one entry for each ring
             shares = [entry for ring, entry in zip(rings, weights) if ring.keep >= self.level for _ in angles]
-        if flip:
-            body = (len(shown) - 1) * (n - 1)
-            faces = [f if k < body else f[::-1] for k, f in enumerate(faces)]
         self.add(points, faces, [[spots[i] for i in f] for f in faces], chart, shares, crease, mirror, flip)
 
     def box(self, chart, centre, right, up, out, wide, high, deep, weights, taper=0.86, lid=1.0, mirror=False, back=False, crease=35):
@@ -614,7 +612,7 @@ class Paint:
         glow *= 1 + np.clip(hollow / 0.0040, -0.3, 0.15)
         glow *= 1 + (0.5 * np.clip(occlusion, 0, 1) ** 0.9 * 1.06 - 0.5) * (0.55 + 0.45 * own)
         colour = np.clip(self.colour * np.clip(glow, 0.25, 1.4)[..., None], 0, 255)
-        half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
+        half = (lambda a: a) if KEEP_FINE else lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
         colour, sx, sy = half(colour), half(sx), half(sy)
         soft = (blurred(colour, 1, 1))
         colour = np.clip(colour + (colour - soft) * 0.35, 0, 255)
