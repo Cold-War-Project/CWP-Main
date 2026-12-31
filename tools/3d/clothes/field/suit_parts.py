@@ -188,8 +188,8 @@ def strap(c, s, skin):
     P = np.stack([np.stack([np.interp(p * a[-1, k], a[:, k], P[:, k, q]) for q in range(3)], 1) for k in range(len(t))], 1)
     n = top.height(P.reshape(-1, 3))[1].reshape(P.shape)
     a = p[:, None] * a[-1]                                           # cm from its outer end
-    gap = np.interp(a, [0, 4.0, a[-1].max()], [0.25, 0.32, 0.28]) - 0.03 * t ** 2      # with crossed arms the sleeve's head lifts here
-    Q = laid(P, n, gap, top, least=0.12, stiff=0.4, edge=1.0)
+    gap = np.interp(a, [0, 1.6, 4.0, a[-1].max()], [0.15, 0.27, 0.33, 0.28]) - 0.03 * t ** 2      # close to the cloth at the seam, but over it: its dark edge must not show
+    Q = laid(P, n, gap, top, stiff=0.4, edge=1.0)
     return Q - n * (0.62 * step(1 - a / 0.3))[..., None]           # the seam has caught it: just past it the end goes down through the cloth
 
 

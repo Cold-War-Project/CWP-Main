@@ -342,6 +342,10 @@ def write(out, tx, P, N, n, ao, kind):
     # under a pocket or the band no light comes in, but the cloth there may show by a hair's breadth in some pose: no black
     trunk = np.isin(names, gamemesh.TRUNK)
     far, near = np.where(trunk, np.maximum(far, 0.34), far), np.where(trunk, np.maximum(near, 0.30), near)
+    # nor in the slots beside the cuff's tab and under the end of the shoulder strap: some poses open them to the light
+    slot = np.char.startswith(names.astype(str), "sleeve") * smooth(102, 98, tx.P[:, 1])
+    slot = np.maximum(slot, 1.1 * smooth(20, 21.5, np.abs(tx.P[:, 0])) * smooth(136.5, 138.5, tx.P[:, 1]))
+    far, near = np.maximum(far, 0.55 * slot), np.maximum(near, 0.60 * slot)
     far = np.where(within, 0.75 * far, far)
     rng = np.random.default_rng(3)
     hand = 1 + 0.005 * noise(tx, rng, 70 * px) + 0.008 * noise(tx, rng, 22 * px) + 0.013 * noise(tx, rng, 5 * px)      # washed, but not blotchy

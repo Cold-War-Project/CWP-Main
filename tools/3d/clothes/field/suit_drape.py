@@ -363,6 +363,7 @@ def quieter(J, x):
 # A sleeve that hangs is pressed flat, deep from front to back and thin; crossed arms turn that side to the front, and the
 # upper arm becomes a balloon: it is made rounder. deep, thin: what these two measures become there.
 ARM = dict(corner=1.45, over=3.9, flat=0.55, past=0.80, deep=0.86, thin=1.05)
+HEAD = 0.44, 0.7, 5.5, 134.0                                         # the sleeve's head stands out: how far, full and gone at how many cm below the seam, above which height
 # The folds from the armpit and the crook, each arm its own: where they begin and end (cm along the arm from the elbow, degrees
 # round it: 0 the outer side, 90 the front, 180 the body, -90 the back), how far they sag on the way (cm), height, half width (cm).
 # Few and long: crossed arms show the side from 0 to 90 degrees, hanging ones the front from 40 to 150. SIDE: from which angle on
@@ -410,6 +411,10 @@ def shaped(J, x):
     for s in (1, -1):
         g = J.g[s]["sleeve"]
         P = x[g]
+        # it takes the shoulder's corner over from the strap, whose end would hang over it like the edge of a roof
+        below_seam = np.r_[np.zeros((1, g.shape[1])), np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2), 0)]
+        full = step(below_seam / HEAD[1]) * step((HEAD[2] - below_seam) / (HEAD[2] - HEAD[1])) * step((P[0, :, 1] - HEAD[3]) / 5)
+        out[g] += n[g] * (HEAD[0] * full)[..., None]
         a, turn, r, wide, _, side, _ = sleeve_places(P, s)
         upper = step((a + 25) / 7) * step((3 - a) / 8)                # from under the shoulder to the elbow
         half = wide.max(1, keepdims=True)
