@@ -164,48 +164,55 @@ Read this before a wide 1970s suit or a woman's suit. The narrow suit was made f
 - Pattern textures: 512 x 512, DXT5, ten mips, nothing else (they share one array).
 - Vanilla's outfit is waistcoat with shirt front, coat and legwear. The shirt accessory on top of it comes through the coat and makes vanilla look worse than it is.
 
+## Pieces worn on the head
+
+For glasses and hats alike; compared with vanilla's files on disk, not yet seen in the game.
+
+- The accessory has `shared_pose_entity = head`; the mesh carries all 61 bones of the head in the head's order. Name them with the prefix `male_head_rig_01:` or `female_head_rig_01:`, as about nine in ten of vanilla's head pieces do. The boater, the pith helmets and other hats of vanilla have bare names and are attached the same way, so a missing prefix alone probably hides nothing.
+- `python3 tools/3d/clothes/check_head_bones.py` compares names, order, parents and rest places with vanilla's, letter by letter. Run it after every build: the preview finds bones by the bare name and cannot show a wrong one.
+- In `portrait_modifiers` hand out a gene of our own with `mode = add`. Vanilla has `replace` only for hairstyles, beards and moustaches, which are in the DNA of every ethnicity. With `replace` a gene that is not in the DNA is likely never put on; this is not proven by a launch.
+
 ## Glasses
 
-Five pairs of the period, each in a man's and a woman's size, made in `tools/3d/clothes/glasses`. **Untested in game, and nobody wears them yet.** In `portrait_modifiers/cwp_accessories.txt` the entries `cwp_female_glasses` and `cwp_male_glasses` still hand out vanilla's pairs, through the gene `props` (men only with a DLC). Point those two at `cwp_eyewear`. If ours get a group of their own instead, take the two out, or one head wears both pairs. The present group picks one entry for each portrait, so whoever has medals there has no glasses.
+Five pairs of the period, each in a man's and a woman's size, made in `tools/3d/clothes/glasses`. **Untested in game, and nobody wears them yet.** In `portrait_modifiers/cwp_accessories.txt` the entries `cwp_female_glasses` and `cwp_male_glasses` still hand out vanilla's pairs, through the gene `props` (men only with a DLC). Point those two at `cwp_eyewear`, with `mode = add` (see above). If ours get a group of their own instead, take the two out, or one head wears both pairs. The present group picks one entry for each portrait, so whoever has medals there has no glasses.
 
 | Template of the gene `cwp_eyewear` | What | Points / triangles |
 |---|---|---|
 | 1 `cwp_eyewear_horn_rimmed` | thick black plastic, every fourth one tortoiseshell | 952 / 1,256 |
-| 2 `cwp_eyewear_browline` | black brow and temples, metal below | 1,333 / 1,816 |
-| 3 `cwp_eyewear_aviator_tinted` | silver wire, grey-green lenses, cream brow bar | 1,180 / 1,708 |
+| 2 `cwp_eyewear_browline` | black brow and temples, metal below | 1,347 / 1,826 |
+| 3 `cwp_eyewear_aviator_tinted` | silver wire, olive-grey lenses, cream brow bar | 1,180 / 1,708 |
 | 4 `cwp_eyewear_aviator_clear` | gold wire, straight top bar, clear lenses | 1,168 / 1,700 |
 | 5 `cwp_eyewear_large_square` | large lenses in thin black plastic | 1,010 / 1,356 |
 | 6 `cwp_eyewear_postwar`, 7 `cwp_eyewear_seventies`, 8 `cwp_eyewear_eighties` | mixtures for 1946 to about 1965, 1966 to 1980, 1981 to 2000 | |
 
 Template 0 is empty. Accessories: `gfx/portraits/accessories/cwp_glasses.txt` (women's end in `_female`). Vanilla's pairs have 750 to 1,020 points and 1,070 to 1,270 triangles; ours spend the rest on round wires, pads and hinges. Textures: three of 512 for a pair, shared by both sexes.
 
-**Building.** Needs the installed game (`CWP_PORTRAITS`), Python as for the suits, no Blender. `python3 build.py [pair]` writes everything, script files included (under a minute). After a change of shape in `frames.py` run `wear.py` first: it finds anew how the head carries the pair and writes `seats.json`. `python3 fit.py ENTITY ...` measures the finished files on 240 random moving heads and on every slider alone. `headview.py` draws heads with sliders, ageing, hair and see-through lenses.
+**Building.** Needs the installed game (`CWP_PORTRAITS`), Python as for the suits, no Blender. `python3 build.py [pair]` writes everything, script files included (under a minute). After a change of shape in `frames.py` run `wear.py` first: it finds anew how the head carries the pair and writes `seats.json` (some ten minutes the first time, then seconds). `python3 fit.py ENTITY ...` measures the finished files on 240 random moving heads, on every slider alone and on the narrowest and widest heads. `headview.py` draws heads with sliders, ageing, hair and see-through lenses.
 
 **Fit**, share of 240 random heads with a cut deeper than 0.5 mm:
 
 | | Nose | Brow | Cheek | Temple in the side of the head | Ear |
 |---|---|---|---|---|---|
 | vanilla's `props_glasses_02` | 48 % | 0 | 13 % | 88 % | 39 % |
-| our five, men | 5 to 16 % | 0 to 1 % | 0 to 1 % | 1 to 2 % | 9 to 24 % |
+| our five, men | 6 to 16 % | 0 to 1 % | 0 to 2 % | 0 to 1 % | 9 to 20 % |
 | vanilla's `female_glasses`, clipped to the nose, no temples | 1 % | 0 | 0 | | |
-| our five, women | 6 to 18 % | 0 | 0 to 1 % | 0 | 5 to 15 % |
+| our five, women | 7 to 17 % | 0 | 0 to 1 % | 0 | 3 to 14 % |
 
-The deepest cut on these heads is 2.8 mm for ours (nose and ear) and 8.7 mm for vanilla's (nose). Vanilla's women's pair hardly cuts because it stands off: half of the time by more than 2.6 mm from the nose, ours by 0 to 0.8. Seen under seven of the hats that `cwp_headgear.txt` hands out, with hair and with beards: only single strands of the thinnest cuts cross the wire pairs.
+The deepest cut on these heads is 3.3 mm for ours (nose and ear) and 8.7 mm for vanilla's (nose). On the narrowest and widest heads the sliders make, ears close or far out, nose and brow small or large, the temples clear the side of the head (0.2 mm at most); the ear is cut by up to 1.6 mm. Vanilla's women's pair hardly cuts because it stands off: half of the time by more than 2.6 mm from the nose, ours by 0 to 0.8. Seen under seven of the hats that `cwp_headgear.txt` hands out, with hair and with beards: only single strands of the thinnest cuts cross the wire pairs.
 
 What it rests on:
 
 - A front has to stay one stiff piece: all its points share one set of weights over `head_mid`, `nose_main` and `nose_low`. The other bones near it move when the face does (`eye_*`, brows, cheeks, lids), and lenses would bend.
-- The slider `head_top_width` widens the side of the head through `skull_l_side` and `skull_r_side`, which vanilla's glasses ignore: hence their temples in the skin. Ours take about a fifth of these bones in the middle.
-- Twelve blend shapes under the head's own attribute names (`head_bs_fat_head`, `head_bs_old_1` and ten of the nose, brow, cheek, eye corner and ear) shift and tilt the pair as a whole where a slider is not made of bones. Vanilla does this on attachments for `head_bs_fat_head`, `gaunt_head`, `infant_head`, `old_1` and `old_ears_01` only. **Whether the game passes the other ten names on to an attachment is not known.** If not, only the bones carry the pairs there: the nose is then cut on 25 to 46 % of men's heads and 18 to 38 % of women's (measured; vanilla's men's pair 48 %), the ear on 8 to 39 %, the side of the head still on 2 % at most. To see it in the game, give someone with glasses the longest and largest nose.
+- The slider `head_top_width` widens the side of the head through `skull_l_side` and `skull_r_side`, which vanilla's glasses ignore: hence their temples in the skin. Ours take about a quarter of these bones.
+- Twelve blend shapes under the head's own attribute names (`head_bs_fat_head`, `head_bs_old_1` and ten of the nose, brow, cheek, eye corner and ear) shift and tilt the pair as a whole where a slider is not made of bones. Vanilla does this on attachments for `head_bs_fat_head`, `gaunt_head`, `infant_head`, `old_1` and `old_ears_01` only. **Whether the game passes the other ten names on to an attachment is not known.** If not, only the bones carry the pairs there: the nose is then cut on 25 to 45 % of men's heads and 18 to 38 % of women's (measured; vanilla's men's pair 48 %), the ear on 5 to 25 %, the side of the head still on 1 % at most. To see it in the game, give someone with glasses the longest and largest nose.
 - Children have no shape of their own and get no glasses from the gene.
 
 Traps:
 
-- The game shows a lens by covering samples of a pixel, so alpha has four or eight steps. Use 0, 0.25, 0.5 or 0.75. A gradient turns into bands: let the colour fade, not the alpha. What shows through a tinted lens colours it, so over red skin the glass must be bluer than it should look. Below 0.5 there is no shadow.
-- A lens with metalness (vanilla's have 1) becomes a white mirror.
-- A dead flat side of a temple flashes white over its whole length and looks like steel. Its normals lean outwards by 28 degrees at the edges. Do such rounding in the mesh: in the normal map the compression makes blocks of it.
-- Black needs a value the texture format can hold exactly (16 of 255), or it shows blocks under gloss.
-- Both sides share one texture. A pattern near the middle shows its mirror image, so the tortoiseshell runs dark on the bridge; the two lenses have charts of their own, because mirrored reflections look wrong at once.
+- A lens shows in four or eight steps of alpha: use 0, 0.25, 0.5 or 0.75 (under 0.5 it throws no shadow) and let a fade run in the colour. A dark fade goes through `unbanded` in `paint.py`, or the texture format makes bands of it. No metalness on a lens: it turns into a white mirror.
+- The flat side of a black temple flashes white over its whole length, and from near the front its gloss turns it olive (the shader's own Fresnel; less specular does not help). So its normals lean outwards and forwards (`round` in `frames.py`), in the mesh: in the normal map the compression makes blocks of it.
+- Black is 16 of 255, which the format holds exactly; other values show blocks under gloss.
+- Both sides share one texture, so no pattern near the middle. Each lens has a chart of its own: mirrored reflections look wrong.
 
 ## What is open
 

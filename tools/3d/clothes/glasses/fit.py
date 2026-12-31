@@ -3,8 +3,8 @@
     python3 fit.py props_glasses_02_entity cwp_glasses_browline_entity      a table, in millimetres
     python3 fit.py --heads cwp_glasses_browline_entity                      and the heads where it sits worst
 
-Heads: the plain one; every slider alone at both ends; ageing, fat and gaunt; and 240 drawn from vanilla's peoples (headview.random_head),
-each in a frame of an idle or an emotion clip, so eyes blink and brows and cheeks move.
+Heads: the plain one; every slider alone at both ends; ageing, fat and gaunt; the narrowest and widest with small and large noses; and 240
+drawn from vanilla's peoples (headview.random_head), each in a frame of an idle or an emotion clip, so eyes blink and brows and cheeks move.
 Zones (told from where a point lies on the plain head): nose, brow, cheek, lid (what lies before the eye), side (temple before
 the ear), ear. cut: how deep the worst point is under the skin; gap: how far the nearest point is from it. Glasses must touch at
 the nose and at the ear and nowhere else, so for those two the gap is a fault as well.
@@ -30,6 +30,13 @@ def singles(sex="male"):
         if not g.startswith(SKIP):
             out += [("%s %+d" % (g, v), {g: v}) for v in (-1, 1)]
     return out + [(k[8:], {k: 1.0}) for k in ONCE]
+
+
+def corners():
+    """[(name, sliders)] of sliders that add up: narrow and wide heads, their ears close or far out, nose and brow small or large."""
+    width, face = ("head_width", "head_top_width"), ("nose_length", "nose_size", "nose_forward", "nose_ridge_angle", "forehead_brow_forward")
+    return [("width %+d, ears %+d, face %+d" % (w, e, f), {**dict.fromkeys(width, w), "ear_out": e, **dict.fromkeys(face, f)})
+            for w in (-1, 0, 1) for e in (-1, 0, 1) for f in (-1, 0, 1) if (w, e, f) != (0, 0, 0)]
 
 
 def crowd(n=240, sex="male", first=0):
@@ -77,7 +84,7 @@ def measure(entity, folder=None, sex="male", n=240, heads=None):
     more = [between(p, m.tri) for m, p, _ in parts]
     zone = zones(np.concatenate([dense(p, k) for (_, p, _), k in zip(parts, more)]), sex)
     out = []
-    for name, sl, *clip in heads or singles(sex) + crowd(n, sex):
+    for name, sl, *clip in heads or singles(sex) + corners() + crowd(n, sex):
         s = Skin(sl, *clip, sex=sex)
         q = np.concatenate([dense(p, k) for (_, p, _), k in zip(s.head.worn(entity, folder), more)]) @ s.back[:3, :3].T + s.back[:3, 3]
         out.append((name, sit(s, q, zone)))
@@ -85,11 +92,11 @@ def measure(entity, folder=None, sex="male", n=240, heads=None):
 
 
 def table(rows, name):
-    one = np.array([d for n, d in rows if not n.startswith("head ")])
-    all_ = np.array([d for n, d in rows if n.startswith("head ")])
     print("%-34s %s" % (name, " ".join("%14s" % z for z in ZONES)))
     f = lambda a: " ".join("%14s" % x for x in a)
-    for title, A in (("each slider alone", one), ("random heads, moving", all_)):
+    kind = np.array([1 if n.startswith("width ") else 2 if n.startswith("head ") else 0 for n, _ in rows])
+    for i, title in enumerate(("each slider alone", "several at their ends at once", "random heads, moving")):
+        A = np.array([d for _, d in rows])[kind == i]
         if len(A):
             print("  %-32s %s" % (title + ": deepest cut", f("%.1f" % max(0, -x) for x in A.min(0))))
             print("  %-32s %s" % ("  cut over 0.5 mm, % of heads", f("%.0f" % x for x in 100 * (A < -0.5).mean(0))))

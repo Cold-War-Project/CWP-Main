@@ -85,7 +85,7 @@ class Texels:
                 k = np.stack([1 - v - w, v, w], -1)[m]
                 at = Y[m].astype(int), X[m].astype(int)
                 self.part[at] = i
-                self.p[at], self.n[at], self.draw[at], self.uv[at], self.dense[at] = k @ q.p[tri], unit(k @ q.n[tri]), k @ q.draw[tri], k @ q.uv[tri], d
+                self.p[at], self.n[at], self.draw[at], self.uv[at], self.dense[at] = k @ q.p[tri], unit(k @ q.true[tri]), k @ q.draw[tri], k @ q.uv[tri], d
         self.on = self.part >= 0
         self.near = distance_transform_edt(~self.on, return_distances=False, return_indices=True)
 
@@ -164,7 +164,9 @@ class Sheet:
         col = self.col if shade is None else self.col * shade[..., None]
         srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.maximum(col, 1e-9) ** (1 / 2.4) - 0.055)
         a = self.alpha[..., None]
-        dds.save(str(stem) + "_diffuse.dds", np.clip(down(np.concatenate([srgb, a], -1)), 0, 1) * 255, "DXT5")
+        img = np.clip(down(np.concatenate([srgb, a], -1)), 0, 1) * 255
+        dds.save(str(stem) + "_diffuse.dds", img, "DXT5")
+        unbanded(str(stem) + "_diffuse.dds", img, down(tx.of(lambda q: q.kind == "lens") & (self.alpha > 0.5))[..., 0] == 1)
         if colour_only:
             return
         xy = np.clip(tx.slope(self.h), -0.95, 0.95)
@@ -172,6 +174,38 @@ class Sheet:
         dds.save(str(stem) + "_normal.dds", np.clip(down(n), 0, 1) * 255, "DXT5")
         p = np.stack([np.zeros(tx.on.shape), self.spec, self.metal, self.rough], -1)
         dds.save(str(stem) + "_properties.dds", np.clip(down(p), 0, 1) * 255, "DXT5")
+
+
+def unbanded(path, img, where):
+    """Puts a soft dark fade into a finished texture without steps. The format knows colours only 4 to 8 of 255 apart, two for each four
+    by four texels and two mixtures of them; rounding to them makes bands. Here each such block, in every size of the picture, takes the
+    pair whose mixture comes nearest to what is wanted, and strews it. where: the texels this is for."""
+    grid, eye = np.array([255 / 31, 255 / 63, 255 / 31]), np.array([0.5, 1.0, 0.35])
+    around = np.stack(np.meshgrid(*[np.arange(-1, 3)] * 3, indexing="ij"), -1).reshape(-1, 3)
+    one, two = np.triu_indices(len(around), 1)
+    strew = (np.array([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]) + 0.5) / 16 - 0.5
+    data, o, where = np.fromfile(path, np.uint8), 128, where[..., None].astype(float)
+    while len(img) >= 4:
+        px, n = dds._blocks(img[..., :3]), len(img) ** 2 // 16
+        k = np.nonzero((dds._blocks(where).min((1, 2)) == 1) & (np.ptp(px, axis=1).max(1) < 7))[0]
+        if len(k):
+            want, same = np.unique(np.round(px[k].mean(1) * 4) / 4, axis=0, return_inverse=True)
+            p, q = ((np.floor(want[:, None] / grid) + around[c]) * grid for c in (one, two))
+            d = q - p
+            wide = (d * d * eye).sum(-1)
+            t = np.clip(((want[:, None] - p) * d * eye).sum(-1) / wide, 0, 1)
+            miss = ((want[:, None] - p - t[..., None] * d) ** 2 * eye).sum(-1) + 0.002 * wide + 1e9 * (np.minimum(p, q) < 0).any(-1)
+            c = np.arange(len(want)), miss.argmin(1)
+            a, b = (dds._pack565(e[c])[same.ravel()] for e in (p, q))
+            a, b = np.maximum(a, b), np.minimum(a, b)                 # in this order there are four colours
+            p, d = dds._unpack565(a)[:, None], (dds._unpack565(b) - dds._unpack565(a))[:, None]
+            t = ((px[k] - p) * d * eye).sum(-1) / (d * d * eye).sum(-1)
+            pick = np.array([0, 2, 3, 1], np.uint32)[np.clip(np.rint(t * 3 + strew), 0, 3).astype(int)]
+            colour = np.stack([a | b.astype(np.uint32) << 16, (pick << (2 * np.arange(16, dtype=np.uint32))).sum(1).astype(np.uint32)], 1)
+            data[o:o + n * 16].reshape(-1, 16)[k, 8:] = colour.astype("<u4").view(np.uint8)
+        o += n * 16
+        img, where = (e.reshape(len(e) // 2, 2, len(e) // 2, 2, -1).mean((1, 3)) for e in (img, where))
+    data.tofile(path)
 
 
 def acetate(s, m, seed, colour="black"):
@@ -226,13 +260,15 @@ def clear(s, f, edge=0.0):
         s.put(m & (rim < edge), (0.040, 0.056, 0.050), 0.5, 0, 0.14, 0.5)
 
 
+FADE = np.array([[0.0045, 0.0120, 0.0088], [0.044, 0.058, 0.031]])
+
+
 def tinted(s, f):
-    """Grey-green glass, nearly black above and lighter below. Three quarters of what one sees is the glass. All that changes over a
-    lens does so in its colour, softly, and never in its alpha. The quarter of skin that shows through is red, so the glass is bluer than it
-    looks. One light along the upper outer edge, larger on the side the light comes from, makes it glass and not a painted film."""
+    """Olive-grey glass, darker above. Three quarters of what one sees is the glass. All that changes over a lens does so in its colour,
+    softly, and never in its alpha. The quarter of skin that shows through is red, so the glass is greener than it looks. One light along
+    the upper outer edge, larger on the side the light comes from, makes it glass and not a painted film."""
     m, x, y, rim, side = lens_place(s, f)
-    t = soft(0.50, -1.0, y) ** 1.2 + np.random.default_rng(4).uniform(-0.04, 0.04, y.shape) * soft(0.45, -0.2, y)   # the grain hides the steps of the compressed colours
-    s.put(m, mix(np.array([0.0027, 0.0130, 0.0120]), np.array([0.076, 0.080, 0.040]), np.clip(t, 0, 1)), 0.18, 0, 0.055, 0.75)
+    s.put(m, mix(*FADE, soft(1.0, -1.1, y)), 0.18, 0, 0.055, 0.75)
     a = np.degrees(np.arctan2(y, side * x))                           # 0 at the temple, 90 above
     light = np.where(side > 0, np.exp(-(((a - 44) / 15) ** 2) - ((rim - 5.2) / 2.3) ** 2), 0.62 * np.exp(-(((a - 57) / 10) ** 2) - ((rim - 4.4) / 1.8) ** 2))
     s.put(m, s.col + light[..., None] * np.array([0.25, 0.27, 0.26]), s.spec + 0.4 * light)
@@ -252,9 +288,9 @@ def rivets(s, on, places, r=0.75):
         s.put(d < r, STEEL * 0.45, 1.0, 1.0, 0.30)
 
 
-def dart(s, on, x, y, at, long=5.2):
-    """The small metal plaque of the fifties: a bar with a pointed head, let into the plastic. at: its head; it runs to larger x."""
-    a, b = x - at[0], np.abs(y - at[1])
+def dart(s, on, at=3.0, long=6.0):
+    """The small metal arrow of the fifties, let into the side of a temple `at` mm behind the hinge (that on the brow is a piece of its own)."""
+    a, b = s.tx.draw[..., 0] - at, np.abs(s.tx.draw[..., 1])
     inside = np.maximum(np.minimum(np.minimum(a - 0.4, long - a), 0.58 - b), 1.0 - np.abs(a - 1.0) * 0.95 - b * 0.90)
     d = np.where(on, inside, -9)
     s.h += 0.14 * soft(-0.10, 0.35, d) - 0.05 * np.exp(-(((d + 0.18) / 0.18) ** 2))
@@ -266,8 +302,8 @@ def pair(kind, f, parts, own, atlas, head, stem):
     tx = Texels(own, atlas)
     s = Sheet(tx)
     is_ = lambda *names: tx.of(lambda q: q.kind in names)
-    face, flank = tx.n[..., 2] < -0.6, tx.n[..., 0] > 0.8            # what looks forwards, and the outer side of a temple
-    along, up, across = (tx.draw[..., i] for i in range(3))
+    flank = tx.n[..., 0] > 0.8                                       # the outer side of a temple
+    along, across = tx.draw[..., 0], tx.draw[..., 2]
     metal(s, is_("metal"), METAL[kind], 31, 0.30 if kind == "large_square" else 0.21)
     s.put(is_("tip"), mix(np.array([0.026, 0.0100, 0.0050]), np.array([0.070, 0.027, 0.011]), soft(-0.5, 0.6, noise(tx.p, 0.6, 5))), 0.2, 0, 0.17)
     s.put(is_("bar"), np.array([0.27, 0.195, 0.125]) * (1 + 0.10 * noise(tx.p, 0.4, 6)[..., None]), 0.12, 0, 0.40)
@@ -282,8 +318,7 @@ def pair(kind, f, parts, own, atlas, head, stem):
         if kind == "horn_rimmed":
             rivets(s, temple, ((5.2, 2.6), (9.2, 1.7)))
         if kind == "browline":
-            dart(s, tx.of(lambda q: q.chart == "brow") & face, along, up, (63.0, 17.6))
-            dart(s, temple, along, up, (3.0, 0.0), 6.0)
+            dart(s, temple)
             engraved = tx.of(lambda q: q.chart == "bridge")
             s.h -= np.where(engraved, 0.09 * np.exp(-(((np.abs(across) - 0.62) / 0.16) ** 2)) * soft(8.6, 7.4, np.abs(along - along[engraved].max() / 2)), 0)
 

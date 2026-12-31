@@ -48,6 +48,7 @@ class Skin:
         y, z = P[T][..., 1] - DROP[sex], P[T][..., 2]
         T = T[(y.min(1) < HIGH) & (y.max(1) > LOW) & (z.min(1) < REAR)]
         self.near = np.ascontiguousarray(P[T]), np.ascontiguousarray(N[T])
+        self.whole = bunches(P[self.tri])                            # inside or outside only the whole head can tell
 
     def ray(self, start, way):
         """First place where a ray meets the skin, and the skin's direction there; None if it does not."""
@@ -69,7 +70,7 @@ class Skin:
 
     def gap(self, q, more=False):
         """Distance of points from the skin; more: also the nearest places on it and the skin's direction there."""
-        d, c, n = _nearest(np.ascontiguousarray(q, dtype=np.float64), *self.near)
+        d, c, n = _nearest(np.ascontiguousarray(q, dtype=np.float64), *self.near, *self.whole)
         return (d, c, n) if more else d
 
     def grid(self, box, step):
@@ -77,13 +78,48 @@ class Skin:
         lo, hi = np.asarray(box, float)
         T, N = self.near
         k = (T.max(1) > lo - 1.5).all(1) & (T.min(1) < hi + 1.5).all(1)
-        return _grid(lo, step, np.round((hi - lo) / step).astype(np.int64) + 1, np.ascontiguousarray(T[k]), np.ascontiguousarray(N[k]))
+        return _grid(lo, step, np.round((hi - lo) / step).astype(np.int64) + 1, np.ascontiguousarray(T[k]), np.ascontiguousarray(N[k]), *self.whole)
+
+
+def bunches(T, size=32):
+    """Triangles in an order that keeps neighbours together, where each bunch of them begins, its middle and reach, and the sum of
+    its triangles' areas as vectors: from afar a bunch counts as one."""
+    c, sets = T.mean(1), [np.arange(len(T))]
+    while len(sets[0]) > size:
+        sets = [h for g in sets for h in np.array_split(g[np.argsort(c[g][:, np.ptp(c[g], axis=0).argmax()], kind="stable")], 2)]
+    first = np.r_[0, np.cumsum([len(g) for g in sets])]
+    T = np.ascontiguousarray(T[np.concatenate(sets)])
+    way = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]) / 2
+    middle = np.add.reduceat(T.mean(1), first[:-1]) / np.diff(first)[:, None]
+    far = np.linalg.norm(T - np.repeat(middle, np.diff(first), axis=0)[:, None], axis=2).max(1)
+    return T, first, middle, np.maximum.reduceat(far, first[:-1]), np.add.reduceat(way, first[:-1])
+
+
+@nb.njit(cache=True, fastmath=True)
+def _inside(x, y, z, T, first, middle, reach, way):
+    """Whether a point lies in the head. The surface seen from it covers the whole sky from within and, one side against the other,
+    nothing from without (the winding number). The direction of the nearest skin is no sure sign: behind the ear, at the lids and
+    in creases the nearest triangle often looks the wrong way."""
+    s = 0.0
+    for g in range(len(middle)):
+        px, py, pz = middle[g, 0] - x, middle[g, 1] - y, middle[g, 2] - z
+        d = px * px + py * py + pz * pz
+        if d > 6.25 * reach[g] * reach[g]:
+            s += (px * way[g, 0] + py * way[g, 1] + pz * way[g, 2]) / (d * d**0.5)
+            continue
+        for t in range(first[g], first[g + 1]):
+            ax, ay, az = T[t, 0, 0] - x, T[t, 0, 1] - y, T[t, 0, 2] - z
+            bx, by, bz = T[t, 1, 0] - x, T[t, 1, 1] - y, T[t, 1, 2] - z
+            cx, cy, cz = T[t, 2, 0] - x, T[t, 2, 1] - y, T[t, 2, 2] - z
+            la, lb, lc = (ax * ax + ay * ay + az * az) ** 0.5, (bx * bx + by * by + bz * bz) ** 0.5, (cx * cx + cy * cy + cz * cz) ** 0.5
+            up = ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
+            s += 2 * np.arctan2(up, la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (bx * cx + by * cy + bz * cz) * la + (cx * ax + cy * ay + cz * az) * lb)
+    return abs(s) > 2 * np.pi
 
 
 @nb.njit(cache=True, fastmath=True)
 def _one(x, y, z, T, N, best):
     """Nearest triangle of a point, looking no farther than the square root of `best`: distance, place, direction."""
-    s = 1.0
     cx0 = cy0 = cz0 = fx = fy = fz = 0.0
     for t in range(len(T)):
         ax, ay, az = T[t, 0]
@@ -127,33 +163,34 @@ def _one(x, y, z, T, N, best):
             ny = u * N[t, 0, 1] + v * N[t, 1, 1] + w * N[t, 2, 1]
             nz = u * N[t, 0, 2] + v * N[t, 1, 2] + w * N[t, 2, 2]
             k = 1 / max((nx * nx + ny * ny + nz * nz) ** 0.5, 1e-12)
-            # under the skin only if the way out runs along its direction; and what is straight before the face is outside, for an
-            # eyelid is an open edge and crumples when it shuts
-            r = d ** 0.5
-            s = 1.0 if (ex * nx + ey * ny + ez * nz) * k >= -0.6 * r or (z < -8 and ez < -0.6 * r) else -1.0
             cx0, cy0, cz0, fx, fy, fz = x - ex, y - ey, z - ez, nx * k, ny * k, nz * k
-    return s * best ** 0.5, cx0, cy0, cz0, fx, fy, fz
+    return best**0.5, cx0, cy0, cz0, fx, fy, fz
 
 
 @nb.njit(parallel=True, cache=True, fastmath=True)
-def _nearest(Q, T, N):
+def _nearest(Q, T, N, *whole):
     m = len(Q)
     out, close, facing = np.empty(m), np.empty((m, 3)), np.empty((m, 3))
     for i in nb.prange(m):
         out[i], close[i, 0], close[i, 1], close[i, 2], facing[i, 0], facing[i, 1], facing[i, 2] = _one(Q[i, 0], Q[i, 1], Q[i, 2], T, N, 1e9)
+        if _inside(Q[i, 0], Q[i, 1], Q[i, 2], *whole):
+            out[i] = -out[i]
     return out, close, facing
 
 
 @nb.njit(parallel=True, cache=True, fastmath=True)
-def _grid(lo, step, n, T, N):
+def _grid(lo, step, n, T, N, *whole):
     out = np.empty((n[0], n[1], n[2]), np.float32)
     for i in nb.prange(n[0]):
         for j in range(n[1]):
-            far = 1e9
+            far, last, under = 1e9, 0.0, False
             for k in range(n[2]):                                    # the neighbour's distance bounds the next one's
-                d = _one(lo[0] + i * step, lo[1] + j * step, lo[2] + k * step, T, N, far)[0]
-                out[i, j, k] = d
-                far = (abs(d) + step * 1.001) ** 2
+                x, y, z = lo[0] + i * step, lo[1] + j * step, lo[2] + k * step
+                d = _one(x, y, z, T, N, far)[0]
+                if last <= step * 1.001:                             # no skin can lie between it and a neighbour that is farther from it than that
+                    under = _inside(x, y, z, *whole)
+                out[i, j, k] = -d if under else d
+                far, last = (d + step * 1.001) ** 2, d
     return out
 
 

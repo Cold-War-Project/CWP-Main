@@ -1,12 +1,12 @@
 """How a pair of glasses follows the head: which bones carry it, where it sits, and what its blend shapes have to do.
 
-    python3 wear.py male [pair ...]         solves anew and writes seats.json (a minute for each pair, and three once for the heads)
+    python3 wear.py male [pair ...]         solves anew and writes seats.json (seconds for each pair, and some ten minutes once for the heads)
 
 A front must stay one stiff piece, so all its points share one set of weights, and a blend shape may only shift and tilt it as a
 whole. A temple hangs on the front at its hinge and on the ear at its other end and may bow outwards between. A nose pad
-may slide on its arm. The amounts are found by trying some five hundred heads at once (every slider at both ends and half-way, and
-300 random people in an idle or an emotion clip): cuts into the skin cost most, floating costs less, and so does leaving
-the place before the eyes. The people of fit.py's table are others than these.
+may slide on its arm. The amounts are found by trying some five hundred heads at once (every slider at both ends and half-way, the
+narrowest and widest with small and large noses, and 300 random people in an idle or an emotion clip): cuts into the skin cost most,
+floating costs less, and so does leaving the place before the eyes. The people of fit.py's table are others than these.
 """
 import json
 import os
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 import frames
-from fit import between, crowd, dense, singles
+from fit import between, corners, crowd, dense, singles
 from headview import attributes
 from skin import DROP, Skin, landmarks, look_up
 
@@ -58,7 +58,7 @@ class Heads:
     def make(sex, path):
         rows = [(n, s, None, 0, 0) for n, s in singles(sex)]
         rows += [(n + " half", {k: v / 2 for k, v in s.items()}, None, 0, 1) for n, s in singles(sex) if s]
-        rows += [(n, s, c, f, 2) for n, s, c, f in crowd(300, sex, first=1000)]
+        rows += [(n, s, c, f, 2) for n, s, c, f in crowd(300, sex, first=1000)] + [(n, s, None, 0, 3) for n, s in corners()]
         front, side, bones, skin, attr = [], [], [], [], []
         for i, (_, sliders, clip, frame, _) in enumerate(rows):
             s = Skin(sliders, *((clip, frame) if clip else ()), sex=sex)
@@ -246,7 +246,9 @@ class Seat:
             off = (mid[1] + (skull[1] - mid[1]) * w[1])[:, 0] + U[:, :3] - c - goal
             return np.c_[off / [0.15, 0.15, 0.5], np.sqrt((e ** 2).sum(1)) / 0.06, np.sqrt((s ** 2).sum(1)) / 0.04, np.maximum(d[:, ear].min(1) - 0.02, 0) / 0.12, U[:, 3:] / 0.4]
 
-        w, K, cost = solve(res, np.array([0.1, 0.2]), np.zeros((len(attrs) + 1, 6)), V, [0.1] * 6, h.weight, whole=False)
+        # narrow heads with close ears hold a temple hardest, so they count more here. On ordinary heads mostly fewer ears are cut for
+        # it, but the deepest cut among them grew by up to a millimetre.
+        w, K, cost = solve(res, np.array([0.1, 0.2]), np.zeros((len(attrs) + 1, 6)), V, [0.1] * 6, np.where(h.kind == 3, 3.0, h.weight), whole=False)
         d = look_up(h.side, h.lo[1], STEP, place(w, V @ K)) * 10
         self.ear_w, self.ear_K, self.ear_attrs, self.ear_cost = w, K, attrs, cost
         self.sides = np.stack([d[:, ~ear].min(1), d[:, ear].min(1)], 1)
@@ -272,7 +274,7 @@ class Seat:
         return self
 
     def report(self):
-        for name, m in (("sliders", self.h.kind == 0), ("people", self.h.kind == 2)):
+        for name, m in (("sliders", self.h.kind == 0), ("several", self.h.kind == 3), ("people", self.h.kind == 2)):
             g = self.gaps[m]
             print("  %-8s" % name, " ".join("%s %.1f/%2.0f%%" % (z, max(0, -g[:, k].min()), 100 * (g[:, k] < -0.5).mean()) for k, z in enumerate(("nose", "brow", "cheek", "lid", "pad")) if g[:, k].min() < 90),
                   "| nose gap %.1f %.1f %.1f" % (np.median(g[:, 0]), np.percentile(g[:, 0], 95), g[:, 0].max()), "| pad gap %.1f %.1f %.1f" % (np.median(g[:, 4]), np.percentile(g[:, 4], 95), g[:, 4].max()) if g[:, 4].min() < 90 else "",

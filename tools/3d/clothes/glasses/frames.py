@@ -179,6 +179,13 @@ def wire(f, xy, section, back=0.0, closed=False, chart="wire", kind="metal", cap
     return tube(P, section, up, kind, chart, closed=closed, caps=caps, crease=100)
 
 
+def dart(f, at, before, long=5.2):
+    """The small metal arrow of the fifties on the face of a front: a piece of its own, for painted on it smears at an angle.
+    at: its head; it runs to larger x."""
+    xy = np.array([(0, 0), (1.0, 1.05), (1.0, 0.58), (long, 0.58), (long, -0.58), (1.0, -0.58), (1.0, -1.05)])
+    return fan(f.lay(xy + at, -before), "metal", "dart", [0, 0, -1], draw=np.c_[xy, 0 * xy[:, 0]], info={"round": (20.0, 0.0, 0.0)})
+
+
 def glass(f, n=22, inside=-0.3, before=0.6):
     """The front side of a lens. Its edge reaches a little into the rim, so that no light comes between them."""
     q = f.outline(-inside)
@@ -230,7 +237,7 @@ def temple(f, start, head, sizes, kind="plastic", chart="temple", share=(0, 1), 
     way = length(P) / length(P)[-1]
     shape = lambda t: (section or bar)(*size(np.interp(t, way, (s - s[0]) / (s[-1] - s[0]))))
     return millimetres(tube(P, shape, [0, 1, 0], kind, chart, zone="temple", along=s / ear, crease=62 if section is None else 100,
-                             info={"round": 28.0} if section is None else {}), head)
+                             info={"round": (52.0, 40.0, 15.0)} if section is None else {}), head)
 
 
 # ---------------------------------------------------------------- nose pads
@@ -252,7 +259,7 @@ def hinge(f, xy, back, head, size=(3.2, 6.0, 4.0), chart="hinge"):
     for k in faces:
         a, b, _, e = p[list(k)]
         uv = np.array([(0, 0), (np.linalg.norm(b - a), 0), (np.linalg.norm(b - a), np.linalg.norm(e - a)), (0, np.linalg.norm(e - a))])
-        out.append(facing(Part(p[list(k)], uv, [(0, 1, 2), (0, 2, 3)], "metal", chart, zone="temple", info={"round": 16.0} if chart == "sleeve" else {},
+        out.append(facing(Part(p[list(k)], uv, [(0, 1, 2), (0, 2, 3)], "metal", chart, zone="temple", info={"round": (16.0, 0.0, 0.0)} if chart == "sleeve" else {},
                                draw=p[list(k)] - p.mean(0)), p[list(k)].mean(0) - p.mean(0)))
     return on_head(f, out, head)
 
@@ -318,7 +325,7 @@ def browline(head):
               tilt=8, wrap=5, pupil=4.0, gap=13)
     H = stretch(f.outline(-0.5) - [f.xc, 0], 161, 19) + [f.xc, 0]
     O = curve([(8.5, 8.2), (7.8, 10.2), (7.9, 13.2), (10.2, 17.8), (16, 21.8), (26, 24.3), (38, 25.2), (50, 24.9), (60, 23.9), (66.8, 22.8), (69.6, 21.6), (70.3, 18.6), (70.2, 14.4), (69.4, 12.8), (66.9, 12.3), (65.9, 10.6), (65.4, 8.2)], 900, closed=False)
-    P = plate(f, H, O, 26, 2.5, lambda o: 1.9 + 2.4 * smooth(63, 67, o[0]), 1.0, closed=False, chart="brow")
+    P = plate(f, H, O, 26, 2.5, lambda o: 1.9 + 2.4 * smooth(63, 67, o[0]), 1.0, closed=False, chart="brow") + [dart(f, (63.0, 17.6), 2.6)]
     rim = f.outline(0.35)
     low = stretch(np.c_[rim, f.lens], 90, 91)[:, :2]                  # once round, from the top
     a = angle(low - [f.xc, 0])

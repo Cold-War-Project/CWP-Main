@@ -73,8 +73,12 @@ def draw(make, sex, seats):
             q.chart = "lens_right"                                   # each lens has its own picture: reflections are not mirrored
     parts = shade(parts)
     for q in parts:
-        if "round" in q.info:                                        # degrees at the edges: the side of a temple is slightly round, or one light would fill it whole
-            q.n = unit(q.n + np.sign(q.draw[:, 1:2]) * [0, np.tan(np.radians(q.info["round"])), 0])
+        q.true = q.n                                                 # the painter needs to know which side is which
+        if "round" in q.info and "cap" not in q.chart:
+            # Degrees outwards at the edges, and forwards at the hinge and at the ear. On a flat side one light would fill the whole
+            # length, and from the front its gloss would mirror surroundings that the head really hides: black would look olive.
+            up, *ahead = q.info["round"]
+            q.n = unit(q.n + np.sign(q.draw[:, 1:2]) * [0, np.tan(np.radians(up)), 0] - np.tan(np.radians(np.interp(q.along, [0, 1], ahead)))[:, None] * [0, 0, 1])
     return f, parts, seat, frames.pivot(head)
 
 
@@ -91,11 +95,11 @@ def mesh_node(name, stem, p, n, uv, tri, skin=None):
     g.add("aabb").set("min", "f", lo.tolist()).set("max", "f", hi.tolist())
     g.add("material").set("shader", "s", [SHADER]).set("diff", "s", [stem + "_diffuse.dds"]).set("n", "s", [stem + "_normal.dds"]).set("spec", "s", [stem + "_properties.dds"])
     if skin:
-        ix, w, bones = skin
+        ix, w, bones, rig = skin
         g.add("skin").set("bones", "i", [4]).set("ix", "i", ix.ravel().tolist()).set("w", "f", w.ravel().tolist())
         sk = m.add("skeleton")
-        for i, b in enumerate(bones):                                # names and rest places of the game's head, which the format asks for
-            q = sk.add(b.name).set("ix", "i", [i])
+        for i, b in enumerate(bones):                                # names and rest places of the game's head, with the prefix that nearly all of vanilla's attachments have
+            q = sk.add(rig + b.name.split(":")[-1]).set("ix", "i", [i])
             if "pa" in b.p:
                 q.set("pa", "i", [int(b.p["pa"][0])])
             q.set("tx", "f", np.asarray(b.p["tx"]).ravel().tolist())
@@ -119,7 +123,7 @@ def meshes(parts, seat, about, atlas, sex, stem, out):
     w = np.take_along_axis(W, ix, 1)
     ix, w = np.where(w > 1e-4, ix, -1), np.where(w > 1e-4, w, 0)
     w /= w.sum(1, keepdims=True)
-    (out / (name + ".mesh")).write_bytes(mesh_node(name, stem, p, n, uv, tri, (ix, w, bones)))
+    (out / (name + ".mesh")).write_bytes(mesh_node(name, stem, p, n, uv, tri, (ix, w, bones, sex + "_head_rig_01:")))
     shapes, size = {}, (out / (name + ".mesh")).stat().st_size
     for a, k in sorted(seat["shapes"].items()):
         s = [shaped(q, k, about) for q in parts]
