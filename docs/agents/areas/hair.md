@@ -22,7 +22,8 @@ Original men's haircuts, moustaches and eyebrows of the Cold War, made by code i
 - Triangles must be wound so that their cross product points along the normals: the shader turns the normal of a back face round. `build.py` checks it.
 - Eyebrows: decal in `gfx/models/portraits/decals/cwp_eyebrows/`. It multiplies the skin colour, so it stays dark under grey hair.
 - Accessories: `gfx/portraits/accessories/cwp_hair.txt`. Genes: `common/genes/cwp_genes_hair.txt`, three own ones (`cwp_hairstyles`, `cwp_mustaches`, `cwp_eyebrows`) with an empty template 0 each and one template for each piece.
-- Nobody wears them yet. An entry in `gfx/portraits/portrait_modifiers` that picks one must also set vanilla's gene to its empty template, or both are worn: `hairstyles` to `no_hairstyles`, `mustaches` to `no_mustache`, and for the brows `gene_eyebrows_shape` and `gene_eyebrows_fullness` to `no_eyebrows`.
+- Who wears them: `cwp_hairstyles.txt`, `cwp_beards.txt` and `cwp_eyebrows.txt` in `gfx/portraits/portrait_modifiers`. Every entry that picks one of ours also sets vanilla's gene to its empty template, or both would be worn: `hairstyles` to `no_hairstyles`, `mustaches` to `no_mustache` (and `beards` to `no_beard`), for the brows `gene_eyebrows_shape` and `gene_eyebrows_fullness` to `no_eyebrows`. Morphs use `mode = add`, the only mode vanilla uses to switch a decal.
+- They go to men of the fitting region, age and years who are not historical, and, by `has_template`, to the leaders each piece was modelled on: Kennedy, Nixon, Johnson, Ford, Eisenhower, Kissinger; Stalin and Saddam Hussein (moustache); Brezhnev (brows). Other historical people keep their scripted looks. Pops never get them: script cannot tell a woman there, and a woman would be bald, because the templates are empty for women.
 
 ## What a launch must check
 
