@@ -1523,6 +1523,14 @@ REGIONS = {"europe": "cwp_village_01", "latin": "cwp_village_01", "asia": "cwp_v
 MODELS = {"cwp_village_%s_%s_%02d" % (region, rank, i): ("village_%s_%s" % (region, rank), i, sheet, HOUSES)
           for region, sheet in REGIONS.items() for rank in ("poor", "mid", "rich") for i in (1, 2)}
 MODELS.update({"cwp_manor_%s_01" % region: ("manor_%s" % region, None, sheet, MANOR) for region, sheet in REGIONS.items()})
+# Town houses for the poor, middle and rich of city hubs: one grid cell, taller and closer than in the village.
+TOWN = 0.5
+MODELS.update({"cwp_town_%s_%s_%02d" % (region, rank, i): ("town_%s_%s" % (region, rank), i, sheet, TOWN)
+               for region, sheet in REGIONS.items() for rank in ("poor", "mid", "rich") for i in (1, 2)})
+# Power stations of the open country: they need the sheet's solar panels and pasture.
+POWER = 1.0
+MODELS.update({"cwp_power_%s_01" % kind: ("power_" + kind, None, "cwp_village_01", POWER) for kind in ("solar", "wind")})
+LIMITS = {HOUSES: (900, 320, 90), MANOR: (4000, 1400, 400), TOWN: (1600, 600, 200), POWER: (2800, 900, 250)}
 
 
 def main():
@@ -1531,7 +1539,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     kit.start()
     kit.GROUND_CELL = 0.75
-    kit.WORLD_DECAL = "generic_rural_farm_worlddecal"  # vanilla's own farm ground, which fades into the grass
+    farm, city = "generic_rural_farm_worlddecal", kit.WORLD_DECAL  # vanilla's own grounds, which fade into the grass
     sheets = {}
     for name, (file, variant, texture, half) in MODELS.items():
         if not kit.wanted(name):
@@ -1548,11 +1556,12 @@ def main():
         levels = [build(sheets[texture], i) for i in range(3)]
         count = [sum(len(f.vertices) - 2 for o in level for f in o.data.polygons) for level in levels]
         spots = [v.co for v in levels[0][0].data.vertices]
-        limit = (900, 320, 90) if variant else (4000, 1400, 400)
+        limit = LIMITS[half]
         note = "" if all(a <= b for a, b in zip(count, limit)) else "  OVER BUDGET %s" % (limit,)
         print("BUILT %s %s x %.2f..%.2f y %.2f..%.2f top %.2f%s" % (
             name, count, *(m(q[i] for q in spots) for i in (0, 1) for m in (min, max)), max(q.z for q in spots), note), flush=True)
-        kit.publish(out, name, texture, levels, percent=(0.0, 12.0, 6.0), world_half=half, source="villages.py")
+        kit.WORLD_DECAL = city if half == TOWN else farm
+        kit.publish(out, name, texture, levels, percent=(0.0, 12.0, 6.0), world_half=0.8 if half == TOWN else half, source="villages.py")
 
 
 if __name__ == "__main__":

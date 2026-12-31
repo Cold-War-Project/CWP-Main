@@ -4,12 +4,20 @@ Blender is right-handed with z up, the game left-handed with y up, so a point (x
 in Blender is (x, z, y) in the game. Vehicles face -y in Blender (-z in the game).
 Skeletons and animation are not written.
 """
+import ctypes
+import os
 from pathlib import Path
 
 import bpy
 import numpy as np
 
 import pdxdata
+
+if os.name == "nt" and bpy.app.background:
+    # Builds and renders often run a dozen at a time: they give way to whatever else the PC is doing.
+    kernel = ctypes.windll.kernel32
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel.SetPriorityClass(ctypes.c_void_p(kernel.GetCurrentProcess()), 0x4000)  # below normal
 
 
 def _corners(obj):

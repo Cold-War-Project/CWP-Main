@@ -34,7 +34,7 @@ def painted_foot(p, box, side, wall):
 def yard_wall(p, points, wall, high, gates=()):
     """court(), one length at a time, each run on into the next so that no corner stands open."""
     for i, (a, b) in enumerate(zip(points, points[1:])):
-        long, more = math.dist(a, b), 0.004 if p.level < 2 else 0.0
+        long, more = math.dist(a, b), 0.0034 if p.level < 2 else 0.0  # not quite the half width, or two faces lie in one plane
         c, d = along(a, b, -more / long if i else 0), along(a, b, 1 + (more / long if i < len(points) - 2 else 0))
         court(p, [c, d], wall, high + 0.0006 * (i % 2), [(0, *g[1:]) for g in gates if g[0] == i])
 
@@ -258,7 +258,6 @@ def block_house(p):
     pile(p, 0.180, -0.115, 0.215, -0.085, 0.022, 1) if L == 0 else None
     if L == 0:
         tank(p, 0.118, 0.060, 0.0, "drum", 0.010, 0.026)
-        shrub(p, 0.212, -0.030, 0.018)
         for k in range(3):  # crates of bottles beside the shop door
             crate(p, -0.090 + k * 0.004, y0 - 0.017, -0.070 + k * 0.004, y0 - 0.004, 0.006 + k * 0.008, 0.0135 + k * 0.008, cell("cloth", (2, 5, 3)[k], 16), dark(p))
         crate(p, x0 - 0.016, -0.020, x0 - 0.005, 0.040, 0.012, 0.017, "wood", "wood")
@@ -304,11 +303,11 @@ def tiled_wall(p, points, wall, high):
                 skinned(p, [(*v, high - 0.0015), (*u, high - 0.0015), (*c, high - 0.0010), (*d, high - 0.0010)], ("wood", 0.1, 0.2))
 
 
-def bougainvillea(p, x, y, z, long=0.050, size=0.020, blooms=True):
+def bougainvillea(p, x, y, z, long=0.050, size=0.020):
     """Climber sprawling along the top of a wall that runs along y, half of it in flower."""
     if p.level == 2:
         return
-    heaps = [(0.0, 0.0, 1.0, "leaves")] + ([(-0.45, 0.004, 0.62, "cloth"), (0.50, -0.002, 0.52, "cloth")] if blooms else [])
+    heaps = ((0.0, 0.0, 1.0, "leaves"), (-0.42, 0.010, 0.88, "cloth"), (0.46, 0.006, 0.76, "cloth"))[:3 if p.level == 0 else 2]
     for k, (v, w, f, strip) in enumerate(heaps):
         base, r, y_, z_ = len(p.verts), size * f, y + v * long, z + w
         skin = ("cloth", 0.9 / 16, 6.05 / 16) if strip == "cloth" else (strip, 0.12, 0.1 + y)
@@ -364,10 +363,10 @@ def long_house(p):
     washbasin(p, 0.140, 0.052, -90)
     tree(p, -0.030, 0.105, 0.062, 2)
     bougainvillea(p, x, -0.050, 0.050)
-    lines(p, (-0.130, 0.060), (-0.150, 0.175), 0.0, 1)
     beds(p, (0.050, 0.125, 0.200, 0.185), (0, 5, 7), turn=True)
     banana(p, -0.235, 0.160, 0.066, 0.056)
     if L == 0:
+        laundry(p, (-0.130, 0.060), (-0.150, 0.175), seed=1)
         for k, u in enumerate((-0.140, -0.095, -0.050, 0.020, 0.072)):
             pot(p, u, -0.010, k=k)
         lathe(p, -0.030, 0.105, [(0.024, -0.01), (0.022, 0.008)], 7, "stone", 0.1, 0.1, cap="earth")
