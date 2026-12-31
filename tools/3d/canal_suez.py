@@ -143,6 +143,9 @@ def road(p, bed, level, side, x0, x1, keep=()):
         (a, b), (c, d) = rim[k], rim[k + 1]
         ring = [a, c, d, b] if side > 0 else [b, d, c, a]
         kit.Part.quad(p, [tuple(v / SCALE for v in q) for q in ring], "asphalt", step * 0.32, k * step * 0.32)
+        for e, f in ((a, c), (d, b)) if side > 0 else ((c, a), (b, d)):  # the road's edges, down into the bank
+            deep = [(q[0], q[1], q[2] - 0.13) for q in (e, f)]
+            kit.Part.quad(p, [tuple(v / SCALE for v in q) for q in (*deep, f, e)], "asphalt", step * 0.32, k * step * 0.32)
     return [(*q, math.degrees(math.atan(s))) for q, s in zip(middle, slope)]
 
 
@@ -288,7 +291,7 @@ def entrance(p, level):
         high_mast(p, level, 0, 0, 0.46)
     palms(p, level, ((22.18, 4.40), (22.18, 4.75), (22.18, 5.08), (21.62, 4.08), (21.88, 4.08), (20.22, 4.06), (22.75, 4.28)))
     for x, y, turn, strip, load in ((20.4, 3.76, 90, "box_blue", "crate"), (21.5, 3.84, -90, "box_green", "tilt")):
-        p.spot(x, y, turn)
+        p.spot(x, y - 0.14 if p.dry else y, turn)  # clear of the scaffold
         lorry_1950(p, level, 0, 0, 0, strip, load)
     if level == 0:
         for k, strip in enumerate(("box_red", "box_grey", "box_ochre")):

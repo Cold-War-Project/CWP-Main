@@ -120,12 +120,12 @@ def gate(p, level, x, side, shut=1.0):
     y0, y1 = sorted((side * near, side * (near + long + 0.03)))
     top = QUAY + 0.012
     s0, s1 = sorted((side * (WALL + 0.002), side * (BACK - 0.03)))
-    lane(p, x - half - 0.014, s0, x + half + 0.014, s1, QUAY + 0.002, "dark")
+    lane(p, x - half - 0.014, s0, x + half + 0.014, s1, QUAY + 0.005, "dark")
     p.box(x - half, y0, x + half, y1, FOOT, top, "stained", "asphalt")
     if level < 2:
         for e in (-1, 1):  # warning stripes along the slot, and the walk on the seaward and inner edge of the gate
             a = x + e * (half + 0.022)
-            lane(p, a - 0.008, s0, a + 0.008, s1, QUAY + 0.004, "hazard")
+            lane(p, a - 0.008, s0, a + 0.008, s1, QUAY + 0.010, "hazard")
             strut(p, (x + e * (half - 0.005), y0, top + 0.05), (x + e * (half - 0.005), y1, top + 0.05), 0.008, "ochre")
             if level == 0:
                 for k in range(3):
