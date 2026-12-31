@@ -6,8 +6,8 @@ Usage (from the mod root; -I keeps Python from importing anything from the downl
 
 For each row it asks the Commons API for the file's URL and licence (extmetadata
 LicenseShortName / License), fills the `licence` column, and downloads the SVG to
-<work>/svg/<coa_key>.svg only when the licence is public domain or CC0. Any other
-licence is written as "SKIP: <licence>" and nothing is downloaded. The sha256 column
+<work>/svg/<coa_key>.svg only when the licence is public domain, CC0, CC BY or CC BY-SA
+(credit the author in credits.txt for the last two). Any other licence is written as "SKIP: <licence>" and nothing is downloaded. The sha256 column
 records the downloaded file, so render.py can refuse a file that changed.
 
 Downloaded SVGs are untrusted data: this script only writes them to disk. It never parses
@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -28,8 +29,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / "sources.tsv"
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "FlagSvgBatch/1.0 (small one-off batch of public-domain flag files; paced, honours Retry-After)"
-OK_LICENCES = ("pd", "public domain", "cc0", "cc-zero", "cc0 1.0")
+UA = "FlagSvgBatch/1.0 (small one-off batch of openly licensed flag files; paced, honours Retry-After)"
+OK_LICENCES = ("pd", "public domain", "cc-zero")
+OK_LICENCE = re.compile(r"cc0|cc[ -]by([ -]sa)?([ -]\d|$)")  # no NC, no ND
 
 
 def read_manifest():
@@ -81,7 +83,7 @@ def file_info(title: str) -> dict:
 
 def licence_ok(info: dict) -> bool:
     vals = (info.get("short", "").strip().lower(), info.get("code", "").strip().lower())
-    return any(v in OK_LICENCES or v.startswith("cc0") for v in vals)
+    return any(v in OK_LICENCES or OK_LICENCE.match(v) for v in vals)
 
 
 def main():

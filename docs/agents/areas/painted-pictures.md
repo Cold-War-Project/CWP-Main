@@ -1,6 +1,6 @@
 # Painted pictures
 
-State pictures, company backgrounds and four panel pictures painted from the mod's own 3D models (2026-12-23). Everything in them is original: models from `gfx/models`, small shapes built in the scene scripts, shaders and random strokes. No photos, outside art, generated images, real people, insignia or brand names.
+State pictures, company backgrounds and four panel pictures painted from the mod's own 3D models (2026-12-23). Everything in them is original: models from `gfx/models`, small shapes built in the scene scripts, shaders and random strokes. No photos, outside art, generated images, real people, insignia or brand names. That describes these pictures; real brand names and logos are allowed (Jack, 2026-12-31).
 
 Jack's choice: these scenes are for the smaller background pieces (states, companies). Loading screens and event pictures come from elsewhere, so the ten loading-screen scenes in `tools/3d/loading_scenes.py` only serve as material here.
 
