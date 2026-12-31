@@ -445,6 +445,10 @@ cwp_sit_kr.4 = {
 				trigger = { has_global_variable = cwp_sit_kr_armistice }
 			}
 			triggered_desc = {
+				desc = cwp_sit_kr.4.d.surrender
+				trigger = { cwp_sit_happened = { KEY = kr_surrender } }
+			}
+			triggered_desc = {
 				desc = cwp_sit_kr.4.d.peace
 				trigger = { cwp_sit_happened = { KEY = kr_after_war } }
 			}
@@ -1241,8 +1245,15 @@ cwp_sit_kr.25 = {
 		default_option = yes
 		custom_tooltip = cwp_sit_kr_armistice_tt
 		hidden_effect = {
-			set_global_variable = cwp_sit_kr_armistice
-			cwp_sit_armistice = { A = c:NRK B = c:STK MONTHS = 120 }
+			# The answer can come weeks after the question: only while the offer still stands
+			if = {
+				limit = {
+					cwp_sit_kr_war_running = yes
+					cwp_sit_pair_play_exists = { A = c:NRK B = c:STK }
+				}
+				set_global_variable = cwp_sit_kr_armistice
+				cwp_sit_armistice = { A = c:NRK B = c:STK MONTHS = 120 }
+			}
 		}
 		ai_chance = {
 			base = 65
@@ -1711,13 +1722,20 @@ cwp_sit_kr.41 = {
 		default_option = yes
 		custom_tooltip = cwp_sit_kr_union_tt
 		hidden_effect = {
-			set_global_variable = cwp_sit_kr_union
+			# The answer can come weeks after the question: only while the offer still stands
 			if = {
-				limit = { gdp >= c:NRK.gdp }
-				annex_with_incorporation = c:NRK
-			}
-			else = {
-				c:NRK = { annex_with_incorporation = root }
+				limit = {
+					cwp_sit_kr_both_sovereign = yes
+					cwp_sit_kr_war_running = no
+				}
+				set_global_variable = cwp_sit_kr_union
+				if = {
+					limit = { gdp >= c:NRK.gdp }
+					annex_with_incorporation = c:NRK
+				}
+				else = {
+					c:NRK = { annex_with_incorporation = root }
+				}
 			}
 		}
 		ai_chance = {

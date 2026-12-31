@@ -11,12 +11,16 @@ cwp_sit_vn.1 = {
 	desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = cwp_sit_vn.1.d.ceasefire
-				trigger = { has_global_variable = cwp_sit_vn_accords }
+				desc = cwp_sit_vn.1.d.quiet
+				trigger = { cwp_sit_happened = { KEY = vn_faded } }
 			}
 			triggered_desc = {
-				desc = cwp_sit_vn.1.d.quiet
-				trigger = { global_var:cwp_sit_vn_visits_two > 1 }
+				desc = cwp_sit_vn.1.d.surrender
+				trigger = { has_global_variable = cwp_sit_vn_by_surrender }
+			}
+			triggered_desc = {
+				desc = cwp_sit_vn.1.d.ceasefire
+				trigger = { has_global_variable = cwp_sit_vn_accords }
 			}
 			desc = cwp_sit_vn.1.d
 		}
@@ -237,13 +241,20 @@ cwp_sit_vn.2 = {
 		name = cwp_sit_vn.2.b
 		custom_tooltip = cwp_sit_vn_vote_tt
 		hidden_effect = {
-			set_global_variable = cwp_sit_vn_union
+			# The answer can come weeks after the question: only while the offer still stands
 			if = {
-				limit = { cwp_sit_vn_vote_value > 0 }
-				c:DAI = { annex_with_incorporation = c:VNM }
-			}
-			else = {
-				annex_with_incorporation = c:DAI
+				limit = {
+					cwp_sit_vn_both_sovereign = yes
+					cwp_sit_vn_war_running = no
+				}
+				set_global_variable = cwp_sit_vn_union
+				if = {
+					limit = { cwp_sit_vn_vote_value > 0 }
+					c:DAI = { annex_with_incorporation = c:VNM }
+				}
+				else = {
+					annex_with_incorporation = c:DAI
+				}
 			}
 		}
 		ai_chance = {
@@ -961,7 +972,15 @@ cwp_sit_vn.14 = {
 		default_option = yes
 		custom_tooltip = cwp_sit_vn_accords_tt
 		hidden_effect = {
-			cwp_sit_armistice = { A = c:DAI B = c:VNM MONTHS = 24 }
+			# The answer can come weeks after the question: only while the offer still stands
+			if = {
+				limit = {
+					cwp_sit_vn_war_running = yes
+					cwp_sit_pair_play_exists = { A = c:DAI B = c:VNM }
+				}
+				cwp_sit_armistice = { A = c:DAI B = c:VNM MONTHS = 24 }
+				remove_global_variable = cwp_sit_hap_vn_surrender   # a signed ceasefire, whatever happened just before
+			}
 		}
 		ai_chance = {
 			base = 70
@@ -1067,13 +1086,20 @@ cwp_sit_vn.17 = {
 		default_option = yes
 		custom_tooltip = cwp_sit_vn_union_tt
 		hidden_effect = {
-			set_global_variable = cwp_sit_vn_union
+			# The answer can come weeks after the question: only while the offer still stands
 			if = {
-				limit = { cwp_sit_vn_saigon_leads = yes }
-				annex_with_incorporation = c:DAI
-			}
-			else = {
-				c:DAI = { annex_with_incorporation = root }
+				limit = {
+					cwp_sit_vn_both_sovereign = yes
+					cwp_sit_vn_war_running = no
+				}
+				set_global_variable = cwp_sit_vn_union
+				if = {
+					limit = { cwp_sit_vn_saigon_leads = yes }
+					annex_with_incorporation = c:DAI
+				}
+				else = {
+					c:DAI = { annex_with_incorporation = root }
+				}
 			}
 		}
 		ai_chance = {

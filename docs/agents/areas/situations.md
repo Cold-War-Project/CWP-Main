@@ -43,7 +43,7 @@ The shared divided-nation template no longer opens for the pair (`cwp_tmpl_pair_
 
 ## China (`cn`)
 
-The civil war (`je_cwp_chinese_civil_war`) is the first chapter and is unchanged, 0.3.0 fixes included. When it has concluded with both governments standing, `je_cwp_sit_cn` opens in The Strait (phases crisis, crossing), or in Two Chinas (phases standoff, ties) if the Nationalists kept ground on the mainland.
+The civil war (`je_cwp_chinese_civil_war`) is the first chapter and stays an entry of its own. When it has concluded with both governments standing, `je_cwp_sit_cn` opens in The Strait (phases crisis, crossing), or in Two Chinas (phases standoff, ties) if the Nationalists kept ground on the mainland.
 
 - **The strait** lowers the PRC's naval invasion efficiency by up to 50%, down to nothing at three times the reference navy (the ROC's, at least 8 flotillas). The ROC gets the island fortress modifier while it holds no mainland state and is not communist; the modifier also halves the appeal of communism (martial law). When The Strait opens, the ROC's debt is cleared: it was owed on the mainland, and in the combined run of 24 December an island with the debt and army of all China probably went bankrupt before its coup (1952) and communist revolution (1953).
 - **The Seventh Fleet** is an American decision (event, or button as a standing stance), asked when The Strait opens and, in either chapter, when a Korean war breaks out or on another motive every two years.
@@ -73,6 +73,17 @@ In [outcome-targets.tsv](outcome-targets.tsv). Judge from ordinary runs, no dedi
 ## Endings after a peace
 
 In the combined run the North annexed the South in January 1950 and Korea closed as `void` in the same days: on the day of a peace, states, tags and the removal of the loser do not all happen at once. So a government counts as standing only while it holds a state (`cwp_sit_<x>_stands`), and `void` needs two monthly counts in a row (`cwp_sit_<x>_void`, hold `<x>_void`). All three entries do this.
+
+**Surrender and peace** (engine report on 1.15.3, 31 December: `on_peace_agreement_signed_war_leader` also fires after a surrender, on the same day, and outcomes are read only every four days). None of the entries hooks a peace on_action. Instead:
+
+- The monthly pulse moves a finished war on to a truce only when nobody has won (`cwp_sit_<x>_conquered` = no). A conquest or a subjugated loser waits for its ending.
+- `on_capitulation` notes a surrender for two months (`cwp_sit_hap_<x>_surrender`). A surrender that leaves both standing gets its own text, not the armistice or ceasefire one.
+- A union or an armistice answered weeks after the question takes effect only while the offer still stands, so a conquest in between is not recorded as a union.
+- The Chinese Civil War counts a landless or subject loser as beaten (`cwp_ccw_roc_beaten`, `cwp_ccw_prc_beaten`), not as a standoff. `je_cwp_sit_cn` opens only after a standoff or a divided ending.
+- A half that is a third country's subject still stands. Only a subject of the other half has lost.
+- Nobody can form Vietnam (`VNM`) while the Indochina War entry is open: its monthly check takes a missing `c:DAI` for a French victory (since 31 December only while the French side still holds Vietnamese ground, else void).
+
+The Korean tension bar starts at a fixed 40 and moves only by steps, so the report's bar fault (`set_bar_progress` in `immediate` does not stick) does not touch these three entries.
 
 ## Check in game
 

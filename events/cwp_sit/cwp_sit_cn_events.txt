@@ -249,8 +249,16 @@ cwp_sit_cn.3 = {
 	desc = {
 		first_valid = {
 			triggered_desc = {
+				desc = cwp_sit_cn.3.d.surrender
+				trigger = { cwp_sit_happened = { KEY = cn_surrender } }
+			}
+			triggered_desc = {
 				desc = cwp_sit_cn.3.d.land
 				trigger = { cwp_sit_cn_land_front = yes }
+			}
+			triggered_desc = {
+				desc = cwp_sit_cn.3.d.war
+				trigger = { cwp_sit_happened = { KEY = cn_after_war } }
 			}
 			desc = cwp_sit_cn.3.d
 		}
@@ -1080,7 +1088,15 @@ cwp_sit_cn.11 = {
 		default_option = yes
 		custom_tooltip = cwp_sit_cn_ceasefire_tt
 		hidden_effect = {
-			cwp_sit_armistice = { A = c:PRC B = c:ROC MONTHS = 60 }
+			# The answer can come weeks after the question: only while the offer still stands
+			if = {
+				limit = {
+					cwp_sit_cn_war_running = yes
+					cwp_sit_pair_play_exists = { A = c:PRC B = c:ROC }
+				}
+				cwp_sit_armistice = { A = c:PRC B = c:ROC MONTHS = 60 }
+				remove_global_variable = cwp_sit_hap_cn_surrender   # a signed ceasefire, whatever happened just before
+			}
 		}
 		ai_chance = {
 			base = 70
@@ -1456,13 +1472,22 @@ cwp_sit_cn.17 = {
 		default_option = yes
 		custom_tooltip = cwp_sit_cn_union_tt
 		hidden_effect = {
-			set_global_variable = cwp_sit_cn_union
+			# The answer can come weeks after the question: only while the offer still stands
 			if = {
-				limit = { gdp >= c:PRC.gdp }
-				annex_with_incorporation = c:PRC
-			}
-			else = {
-				c:PRC = { annex_with_incorporation = root }
+				limit = {
+					cwp_sit_cn_both_exist = yes
+					cwp_sit_cn_war_running = no
+					c:PRC = { is_subject = no }
+					c:ROC = { is_subject = no }
+				}
+				set_global_variable = cwp_sit_cn_union
+				if = {
+					limit = { gdp >= c:PRC.gdp }
+					annex_with_incorporation = c:PRC
+				}
+				else = {
+					c:PRC = { annex_with_incorporation = root }
+				}
 			}
 		}
 		ai_chance = {
