@@ -6,9 +6,10 @@ import numpy as np
 from run import like
 
 name, __name__ = __name__, "gamemesh"                                # the common file's last lines wait for what is added here
-like(globals(), CROOK=(3.0, 2.0))                                   # so slim a sleeve gaped in the crook of a thick arm: it breaks a little further down
+like(globals(), CROOK=(3.0, 2.0),                                    # so slim a sleeve gaped in the crook of a thick arm: it breaks a little further down
+     BESIDE=dict(fat=1.3, infant=0.9), SUNK=(0.15, 0, 0.5))          # its collars lie closer to the neck: on two builds they need more room there than the first suit's
 __name__ = name
-GAP, OFF = 0.40, 0.35                       # the shirt's collar: cm from the jacket over it and from the skin under it
+GAP, OFF = 0.30, 0.70                       # the shirt's collar: cm from the jacket over it and from the skin under it
 _seated = seated
 
 
