@@ -14,7 +14,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 import hatview                                                       # noqa: F401  (makes the common tools importable)
 import dds
 from blocked import soft
-from paint import FELT, RIBBON, VELVET
+from paint import FELT, RIBBON, STRAW, VELVET
 
 FOLDER = "gfx/models/portraits/cwp_hats/patterns"
 VARIATIONS = "gfx/portraits/accessory_variations/cwp_hats.txt"
@@ -124,11 +124,14 @@ def straw(out):
     rise = np.sin(np.pi * np.clip(along, 0, 1)) ** 0.7
     h = 0.030 * cross ** 0.8 * (0.35 + 0.65 * rise) + 0.0009 * fibre
     shade = 0.40 + 0.60 * np.clip(cross * 1.4, 0, 1) ** 0.8 * (0.42 + 0.58 * np.clip(rise * 1.2, 0, 1)) + 0.018 * fibre
-    figure = np.stack([0.38 + 0.20 * tone + 0.07 * fibre, 0.55 * tan], -1)
+    figure = np.stack([0.38 + 0.20 * tone + 0.07 * fibre, 0.42 * tan], -1)
     return tile(out, "cwp_hat_straw", figure, gaussian_filter(h, 0.7, mode="wrap"), 13.5, (gaussian_filter(shade, 0.5, mode="wrap"), 0.20, 0.0, 0.60 - 0.02 * fibre))
 
 
-TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93), "fur": (fur, 0.92), "velvet": (velvet, 0.90), "straw": (straw, 0.84)}      # and their mean shading
+TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93), "fur": (fur, 0.92), "velvet": (velvet, 0.90), "straw": (straw, 0.855)}      # and their mean shading
+
+CLOTH = "gfx/portraits/accessory_variations/textures/patterns/generic/generic_cotton_standard_fine_01", 0.71      # the game's own fine cotton, for the band of a straw hat
+LEVEL = {"felt": FELT, "fur": FELT, "velvet": VELVET, "straw": STRAW}
 
 LINING = (0.105, 0.098, 0.098)                                       # quilted satin in the ushanka, dark in all of them
 
@@ -138,7 +141,9 @@ HATS = {"homburg_black": ("felt", (0.048, 0.048, 0.051), (0.072, 0.072, 0.077), 
         "ushanka_dark_grey": ("fur", (0.166, 0.162, 0.156), (0.262, 0.256, 0.247), (0.232, 0.226, 0.218), (0.298, 0.291, 0.282)),
         "ushanka_black": ("fur", (0.062, 0.061, 0.063), (0.115, 0.113, 0.116), (0.150, 0.148, 0.150), (0.200, 0.198, 0.200)),
         "ushanka_brown": ("fur", (0.215, 0.143, 0.095), (0.345, 0.245, 0.170), (0.300, 0.235, 0.175), (0.390, 0.315, 0.245)),
-        "songkok_black": ("velvet", (0.040, 0.040, 0.043), (0.075, 0.075, 0.082), (0.040, 0.040, 0.043), (0.075, 0.075, 0.082))}
+        "songkok_black": ("velvet", (0.040, 0.040, 0.043), (0.075, 0.075, 0.082), (0.040, 0.040, 0.043), (0.075, 0.075, 0.082)),
+        "panama_natural": ("straw", (0.640, 0.575, 0.455), (0.740, 0.680, 0.560), (0.650, 0.600, 0.520), (0.650, 0.600, 0.520))}
+TAN = (0.560, 0.450, 0.310)                                          # the few darker strands in straw
 
 
 def palette(path, name):
@@ -150,9 +155,10 @@ def palette(path, name):
     warm = 0.05 * np.sin(1.7 * i + 0.5 * seed)
     tint = np.stack([1 + warm, np.ones(8), 1 - warm], -1)
     c = np.ones((8, 16, 3))
-    for k, (rgb, much) in enumerate(((ground, 1.0), (figure, 1.0), (ribbon, 0.5), (thread, 0.5), (LINING, 0.0), (LINING, 0.0))):
-        base = (VELVET if stuff == "velvet" else FELT, TILES[stuff][1]) if k < 2 else (RIBBON, TILES["grosgrain"][1])
-        c[:, (0, 1, 4, 5, 8, 9)[k]] = gam(lin(rgb) * (1 + (light[:, None] - 1) * much) * (1 + (tint - 1) * much) / (lin(base[0]) * base[1]))
+    own, band = (LEVEL[stuff], TILES[stuff][1]), (STRAW, CLOTH[1]) if stuff == "straw" else (RIBBON, TILES["grosgrain"][1])
+    columns = [(0, ground, 1.0, own), (1, figure, 1.0, own), (4, ribbon, 0.5, band), (5, thread, 0.5, band), (8, LINING, 0.0, band), (9, LINING, 0.0, band)]
+    for k, rgb, much, base in columns + [(2, TAN, 1.0, own)] * (stuff == "straw"):
+        c[:, k] = gam(lin(rgb) * (1 + (light[:, None] - 1) * much) * (1 + (tint - 1) * much) / (lin(base[0]) * base[1]))
     a = (np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8)
     h, w = a.shape[:2]
     head = struct.pack("<4s7I44x", b"DDS ", 124, 0x100F, h, w, w * 4, 1, 1) + struct.pack("<8I", 32, 0x41, 0, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
@@ -165,12 +171,14 @@ def text():
     t += "# r = the hat's own stuff, g = its ribbon or tape, b = a lining.\n"
     for n in TILES:
         t += f'\npattern_textures = {{\n\tname = "cwp_hat_{n}"\n\tcolormask = "{FOLDER}/cwp_hat_{n}_masks.dds"\n\tnormal = "{FOLDER}/cwp_hat_{n}_normal.dds"\n\tproperties = "{FOLDER}/cwp_hat_{n}_properties.dds"\n}}\n'
+    t += f'\npattern_textures = {{\n\tname = "cwp_hat_cloth"\n\tcolormask = "{CLOTH[0]}_masks.dds"\n\tnormal = "{CLOTH[0]}_normal.dds"\n\tproperties = "{CLOTH[0]}_properties.dds"\n}}\n'
     for name, scale in LAYOUTS.items():
         t += f'\npattern_layout = {{\n\tname = "{name}"\n\tscale = {{ min = {scale} max = {scale} }}\n\trotation = {{ min = 0 max = 0 }}\n\toffset = {{ x = {{ min = 0 max = 0 }} y = {{ min = 0 max = 0 }} }}\n}}\n'
     for hat, (stuff, *_) in HATS.items():
         t += f'\nvariation = {{\n\tname = "cwp_hat_{hat}"\n\n\tpattern = {{\n\t\tweight = 1\n\n'
         t += f'\t\tr = {{ textures = "cwp_hat_{stuff}" layout = "cwp_hat_felt_layout" }}\n'
-        t += "".join(f'\t\t{k} = {{ textures = "cwp_hat_grosgrain" layout = "cwp_hat_ribbon_layout" }}\n' for k in "gba")
+        band = "cloth" if stuff == "straw" else "grosgrain"
+        t += "".join(f'\t\t{k} = {{ textures = "cwp_hat_{band}" layout = "cwp_hat_ribbon_layout" }}\n' for k in "gba")
         t += f'\t}}\n\n\tcolor_palette = {{ weight = 1 texture = "{FOLDER}/cwp_hat_{hat}_palette.dds" }}\n}}\n'
     return t
 

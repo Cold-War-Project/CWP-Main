@@ -19,7 +19,8 @@ from occlusion import light
 from texels import _raster
 import dds
 
-FELT, RIBBON, VELVET = 0.80, 0.80, 0.42                              # how light they are painted (sRGB); patterns.py divides by it
+FELT, RIBBON, VELVET, STRAW = 0.80, 0.80, 0.42, 0.97                 # how light they are painted (sRGB); patterns.py divides by it. Straw and
+                                                                     # its cloth are so light that no palette could lift them from less
 LEATHER = (0.30, 0.205, 0.145)
 bump = lambda d, w: np.exp(-((np.asarray(d) / w) ** 2))
 

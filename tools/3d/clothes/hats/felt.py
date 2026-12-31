@@ -10,7 +10,7 @@ import numpy as np
 import lowpoly as L
 import paint
 from blocked import pieces, soft
-from paint import FELT, LEATHER, RIBBON, bump
+from paint import FELT, LEATHER, RIBBON, STRAW, bump
 
 
 def rolled(q, k):
@@ -55,8 +55,10 @@ def low(h, crown=560, step=8, fine=6):
     return list(q.values()), parts
 
 
-def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_felt=1.0):
-    """Paints one hat. stitched: rows of stitches along the brim, each (distance from its edge, top or under). soft_felt: how uneven the felt is."""
+def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_felt=1.0, rings=()):
+    """Paints one hat. stitched: rows of stitches along the brim, each (distance from its edge, top or under). soft_felt: how uneven the felt is.
+    rings: for straw, the lines round the hat where the weaver put in more strands: rows of the crown's and of the brim's fine grid."""
+    straw = bool(rings)
     m = paint.Mesh(parts, uvs)
     tx = paint.Texels(m, S)
     n, name = len(tx.x), np.array([q.name.rstrip("2") for q in parts])[tx.part]
@@ -72,6 +74,13 @@ def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_fe
     c = on("crown")
     foot = P[:, 1] - np.interp(np.arctan2(P[:, 0], -P[:, 2]) % (2 * np.pi), np.linspace(0, 2 * np.pi, 289), all_pieces[0].P[0, :, 1])
     relief[c] += (0.030 * bump(foot - h.band - 0.30, 0.28))[c]       # above the tight ribbon the felt swells a little
+    if straw:                                                        # a groove, the row beside it a little proud; sun and hands have left their mark
+        for k, rows in zip((c, on("brim", "under")), rings):
+            for row in rows:
+                d = (tx.r - row) * (0.106 if k is c else h.brim[2] / 80)
+                relief[k] += (0.008 * bump(d - 0.16, 0.09) - 0.012 * bump(d, 0.06))[k]
+                tone[k] -= (0.11 * bump(d, 0.055))[k]
+        tone[c] -= (0.05 * soft(1.6, 0.1, foot - h.band))[c]
     # ---- brim: from its edge inwards
     wide = {q.name: L.lengths(q.P) for q in all_pieces}
     for i, q in enumerate(parts):
@@ -91,6 +100,13 @@ def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_fe
     selvedge = lambda d: 0.012 * bump(d - 0.055, 0.035) - 0.010 * bump(d - 0.13, 0.03)
     relief[r] += (selvedge(y) + selvedge(h.band - y))[r] * (h.pleats == 0)
     relief[r] += (0.010 * noise(P * [1, 2.2, 1], 2.6))[r]
+    if h.pleats:                                                     # no light gets under the edge of a fold
+        y = np.where(r, np.interp(tx.r, [0, 40, 46], [0, h.band, h.band + 0.3]), y)      # not the way over the folds' edges
+        for k in range(1, h.pleats):
+            low = np.ceil(40 * k / h.pleats) - 1                     # the row right under the next fold; from there to the next row is its edge
+            tone[r] -= (0.42 * np.where(tx.r < low, np.exp(-(np.maximum(low - tx.r, 0) ** 1.3)), np.clip((low + 1.7 - tx.r) / 1.7, 0, 1)))[r]
+        relief[r] += (0.010 * noise(np.stack([x, 5.0 * y, 0 * x], -1), 2.4))[r]
+        ao[r] = tx.blur(ao, 2.0)[r]
     fold = np.where(r, soft(h.band - 0.03, h.band + 0.03, y), 0)     # its edge turns in to the felt: no light gets there, though a line of it would
     for i, q in enumerate(parts):
         k = tx.part == i
@@ -110,7 +126,7 @@ def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_fe
     b = on("sweatband")
     a, thread = paint.stitches(y - 0.42, x, 0.28, 0.035)
     relief[b] += (a + 0.004 * noise(P, 0.12) + 0.010 * noise(P * [1, 2.5, 1], 1.6))[b]
-    lightness = np.where(on("ribbon", "wing", "tail", "knot", "binding"), RIBBON, FELT)
+    lightness = STRAW if straw else np.where(on("ribbon", "wing", "tail", "knot", "binding"), RIBBON, FELT)
     dark = np.clip(ao, 0.05, 1) ** 0.42 * (1 - 0.6 * fold)
     shade = np.clip(lightness * dark * (1 + tone), 0, 1)
     own = np.array(LEATHER) * (dark * (1 + 0.05 * noise(P, 1.0) + 0.06 * noise(P, 0.25)))[:, None] * (1 + 0.5 * thread * b)[:, None]

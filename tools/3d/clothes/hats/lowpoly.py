@@ -104,18 +104,23 @@ def strip(piece, rows, cols, size=1.0, turn=False):
     return Part(piece, rc, cells(len(rows), len(cols)), f, f, size)
 
 
-def dome(piece, start, step, target, size=1.0, gap=0.24):
-    """The crown from the row `start` up as one flat disc, thinned to `target` triangles where it bends least."""
+def thinned(piece, start, step, target, gap=0.24, join=None, counts=None):
+    """The crown from the row `start` up, thinned to `target` triangles where it bends least: row and column of its corners, its triangles,
+    and the corners' places on a disc. join: a row that stays a closed line of edges, where a seam shall run. counts: how much the shape
+    matters at each point of the grid."""
     P = piece.P[start:]
     R, C = P.shape[0] - 1, P.shape[1] - 1                            # the last row is a single point
     # to begin with an even spread of points: towards the middle of the top, where all columns meet, fewer and fewer of them
     wide = np.linalg.norm(np.diff(P, axis=1), axis=-1).mean(1)
+    join = -9 if join is None else join - start
     rc = [(0, c) for c in range(0, C, step)]                        # the rim: an even row of corners that stay
     for r in range(1, R):
         k = 1
         while wide[r] * k < gap and C % (2 * k) == 0 and k < C // 9:
             k *= 2
-        if wide[r] * k > 0.55 * gap:
+        if r == join:
+            rc += [(r, c) for c in range(0, C, 4)]
+        elif wide[r] * k > 0.55 * gap and abs(r - join) > 3:         # nothing close to a seam, or its corners would not be neighbours
             rc += [(r, c) for c in range((k // 2) * (r % 2), C, k)]
     rc = np.array(rc + [(R, 0)])
     s, t = lengths(P[::-1])[::-1], np.linspace(0, TURN, C + 1)
@@ -124,15 +129,21 @@ def dome(piece, start, step, target, size=1.0, gap=0.24):
     rim = rc[:, 0] == 0
     tri = tri[~rim[tri].all(1)].astype(np.int64)                     # what fills hollows outside the rim
     V = P[rc[:, 0], rc[:, 1]]
+    weight = np.ones(len(V)) if counts is None else counts[start:][rc[:, 0], rc[:, 1]]
     T, before = tri, 0
     while len(T) > target and len(T) != before:                      # an edge refused once is not tried again, so it starts anew from what it left
         before = len(T)
-        T, left = thin.net(V, polar, 1e9, T, rim.astype(np.int64), rim, np.ones(len(V)), target, 6e-4)
+        T, left = thin.net(V, polar, 1e9, T, rim.astype(np.int64) + 8 * (rc[:, 0] == join), rim, weight, target, 6e-4)
         T = T[left]
     keep, inv = np.unique(T, return_inverse=True)
-    T, rc = inv.reshape(-1, 3), rc[keep]
-    flat = layout.flatten(V[keep], T, polar[keep] * 0.9)
-    return Part(piece, rc + [start, 0], T, flat - (flat.min(0) + flat.max(0)) / 2, flat, size)
+    return rc[keep] + [start, 0], inv.reshape(-1, 3), polar[keep]
+
+
+def dome(piece, start, step, target, size=1.0, gap=0.24):
+    """The crown from the row `start` up as one flat disc."""
+    rc, T, polar = thinned(piece, start, step, target, gap)
+    flat = layout.flatten(piece.P[rc[:, 0], rc[:, 1]], T, polar * 0.9)
+    return Part(piece, rc, T, flat - (flat.min(0) + flat.max(0)) / 2, flat, size)
 
 
 def pack(parts, seed=1, tries=60, cells=256):
@@ -140,3 +151,51 @@ def pack(parts, seed=1, tries=60, cells=256):
     charts, tris = [q.flat * q.size for q in parts], [q.tri for q in parts]
     k, place = layout.packed(charts, tris, seed, cells=cells, tries=tries)
     return [layout.turned(c, turns) * k + shift for c, (turns, shift) in zip(charts, place)], k
+
+
+def upright(parts, seed=1, tries=60, cells=256, gap=1):
+    """pack() without quarter turns, for a stuff whose rows must run along x."""
+    charts, tris = [q.flat * q.size for q in parts], [q.tri for q in parts]
+
+    def attempt(scale, order, cells=cells, gap=gap):
+        taken, place = np.zeros((2 * cells, 2 * cells), np.float32), [None] * len(charts)
+        taken[cells - 1 :], taken[:, cells - 1 :] = 1, 1
+        for i in order:
+            lo = charts[i].min(0)
+            q = (charts[i] - lo) * scale * cells + 1 + gap
+            w, h = np.ceil(q.max(0)).astype(int) + 2 + gap
+            if max(w, h) >= cells:
+                return None
+            m = layout.fill(np.zeros((h, w), bool), q[tris[i]])
+            K = np.zeros_like(taken)
+            K[:h, :w] = m
+            for _ in range(gap):
+                K = np.maximum.reduce([K, np.roll(K, 1, 0), np.roll(K, -1, 0)])
+                K = np.maximum.reduce([K, np.roll(K, 1, 1), np.roll(K, -1, 1)])
+            hit = np.fft.irfft2(np.fft.rfft2(taken) * np.conj(np.fft.rfft2(K)), s=taken.shape)
+            y, x = np.nonzero(hit[: cells - h, : cells - w] < 0.5)
+            if not len(y):
+                return None
+            b = np.argmin(y + h + 0.02 * x)
+            taken[y[b] : y[b] + h, x[b] : x[b] + w] += m
+            place[i] = np.array([x[b] + 1 + gap, y[b] + 1 + gap]) / cells - lo * scale
+        return place
+
+    rng, rough = np.random.default_rng(seed), (cells // 2, 0)
+    order = list(np.argsort([-np.ptp(c, 0).prod() for c in charts]))
+    s = 0.4 / max(np.ptp(c, 0).max() for c in charts)
+    while attempt(s * 1.01, order, *rough):
+        s *= 1.01
+    for _ in range(tries):
+        a = list(order)
+        i = a.pop(int(rng.random() * len(a)))
+        a.insert(int(rng.random() * (len(a) + 1)), i)
+        if attempt(s, a, *rough):
+            order = a
+            while attempt(s * 1.003, a, *rough):
+                s *= 1.003
+    place = attempt(s, order)
+    while place is None:
+        s *= 0.985
+        place = attempt(s, order)
+    return [c * s + shift for c, shift in zip(charts, place)], s

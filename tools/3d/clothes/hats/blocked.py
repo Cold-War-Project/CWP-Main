@@ -54,6 +54,7 @@ class Hat:
     band: float = 4.0                                                # height of the ribbon round the crown
     pleats: int = 0                                                  # folds that run round it (a cloth band)
     bow: tuple = (97.0, 3.4, 3.2, "tail")                            # angle of its knot in degrees, length of the wing in front of it and of what is behind it
+                                                                     # ("loop": half the width of the loop, and how much wider it is at its ends)
     wave: float = 0.08                                               # by how much a hat shaped by hand is out of true (cm)
     seed: int = 1
 
@@ -232,8 +233,15 @@ def ribbon(h, wall, gap=0.09, rows=40):
 
 
 def bow(h, wall, rows=20, cols=36):
-    """The flat bow over the ribbon's join: a folded wing in front of the knot, behind it another one or the ribbon's end, cut to a notch."""
+    """The flat bow over the ribbon's join: a folded wing in front of the knot, behind it another one or the ribbon's end, cut to a notch.
+    A cloth band ("loop") has only a strip of the same cloth wound once round it, slanting and in folds."""
     mid, (front, back, kind) = np.radians(h.bow[0]), h.bow[1:]
+    if kind == "loop":
+        v, s, half = np.linspace(-1, 1, rows + 1)[:, None], np.linspace(-1, 1, 17)[None], h.band / 2
+        rim = np.clip(1 - np.abs(s) ** 3.5, 0, 1) * np.clip(1 - np.abs(v) ** 12, 0, 1)
+        g = np.where(rim < 1e-3, 0.08, 0.24 + 0.32 * np.sqrt(rim) + 0.050 * np.cos(s * 7.6 + 0.8 * v) * (1 - 0.5 * np.abs(v)))
+        wide = (front + back * v ** 2) * (1 - 0.10 * np.abs(v) ** 9)      # round at its corners
+        return {"knot": wall.at(wall.along(mid, s * wide - 0.30 * v), half + v * half * (1.03 - 0.04 * np.abs(s) ** 5), g)}
     v, half, out = np.linspace(-1, 1, rows + 1)[:, None], h.band / 2, []
     for way, long in ((-1, front), (1, back)):
         tail = way > 0 and kind == "tail"
@@ -249,7 +257,7 @@ def bow(h, wall, rows=20, cols=36):
     v, s = np.linspace(-1, 1, rows + 1)[:, None], np.linspace(-1, 1, 17)[None]
     g = 0.10 + 0.46 * np.sqrt(np.clip(1 - np.abs(s) ** 3.2, 0, 1) * np.clip(1 - np.abs(v) ** 7, 0, 1)) - 0.03 * np.cos(s * 9)
     g = np.where((np.abs(v) > 0.999) | (np.abs(s) > 0.999), 0.08, g)
-    return out[0], out[1], wall.at(wall.along(mid, s * 0.58), half + v * half * 0.52, g)
+    return {"wing": out[0], "tail": out[1], "knot": wall.at(wall.along(mid, s * 0.58), half + v * half * 0.52, g)}
 
 
 def sweatband(h, U):
@@ -279,7 +287,7 @@ def pieces(h):
     lip = np.linspace(0, 1, 7)[1:, None] * [[1.0]]                   # its top edge turns in to the felt
     lip = wall.at(wall.t[None], h.band + 0.02 * np.sin(lip * np.pi), (0.13 if h.pleats else 0.09) * (1 - lip) - 0.05 * lip + 0 * wall.t)
     out.append(Piece("ribbon", "ribbon", np.concatenate([ribbon(h, wall), lip])))
-    for name, P in zip(("wing", "tail", "knot"), bow(h, wall)):
+    for name, P in bow(h, wall).items():
         out.append(Piece(name, "ribbon", P, closed=False))
     out.append(Piece("sweatband", "leather", sweatband(h, U), inwards=True))
     return out
@@ -294,6 +302,6 @@ HOMBURG = Hat(wide=8.76, high=(12.4, 12.4, 12.1), lean=(0.45, 0.75, 0.9), box=8.
 FEDORA = Hat(high=(11.6, 12.4, 11.6), lean=(1.9, 1.35, 1.9), box=3.6, taper=0.16, dent=(2.5, 4.0), dent_z=(-6.6, 0.5, 4.0, 8.0), dent_ends=(0.18, 0.0),
              pinch=(1.8, 6.9, 8.7, -6.0, 3.1, 3.3), brim=(5.0, 5.3, 5.4, 5.5, 5.6), foot=(-0.15, 0.10, -0.05), start=(18, 14, 13, 14, 13), end=(-30, 2, 36, 58, 64),
              curl=0.12, curve=1.3, band=3.5, bow=(97.0, 3.3, 3.4, "tail"), seed=5)
-PANAMA = Hat(high=(11.8, 12.2, 11.2), lean=(1.9, 1.35, 2.2), box=3.2, taper=0.10, dent=(3.0, 4.2), dent_z=(-7.0, -1.5, 3.0, 7.6), dent_ends=(0.35, 0.10),
-             pinch=(2.4, 7.0, 8.6, -4.6, 4.6, 3.2), brim=(5.4, 5.7, 6.0, 6.0, 6.1), foot=(-0.10, 0.10, -0.10), start=(17, 13, 10, 10, 9), end=(-16, 4, 20, 26, 26),
-             curl=0.10, curve=1.2, thick=0.17, bound=0.75, band=4.0, pleats=3, bow=(100.0, 1.2, 1.2, "bow"), wave=0.10, seed=8)
+PANAMA = Hat(high=(12.0, 12.4, 11.8), lean=(1.1, 1.25, 2.0), box=3.3, taper=0.05, dent=(2.85, 4.2), dent_z=(-7.0, -1.8, 2.4, 7.2), dent_ends=(0.35, 0.10),
+             pinch=(2.2, 7.2, 9.0, -4.4, 4.2, 3.1), brim=(5.4, 5.7, 6.0, 6.0, 6.1), foot=(-0.05, 0.65, -0.20), start=(20, 17, 17, 14, 9), end=(-15, -1, 9, 22, 27),
+             curl=0.10, curve=1.2, thick=0.17, bound=0.75, band=4.0, pleats=3, bow=(100.0, 0.72, 0.20, "loop"), wave=0.10, seed=8)

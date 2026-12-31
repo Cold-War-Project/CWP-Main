@@ -20,6 +20,7 @@ import fur
 import lowpoly
 import patterns
 import songkok
+import straw
 import ushanka
 from blocked import unit
 from hatview import MOD, read_mesh, sex_root
@@ -160,7 +161,7 @@ entity = {{
 
 
 # ---------------------------------------------------------------- the hats
-BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6), "panama": dict(shape=blocked.PANAMA, soft_felt=0.6)}
+BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6), "panama": dict(shape=blocked.PANAMA, soft_felt=0.5, rings=straw.RINGS)}
 COLOURS = {"homburg": ("black", "dark_grey"), "ushanka": ("dark_grey", "black", "brown"), "songkok": ("black",), "panama": ("natural",)}
 WISH = {"homburg": (49.25, 0.05, -4.0), "ushanka": (48.2, -0.2, -8.0), "songkok": (48.7, -0.10, -2.5), "panama": (49.25, 0.05, -4.5)}      # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
 
@@ -180,8 +181,8 @@ def make(name, seat, textures=True, out=None, size=1024):
         return OTHERS[name](name, seat, stem, out)
     how = dict(BLOCKED[name])
     h = how.pop("shape")
-    pieces, parts = felt.low(h)
-    uvs, k = lowpoly.pack(parts)
+    pieces, parts = (straw if "rings" in how else felt).low(h)
+    uvs, k = (lowpoly.upright if "rings" in how else lowpoly.pack)(parts)
     m = felt.paint.Mesh(parts, uvs)
     if textures:
         felt.hat(h, pieces, parts, uvs, out / stem, head_in(seat), S=size, **how)
