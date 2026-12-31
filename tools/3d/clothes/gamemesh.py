@@ -41,7 +41,7 @@ LOOSER = dict(infant=0.6)
 # On these builds all cloth beside the neck stands so many cm further off it, or a raised arm lets the shoulder out between the two collars.
 BESIDE = dict(fat=0.9, infant=0.5)
 WHERE = [(50, 0), (72, 1), (100, 1), (130, 0)]      # at which angle round the neck (0 in front) how much of that
-SUNK = 0.15                              # and how much deeper there lies what the jacket's collar hides
+SUNK = 0.15, 0.40, 0.50                  # and how much deeper there lies what a collar hides: the jacket on the shoulder, its fronts beside the throat, the shirt's upper corner
 # How the game's poses lift a thigh, in degrees: raised, turned outward, spread. On every build the pocket flaps are lifted until they lie CLEAR cm
 # above the jacket then, but LIFT cm at most: in a deep fold under a belly they go in with the cloth, as real ones do.
 LEG = (17, 15, 8), (25, 5, 5)
@@ -579,12 +579,16 @@ def over_leg(G, P, pieces):
 def beside(q, part, far):
     """The way of every point for `far` cm more room beside the neck. It dies away slowly, up to 22 cm out: within 4 cm the hidden edge of
     the fronts came out black through the jacket's own collar. That edge sinks a little too, but not as far out as the collar's rim lies:
-    there one would look in under it."""
+    there one would look in under it. Beside the throat, where raised shoulders put a crease into the collar, it sinks further, and so
+    does the upper corner of the shirt's front, which the shoulder lifts through the shirt's collar."""
     from suit_parts import off_neck
     out = np.hypot(q[:, 0], q[:, 2] + 3.5)
     way = off_neck(q, 1, WHERE) - q                                  # as long as WHERE says for this angle
     hidden = np.isin(part, ("front_l", "front_r", "back", "lining")) * np.linalg.norm(way, axis=1) * step((q[:, 1] - 143) / 2.5) * (1 - step((out - 10.5) / 2))
-    return way * (far * step((q[:, 1] - 139) / 5) * (1 - step((out - 13) / 9)))[:, None] - [0, SUNK, 0] * hidden[:, None]
+    throat = np.isin(part, ("front_l", "front_r")) * step((-6 - q[:, 2]) / 2) * step((q[:, 1] - 140.5) / 2) * (1 - step((out - 11) / 2))
+    corner = (part == "shirt_front") * step((q[:, 1] - 142) / 2) * step((np.abs(q[:, 0]) - 4) / 3)
+    down = SUNK[0] * hidden + SUNK[1] * throat + SUNK[2] * corner
+    return way * (far * step((q[:, 1] - 139) / 5) * (1 - step((out - 13) / 9)))[:, None] - [0, 1, 0] * down[:, None]
 
 
 def seated(G, pieces):
