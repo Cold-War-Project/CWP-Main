@@ -36,7 +36,8 @@ from paint import Tex, circle, clip, ellipse, grey, polygon, polyline, rgb, roun
 
 HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "signs")
 tex = functools.partial(build.tex, both=True)      # one set of signs for both looks: databases name most of them
-INKS = {"red": RED_LAMP, "amber": AMBER, "green": GREEN, "blue": WEST, "off": SIGN_OFF}
+INKS = {"red": RED_LAMP, "amber": AMBER, "green": GREEN, "blue": WEST, "off": SIGN_OFF,
+        "dim red": "#7A3228", "dim amber": "#7A5A24", "dim green": "#2C6A45"}     # the unlit rest of a lamp
 SECOND = "#8F8C80"          # second tone of the large drawings
 
 
@@ -1761,11 +1762,19 @@ def plate(p, n):
     return [("a", join(fork_, knife, rim)), ("c", food)]
 
 
+def lit_plate(p, n):
+    """The same with rim and plate alight, so that the colour shows at 24 pixels. The rest of the plate glows faintly."""
+    food = dict(plate(p, n))["c"]
+    cutlery = less(dict(plate(p, n))["a"], p.disc(51.7, 50, 36))
+    return [("a", cutlery), ("d", less(p.disc(51.7, 50, 25.5), food - 1.5)), ("c", join(p.ring(51.7, 50, 31.5, 6), food))]
+
+
 SIGNS.update({f"dial{n}": functools.partial(dial, n=n) for n in (1, 2, 3)})
 SIGNS.update({f"reach{n}": functools.partial(reach, n=n) for n in (1, 2, 3)})
 SIGNS.update({f"pips{n}": functools.partial(pips, n=n) for n in (1, 2, 3)})
 SIGNS.update({f"strata{n}": functools.partial(strata, n=n) for n in (1, 2, 3)})
 SIGNS.update({f"plate{n}": functools.partial(plate, n=n) for n in range(11)})
+SIGNS.update({f"lit_plate{n}": functools.partial(lit_plate, n=n) for n in range(1, 11)})
 
 
 def numeral(p, n):
@@ -2263,6 +2272,44 @@ def step_by_step(p):
     return join(p.rect(0, 42, 12, 58), p.rect(18, 42, 32, 58), p.rect(38, 42, 56, 58), p.poly((99, 50), (60, 17), (60, 83)))
 
 
+# Battle conditions with a lamp: green helps the side that has the condition, red hurts it.
+def split(d, lamp):
+    """One drawing, alight where the second shape covers it."""
+    return [("a", less(d, lamp)), ("c", meet(d, lamp))]
+
+
+@sign
+def lit_mud(p):
+    return split(mud(p), p.wave(-6, 106, 59.5, 104, 4, 1.5))
+
+
+@sign
+def lit_camouflage(p):
+    dome = meet(p.egg(50, 56, 41, 48) + 5, p.y - 54)
+    return [("a", camouflage(p)), ("c", less(dome, camouflage(p) - 1.5))]
+
+
+@sign
+def lit_trench(p):
+    return split(trench(p), 58 - p.y)
+
+
+@sign
+def lit_step_by_step(p):
+    return split(step_by_step(p), 58 - p.x)
+
+
+@sign
+def lit_forward(p):
+    head_ = p.poly((100, 50), (66, 16), (66, 84))
+    return [("a", less(forward(p), head_)), ("c", head_)]
+
+
+@sign
+def lit_eye(p):
+    return split(eye(p), p.disc(50, 50, 16))
+
+
 @sign
 def surprise(p):
     return less(burst(p.at(50, 50, 1.04)) * 1.04, alarm(p.at(50, 50, 0.46)) * 0.46)
@@ -2474,7 +2521,7 @@ def layers(name, p):
 def extent(name):
     """Middle and size of a drawing. A full square looks bigger than a long or open shape of the same
     length, so it gets a bit smaller. Series that grow (coins, cargo, light) keep one scale."""
-    if re.match(r"coins\d|ship_|siren\d|pips\d|plate\d", name):
+    if re.match(r"coins\d|ship_|siren\d|pips\d|(lit_)?plate\d", name):
         return 50, 50, 100
     g = np.linspace(-20, 120, 281, dtype=np.float32)
     d = join(*[d for _, d in layers(name, Pen(*np.meshgrid(g, g)))]) < 0
@@ -2505,7 +2552,8 @@ def compose(p, spec):
         if i:
             edge = join(*[d for _, d in parts]) - 5.2
             out = [(c, less(d, edge)) for c, d in out]
-        out += [(m["ink"] if m["ink"] and (ink == "c" or "c" not in own) else ink, d) for ink, d in parts]
+        out += [(f"dim {m['ink']}" if ink == "d" else m["ink"] if m["ink"] and (ink == "c" or "c" not in own) else ink, d)
+                for ink, d in parts]
     return out
 
 
