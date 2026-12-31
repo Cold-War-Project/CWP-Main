@@ -156,7 +156,7 @@ def modern(p):
         c, d, e = (0.078, -0.063), (0.188, -0.063), (0.188, 0.101)
         pierced(p, c, d, u0, u0 + 0.022, 1)
         pierced(p, d, e, u0, u0 + 0.022, 1)
-        pierced(p, e, (0.070, 0.101), u0, u0 + 0.022, 1, L == 0)
+        pierced(p, e, (0.070, 0.101), u0, u0 + 0.022, 1, True)
         picture(p, upper, "f", 0.30, u0, 0.080, 0.050, cell("wide", 3, 8))
         picture(p, upper, "f", 0.67, u0, 0.060, 0.050, cell("wide", 3, 8))
         picture(p, upper, "r", 0.72, u0, 0.040, 0.048, cell("entries", 8, 16))

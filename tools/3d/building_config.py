@@ -33,7 +33,7 @@ for f in sorted((ROOT / "gfx/models/buildings").glob("cwp_*/*.mesh")):
     print(f.stem, "x %.2f..%.2f  z %.2f..%.2f  top %.2f" % (low[0], high[0], low[2], high[2], high[1]))
     size = 1 if reach <= 0.56 else 2 if reach <= 1 else 3 if reach <= 1.6 else 4
     parts = []
-    for name in ("locator_chimney_2", "locator_chimney", "locator"):
+    for name in ("locator_chimney_3", "locator_chimney_2", "locator_chimney", "locator"):
         if "{ %s = " % name in text:
             parts.append('\t\t"%s" = "%s"' % (name, "particle_skyscraper_light" if name == "locator" else "infrastructure/factory_smoke"))
     build = "skyscraper" if "centre_tower" in f.name else {1: "2x2", 2: "4x4", 3: "6x6", 4: "6x6"}[size]
