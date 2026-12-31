@@ -15,6 +15,7 @@ MOD = Path(__file__).resolve().parents[3]
 PM = MOD / "gfx/portraits/portrait_modifiers"
 CIVIL, SOLDIER, FACE = 500, 1050, 500       # above everyday hair (100); soldiers above the military cut (1000), below monks (1100)
 
+LIMIT = 255        # the numbers of one template may not add up to more, or the game logs an error and may never pick the last ones
 ERAS = [(None, 1955), (1955, 1966), (1966, 1980), (1980, None)]
 AGES = {"young": (None, 30), "middle": (30, 50), "old": (50, None)}
 CUTS = ["male_hair_european_04", "male_hair_european_05", "male_hair_european_13"]          # the game's three modern cuts
@@ -256,7 +257,12 @@ def pieces(mix, own, game):
     w = [round(v * q) for _, v in out]
     from math import gcd
     d = gcd(*w)
-    return [(n, x // d) for (n, _), x in zip(out, w)]
+    w = [x // d for x in w]
+    top, exact = LIMIT, w
+    while sum(w) > LIMIT:
+        w = [max(1, round(x * top / sum(exact))) for x in exact]
+        top -= 1
+    return [(n, x) for (n, _), x in zip(out, w)]
 
 
 def template(name, index, rows, female=(("empty", 1),)):
