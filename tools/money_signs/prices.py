@@ -29,7 +29,7 @@ WINDOWS = ("building_browser_panel building_details_panel companies_panel compan
 HEAD = "# Cold War Project: same-name overwrite of the vanilla 1.15.3 file, written by tools/money_signs/prices.py. " \
        "Only change: the money sign.\n"
 # Pictures that a window of vanilla's should not show as they are: the coins of a high price are amber, those on a button are not.
-PICTURES = {"right_click_menu": ("generic_icons/coin_icon_10.dds", "generic_icons/cwp_sort_by_price.dds")}
+PICTURES = {"right_click_menu": ('generic_icons/coin_icon_10.dds"', 'generic_icons/cwp_sort_by_price.dds" # CWP')}
 GDP = re.compile("gdp|^GOODS_DEPENDENCE_", re.I)
 # Other texts hand these to a function in quotes, where another function might not be read.
 QUOTED = {"INCOME_TAX_BREAKDOWN", "POLL_TAX_BREAKDOWN"}

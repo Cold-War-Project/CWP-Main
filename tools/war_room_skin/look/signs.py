@@ -2,7 +2,8 @@
 
 Everything is told by shape. A sign is a solid piece of ivory with lines cut out of it, lit from above
 and with a dark lower edge, so that it stands on black lacquer and on lit green cloth. Colour is a
-lamp: at most one small part of a sign burns, and only where the colour says something.
+lamp: at most one small part of a sign burns, and only where the colour says something. Signs with
+levels (plates, coins, hearts) may burn as a whole.
 
     red   anger, loss        amber  danger, attention        green  growth, consent        blue  influence, info
 
