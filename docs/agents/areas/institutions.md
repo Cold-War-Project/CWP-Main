@@ -12,7 +12,7 @@ Audit of `CWP2` @ 067047b1, 2026-11-19. Read-only: nothing below is implemented 
 |---|---|---|
 | Administration | bureaucracy | tax capacity +20, decree cost -5% |
 | Judiciary | judiciary | **authority +10** (others +5); loyalists from legitimacy +5% |
-| Voting | distribution_of_power | votes legitimacy +10, wealth threshold -5 |
+| Voting | distribution_of_power | wealth threshold -5. No legitimacy: see the engine note below the table |
 | Citizenship | citizenship | none |
 | Church and State | church_and_state | none |
 | Free Speech | free_speech | none |
@@ -26,6 +26,8 @@ Audit of `CWP2` @ 067047b1, 2026-11-19. Read-only: nothing below is implemented 
 | Workplace Safety | labor_rights | working conditions -20% |
 | Social Security | welfare | welfare payments +0.2, food security +2% |
 | Border Control | migration | migration restrictiveness +2 |
+
+**Engine note (31 Dec 2026, seen in game on 0.3.3 and later).** An institution can't give legitimacy. `country_legitimacy_govt_total_votes_add` in the Voting institution showed in its tooltip (+30 at level 3), but the legitimacy breakdown counted only the laws. The bonus therefore sits in the voting laws, with vanilla's values (wealth 65, census 85, universal suffrage 110, single party 100). Expect the same of the other `country_legitimacy_*` modifiers in an institution or `institution_modifier`. `law_politicized_bureaucrats` has such a line (incoherence +5% per level), not checked in game. Whether the Judiciary's loyalists and radicals from legitimacy count is not known yet.
 
 Each law adds a further `institution_modifier`, also per level. Examples: public schools +12.5% education access per level, public health insurance -5% mortality and SoL +0.5, universal suffrage voting power +10, multicultural acceptance bonuses.
 
