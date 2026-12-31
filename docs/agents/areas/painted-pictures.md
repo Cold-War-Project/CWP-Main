@@ -13,7 +13,7 @@ Jack's choice: these scenes are for the smaller background pieces (states, compa
 
 ## Company backgrounds
 
-`gfx/interface/icons/company_icons/company_backgrounds/comp_illu_cwp_<business>.dds`: 1028 x 496, DXT5, mipmaps. One for each line of business, dim and with an empty left side like vanilla's, because the panel's text lies on top. The fill is a neutral grey with fine grain; without both, DXT5 shows coloured bands in the fade. Every company in `common/company_types` uses one, normally that of its first building type. Exceptions are companies better known for something else: Rolls-Royce (aircraft), Olivetti (electronics), Brown Boveri and ASEA (power), Saint-Gobain (chemicals).
+`gfx/interface/icons/company_icons/company_backgrounds/comp_illu_cwp_<business>.dds`: 1028 x 496, DXT5, mipmaps. One for each line of business, dim and with an empty left side like vanilla's, because the panel's text lies on top. The fill is a neutral grey with fine grain; without both, DXT5 shows coloured bands in the fade. Every company in `common/company_types` uses one, normally that of its first building type. Exceptions are companies better known for something else: Rolls-Royce (aircraft), Olivetti (electronics), Brown Boveri and ASEA (power), Saint-Gobain (chemicals). For the firms in the `cwp_more_*` files the picture and the exceptions are set in `tools/companies/gen.py` (`BACKGROUND`, `BACKGROUND_OF`).
 
 A new company picks the nearest business: `aircraft`, `armaments`, `chemicals`, `computers`, `electronics`, `finance`, `fishing`, `food`, `forestry`, `grain`, `laboratory`, `livestock`, `machinery`, `media`, `mining`, `oil`, `plantation`, `power`, `railways`, `shipyard`, `steel`, `telecom`, `textiles`, `vehicles`.
 
