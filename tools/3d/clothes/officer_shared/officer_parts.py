@@ -27,3 +27,17 @@ def star(centre, normal, up, r, thick, points=5, inner=0.40, rings=9, each=8):
     q = np.r_[np.linspace(0, 1, rings - 1), 1.0]
     h = np.r_[1 - 0.72 * np.linspace(0, 1, rings - 1), 0.0] * thick
     return np.asarray(centre) + q[:, None, None] * (c[:, :1, None].transpose(1, 0, 2) * a + c[:, 1:, None].transpose(1, 0, 2) * b) + h[:, None, None] * n
+
+
+def laid_as_seen(parts, pieces, names=("star", "order")):
+    """Stars lie in the texture as one sees them from the front. Unrolled from a disc, one of their corners came to lie over its neighbour,
+    and the enamel on it was a whirl."""
+    for d, p in zip(parts, pieces):
+        if p.name.startswith(names):
+            b = np.array([0, 1.0, 0]) - p.disc * p.disc[1]
+            b /= np.linalg.norm(b)
+            q = np.stack([(d["P"] - p.P[0, 0]) @ np.cross(b, p.disc), (d["P"] - p.P[0, 0]) @ b], 1)
+            e, f = q[d["tri"][:, 1]] - q[d["tri"][:, 0]], q[d["tri"][:, 2]] - q[d["tri"][:, 0]]
+            q[:, 0] *= np.sign((e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]).sum())      # not mirrored: as the common step has it
+            d["flat"] = q - q.min(0)
+    return parts

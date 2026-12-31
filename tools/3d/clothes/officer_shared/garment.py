@@ -31,12 +31,12 @@ def common(names, lines=(), of="", **own):
     for n in tree.body:
         if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id in own:
             left.discard(n.targets[0].id)
-            ours = ast.parse("_own[%r]" % n.targets[0].id, mode="eval").body
+            ours = ast.parse("_ours[%r]" % n.targets[0].id, mode="eval").body
             if callable(own[n.targets[0].id]):                       # a function is given the common value and returns ours
                 ours = ast.Call(ours, [n.value], [])
             n.value = ast.copy_location(ours, n.value)
     if left:
         raise SystemExit("%s has no %s" % (path.name, ", ".join(sorted(left))))
-    before, names["_own"] = names.get("_own"), own
+    before, names["_ours"] = names.get("_ours"), own                 # (`like`, which the file may call, has `_own`)
     exec(compile(ast.fix_missing_locations(tree), str(path), "exec"), names)
-    names["_own"] = before                                           # a file taken over may itself take one over
+    names["_ours"] = before                                           # a file taken over may itself take one over

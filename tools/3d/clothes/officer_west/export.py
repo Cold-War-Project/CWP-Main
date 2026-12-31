@@ -36,13 +36,17 @@ def asset(shapes):
     return text.replace("One mesh, one entity for each cloth.", "One mesh and one with tabs on the collar, one entity for each cloth.") + more
 
 
-if __name__ == "__main__":
-    out = Path(sys.argv[1])
+def write_all(out, meshes):
+    """Each mesh (its name, what it is) with its body shapes, and one .asset for all."""
     out.mkdir(parents=True, exist_ok=True)
-    G = pickle.load(open(WORK + "/game.pkl", "rb"))                  # noqa: F821
-    for name, g in ((NAME + TABS, G), (NAME, without(G, "tab_l", "tab_r", "button_tab_l", "button_tab_r"))):      # noqa: F821
+    for name, g in meshes:
         write_mesh(out / (name + ".mesh"), name + "Shape", g, g["p"], g["n"], True)      # noqa: F821
         for s, (p, n) in g["shapes"].items():
             write_mesh(out / ("%s_bs_%s.mesh" % (name, s)), "%s_bs_%sShape" % (name, s), g, p, n, False)      # noqa: F821
         print("%s: %d points, %d triangles, %d body shapes" % (name, len(g["p"]), len(g["tri"]), len(g["shapes"])))
-    (out / (NAME + ".asset")).write_text(asset(G["shapes"]), encoding="utf-8-sig", newline="\n")      # noqa: F821
+    (out / (NAME + ".asset")).write_text(asset(meshes[0][1]["shapes"]), encoding="utf-8-sig", newline="\n")      # noqa: F821
+
+
+if __name__ == "__main__":
+    G = pickle.load(open(WORK + "/game.pkl", "rb"))                  # noqa: F821
+    write_all(Path(sys.argv[1]), ((NAME + TABS, G), (NAME, without(G, "tab_l", "tab_r", "button_tab_l", "button_tab_r"))))      # noqa: F821
