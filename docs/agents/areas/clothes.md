@@ -4,7 +4,7 @@ How to give characters Cold War clothes. So far: two men's two-button lounge sui
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Its sleeves have been made calmer since: **untested in game**.
 - `cwp_male_suit_narrow_01`, about 1958 to 1968, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. **Untested in game**.
-- `cwp_male_field_jacket_01` in nine cloths and `cwp_male_beret_01` in five colours: [their own section](#field-jacket-camouflage-and-berets). **Untested in game**.
+- `cwp_male_field_jacket_01` in nine cloths and `cwp_male_beret_01` in five colours: [their own section](#field-jacket-camouflage-and-berets). Partly seen in the game.
 
 All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
 
@@ -195,7 +195,7 @@ Read this before a wide 1970s suit or a woman's suit. The narrow suit was made f
 
 ## Field jacket, camouflage and berets
 
-All **untested in game**. Scripts: `tools/3d/clothes/field/`. Numbers beside vanilla's under "Checks".
+Seen in the game on 31 December 2026: the olive jackets on soldiers of the USA and Britain in 1952, and Montgomery's black beret in 1946. **Everything else is untested in game**: the other berets, both helmets, camouflage, generals at a front, guerrilla leaders, Guevara. Scripts: `tools/3d/clothes/field/`. Numbers beside vanilla's under "Checks".
 
 | Piece | Accessories | Points / triangles | Texture, px/cm |
 |---|---|---|---|
@@ -271,6 +271,7 @@ Jacket: `run.py field STEP` in the usual order, `dyes MOD_ROOT` included (it has
 - The folds that crossed arms need look like a ladder of dents on a hanging arm. They are few, long and slanting, and painted only where crossed arms show them (`hanging` in `bake.py`).
 - Pockets, collar and the band over the fastening lie on the jacket in thin layers. Whatever is hidden below is cut away or sunk (`sunk` in `gamemesh.py`), or it comes through on heavy builds and in crossed arms, the raised cloth beside the sleeve's seam under the end of the shoulder strap first of all; the skirt of a heavy man falls from the belly (`fallen`) and does not follow the body under it.
 - **Pattern textures (`colormask`, `normal`, `properties` of `pattern_textures`) must be 512 x 512 with ten mips, DXT5, even one of a single colour.** All 262 of each kind in vanilla are; the shader takes them from one array, so a small one may show another's pattern or nothing. Palettes may have any number of rows.
+- **Name all four channels (`r`, `g`, `b`, `a`) in the `pattern` of a `variation`, even those the masks do not use.** For each one left out the game logs "Could not find pattern []" and "Could not find pattern_layout []"; the berets first had only two.
 - A print uses all four channels of the pattern's masks: the ground, then three colours laid over it. A row of the palette is the same print, fresh or washed out, with trousers and undershirt to match.
 - The game's genes for the skull move bones, and a hat follows only as far as its bones do. `beret/heads.py` makes head shapes to fit it on.
 
