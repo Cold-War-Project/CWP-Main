@@ -24,7 +24,24 @@ Who controls the air over each land front, and what it does. Built 24 Dec 2026, 
 
 ## Effects
 
-Modifiers on the generals of the front, changed only when the situation changes, renewed every three months, at most four months after a war (`cwp_air_modifiers.txt`): `cwp_air_superiority`, `cwp_air_supremacy`, `cwp_air_denial`, `cwp_air_enemy_control` (1.5 times under supremacy). They open three battle conditions: Close Air Support, Interdiction, Air Defense Umbrella. Half strength in guerrilla wars and between governments of one nation (`cwp_air_war_is_softened`).
+Modifiers on the generals of the front, changed only when the situation changes, renewed every three months, at most four months after a war (`cwp_air_modifiers.txt`): `cwp_air_superiority_1` to `_6`, `cwp_air_supremacy_1` to `_6`, their counterparts on the other side `cwp_air_enemy_superiority_N` and `cwp_air_enemy_supremacy_N`, and `cwp_air_denial`. Half strength in guerrilla wars and between governments of one nation (`cwp_air_war_is_softened`).
+
+**Six steps of technology** (Jack, 31 Dec 2026: control of the air should matter more as precision weapons arrive; bombing is part of air power, with no order of its own). The step is that of the country with the most aircraft points on the side that holds the air (`cwp_air_technology_step`, `cwp_air_solve_step`). First guesses:
+
+| Step | Superiority: our offense / enemy offense and defense | Supremacy | Devastation, superiority / supremacy |
+|---|---|---|---|
+| 1 `military_aviation` | +5% / 0 | +10% / 0 | +50% / +100% |
+| 2 `heavy_jet_engines` | +10% / 0 | +15% / -5% | +50% / +100% |
+| 3 `multi_role_jets` | +15% / -5% | +25% / -10% | +25% / +50% |
+| 4 `cruise_missiles` | +20% / -5% | +35% / -15% | 0 |
+| 5 `network_centric_warfare` | +25% / -10% | +45% / -20% | 0 |
+| 6 `collaborative_combat_aircraft` | +30% / -10% | +50% / -20% | 0 |
+
+At every step superiority adds 5% morale damage, supremacy 10% and 5% defense, and the enemy loses 10% or 15% of its morale recovery. Devastation is `unit_devastation_mult`: it falls on the state where the battle is, the holder's own land too.
+
+**Battle conditions:** Close Air Support, Interdiction, Air Defense Umbrella, and from step 3 Command Disrupted (-10% offense and defense on the side under the enemy's air, never in a softened war, `cwp_air_command_hit`). The dial closes them at 0 but does not scale them.
+
+**Asking what a general has:** `cwp_air_general_holds_air`, `_has_supremacy`, `_under_enemy_air`, `_denies_air` (they read `cwp_air_kind`), never the modifier keys.
 
 **Runways.** Supremacy, or superiority in the first three months of a war, craters enemy bases in the front's regions (runways and interceptors count half). Shelters or dispersed fields prevent it.
 
@@ -42,7 +59,10 @@ Modifiers on the generals of the front, changed only when the situation changes,
 1. Air Base panel: the three numbers and their hover texts fit; the airport icon.
 2. The numbers scale with levels and staffing, and read back on the state (`cwp_air_rw`, `_wg`, `_ad`).
 3. The modifier on a general reaches the troops, and `multiplier` halves it.
-4. The conditions appear in long battles.
+4. The conditions appear in long battles; Command Disrupted only from `multi_role_jets` on.
 5. AI countries build bases (none more than its wanted levels) and pay for them.
 6. Two fronts between the same leaders in one region show the same numbers on screen, and may share the 85% line.
 7. How often the AI's queue holds two air bases at once, and whether a player can queue past the level cap.
+8. A general's modifier tooltip (three paragraphs under the numbers) fits, and names the right technologies.
+9. Devastation of front states under supremacy in the 1950s against a front without aircraft: `unit_devastation_mult` on a general is proven only in vanilla's traits and orders.
+10. Length of wars between equals with air supremacy after 1985: control of the air is worth about twice the strength in battle there.
