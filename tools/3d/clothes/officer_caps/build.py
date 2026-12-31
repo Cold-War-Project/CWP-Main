@@ -29,6 +29,7 @@ SIDE = np.radians(97)                                                # where fro
 FRONT, BACK = np.linspace(0, 220, 19), np.linspace(0, 220, 16)       # columns of the game mesh in either half
 STRIPE = dict(strap=5 / 8, metal=7 / 8, badge=7 / 8)                 # where in the trimmings' pattern each lies (officer_west/dyes.py): its colour and stuff come from there
 BONE = [b.name.split(":")[-1] for b in HEAD.skeleton.c].index("bn_h_head")
+RIG = "male_head_rig_01:"                                            # before every bone's name, as in most of vanilla's headgear and nearly all of its hair
 
 
 def around(front, n):
@@ -175,7 +176,7 @@ def write_mesh(path, name, G):
     g.add("skin").set("bones", "i", [4]).set("ix", "i", [BONE, -1, -1, -1] * k).set("w", "f", [1.0, 0.0, 0.0, 0.0] * k)
     sk = m.add("skeleton")
     for i, b in enumerate(HEAD.skeleton.c):
-        q = sk.add(b.name).set("ix", "i", [i])
+        q = sk.add(RIG + b.name.split(":")[-1]).set("ix", "i", [i])
         if "pa" in b.p:
             q.set("pa", "i", [int(b.p["pa"][0])])
         q.set("tx", "f", np.asarray(b.p["tx"]).ravel().tolist())

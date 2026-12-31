@@ -69,7 +69,7 @@ The game lays the slots over each other in the order red, green, blue, alpha. **
 - Polished silver sparkles in the game's light as soon as its relief is more than a few hundredths of a centimetre. Keep the relief tiny and give the form by colour.
 - Shoulder straps lie a little before the shoulder's crest. Where they really sit, no camera sees the stars.
 - Vanilla's uniforms get their look from three things in the diffuse: a light band along every edge, a dark stitched line inside it, a wide warm shade beside seams and pockets (`Paint.rim`, `wide` in `bake.py`).
-- Caps hang on `bn_h_head` alone, as two of vanilla's do, and need no body shapes. The crown curves out from the band, has a welt at its widest line and a cloth top that dips to the back; a straight funnel with a flat top looks like a toy.
+- Caps hang on `bn_h_head` alone, as two of vanilla's do, and need no body shapes. Their meshes name the head's bones with the prefix `male_head_rig_01:`, as most of vanilla's headgear and nearly all of its hair do. Some of vanilla's hats have bare names, but hair of ours with bare names stayed invisible in the game, cause unproven. The crown curves out from the band, has a welt at its widest line and a cloth top that dips to the back; a straight funnel with a flat top looks like a toy.
 - A pattern of the masks that is mapped by grid row and column twists stars into whirls: map it by place (`CapTexels.surface`).
 
 ## Checks
