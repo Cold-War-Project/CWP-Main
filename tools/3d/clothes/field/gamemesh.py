@@ -226,7 +226,7 @@ def build(pieces, J, X):
     return seen(sunk(G, pieces, np.concatenate(show)), np.concatenate(show))
 
 
-SINK, DEEP, SHIRT = 0.5, 1.2, 0.45                               # cm; DEEP under the front strip, which bridges the bend of a stooping man
+SINK, DEEP, LIP, SHIRT = 0.5, 1.2, 0.3, 0.45                      # cm; DEEP under the front strip, which bridges the bend of a stooping man; LIP under the strap's outer end
 
 
 def level(G, pieces, k, show, much=0.06, n=7):
@@ -237,7 +237,7 @@ def level(G, pieces, k, show, much=0.06, n=7):
     for i in np.unique(G["piece"][T[:, 0]]):
         p, m = pieces[i], G["piece"][T[:, 0]] == i
         size = [np.nanmedian(np.linalg.norm(np.diff(p.P, axis=a), axis=-1)) for a in (0, 1)]
-        far = np.minimum(distance_transform_edt(~p.hide, sampling=size) / 0.7, distance_transform_edt(~getattr(p, "deep", np.zeros_like(p.hide)), sampling=size) / 1.0)
+        far = np.min([distance_transform_edt(~getattr(p, k, np.zeros_like(p.hide)), sampling=size) / cm for k, cm in (("hide", 0.7), ("deep", 1.0), ("lip", 0.4))], 0)
         bare[m] = p.at(far[..., None], *np.einsum("sj,tjk->tsk", w, G["rc"][T[m]]).reshape(-1, 2).T)[:, 0].reshape(m.sum(), -1) > 1
     for _ in range(12):
         dip = np.where(bare, k[T] @ w.T, 0)
@@ -253,7 +253,7 @@ def sunk(G, pieces, show):
     for i, p in enumerate(pieces):
         if p.name in TRUNK or p.name.startswith(("sleeve", "chest_bag", "skirt_bag")):
             m = G["piece"] == i
-            k[m] = p.at(np.maximum(SINK * p.hide, DEEP * getattr(p, "deep", 0))[..., None], *G["rc"][m].T)[:, 0]
+            k[m] = p.at(np.max([SINK * p.hide, *(cm * getattr(p, a, 0 * p.hide) for a, cm in (("deep", DEEP), ("lip", LIP)))], 0)[..., None], *G["rc"][m].T)[:, 0]
         if p.name == "shirt_front":                                  # its outer edge, far inside: an arm that goes up pushes it into the collar
             m = G["piece"] == i
             k[m] = SHIRT * step((np.abs(G["stand"][m, 0]) - 6.4) / 1.0)

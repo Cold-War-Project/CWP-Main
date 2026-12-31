@@ -227,9 +227,10 @@ def legwork(P):
 
 
 def crumple(tx, rng, px):
-    """Washed cotton is never smooth: a net of faint creases with soft cloth between them, and an uneven surface."""
+    """Washed cotton is never smooth: a net of faint creases with soft cloth between them, and an uneven surface. The creases have
+    round backs: with sharp ones the light draws bright scratches on the cloth."""
     f = lambda s: noise(tx, rng, s * px)
-    net = sum(k * (1 - np.clip(np.abs(f(s)) / 0.34, 0, 1)) ** 2 for s, k in ((17, 0.7), (26, 1.0), (44, 0.9)))
+    net = sum(k * (1 - np.clip(f(s) / 0.42, -1, 1) ** 2) ** 2 for s, k in ((17, 0.7), (26, 1.0), (44, 0.9)))
     where = np.clip(0.55 + 0.45 * f(110), 0.1, 1.5)                  # more in one place than in another
     return 0.017 * net * where + 0.009 * f(5) + 0.011 * f(14) + 0.006 * f(34)
 
@@ -249,13 +250,17 @@ def main(out, size, again=False):
     kind = np.array([p.kind for p in pieces])[tx.piece]
     rng = np.random.default_rng(11)
     P.h += np.where(kind == "cotton", crumple(tx, rng, px), np.where(kind == "shirt", 0.008 * noise(tx, rng, 12 * px), 0))
-    tx.N = unit(tx.N + 0.55 * P.calm[:, None] * (unit(tx.blur(tx.N, 22 * px)) - tx.N))        # the cloth that hangs over the cord: rounder
+    tx.N = unit(tx.N + 0.55 * P.calm[:, None] * (unit(tx.blur(tx.N, 22 * px)) - tx.N))        # the cloth that hangs over the cord: rounder,
+    tx.N = unit(tx.N + np.c_[0 * P.calm, 0.85 * P.calm * np.clip(-tx.N[:, 1], 0, None), 0 * P.calm])      # and its lower side less turned down: it would look like dirt
     N = tx.bend(tx.N, P.h)
-    n = tx.tangent(N)
     store = WORK + "/light_%d.npy" % size
     ao = np.load(store) if again else suit.shading(tx, pieces)
     np.save(store, ao)
     ao = np.stack([tx.blur(ao[0], 2.0 * px), tx.blur(ao[1], 0.8 * px)])
+    # deep in the crook of the arm the folds stand so steep on the mesh that single points of them flash: there it stays as it is
+    arm = np.isin(tx.piece, [i for i, p in enumerate(pieces) if p.name.startswith("sleeve")])
+    N = unit(N + (arm * step((0.40 - ao[0] * ao[1]) / 0.25))[:, None] * (tx.basis[:, 2] - N))
+    n = tx.tangent(N)
     P.still = hanging(tx, J, X)
     write(out, tx, P, N, n, ao, kind)
 

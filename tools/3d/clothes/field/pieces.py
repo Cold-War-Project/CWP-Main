@@ -288,7 +288,7 @@ def small(parts):
             out.append(sewn("%s_bag_%s" % (w, t), parts["%s_bag_%s" % (w, t)], ("c0", "c1", "r1"), 0.44, [0.12, 0.40, 0.66, 0.88, 1], [0, 0.12, 0.38, 0.64, 0.88, 1], DENSE["bag"], s))
             out.append(sewn("%s_flap_%s" % (w, t), parts["%s_flap_%s" % (w, t)], ("c0", "c1", "r0", "r1"), dict(c0=0.42, c1=0.42, r0=0.40, r1=0.42), [0, 0.35, 0.75, 1],
                             [0, 0.10, 0.30, 0.5, 0.70, 0.90, 1], DENSE["flap"], s))
-        out.append(sewn("strap_" + t, parts["strap_" + t], ("c0", "c1", "r1"), 0.36, [0, 0.05, 0.12, 0.28, 0.46, 0.64, 0.80, 0.91, 1], [0, 0.5, 1], DENSE["strap"], s))
+        out.append(sewn("strap_" + t, parts["strap_" + t], ("c0", "c1", "r1"), 0.36, [0, 0.025, 0.07, 0.15, 0.26, 0.42, 0.59, 0.76, 0.90, 1], [0, 0.25, 0.5, 1], DENSE["strap"], s))
         axis = parts["cuff_axis_" + t]
         L = parts["tab_" + t]
         c = axis[0] + ((L - axis[0]) @ axis[1])[..., None] * axis[1]
@@ -342,6 +342,10 @@ def build(d, parts):
     for p in body:
         p.pocket = np.zeros_like(p.hide)
         p.deep = beneath(p, next(q for q in top if q.name == "band"), 1.0)
+        p.lip = np.zeros_like(p.hide)                                # beside the seam of the sleeve the cloth rises, just where the strap goes down into it
+        for q in top:
+            if q.name.startswith("strap") and p.side in (0, q.side):
+                p.lip |= beneath(p, q, 0.4)
         for q in top:                                                # each by itself: between two of them one can look in
             if p.side == 0 or q.side in (0, p.side):
                 k = under(p, [q], 1.2 if q.name == "collar" else 0.7)

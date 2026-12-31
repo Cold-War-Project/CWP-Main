@@ -15,7 +15,7 @@ from common import common
 from form import BAND, CORD_Y, HEM_Y, OPEN_Y, POCKETS, pocket_at, triangles
 from stand import matrices, step
 from suit_drape import CORD
-from surface import Fair, Skin, grid_normals, refine, spline, unit
+from surface import Fair, Skin, grid_normals, refine, unit
 
 suit = common("suit_parts")
 button, to_centre, jacket_skin, lay_leaf = suit.button, suit.to_centre, suit.jacket_skin, suit.lay_leaf
@@ -26,8 +26,10 @@ CREST = [(3.5, 142.3, -12.1), (5.5, 144.1, -10.0), (7.3, 146.6, -6.3), (8.35, 14
 POINTS = (9.0, 136.5), (8.7, 136.2)                        # left, right
 EDGE = [(11.2, 140.4), (12.2, 145.3, -4.6), (12.0, 146.4, -0.8), (11.0, 146.9, 2.8), (8.4, 146.4, 6.2), (4.7, 145.3, 8.2), (0, 144.8, 8.9)]
 FLAPS = dict(chest=(4.7, 1.0, 1.0), skirt=(4.9, 0.9, 1.0))       # height at the ends, how much longer in the middle, radius of the corners
-STRAP = 21.8, 9.6, 5.0, 4.2, 1.5                           # from x to x, width at the sleeve, width at the neck, length of the point
-BUTTON = 24                                                # its button: on this one of its 41 rows, just clear of the collar
+STRAP = 20.8, 9.6, 5.0, 4.2, 1.5                           # from x to x, width at the sleeve, width at the neck, length of the point
+CAUGHT = 0.35                                              # cm of its outer end inside the seam of the sleeve
+BUTTON = 26                                                # its button: on this one of its 41 rows, just clear of the collar
+SEWN = 0.10                                                # cm that a button's rim lies in the cloth: that is bent, the rim is not
 TAB = 8.6, 2.7, 1.75                                       # length, width, its middle from the sleeve's edge
 # Creases across the band at the cord: how far above it, height (hollows negative), width, how much the free edge's end is lower
 CREASES = [(0.0, -0.10, 0.9, 0.5), (1.55, 0.20, 0.55, 0.9), (2.7, -0.08, 0.5, 1.1), (-1.5, 0.15, 0.50, -0.7), (-2.6, -0.06, 0.5, -0.9)]
@@ -153,7 +155,7 @@ def band(c, skin):
 
 # ---------------------------------------------------------------- shoulders and cuffs
 def strap(c, s, skin):
-    """Shoulder strap: rows from the sleeve to its point at the neck, columns from the front to the back."""
+    """Shoulder strap: rows from the seam of the sleeve to its point at the neck, columns from the front to the back."""
     x0, x1, w0, w1, tip = STRAP
     p = np.linspace(0, 1, 41)
     x = x0 + (x1 - x0) * p
@@ -171,15 +173,24 @@ def strap(c, s, skin):
     _, i = Skin(top.p * [1, 0, 1], top.n).tree.query(np.stack([x * s, 0 * x, z], -1).reshape(-1, 3), 8)
     d = np.linalg.norm((top.p[i] - np.stack([x * s, 0 * x, z], -1).reshape(-1, 1, 3)) * [1, 0, 1], axis=2)
     w = 1 / (d ** 2 + 0.02)
-    P = np.stack([(x * s).ravel(), (top.p[i][..., 1] * w).sum(1) / w.sum(1), z.ravel()], 1)
-    n = top.height(P)[1].reshape(x.shape + (3,))
-    gap = np.interp(x[:, 0], [x1, x0 - 3.5, x0], [0.28, 0.24, 0.14])[:, None] - 0.06 * t ** 2
-    Q = laid(P.reshape(x.shape + (3,)), n, gap, top, least=0.12, stiff=0.4, edge=1.0)
-    # its outer end is caught in the seam of the sleeve: there it goes down through the cloth
+    P = np.stack([(x * s).ravel(), (top.p[i][..., 1] * w).sum(1) / w.sum(1), z.ravel()], 1).reshape(x.shape + (3,))
+    # there the shoulder drops off steeply: the strap goes on down it to the seam, and a finger's breadth of it into the sleeve
     seam = c.X[c.J.hole[s]]
     seam = seam[seam[:, 1] > 137]
-    over = np.abs(Q[..., 0]) - np.interp(Q[..., 2], *seam[np.argsort(seam[:, 2])][:, [2, 0]].T * [[1], [s]])
-    return Q - n * (0.62 * step((over + 0.45) / 0.6))[..., None]
+    seam = seam[np.argsort(seam[:, 2])]
+    end = np.stack([np.interp(P[0, :, 2], seam[:, 2], seam[:, k]) for k in range(3)], 1)
+    down = P[0] + (end - P[0]) * np.linspace(1, 0, 9)[:-1, None, None]
+    down = top.press(down.reshape(-1, 3), 0.0).reshape(down.shape)
+    down[0] = end
+    past = end + unit(end - down[1]) * CAUGHT
+    P = np.r_[top.press(past, 0.0)[None], down, P]
+    a = np.r_[np.zeros((1, len(t))), np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2), 0)]
+    P = np.stack([np.stack([np.interp(p * a[-1, k], a[:, k], P[:, k, q]) for q in range(3)], 1) for k in range(len(t))], 1)
+    n = top.height(P.reshape(-1, 3))[1].reshape(P.shape)
+    a = p[:, None] * a[-1]                                           # cm from its outer end
+    gap = np.interp(a, [0, 4.0, a[-1].max()], [0.25, 0.32, 0.28]) - 0.03 * t ** 2      # with crossed arms the sleeve's head lifts here
+    Q = laid(P, n, gap, top, least=0.12, stiff=0.4, edge=1.0)
+    return Q - n * (0.62 * step(1 - a / 0.3))[..., None]           # the seam has caught it: just past it the end goes down through the cloth
 
 
 def tab(c, s):
@@ -203,7 +214,12 @@ def tab(c, s):
     f, h = (row - i)[..., None], (col - j)[..., None]
     at = lambda a: (a[i, j % k] * (1 - f) + a[np.minimum(i + 1, len(a) - 1), j % k] * f) * (1 - h) + (a[i, (j + 1) % k] * (1 - f) + a[np.minimum(i + 1, len(a) - 1), (j + 1) % k] * f) * h
     q, n = at(P), unit(at(N))
-    return laid(q, n, 0.30, Skin(P, N), least=0.2, stiff=0.05, edge=0.2)
+    on = Skin(P, N)
+    Q = laid(q, n, 0.30, on, least=0.2, stiff=0.05, edge=0.2)
+    # stiff as it is, its ends would stand off the round cuff: one is caught in the seam, the other buttoned down
+    h, m = (k.reshape(Q.shape[:2] + (-1,)) for k in on.height(Q.reshape(-1, 3)))
+    first, last = step((1.2 - r * long) / 1.2)[:, None, None], step((2.2 - left) / 1.6)[:, None, None]
+    return Q - m * (first * (h + 0.15) + last * (h - 0.20))
 
 
 # ---------------------------------------------------------------- the collar
@@ -314,13 +330,13 @@ def main():
         parts["strap_" + t] = e = strap(c, s, skin)
         n = unit(np.cross(e[BUTTON, 9] - e[BUTTON, 5], e[BUTTON + 3, 7] - e[BUTTON - 3, 7]))
         n *= np.sign(n[1])
-        parts["button_strap_" + t] = button(e[BUTTON, 7] + n * 0.12, n, 0.85, 0.30)
+        parts["button_strap_" + t] = button(e[BUTTON, 7] - n * SEWN, n, 0.85, 0.30 + SEWN)
         parts["tab_" + t] = e = tab(c, s)
         ends = [c.X[c.J.g[s]["sleeve"][i]].mean(0) for i in (-12, -1)]
         parts["cuff_axis_" + t] = np.array([ends[1], unit(ends[1] - ends[0])])
         n = unit(np.cross(e[-6, 7] - e[-6, 3], e[-3, 5] - e[-9, 5]))
         n *= np.sign((n * (e[-6, 5] - c.X[c.J.g[s]["sleeve"][-9]].mean(0))).sum())
-        parts["button_tab_" + t] = button(e[-6, 5] + n * 0.12, n, 0.75, 0.28)
+        parts["button_tab_" + t] = button(e[-6, 5] - n * SEWN, n, 0.75, 0.28 + SEWN)
     parts["band"] = band(c, both)
     parts["collar"] = p = collar(c, joined(both, *(as_skin(parts[k], both) for k in ("band", "strap_l", "strap_r"))))
     parts["stand"] = stand(c, p)
