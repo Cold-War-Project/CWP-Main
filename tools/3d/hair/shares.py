@@ -234,7 +234,7 @@ def men_faces():
             for soldier in (False, True):
                 mix = dict(own, none=none, game=game + 40 * soldier)
                 if set(k for k, v in mix.items() if v) == {"none"}:
-                    continue                                       # clean-shaven: no_beard does it
+                    continue                                       # clean-shaven: cwp_clean_shaven does it
                 m.add(mix, FACE, culture, frozenset([name]), (a, b), ages, frozenset([soldier]))
     return m
 
