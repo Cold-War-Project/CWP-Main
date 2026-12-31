@@ -60,6 +60,8 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/disaster-relief.md` | Disaster relief stories (`cwp_dis_`): when they open, aid, the relief scandal, frequency numbers, what to test |
 | `areas/vanilla-events.md` | Vanilla events the mod still runs: the KEEP/REWRITE/DISABLE table (`vanilla-events-table.tsv`), the rules applied, the phase B rewrites and fixes, what is open |
 | `areas/vanilla-updates.md` | Following Paradox patches: the `~/forge/vanilla` snapshot repo, the porting procedure, and what each patch (1.15.2, 1.15.3) needed |
+| `areas/models-3d.md` | 3D models: the Blender scripts in `tools/3d`, engine conventions, sources and licences, and which Victorian models to replace next |
+| `areas/painted-pictures.md` | State pictures and company backgrounds painted from the 3D models, how to make one, and which background a company uses |
 | `areas/ig-ideology-shifts.md` | Interest-group ideology shifts: the 1946 start baseline, law-hook shifts, new IG ideologies, phase plan |
 | `areas/economy-ladders.md` | PM ladder rules and `check_ladders.py`: same-tech rungs, backward rungs, add-on give-ups, decade gates; what the P0 fixes changed and what is still open |
 | `areas/economy-overhaul.md` | Economy overhaul of 23 Dec 2026 (untested): the five repairs, and an index of its pages on planning, oil, trade, food, health and development |
