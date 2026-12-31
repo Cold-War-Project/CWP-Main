@@ -9,7 +9,10 @@ The five Great Lakes are sea. The canals between them stand in 1946; the way to 
 - **Montreal:** `building_south_shore_strait`, shown as "St. Lawrence Seaway", in Quebec. It needs one of the two above. It holds `strait = canal_st_lawrence`: when it is finished, the engine opens the way to the Atlantic.
 - **Only the USA builds:** New York has its canal and 10 infrastructure, and ships still stop at Montreal until Canada builds.
 - **Only Canada builds:** it can do both parts alone, for twice the construction (10,000 instead of 5,000). Canada threatened this in 1951.
-- **AI:** each owner builds its part as soon as it may (`ai_value` 50000, as for Suez). An AI Ontario leaves the rapids to New York until it has `containerization`, or is at war or on poor terms with New York's owner (`cwp_seaway_goes_alone`). No date appears anywhere.
+- **AI:** each owner is meant to build its part as soon as it may (`ai_value` 50000, as for Suez). Unproven: the two canals at the rapids have no `strait`, so the engine may not count them as canals. An AI Ontario leaves the rapids to New York until it has `containerization`, or is at war or on poor terms with New York's owner (`cwp_seaway_goes_alone`). No date appears anywhere.
+- Both rapids canals can be under construction at once; only a finished one refuses the other.
+- Ontario's port stays on Hudson Bay and New York's on the Atlantic: a state has one port.
+- **Side effects of the new coast** (scripts that ask for a coast): Pennsylvania's fishing wharves become usable; the seven states allow the special economic zone decree, commercial spaceports and treaty ports, count for coastal storms, and are no longer preferred for missile fields. The AI wants a naval fortification level for a port, one for a shipyard and two for a strait.
 - Six small canals: 1,000 jobs and 10 infrastructure each, `pm_canal_minor`.
 
 `building_beauharnois_strait` is gone: its locks are part of the Quebec building.
@@ -32,7 +35,8 @@ All map files come from `tools/great_lakes/build_map.py`, the models from `build
 - The game makes no route points for a lake turned into sea. Fleets need both `naval_network.txt` and strips in `spline_network.splnet`; without either, "No naval route exists".
 - A point in `naval_network.txt` lies on pixel row `3616 - 1 - y`; every other map file uses `3616 - y`.
 - `adjacencies.csv` names every strait `canal_x`; a natural one is `strait_x` in `strait_definitions`.
-- Seven lines `travel_network_definition.cpp:1171 ... port province that is not coastal land - discarding it` (one for each new port) are expected, and the ports work all the same.
+- Seven lines `travel_network_definition.cpp:1171 ... port province that is not coastal land - discarding it` (one for each new port) are expected, and the ports work all the same. A possible cause: vanilla gives none of its 371 port provinces a `harbor` point in `naval_network.txt`, and Matti's version, which we follow because it was seen working, gives the seven new ones both that and a spline anchor. `build_map.py --no-port-points` leaves them out: try it once the first launch works.
+- The new ports have no road anchor (`state_id * 100 + 3`) in the spline file, so no road may be drawn to them.
 - `nodes.dat` and the height map need no change.
 
 ## Not tested by anyone
@@ -47,7 +51,7 @@ New sea states change the map, so a campaign must be started anew.
 2. **Map, 1946.1.1, as the USA.** Hover each lake (name shown), zoom to the St. Lawrence, Niagara and Sault Ste. Marie. The St. Lawrence model must be absent; Welland and the Soo Locks must lie on the ground. Screenshot each.
 3. **Fleets before the Seaway.** Every US and Canadian fleet stands in the ocean and can be sent to the North Sea. Order one to Lake Michigan: no route. Canadian and US headquarters have not moved to a lake.
 4. **Ports.** Build a port in Illinois and a naval fortification in Michigan. Market access of Illinois stays as before. Shipyards can be ordered in Wisconsin.
-5. **Seaway.** The three buildings are in the Development tab, with readable requirements. With `tunnel_boring`, order the Wiley-Dondero Canal; when it is finished the Iroquois Canal is refused and Quebec's Seaway is allowed (switch to Canada). When that is finished the model shows, and a fleet sails from New York to Chicago.
+5. **Seaway.** The three buildings are in the Development tab, with readable requirements. With `tunnel_boring`, order both rapids canals and note what happens to the second when the first is finished; then, in a fresh try, order the Wiley-Dondero Canal; when it is finished the Iroquois Canal is refused and Quebec's Seaway is allowed (switch to Canada). When that is finished the model shows, and a fleet sails from New York to Chicago.
 6. **Canada alone.** New game or reload: finish the Iroquois Canal first; New York's is refused, Quebec's allowed.
 7. **Save and reload** after step 5: the route is still open.
-8. **Observer, 1946 to 1965.** Year of each building and its builder; US and Canadian navy size and where fleets are based against the same build without this branch; naval fortifications in Michigan, Ontario and Quebec (the AI wants two levels at every strait); seconds per year against the same build.
+8. **Observer, 1946 to 1965.** Year of each building and its builder; US and Canadian navy size and where fleets are based against the same build without this branch; naval fortifications in Michigan, Ontario and Quebec and ports and shipyards on the lakes before the Seaway; seconds per year against the same build.
