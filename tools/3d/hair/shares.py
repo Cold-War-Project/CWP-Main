@@ -311,8 +311,6 @@ class Kind(tuple):
             r += ["cwp_portrait_character_adult_%s = yes" % ("male" if who == "man" else "female")]
         if len(soldiers) == 1:
             r += ["cwp_portrait_%s_military = %s" % (thing, "yes" if True in soldiers else "no")]
-        if not clergy:
-            r += ["cwp_portrait_%s_clergy = no" % thing]
         r += of_countries(countries, thing)
         inner = [] if who == "pop" else ["is_historical = no"]
         if who != "pop":
@@ -320,7 +318,7 @@ class Kind(tuple):
         inner += WHO[office][who == "pop"]
         if cultures != frozenset(CULTURES):
             inner += ["culture = {"] + ["\t" + x for x in of_cultures(cultures)] + ["}"]
-        return r + ["scope:%s ?= {" % thing] + ["\t" + x for x in inner] + ["}"]
+        return r + ["scope:%s ?= {" % thing] + ["\t" + x for x in inner] + ["}"] + ([] if clergy else ["cwp_portrait_%s_clergy = no" % thing])  # last: it compares many names
 
     def label(self):
         who, cultures, countries, years, (lo, hi), soldiers, office = self
