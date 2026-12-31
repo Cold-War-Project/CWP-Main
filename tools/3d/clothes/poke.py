@@ -21,7 +21,7 @@ from body import ROOT, WORK
 from gamefiles import every, first, read_mesh
 from gameview import BODY, HEAD, camera, cylindrical, find_asset, inverse_bind, look, nodes, pose_matrices
 from occlusion import cast
-from stand import BODY_W, BONES, HEAD_AT, JOINT
+from stand import BODY_W, BONES, HEAD_AT, JOINT, REST
 
 SHRUNK = ("shrink_arms", "shrink_chest", "shrink_belly", "shrink_legs")
 LOOKS = {"plain": {}, "fat": {"fat": 1}, "gaunt": {"gaunt": 1}, "thin": {"thin": 1}, "thick": {"thick": 1}, "old": {"old": 1}, "infant": {"infant": 1},
@@ -75,6 +75,11 @@ def hidden_shirt(G):
     jacket = of("front back sleeve lapel collar")[T[:, 0]] & ~wall[T].all(1)
     under = cast(V + N * 0.02, N, V, T[jacket], 3.0) < 3.0
     return of("shirt")[T[:, 0]] & under[T].all(1), jacket
+
+
+def with_hips(p, mats):
+    """A place on the standing body, moved along with the hips."""
+    return (mats["body_root"] @ np.linalg.inv(REST["body_root"]) @ np.r_[p, 1.0])[:3]
 
 
 class Dressed:
@@ -150,7 +155,7 @@ class Dressed:
         P = self.pose(shaped, mats)
         counts, where, wrong, close = [], np.zeros(len(self.skin), int), {}, {}
         looks = [(t, None, {}) for t in views]
-        looks += [(t, k, dict(at=mats[a][:3, 3] if isinstance(a, str) else a, zoom=5.0, size=(400, 400) if k == "neck" else (200, 200))) for k, a in CLOSE.items() for t in (0, 30, -30)]
+        looks += [(t, k, dict(at=mats[a][:3, 3] if isinstance(a, str) else with_hips(a, mats), zoom=5.0, size=(400, 400) if k == "neck" else (200, 200))) for k, a in CLOSE.items() for t in (0, 30, -30)]
         for t, near, how in looks:
             i, z = self.seen(P, t, cam, **how)
             on = i >= 0

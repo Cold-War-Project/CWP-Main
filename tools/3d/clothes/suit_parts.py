@@ -34,7 +34,9 @@ CUFF = 1.45                                # how far the shirt cuff comes out of
 # it lies behind the jacket up there (None: as the chest does). One looks past it to the shoulder's skin if the lapel is narrow.
 SHIRT = 11.2, 4.2, 0.55, None
 # The shirt collar's band: how far it goes on down to the neck behind and at the sides, seen when a man leans forward. 0: not at all.
-BAND_DEEP = 0
+BAND_DEEP = 3.0
+# Room between throat and shirt collar: at which angle round the neck, from the front, how many cm further out its fold stands.
+OFF_NECK = [(8, 0), (26, 0.60), (75, 0.60), (105, 0.30), (140, 0)]
 # The tie. Knot: height of its upper end, length; half widths and depths from there down. Blade: height of its upper end (inside
 # the knot), half widths at these distances from there, how strongly dimple and pleats show, how far it sways from the middle.
 KNOT = 144.9, 4.7, [1.80, 2.05, 1.98, 1.64, 1.42, 1.33], [1.15, 1.55, 1.65, 1.56, 1.44, 1.32]
@@ -307,6 +309,13 @@ CREST = [(0.65, 145.3, -10.9), (3.1, 146.5, -9.4), (5.5, 148.2, -6.3), (6.45, 14
 FALL = [(4.95, 137.8, -12.75), (6.6, 140.9, -10.6), (7.2, 144.0, -7.6), (7.35, 146.4, -2.9), (6.4, 147.3, 1.6), (3.4, 147.5, 3.8), (0, 147.5, 4.4)]
 
 
+def off_neck(P, much, ring=OFF_NECK):
+    """Points further off the neck, first of all the shirt collar's: with a lowered or turned head the throat came out over its fold in a
+    ragged line. So much room as here vanilla's waistcoat 02 has all round."""
+    way = P * [1, 0, 1] - [0, 0, -3.5]
+    return P + unit(way) * (np.interp(np.degrees(np.arctan2(np.abs(way[..., 0]), -way[..., 2])), *zip(*ring)) * much)[..., None]
+
+
 def shirt_collar(s):
     """One half of the fold-down collar: rows from the front edge to the centre back, columns from fold to edge."""
     nr, nw = 49, 15
@@ -318,11 +327,12 @@ def shirt_collar(s):
         out = np.array([d[0], 0, d[2]])
         t = i / (nr - 1)
         P[i] = c[i] + d * w + np.outer(np.sin(np.pi * w[:, 0] ** 0.75) * (0.42 - 0.10 * t), out / (np.linalg.norm(out) + 1e-9)) + np.outer(np.sin(np.pi * w[:, 0] ** 0.6) * 0.14, (0, 1, 0))
-    return P * [s, 1, 1]
+    return off_neck(P * [s, 1, 1], 1 - step(w[:, 0] / 0.7))          # its outer part stays: there the jacket's collar lies on it
 
 
 def stand_band():
-    """Neck band inside the collar, all round: rows upwards, columns from the left front round the back."""
+    """Neck band inside the collar, all round: rows upwards, columns from the left front round the back. Its upper line goes with the fold,
+    its lower one a little inwards: on fat bodies the inner edge of the jacket's collar came through."""
     lo = [(0, 142.8, -10.9), (3.6, 143.9, -9.6), (6.6, 145.9, -5.9), (7.3, 146.9, -2.8), (6.2, 147.4, 0.9), (3.4, 147.5, 3.2), (0, 147.5, 3.9)]
     hi = [(0, 145.0, -10.9), (3.2, 146.4, -9.2), (5.6, 148.2, -6.0), (6.5, 149.3, -2.9), (5.4, 150.2, 0.6), (2.9, 150.6, 2.4), (0, 150.7, 2.95)]
     n = 41
@@ -333,7 +343,8 @@ def stand_band():
         deep = 0.3 + (BAND_DEEP - 0.3) * step((a[:, 2:] + 8) / 5)
         foot = a + unit([0, 0, -3.5] - a * [1, 0, 1]) * 0.45 * deep - [0, 1, 0] * deep
         P = np.concatenate([foot * (1 - w[:-1]) + a * w[:-1], P + [0, 0.2, 0] * w])      # up to the fold, or a gap shows there
-    return np.concatenate([P, P[:, -2::-1] * [-1, 1, 1]], 1)
+    P = np.concatenate([P, P[:, -2::-1] * [-1, 1, 1]], 1)
+    return off_neck(P, np.r_[np.full(len(P) - 9, -0.5), np.linspace(-0.5, 1, 9)][:, None])
 
 
 def trouser_legs(d):

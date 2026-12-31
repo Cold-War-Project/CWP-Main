@@ -43,6 +43,7 @@ FOLDS = {1: [(((4.5, 78.0), (11.0, 75.6), (18.5, 76.6)), 0.46, 3.2, 0.90, 0.6), 
               (((17.0, 50.2), (23.5, 48.0), (31.0, 49.2)), 0.57, 3.2, 1.00, 0.5), (((15.0, 45.6), (21.0, 44.2), (28.0, 45.6)), 0.39, 2.6, 1.10, 0.5),
               (((3.0, 49.4), (8.0, 47.8), (13.0, 48.6)), 0.27, 3.0, 1.40, 0.4), (((32.0, 49.4), (38.0, 47.6), (45.0, 49.2)), 0.54, 3.0, 1.00, 0.5)]}
 RELIEF = 0.5                                               # how much of a fold's height the mesh has; its light comes from the normal map
+THIGH = 0.55, 78.0, 5.0                                    # beside the fly: how much of what the hips hold goes with the thigh, round which height, how far up and down
 
 
 def oval(r, n):
@@ -326,4 +327,11 @@ def weights(q, s):
     legs = [BONES.index(b) for b in BONES if b.startswith("bn_%s_" % ("l" if s > 0 else "r"))]
     W[:, BONES.index("body_root")] += W[:, legs].sum(1) * mid
     W[:, legs] *= (1 - mid)[:, None]
-    return W / W.sum(1, keepdims=True)
+    W /= W.sum(1, keepdims=True)
+    # Beside the fly the skin goes with the thigh almost alone, the cloth did so by a half only: with a raised leg the smallest build's
+    # skin came out through cloth that had stayed with the hips. The fly itself stays with them.
+    (much, y, reach), x, hips, thigh = THIGH, np.abs(q[:, 0]), BONES.index("body_root"), BONES.index("bn_%s_hip" % ("l" if s > 0 else "r"))
+    k = much * step((x - 0.8) / 2.2) * (1 - step((x - 7) / 4)) * np.exp(-((q[:, 1] - y) / reach) ** 2) * step((-3 - q[:, 2]) / 4)
+    W[:, thigh] += W[:, hips] * k
+    W[:, hips] *= 1 - k
+    return W

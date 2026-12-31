@@ -6,6 +6,7 @@ import time
 import numpy as np
 import scipy.sparse as sp
 from scipy.interpolate import griddata
+from scipy.ndimage import gaussian_filter
 
 import drape
 from body import WORK
@@ -17,6 +18,7 @@ from stand import BODY_W, BONES, NB, arm_weights, arms, blend, figure, matrices,
 # crook of the arm, and most portraits bend the arm.
 FLEX = dict(flex=34.0, inward=10.0, twist=14.0)
 PAD = 0.6                                                           # how high the shoulder pad is
+SAG = 0.5, 2.5                                                      # below the chest: how much of the cloth's sinking stays, and the width of the smoothing (grid lines of 0.6 cm); None: it stays as it was laid
 KEYS = 13
 ARMS = [i for i, b in enumerate(BONES) if any(k in b for k in ("elbow", "forearm", "wrist", "fi_", "prop", "shoulder", "deltoid"))]
 ARM = [((19.6, 133.0, -0.4), 5.0), ((25.1, 112.0, 2.0), 3.8), ((26.4, 100.0, -1.8), 4.15), ((27.1, 87.5, -6.1), 3.35)]
@@ -275,6 +277,21 @@ def padded(X, high=PAD, at=(15.5, -1.5), size=5.0):
     return X
 
 
+def tailored(J, X, sag, soft):
+    """The trunk below the chest, nearer to its cut and smooth. Cloth that hangs freely sinks into the waist and lies over the hip in a
+    ledge, which was a dark patch above the pocket flap and, in a narrow waist, a hard corner in the few triangles of the game mesh; a canvas
+    and a lining prevent that. At the front edge all of the sinking stays: button and overlap have their place there. The creases come later,
+    from folds.py."""
+    X, a, b = X.copy(), J.g[1]["low"], J.g[-1]["low"]
+    g = np.c_[a, b[:, -2::-1]]                                       # from front edge to front edge round the back
+    way = np.r_[0, np.cumsum(np.linalg.norm(np.diff(J.X[g], axis=1), axis=2).mean(0))]
+    near = np.exp(-(np.minimum(way, way[-1] - way) / 6.0) ** 2)
+    sunk = np.stack([gaussian_filter(d, soft, mode="nearest") for d in np.moveaxis(X[g] - J.X[g], -1, 0)], -1)
+    t = step((J.X[g][..., 1:2] - 111) / 10)                          # the chest stays as it was laid
+    X[g] = t * X[g] + (1 - t) * (J.X[g] + sunk * (sag + (1 - sag) * near)[None, :, None])
+    return X
+
+
 if __name__ == "__main__":
     import sleeves                                                   # here, because it needs this module
     J = clear(cut())
@@ -284,4 +301,4 @@ if __name__ == "__main__":
     ball = np.exp(-(((np.abs(p[:, 0]) - 18) / 4) ** 2 + ((y - 139.8) / 4) ** 2 + ((p[:, 2] + 7) / 4) ** 2))      # the shoulder comes forward here when the arms do
     p = padded(lift(J, p, matrices(**FLEX), 0.45 + 0.40 * step((y - 128) / 8) + 0.95 * ball + 0.35 * step((y - 112) / 6) * step((132 - y) / 4) * (np.abs(p[:, 0]) > 19)))
     folded, plain = sleeves.both(J, p)
-    pickle.dump(dict(jacket=J, laid=p, design=g, sleeves=folded, plain=plain), open(WORK + "/jacket.pkl", "wb"))
+    pickle.dump(dict(jacket=J, laid=tailored(J, p, *SAG) if SAG else p, design=g, sleeves=folded, plain=plain), open(WORK + "/jacket.pkl", "wb"))
