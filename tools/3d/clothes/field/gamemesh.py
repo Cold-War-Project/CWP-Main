@@ -5,7 +5,7 @@ collar follows the neck. Triangles that are hidden under other cloth are left ou
 import pickle
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 
 from body import WORK
 from common import common
@@ -223,13 +223,30 @@ def build(pieces, J, X):
     G["W"] = W
     G["n"] = suit.back(G["stand_n"], W, M)
     shapes(G, pieces, name)
-    return seen(sunk(G, pieces), np.concatenate(show))
+    return seen(sunk(G, pieces, np.concatenate(show)), np.concatenate(show))
 
 
 SINK, DEEP, SHIRT = 0.5, 1.2, 0.45                               # cm; DEEP under the front strip, which bridges the bend of a stooping man
 
 
-def sunk(G, pieces):
+def level(G, pieces, k, show, much=0.06, n=7):
+    """Sinks k, less where a triangle reaches from under the cover out into the open: there it may dip by no more than `much` cm."""
+    w = np.array([(i, j, n - i - j) for i in range(n + 1) for j in range(n + 1 - i)]) / n
+    T = G["tri"][show & (k[G["tri"]].max(1) > much)]
+    bare = np.zeros((len(T), len(w)), bool)
+    for i in np.unique(G["piece"][T[:, 0]]):
+        p, m = pieces[i], G["piece"][T[:, 0]] == i
+        size = [np.nanmedian(np.linalg.norm(np.diff(p.P, axis=a), axis=-1)) for a in (0, 1)]
+        far = np.minimum(distance_transform_edt(~p.hide, sampling=size) / 0.7, distance_transform_edt(~getattr(p, "deep", np.zeros_like(p.hide)), sampling=size) / 1.0)
+        bare[m] = p.at(far[..., None], *np.einsum("sj,tjk->tsk", w, G["rc"][T[m]]).reshape(-1, 2).T)[:, 0].reshape(m.sum(), -1) > 1
+    for _ in range(12):
+        dip = np.where(bare, k[T] @ w.T, 0)
+        less = np.where(w[None] > 0, np.minimum(1, much / np.maximum(dip, 1e-9))[..., None], 1).min(1)
+        np.minimum.at(k, T.ravel(), (k[T] * less).ravel())
+    return k
+
+
+def sunk(G, pieces, show):
     """Lets the cloth down where something sewn on hides it, so that it does not come up through it in any pose. The normals stay.
     At a seam both sides stay up unless both are hidden, or it would open."""
     k = np.zeros(len(G["p"]))
@@ -240,6 +257,8 @@ def sunk(G, pieces):
         if p.name == "shirt_front":                                  # its outer edge, far inside: an arm that goes up pushes it into the collar
             m = G["piece"] == i
             k[m] = SHIRT * step((np.abs(G["stand"][m, 0]) - 6.4) / 1.0)
+    old, k = k, level(G, pieces, k.copy(), show)
+    print("hidden cloth let down: %d points, %d of them less because a triangle shows (by %.2f cm at most)" % ((old > 0).sum(), (old - k > 0.01).sum(), (old - k).max()))
     least = np.full(G["seam"].max() + 1, 9.0)
     np.minimum.at(least, G["seam"], k)
     k = least[G["seam"]]

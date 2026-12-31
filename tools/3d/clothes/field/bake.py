@@ -16,7 +16,9 @@ from common import common
 from dyes import COTTON, TEE
 from export import NAME
 from form import CORD_Y, HEM_Y
-from suit_drape import CORD
+from occlusion import light
+from stand import step
+from suit_drape import CORD, sleeve_axis
 from surface import unit
 from texels import Texels
 
@@ -248,13 +250,42 @@ def main(out, size, again=False):
     kind = np.array([p.kind for p in pieces])[tx.piece]
     rng = np.random.default_rng(11)
     P.h += np.where(kind == "cotton", crumple(tx, rng, px), np.where(kind == "shirt", 0.008 * noise(tx, rng, 12 * px), 0))
+    tx.N = unit(tx.N + 0.55 * P.calm[:, None] * (unit(tx.blur(tx.N, 22 * px)) - tx.N))        # the cloth that hangs over the cord: rounder
     N = tx.bend(tx.N, P.h)
     n = tx.tangent(N)
     store = WORK + "/light_%d.npy" % size
     ao = np.load(store) if again else suit.shading(tx, pieces)
     np.save(store, ao)
     ao = np.stack([tx.blur(ao[0], 2.0 * px), tx.blur(ao[1], 0.8 * px)])
+    P.still = hanging(tx, J, X)
     write(out, tx, P, N, n, ao, kind)
+
+
+def shuffled(P, N, *a):
+    """light() turns its rays a little further from each point to the next: texel after texel that leaves a weave of fine stripes."""
+    i = np.random.default_rng(1).permutation(len(P))
+    out = np.empty(len(P), np.float32)
+    out[i] = light(P[i], N[i], *a)
+    return out
+
+
+suit.light = shuffled
+
+
+def hanging(tx, J, X):
+    """1 where a hanging arm shows the front of its upper sleeve, a little below 0 on the side that crossed arms show, 0 elsewhere.
+    The folds from armpit and crook are painted more quietly on the one, where they would read as rungs, and firmly on the other."""
+    out = np.zeros(len(tx.t))
+    for i, p in enumerate(tx.pieces):
+        if p.name.startswith("sleeve"):
+            m = tx.piece == i
+            a, c, side, front = (gamemesh.at_row(k, tx.rc[m, 0] / p.K) for k in sleeve_axis(X[J.g[p.side]["sleeve"]], p.side))
+            q = tx.P[m] - c
+            turn = np.degrees(np.arctan2((q * front).sum(1), (q * side).sum(1)))
+            w = np.maximum(step((turn - 28) / 42), step((-140 - turn) / 25))
+            w = w * (1 - 0.55 * step((a + 4) / 6)) - 0.25 * step((turn + 50) / 30) * (1 - w)
+            out[m] = w * step((a + 27) / 6) * step((13 - a) / 6)
+    return out
 
 
 def inside(tx):
@@ -292,17 +323,23 @@ def write(out, tx, P, N, n, ao, kind):
     relief = tx.blur(N, 2.5 * px) - tx.blur(N, 60 * px)
     lit = np.clip(relief @ unit(np.array([0, 0.80, -0.60])), -0.6, 0.6)
     ridge = np.clip(c1 / 3.0, 0, 1) * 0.40 + np.clip(c2 / 0.8, 0, 1) * 0.50
-    valley = np.clip(-c1 / 3.0, 0, 1) * 0.35 + np.clip(-c2 / 0.7, 0, 1) * 0.42 * (1 - 0.6 * P.calm) + np.clip(-c3 / 0.32, 0, 1) * 0.20 * (1 - 0.8 * P.calm)
+    valley = np.clip(-c1 / 3.0, 0, 1) * 0.35 + np.clip(-c2 / 0.7, 0, 1) * 0.42 * (1 - 0.75 * P.calm) + np.clip(-c3 / 0.32, 0, 1) * 0.20 * (1 - 0.8 * P.calm)
     crown = np.clip(c3 / 0.35, 0, 1)
     far, near = ao
     near = near + P.calm * (tx.blur(near, 14 * px) - near)            # the hollow over the cord: spread, or it looks like dirt
-    near = 1 - (1 - near) * (1 - 0.35 * P.calm)
+    near = 1 - (1 - near) * (1 - 0.50 * P.calm)
+    far = far + 0.6 * P.calm * (tx.blur(far, 26 * px) - far)
+    lit = lit * (1 - 0.35 * P.calm)
+    still = np.clip(P.still, 0, 1)
+    near = near + 0.7 * still * (tx.blur(near, 12 * px) - near)
+    near = 1 - (1 - near) * (1 - 0.40 * still)
     f, limb = suit.limbs(tx)
     far = np.where(legs, 0.30 + 0.70 * far, far)
     up = lambda k: np.clip(f[:, 0] / k, 0, 1)
-    k = np.where(legs, 0.60, 0.85)                                   # arms quieter than they look right here: the game's light falls harder
-    ridge = np.where(limb, 0.30 * np.clip(c1 / 3.0, 0, 1) + 1.2 * k * up(1.0) ** 1.3, ridge)
-    valley = np.where(limb, 0.35 * np.clip(-c1 / 3.0, 0, 1) + 0.50 * k * up(-0.8) + 0.50 * k * np.clip(-f[:, 1] / 0.30, 0, 1), valley)
+    k = np.where(legs, 0.60, 0.85 * (1 - 0.55 * P.still))            # arms quieter than they look right here: the game's light falls harder
+    fine = np.clip(c1 / 3.0, -1, 1) * (1 - 0.4 * P.still)
+    ridge = np.where(limb, 0.30 * np.clip(fine, 0, 1) + 1.2 * k * up(1.0) ** 1.3, ridge)
+    valley = np.where(limb, 0.35 * np.clip(-fine, 0, 1) + 0.50 * k * up(-0.8) + 0.50 * k * np.clip(-f[:, 1] / 0.30, 0, 1), valley)
     crown = np.where(limb, np.clip(f[:, 1] / 0.35, 0, 1), crown)
     lit = np.where(limb, np.clip(1.15 * k * (f[:, 2:] @ unit(np.array([0, 0.80, -0.60]))), -0.8, 0.8), lit)
     v = tx.rc[:, 1] / (trousers.PANEL * trousers.FINE)               # the inside of the legs lies in shadow

@@ -365,13 +365,13 @@ def quieter(J, x):
 ARM = dict(corner=1.45, over=3.9, flat=0.55, past=0.80, deep=0.86, thin=1.05)
 # The folds from the armpit and the crook, each arm its own: where they begin and end (cm along the arm from the elbow, degrees
 # round it: 0 the outer side, 90 the front, 180 the body, -90 the back), how far they sag on the way (cm), height, half width (cm).
-# Crossed arms show the side from 0 to 90 degrees, hanging ones the side from 60 to 150: the folds are highest on the former.
-DRAGS = {1: [((-19.5, 92), (-9.5, -12), 0.5, 0.36, 0.75), ((-16.5, 112), (-3.5, -14), 0.8, 0.50, 0.70), ((-9.5, 118), (-0.5, 40), 0.3, 0.36, 0.58),
-             ((-3.6, 122), (1.8, -40), -1.0, 0.56, 0.62), ((1.2, 98), (7.5, -2), 0.3, 0.40, 0.62), ((3.0, 20), (8.5, -52), 0.0, 0.34, 0.70),
-             ((-17.0, -120), (-6.0, -45), 0.5, 0.26, 0.85), ((-10.0, -132), (-0.5, -50), 0.5, 0.24, 0.80)],
-         -1: [((-20.5, 88), (-11.0, -5), 0.5, 0.34, 0.72), ((-17.5, 108), (-5.0, -10), 0.7, 0.48, 0.68), ((-12.5, 118), (-2.0, 22), 0.4, 0.40, 0.62),
-              ((-3.2, 124), (2.0, -36), -1.1, 0.58, 0.62), ((1.6, 100), (8.5, 5), 0.3, 0.38, 0.62), ((3.4, 15), (9.0, -58), 0.0, 0.34, 0.70),
-              ((-18.0, -124), (-7.5, -44), 0.5, 0.26, 0.85), ((-11.5, -134), (-1.5, -52), 0.5, 0.24, 0.80)]}
+# Few and long: crossed arms show the side from 0 to 90 degrees, hanging ones the front from 40 to 150. SIDE: from which angle on
+# they fade, over how many degrees, and what is left of them there, on the upper arm and at the crook.
+DRAGS = {1: [((-19.5, 74), (-5.5, -16), 0.6, 0.38, 0.92), ((-13.5, 86), (0.0, -12), 0.8, 0.50, 0.86), ((-4.0, 108), (1.6, -36), -1.0, 0.56, 0.70),
+             ((1.6, 92), (7.8, -8), 0.3, 0.38, 0.70), ((-15.0, -122), (-4.0, -45), 0.5, 0.22, 0.95)],
+         -1: [((-20.5, 72), (-7.5, -12), 0.6, 0.36, 0.92), ((-15.0, 86), (-1.5, -8), 0.8, 0.48, 0.84), ((-3.6, 110), (1.8, -34), -1.1, 0.58, 0.70),
+              ((2.0, 94), (8.6, 0), 0.3, 0.38, 0.70), ((-16.0, -124), (-5.5, -46), 0.5, 0.22, 0.95)]}
+SIDE, SOFT = (40, 38, 0.0, 0.30), 0.9
 
 
 def sleeve_axis(P, s):
@@ -425,13 +425,14 @@ def shaped(J, x):
             d = np.hypot(a[:, None, None] - along, across)           # of every point from every place of the fold
             j = d.argmin(-1)
             far, below = d.min(-1), a[:, None] > along[j]
-            lies = np.sin(np.pi * u[j] ** 0.66) ** 0.7                # deepest near where it begins, and wider the further it goes
+            lies = np.sin(np.pi * u[j] ** SOFT)                      # it comes and goes softly, and is wider the further it goes
             wide_ = half_wide * (0.75 + 0.7 * u[j])
             ridge = np.exp(-(far / wide_) ** 2)
             # a soft back and a crisp crease under it
             hollow = np.where(below, 0.66 * np.exp(-((far - 1.25 * wide_) / (0.55 * wide_)) ** 2), 0.22 * np.exp(-((far - 1.6 * wide_) / (0.9 * wide_)) ** 2))
             h += high * lies * (ridge - hollow)
-        h *= 1 - 0.40 * step((np.abs(turn) - 75) / 30)               # the side that shows only on hanging arms stays quiet
+        left = SIDE[2] + (SIDE[3] - SIDE[2]) * step((a + 9) / 6)[:, None]
+        h *= 1 - (1 - left) * step((turn - SIDE[0]) / SIDE[1])        # the side that shows only on hanging arms stays quiet
         out[g] += n[g] * h[..., None]
     corner = np.array([21.2, 141.6, -1.0])
     for s in (1, -1):
