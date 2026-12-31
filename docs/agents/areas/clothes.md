@@ -206,20 +206,20 @@ One jacket stands for all armies, and `woodland` for every four-colour print sin
 
 ### Who wears them
 
-Who, where and from when stands in `common/scripted_triggers/cwp_portrait_field_triggers.txt`, the weights in the last sections of `cwp_clothes.txt` and `cwp_headgear.txt`. A date only says from when to when a thing was in use.
+Who, where and from when stands in `common/scripted_triggers/cwp_portrait_field_triggers.txt`, the weights in the last sections of `cwp_clothes.txt`, `cwp_headgear.txt` and `cwp_hairstyles.txt`. A date only says from when to when a thing was in use.
 
 | Who (men) | Where | From when | In the field jacket |
 |---|---|---|---|
 | Soldiers (pops) | Countries that are not communist; communist ones too in a liberation war (`cwp_guerrilla_war`) | 1950 | 1 in 3, from 1992 1 in 2 |
 | | Communist countries | 1960 | the same |
-| | The Soviet Union, Russia, and countries of its peoples | 1968 only camouflage suits; 1980 | 1 in 14; 1 in 3, from 1992 1 in 2 |
-| Officers (pops) | As the soldiers | as the soldiers | 1 in 7, from 1992 1 in 4; early Soviet ones 1 in 14 |
-| Generals at a front, or of a country in a liberation war or a revolution | As the soldiers | as the soldiers, Soviet ones 1980 | 2 in 5 to 1 in 2 |
-| All other generals, admirals, politicians and rulers of the Armed Forces | | | never, they keep the dress uniform |
-| Guerrilla leaders under 60: agitators of the Armed Forces; agitators of the countryside with a revolutionary ideology; during a liberation war or a revolution everyone of the Armed Forces and every revolutionary | The Armed Forces' everywhere, the countryside's in Latin America, Africa, the Middle East, South and Southeast Asia | 1950 | 1 in 2 to 4 in 5, Viet Minh leaders 3 in 10 |
+| | The Soviet Union, Russia, and countries of its peoples | 1968 only camouflage suits; 1980 | 1 in 12; then the same |
+| Officers (pops) | As the soldiers | as the soldiers | 1 in 7, from 1992 1 in 4; early Soviet ones 1 in 12 |
+| Generals who have arrived at a front; in a country that fights a liberation war or a revolution all generals and the politicians of the Armed Forces | As the soldiers | as the soldiers, Soviet ones 1980 | always |
+| Rulers, admirals, all other generals | | | never, they have [dress uniforms](clothes-officers.md) |
+| Fidel and Raúl Castro, Guevara, Saddam Hussein, Sankara, Chávez, and Ortega until April 1990 | | | always, as rulers too |
+| Guerrilla leaders under 60: agitators of the Armed Forces; agitators of the countryside with a revolutionary ideology; during a liberation war or a revolution every revolutionary | The Armed Forces' everywhere, the countryside's in Latin America, Africa, the Middle East, South and Southeast Asia | 1950 | 1 in 2 to 4 in 5, Viet Minh leaders 3 in 10 |
 | Revolutionary agitators under 45 | The same regions | 1959 | 1 in 6 |
 | Radical, pacifist, green and revolutionary agitators under 45 | The West and Japan | 1965 to 1994 | 1 in 6, of the trade unions and the countryside 1 in 9 |
-| Fidel and Raúl Castro, Guevara, Saddam Hussein, Sankara, Chávez, and Ortega until April 1990 | | | 9 in 10 |
 
 | Cloth | Who | From when | Share of the jackets |
 |---|---|---|---|
@@ -236,26 +236,28 @@ On the head, with the field jacket:
 
 | What | Who | How often |
 |---|---|---|
-| Nothing | Soldiers and officers (pops) everywhere | 1 in 3 to 1 in 2 |
-| Round steel helmet (vanilla's Japanese one of 1930, no DLC needed) | The same, but not Britain | 3 in 10 to 4 in 10 |
-| Flat British helmet (vanilla's) | Britain and the other British peoples until 1959, India and Pakistan until 1984 | 3 in 10 |
-| Green sun helmet (vanilla's), turban | Communist Vietnamese; Sikhs | 1 in 2; nearly all |
-| Black, maroon or green beret | Not communist and not the USA, from 1950. Red ones too in France from 1957 and in the Third World from 1960; olive ones in Britain (for its khaki one) and from 1962 in France | 1 in 5; with red 1 in 4; France 1 in 3; Britain 1 in 3, from 1960 1 in 2 |
-| | USA: green from 1961, maroon from 1973, black from 1975 | 1 in 25 to 1 in 11 |
+| Nothing | Everyone in field dress | the rest: nearly all Americans, 3 in 4 in other armies, 1 in 2 in Britain, France, communist armies and India until 1984 |
+| Flat British helmet (vanilla's) | Pops of Britain and the other British peoples until 1959, of India and Pakistan until 1984 | 3 in 10; 1 in 3 |
+| Round steel helmet with a star (vanilla's Japanese one of 1930, no DLC needed) | Pops of communist countries, China until its beret | 2 in 5 |
+| Green sun helmet (vanilla's), turban | Communist Vietnamese, generals too; Sikhs | 1 in 2; always |
+| Black, maroon or green beret | Not communist and not the USA, from 1950, West Germany from March 1970, Japan from 1992. Red ones too in France from 1957 and in the Third World from 1960; olive ones in Britain (for its khaki one) and from 1962 in France | 1 in 5; with red 1 in 4; France from 1962 1 in 2; Britain 1 in 3, from 1960 1 in 2 |
+| | USA: green from September 1961, maroon from 1973, black from 1975 | 1 in 25 to 1 in 10 |
 | | USA, black for the whole army, June 2001 to June 2011 | 1 in 3 |
-| | Communist countries from 1963: black, maroon; Cuba olive as well; China olive from May 2000 | 1 in 9; Cuba 1 in 5; China 1 in 3 |
-| Beret instead of the cap, with or without the jacket | Generals at a front | about as often as soldiers in field dress, communists only in China and Cuba |
-| Beret with the jacket | Guerrilla leaders from 1956 (black, olive, from 1970 red), not Iranians, Afghans and Kurds; protest generation from 1966 (black) | half of the jackets; 1 in 4 |
-| Their own | Guevara and Saddam Hussein black, Sankara maroon, Chávez red; Montgomery black with his uniform | 9 in 10; 4 in 5 |
+| | Pops of communist countries from 1963: black, maroon; Cuba olive as well; China olive from May 2000. Generals only the olive one | 1 in 9; Cuba 1 in 5; China 1 in 2 |
+| Beret with the jacket | Invented guerrilla leaders from 1956 (black, olive, from 1970 red), not Iranians, Afghans and Kurds; protest generation from 1966 (black) | 1 in 3 of the jackets, from 1970 1 in 2; 1 in 4 |
+| Their own beret | Guevara and Saddam Hussein black, Sankara maroon, Chávez red | always |
+| | Montgomery black **with every uniform, the officers' khaki tunic included**. A deliberate exception to "no beret with a dress tunic": it is how he was known | 4 in 5, in the field always |
+
+Western soldiers have no helmet, because vanilla has none that fits them: the share of a helmet of our own is kept as bare heads (`cwp_portrait_field_helmet_missing`). Men of African descent never have a helmet and historical people never a beret by chance, because of their hair.
 
 ### How the rules hang together
 
-- **One number decides for a pop.** The game draws clothes and headgear from two groups that know nothing of each other, so a camouflage suit would mostly meet the parade cap with the red band. Every pop has a number from 0 to 100 for its portrait, `pop_weight_modifier_scale` (vanilla makes it fat or thin with it). `cwp_portrait_field_pop` lets that number say who is in field dress, both groups ask it, and a factor of 40 drowns the uniforms' 20,000 there. The overweight and the thinnest quarter therefore never are.
-- **A tag decides for a character**, who has no such number. The jackets set the tag `cwp_field_jacket`; a `_with_jacket` beret asks for it in `required_tags` and shows nothing without it.
-- A general at a front has 15,000 for the jacket beside 21,000 for his dress uniform. If the officers' uniforms get other weights, this one has to follow.
-- The berets have a gene of their own (`common/genes/cwp_genes_berets.txt`), because vanilla's `headgear` cannot be added to without overwriting its file. An entry that puts one on also sets `headgear` to `no_headgear`. All of it is `mode = add`: with `replace` a garment of ours stays invisible.
+- **One trigger settles it: `cwp_portrait_field_dress`**, for soldiers' and officers' pops, commanders in the field and the leaders known in olive. The game draws clothes, headgear and hair from three groups that know nothing of each other; all three ask it. Every weight of ours is multiplied by 1,000 for these men (hair by a flat 1,000,000), which leaves other uniforms, 20,000 to 22,000 each, less than one portrait in a hundred. Another uniform that must not meet field dress asks for `cwp_portrait_field_dress = no`, as `cwp_portrait_officer_own` does.
+- For a pop the trigger reads the number from 0 to 100 that the game keeps for its portrait, `pop_weight_modifier_scale` (vanilla makes it fat or thin with it): 30 to 45 are in field dress, soldiers up to 65. The overweight and the thinnest therefore never are.
+- Guerrilla leaders and agitators are not in it. They draw the jacket beside their civilian clothes, and a tag decides about the hat: the jackets set `cwp_field_jacket`, a `_with_jacket` beret asks for it in `required_tags` and shows nothing without it.
+- Berets and helmets have a gene of their own (`common/genes/cwp_genes_field_headgear.txt`), because vanilla's `headgear` cannot be added to without overwriting its file. An entry that puts one on also sets `headgear` to `no_headgear`. All of it is `mode = add`: with `replace` a garment of ours stays invisible.
 - The jacket's entries set `medals` to `no_medals`: pinned to a uniform's chest, they would hang over the open collar.
-- They set no hair. The mod's own hair rules already give soldiers the short cut, and the beret's tag `pope_cap1` makes nearly every cut a short one.
+- **Hair.** The military cuts of `cwp_military_hair` have 19th-century hair at the sides, which only a cap hides, and a haircut cannot know which hat was drawn. So men in field dress get one of three vanilla cuts that suit every hat they may draw. The combed one (`male_hair_european_04`) is flat under a helmet by vanilla's tag `cap1` and becomes the crop (`05`) under a beret by the tag `pope_cap1`; it is the only one where helmets are drawn, because the crops come through them on tall heads. Elsewhere it shares with the crop and the close crop (`13`). Men of African descent have the close crop only: vanilla's curls come through the felt. Historical people keep their own hair, apart from the five known by their beret, and Sikhs the hair under their turban.
 
 ### Making them
 
@@ -280,14 +282,23 @@ Jacket: `run.py field STEP` in the usual order, `dyes MOD_ROOT` included (it has
 | Vanilla's coat 02 | 313 | 808 | | | |
 | Vanilla's coat 01 | 1,445 | 3,718 | | | |
 
-The undershirt comes through the jacket nowhere, on 13 builds. The beret on 80 heads: never more than 1.6 cm off, the felt at most 0.6 cm under the skin. The rules were worked out for one culture of every heritage in nine kinds of country from 1946 to 2040: a man in field dress always has exactly one plain cloth and something fitting on his head, and nobody else has a piece of it.
+The undershirt comes through the jacket nowhere, on 13 builds. The beret on 80 heads: never more than 1.6 cm off, the felt at most 0.6 cm under the skin. Hair in front of the hat, pixels of a head 520 x 560 seen from the front, on the average and the worst of 12 heads (9 for the beret):
+
+| | combed | crop | close crop | African curls, flat |
+|---|---|---|---|---|
+| Round helmet | 25 / 54 | 132 / 920 | 67 / 574 | |
+| Flat helmet | 101 / 172 | 354 / 1,676 | 299 / 2,028 | |
+| Our beret | | 48 / 90 | 120 / 702 | 830 / 1,993 |
+| Vanilla's beret | 469 / 622 | | | 1,060 / 1,914 |
+
+The rules were worked out with the officers' in place, in 451,584 cases from 1946 to 2040: every heritage and every culture they name, in western, communist, royal and named countries, pops, generals at home and at a front, admirals, politicians and rulers, liberation war and revolution, summer and winter. Every entry puts on one garment and at most one hat; field dress comes with a uniform cap, and a uniform with a beret, in at most 3 of 1,000 portraits (but for Montgomery); no hair meets a hat it does not suit.
 
 ### What is weaker than vanilla, and what a launch must show
 
-- The round helmet is Japanese, with a small star in front. A helmet of the American kind and a field cap are the pieces that field dress lacks most. Vanilla ships six winter caps (`male_headgear/winter_cap`, with and without a peak, two with a star) that no entity uses.
-- Thick haircuts (`male_hair_european_08`, `12`, `16`) stick out over the beret's band at the back left on narrow heads: up to 4,430 pixels of hair at 520 x 560, under vanilla's beret and cap up to 3,460.
+- No American, Soviet or later western helmet and no field cap: these are the pieces that field dress lacks most. The round helmet of the communist armies is a Japanese one with a small star in front. Vanilla ships six winter caps (`male_headgear/winter_cap`, with and without a peak, two with a star) that no entity uses.
+- An invented guerrilla leader or militant with a thick haircut (`male_hair_european_08`, `12`, `16`, about 1 in 4) shows it over the beret's band at the back left, up to 4,430 pixels of hair at 520 x 560, under vanilla's beret and cap up to 3,460; if he has drawn a suit beside the beret, he looks bald on top.
 - Close by: light dashes inside the jacket's collar at the back of the neck, a dark line at the far side of the shoulder strap's button.
-- To look at in the game: `error.log`; jacket and beret show at all; about one soldiers' portrait in three is in field dress (the number of the pop is not documented beyond its range), and its headgear belongs to it: try the USA, Britain, France and the Soviet Union in the 1950s, 1968 and 1985; no medals and no sash on the jacket; women among the soldiers are dressed; a Latin American guerrilla leader in a suit has no beret; his hair is whole; camouflage does not shimmer when the portrait moves.
+- To look at in the game: `error.log`; on 1 January 1946 Montgomery, ruler of the British zone in Germany, in his black beret, the only man in a piece of this section on that day; about one soldiers' portrait in three in field dress from 1950 (the number of the pop is not documented beyond its range), with short hair and headgear that belongs to it: try the USA, Britain, France and the Soviet Union in the 1950s, 1968 and 1985; a general at a front in the jacket, without medals and sash, and in his dress uniform again at home; women among the soldiers are dressed and have hair; a Latin American guerrilla leader in a suit has no beret; camouflage does not shimmer when the portrait moves.
 
 Dates and patterns: camopedia.org (USSR, USA, United Kingdom, France, Portugal, Israel, Tiger stripe, Lizard, Woodland, Cuba, Angola, Syria, Thailand, Philippines) and Wikipedia (Military beret and its colours, Berets of the United States Army, Disruptive Pattern Material, Brodie and Mk IV helmet). From memory only: the communist naval infantry's black beret of 1963, and how long India and Pakistan kept the flat helmet.
 
