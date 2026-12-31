@@ -25,6 +25,8 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/chapter-tools.md` | A long story told in chapters inside one journal entry (`cwp_sit_`): the shared effects and triggers, for a story of the whole world or of one country |
 | `areas/nato-half-way.md` | A NATO member outside the integrated command (`cwp_nhw_`): causes, gains and losses, the way back |
 | `areas/countryside-and-coalfields.md` | The journal entries on the rural exodus (`cwp_cs_`) and on closing coalfields (`cwp_coal_`): rules, numbers from the saves, tuning, seams |
+| `areas/clothes.md` | Clothes for characters: what vanilla lacks, how a garment is built, the scripts in `tools/3d/clothes` |
+| `areas/hair.md` | Haircuts, moustaches and eyebrows of our own: pieces, genes, the scripts in `tools/3d/hair` |
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/performance.md` | Any feature that runs weekly, monthly or yearly, adds things that stay, or has a window: the running cost rule and the tools that rank it |
 | `areas/situations.md` | Long conflicts with chapters (`cwp_sit_`): the core's contract, and Korea, China after the civil war and Vietnam after the French |
