@@ -225,7 +225,7 @@ def flats(p, box, name, band, n, cover, screens, rise=0.17):
             upright(p, (x0, y0), (x1, y0), low, high, paint_)
         upright(p, (x1, y0 + 0.004), (x0, y0 + 0.004), z0, high, paint_)
         skinned(p, [(x0, y0, high), (x1, y0, high), (x1, y0 + 0.004, high), (x0, y0 + 0.004, high)], EDGE)
-        skinned(p, [(x0, y0, z0 + 0.001), (x1, y0, z0 + 0.001), (x1, back, z0 + 0.001), (x0, back, z0 + 0.001)], EDGE)
+        skinned(p, [(x0, y0, z0 + 0.004), (x1, y0, z0 + 0.004), (x1, back, z0 + 0.004), (x0, back, z0 + 0.004)], EDGE)
         if j:
             skinned(p, [(x0, back, low), (x1, back, low), (x1, y0, low), (x0, y0, low)], EDGE)
     for a, b in (((x1, y0), (x1, y1)), ((x0, y1), (x0, y0))):

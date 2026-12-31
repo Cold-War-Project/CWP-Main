@@ -178,7 +178,7 @@ def tower(p):
             if L == 0:
                 post(p, x, y1 - 0.016, -0.03, foot - 0.003, 0.009)
     hall = (-0.150, 0.045, 0.120, y1 - 0.002)
-    crate(p, *hall, -0.03, foot - 0.003, plain(p, "ochre", 0.12, foot), skip="bf" if L < 2 else "b")
+    crate(p, *hall, -0.03, foot - 0.003, plain(p, "ochre", 0.12, foot), skip="bf" if L < 2 else "")
     if L < 2:
         upright(p, (hall[2], hall[3]), (hall[0], hall[3]), -0.03, foot - 0.003, plain(p, "ochre", 0.2, foot))
         for k in range(2):

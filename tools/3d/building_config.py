@@ -29,6 +29,8 @@ for f in sorted((ROOT / "gfx/models/buildings").glob("cwp_*/*.mesh")):
         if "LOD_0_mesh" in path and node.get("p") is not None:
             p = np.array(node.get("p")).reshape(-1, 3)
             low, high = np.minimum(low, p.min(0)), np.maximum(high, p.max(0))
+    if not np.isfinite(low).all() or (high < low).any():
+        continue  # no plain mesh: the buoy, which is no building
     reach = max(abs(low[0]), abs(high[0]), abs(low[2]), abs(high[2]))
     print(f.stem, "x %.2f..%.2f  z %.2f..%.2f  top %.2f" % (low[0], high[0], low[2], high[2], high[1]))
     size = 1 if reach <= 0.56 else 2 if reach <= 1 else 3 if reach <= 1.6 else 4

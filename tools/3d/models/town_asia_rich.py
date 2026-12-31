@@ -181,7 +181,7 @@ def villa(p):
     porch, in a garden with a pond behind a wall."""
     L, sh = p.level, 0.064
     foot = 0.0 if L == 0 else -0.03
-    main, wing = (-0.390, 0.040, -0.050, 0.260), (-0.390, -0.090, -0.250, 0.110)
+    main, wing = (-0.390, 0.040, -0.050, 0.260), (-0.394, -0.090, -0.250, 0.110)
     for box in (main, wing) if L == 0 else ():
         crate(p, *box, DEEP, 0.0, "concrete")
     walls(p, main, foot, 2 * sh, "villa", 2)
