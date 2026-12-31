@@ -90,6 +90,8 @@ def check_rows():
             sex[m[1]] = 'f' if re.search(r'^\tfemale = yes', m[2], re.M) else 'm'
     stalin = open(os.path.join(OUT, 'cwp_joseph_stalin.txt'), encoding='utf-8-sig').read()
     genes = set(re.findall(r'(\w+)\s*=\s*\{\s*(?:"|\d)', stalin))
+    for path in glob.glob(os.path.join(MOD, 'common', 'genes', 'cwp_*.txt')):  # genes of our own
+        genes |= set(re.findall(r'^\t(gene_cwp_\w+) = \{', open(path, encoding='utf-8-sig').read(), re.M))
     bad = []
     for key, _, s, cell in rows():
         if key not in sex:
