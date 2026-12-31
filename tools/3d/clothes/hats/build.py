@@ -22,7 +22,6 @@ import patterns
 import songkok
 import straw
 import ushanka
-from blocked import unit
 from hatview import MOD, read_mesh, sex_root
 from export import tangents                                          # hatview has made the common tools importable
 import pdxdata
@@ -162,7 +161,7 @@ entity = {{
 
 # ---------------------------------------------------------------- the hats
 BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6), "panama": dict(shape=blocked.PANAMA, soft_felt=0.5, rings=straw.RINGS),
-           "fedora": dict(shape=blocked.FEDORA, soft_felt=1.0, outline=0.45, stitched=((0.45, "both"),), mesh=dict(crown=780, folds=True), packing=dict(seed=2, tries=200))}
+           "fedora": dict(shape=blocked.FEDORA, soft_felt=1.0, outline=0.45, stitched=((0.45, "both"),), mesh=dict(crown=780, folds=True), packing=dict(seed=13, tries=200))}
 COLOURS = {"homburg": ("black", "dark_grey"), "ushanka": ("dark_grey", "black", "brown"), "songkok": ("black",), "panama": ("natural",), "fedora": ("grey", "brown", "charcoal", "navy")}
 # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
 WISH = {"homburg": (49.25, 0.05, -4.0), "ushanka": (48.2, -0.2, -8.0), "songkok": (48.7, -0.10, -2.5), "panama": (49.25, 0.05, -4.5), "fedora": (49.25, 0.05, -4.5)}
@@ -188,7 +187,7 @@ def make(name, seat, textures=True, out=None, size=1024):
     m = felt.paint.Mesh(parts, uvs)
     if textures:
         felt.hat(h, pieces, parts, uvs, out / stem, head_in(seat), S=size, **how)
-    lowpoly.tucked(m, "under", 0.22, 0.04)
+    lowpoly.tucked(m, "under", 0.0, 0.05, next(q for q in pieces if q.name == "sweatband"))
     shapes = meshes(m, seat, stem, out)
     asset(stem, COLOURS[name], shapes, out)
     print("  %.1f texels to a real centimetre at %d; %.0f s" % (k * size, size, time.time() - t))

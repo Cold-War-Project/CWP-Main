@@ -55,6 +55,8 @@ class Hat:
     pleats: int = 0                                                  # folds that run round it (a cloth band)
     bow: tuple = (97.0, 3.4, 3.2, "tail")                            # angle of its knot in degrees, length of the wing in front of it and of what is behind it
                                                                      # ("loop": half the width of the loop, and how much wider it is at its ends)
+    lift: tuple = ()                                                 # where one takes it to put it on the brim stands higher: angle in degrees, by how much near the crown,
+                                                                     # half its reach in degrees, share left at the edge
     wave: float = 0.08                                               # by how much a hat shaped by hand is out of true (cm)
     seed: int = 1
 
@@ -174,6 +176,12 @@ def brim(h, rows=80, cols=FINE):
     slope = a + (b - a) * np.clip((s - h.curl) / (1 - h.curl), 0, 1) ** h.curve
     ds, mid = wide / rows, (slope[1:] + slope[:-1]) / 2
     r, y = (np.r_[np.zeros((1, cols + 1)), np.cumsum(g(mid) * ds, 0)] for g in (np.cos, np.sin))
+    if h.lift:                                                       # also makes room for a tuft of vanilla's male_hair_european_03
+        at, much, reach, edge = h.lift
+        x = np.linspace(0, 1.6, 50)
+        rise = x, (soft(-0.8, 1.6, x) - soft(-0.8, 1.6, 0)) / (1 - soft(-0.8, 1.6, 0))      # at once, and level again after 1.6 cm
+        y = y + much * np.exp(-(((np.degrees(t) - at + 180) % 360 - 180) / reach) ** 2) * np.interp(r, *rise) * (1 - (1 - edge) * soft(0.3, 1.0, s))
+        r = np.r_[r[:1], np.cumsum(np.sqrt(np.clip(ds ** 2 - np.diff(y, axis=0) ** 2, 0.1 * ds ** 2, None)), 0)]
     y = y + around(h.foot)(t) + s * f(4, h.wave)
     o = oval(h, t)
     out = unit(np.stack([np.sin(t) / h.wide, -np.cos(t) / h.long], -1))      # straight out of the oval
@@ -301,7 +309,7 @@ HOMBURG = Hat(wide=8.76, high=(12.4, 12.4, 12.1), lean=(0.45, 0.75, 0.9), box=8.
 # than under vanilla's bowler.
 FEDORA = Hat(high=(12.6, 12.6, 11.3), lean=(1.2, 1.5, 1.8), box=(5.5, 3.3, 3.4), taper=0.15, dent=(2.7, 3.7), dent_z=(-7.4, -1.0, 3.2, 7.4), dent_ends=(0.25, 0.0),
              pinch=(2.7, 6.8, 9.9, -6.4, 3.2, 3.3), brim=(5.1, 5.4, 5.5, 5.6, 5.7), foot=(0.0, 0.55, -0.10), start=(21, 16, 15, 15, 12), end=(-32, 2, 44, 62, 66),
-             curl=0.12, curve=1.3, band=3.6, bow=(99.0, 4.2, 3.9, "tail"), seed=5)
+             curl=0.12, curve=1.3, band=3.6, bow=(99.0, 4.2, 3.9, "tail"), lift=(-100.0, 0.8, 45.0, 0.4), seed=5)
 PANAMA = Hat(high=(12.0, 12.4, 11.8), lean=(1.1, 1.25, 2.0), box=3.3, taper=0.05, dent=(2.85, 4.2), dent_z=(-7.0, -1.8, 2.4, 7.2), dent_ends=(0.35, 0.10),
              pinch=(2.2, 7.2, 9.0, -4.4, 4.2, 3.1), brim=(5.4, 5.7, 6.0, 6.0, 6.1), foot=(-0.05, 0.65, -0.20), start=(20, 17, 17, 14, 9), end=(-15, -1, 9, 22, 27),
-             curl=0.10, curve=1.2, thick=0.17, bound=0.75, band=4.0, pleats=3, bow=(100.0, 0.72, 0.20, "loop"), wave=0.10, seed=8)
+             curl=0.10, curve=1.2, thick=0.17, bound=0.75, band=4.0, pleats=3, bow=(100.0, 0.72, 0.20, "loop"), lift=(-100.0, 0.8, 45.0, 0.4), wave=0.10, seed=8)

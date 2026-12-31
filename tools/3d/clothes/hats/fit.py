@@ -122,8 +122,9 @@ class Worn:
         dots = dots[self.room(dots) < -0.25]                         # the brim alone: what stands off the crown
         high = np.full((WIDE + 2, WIDE + 2), -99.0)
         np.maximum.at(high, self.cell(dots), dots[:, 1])
-        near = np.maximum.reduce([np.roll(high, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1)])
-        self.high = np.where(high > -99, high, near)
+        for _ in range(4):                                           # and on to the crown, where a steep brim is hard to tell from it
+            high = np.where(high > -99, high, np.maximum.reduce([np.roll(high, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1)]))
+        self.high = high
 
     @staticmethod
     def cell(p):

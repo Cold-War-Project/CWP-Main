@@ -58,7 +58,8 @@ def low(h, crown=560, step=8, fine=6, folds=False):
 
 def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_felt=1.0, outline=0.0, rings=()):
     """Paints one hat. stitched: rows of stitches along the brim, each (distance from its edge, top or under). soft_felt: how uneven the felt is.
-    outline: how much a dull ribbon needs the bow's edges drawn, light on the bow and a shadow beside it. rings: for straw, the lines round the hat where the weaver put in more strands: rows of the crown's and of the brim's fine grid."""
+    outline: how much a dull ribbon needs the bow's edges drawn, light on the bow and a shadow beside it. rings: for straw, the lines
+    round the hat where the weaver put in more strands: rows of the crown's and of the brim's fine grid."""
     straw = bool(rings)
     m = paint.Mesh(parts, uvs)
     tx = paint.Texels(m, S)

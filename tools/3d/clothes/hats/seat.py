@@ -24,7 +24,6 @@ from heads import Heads
 
 STEP = 0.25
 LO, HI = np.array([-13.0, 42.0, -14.5]), np.array([13.0, 68.0, 14.5])
-BONES = ("skull", "skull_l_side", "skull_r_side", "head_mid", "forehead_main")
 SHAPES = ("head_bs_old_forehead_01", "head_bs_old_forehead_02", "head_bs_old_forehead_03", "head_bs_old_1", "head_bs_fat_head", "head_bs_gaunt_head", "head_bs_forehead_brow_forward_max")
 # what a low hat leaves of the styles that lie close: vanilla's, and the mod's own (skipped where they are not installed)
 HAIR = ("male_hair_european_05", "male_hair_european_04", "male_hair_european_10", "cwp_male_hair_side_part_ivy_01", "cwp_male_hair_side_part_medium_01",
@@ -271,7 +270,8 @@ class Fit:
         for name, m in (("sliders", self.h.kind == 0), ("people", self.h.kind == 2)):
             q = lambda a, *p: " ".join("%.2f" % x for x in np.percentile(a[m], p))
             print("  %-8s skin cut most %.2f, in %2.0f%% over 1 mm | hair through 50/95/100%%: %s | brow gap 5/50/95/100%%: %s | over the eye 0/5/95/100%%: %s | tilt 5/95/100: %s | bend 95/100: %s"
-                  % (name, max(0, -skin[m].min()), 100 * (skin[m].min(1) < -0.1).mean(), q(np.maximum(-hair.min(1), 0), 50, 95, 100), q(skin[:, self.front].min(1) - self.band, 5, 50, 95, 100), q(off[:, 1], 0, 5, 95, 100), q(np.abs(tilt), 5, 95, 100), q(bend, 95, 100)))
+                  % (name, max(0, -skin[m].min()), 100 * (skin[m].min(1) < -0.1).mean(), q(np.maximum(-hair.min(1), 0), 50, 95, 100),
+                     q(skin[:, self.front].min(1) - self.band, 5, 50, 95, 100), q(off[:, 1], 0, 5, 95, 100), q(np.abs(tilt), 5, 95, 100), q(bend, 95, 100)))
         return skin, hair, off, tilt, bend
 
 

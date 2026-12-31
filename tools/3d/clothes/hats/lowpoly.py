@@ -159,9 +159,14 @@ def dome(piece, start, step, target, size=1.0, gap=0.24, counts=None):
     return Part(piece, rc, T, flat - (flat.min(0) + flat.max(0)) / 2, flat, size)
 
 
-def tucked(m, name, inwards, up, texel=1 / 1024):
-    """Leads the sheet `name` on from its innermost row, by so many cm, to behind the hat's lining: the two have different corners, and from
-    below one could look through between them. The new triangles take their colour from the sheet's edge, so the textures stay as they are."""
+def tucked(m, name, inwards, up, behind=None, texel=1 / 1024):
+    """Leads the sheet `name` on from its innermost row to behind the hat's lining: the two have different corners, and from below one could
+    look through between them. By so many cm from that row, or from the lowest line of the lining `behind`. The new triangles take
+    their colour from the sheet's edge, so the textures stay as they are."""
+    if behind is not None:
+        line = behind.P[behind.P[..., 1].mean(1).argmin()][:-1]
+        angle = lambda P: np.arctan2(P[:, 0], -P[:, 2]) % TURN
+        line = line[np.argsort(angle(line))]
     for q, first in zip(m.parts, m.first):
         if q.name.rstrip("2") != name:
             continue
@@ -170,10 +175,12 @@ def tucked(m, name, inwards, up, texel=1 / 1024):
         T = q.tri + first
         if ((T == a[0]).any(1) & (T == a[-1]).any(1)).any():         # a closed ring
             a, b = np.r_[a, a[0]], np.r_[b, b[0]]
-        way, step = unit(m.p[a] * [1, 0, 1]), m.uv[a] - m.uv[b]
+        way, step, old = unit(m.p[a] * [1, 0, 1]), m.uv[a] - m.uv[b], m.p[a]
+        if behind is not None:
+            old = np.stack([np.interp(angle(old), angle(line), line[:, i], period=TURN) for i in range(3)], -1)
         c = len(m.p) + np.arange(len(a))
         tri = np.concatenate([np.stack([a[:-1], a[1:], c[1:]], -1), np.stack([a[:-1], c[1:], c[:-1]], -1)])
-        m.p, m.n, m.grain = np.r_[m.p, m.p[a] - way * inwards + [0, up, 0]], np.r_[m.n, m.n[a]], np.r_[m.grain, m.grain[a]]
+        m.p, m.n, m.grain = np.r_[m.p, old - way * inwards + [0, up, 0]], np.r_[m.n, m.n[a]], np.r_[m.grain, m.grain[a]]
         m.uv = np.r_[m.uv, m.uv[a] + unit(step) * 1.5 * texel]
 
         def turn(T):

@@ -6,14 +6,11 @@ lays felt or ribbon.
   properties  green specular, blue metalness, alpha roughness; only leather uses them, for a pattern brings its own
   masks       red felt or straw, green ribbon
 """
-from pathlib import Path
-
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
 from blocked import soft, unit
-from lowpoly import lengths
 from export import tangents
 from occlusion import light
 from texels import _raster

@@ -13,7 +13,7 @@ import lowpoly as L
 import paint
 from blocked import soft, unit
 from felt import named
-from paint import FELT, RIBBON, bump
+from paint import FELT, RIBBON
 import dds
 
 RIM, STRIP, TOP = 12 / 1024, 48 / 1024, 72 / 1024                    # an empty rim, the row of strands, and where the hat's own places begin; an empty rim below them too
