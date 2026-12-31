@@ -66,7 +66,7 @@ def get(url: str, tries: int = 5) -> bytes:
 def file_info(title: str) -> dict:
     q = urllib.parse.urlencode({
         "action": "query", "format": "json", "prop": "imageinfo", "titles": title,
-        "iiprop": "url|extmetadata", "iiextmetadatafilter": "LicenseShortName|License",
+        "iiprop": "url|extmetadata", "iiextmetadatafilter": "LicenseShortName|License|LicenseUrl|Artist",
     })
     data = json.loads(get(f"{API}?{q}"))
     page = next(iter(data["query"]["pages"].values()))
@@ -78,6 +78,8 @@ def file_info(title: str) -> dict:
         "url": ii["url"].split("?")[0],
         "short": meta.get("LicenseShortName", {}).get("value", ""),
         "code": meta.get("License", {}).get("value", ""),
+        "licence_url": meta.get("LicenseUrl", {}).get("value", ""),
+        "artist": " ".join(re.sub(r"<[^>]+>", "", meta.get("Artist", {}).get("value", "")).split()),
     }
 
 
@@ -130,6 +132,8 @@ def main():
         (svgdir / f"{r['coa_key']}.svg").write_bytes(data)
         r["licence"], r["sha256"] = lic, hashlib.sha256(data).hexdigest()
         print(f"ok {r['coa_key']}: {lic}, {len(data)} bytes", flush=True)
+        if "by" in lic.lower().split("-")[0].split():
+            print(f"  credit in credits.txt: {info['artist'] or 'author not named, see the file page'} {info['licence_url']}", flush=True)
         write_manifest(header, rows)  # keep progress if a later row fails
     write_manifest(header, rows)
     return status
