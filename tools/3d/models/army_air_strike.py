@@ -307,7 +307,7 @@ def build(sheet, level):
             facing(p, points, [p.sheet.uv("camo", 0.36 + q[1] * 0.085, 0.4 + q[2]) for q in points], (s, 0, 0))
         for side in (1, -1):
             fin.patch(p, 0.745, 0.775, 0.10, 0.80, "dark", side)  # rudder
-            fin.patch(p, 0.38, 0.66, 0.62, 0.70, "sky", side)  # one plain bar
+            fin.patch(p, 0.38, 0.66, 0.62, 0.70, "dark", side)  # one plain bar
         spindle(p, 0, 1.62, 0.775, [(-0.20, 0.0), (-0.12, 0.022), (0.12, 0.022), (0.18, 0.012)], "grey", (6, 4)[level], 0.2, 0.3, "dark")  # warning receiver
     if fine:
         p.tube((0.125, -1.24, 0.055), (0.135, -0.94, 0.075), 0.013, "steel", 5, "steel")  # refuelling probe, folded
