@@ -1,10 +1,11 @@
 # Clothes for characters
 
-How to give characters Cold War clothes. So far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, and what soldiers wear in the field:
+How to give characters Cold War clothes. So far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a woman's suit, and what soldiers wear in the field:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Its sleeves have been made calmer since: **untested in game**.
 - `cwp_male_suit_narrow_01`, 1958 to 1969, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. **Untested in game**.
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. **Untested in game**.
+- `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, blouse and straight skirt. Seen in the game on seven women without error lines (December 2026). What is different about it, how it is made and what is open: "The woman's suit" below.
 - `cwp_male_field_jacket_01` in nine cloths and `cwp_male_beret_01` in five colours: [their own section](#field-jacket-camouflage-and-berets). **Untested in game**.
 
 All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
@@ -40,7 +41,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
 - Cloth variety: shader `portrait_attachment_pattern`. Each channel of the masks texture is one of four slots; the second texture layout (one repeat is 54 cm) carries the slot's pattern, and an accessory variation (`gfx/portraits/accessory_variations`) gives weave and dye, multiplied with the painted diffuse. A pattern's properties and shading replace the garment's own. A character draws **one** random number, which picks the row of the colour palette for all four slots, so a row is a combination that goes together.
 - Every pattern texture of the game is 512 x 512, DXT5, ten mip levels, and all share one texture array: ours have to be the same. Palettes are 16 wide, plain 32-bit.
 - Our suits are painted undyed: red is wool, green the tie, blue the shirt, alpha the handkerchief (always white). `cwp_suit_<cloth>` in `accessory_variations/cwp_clothes.txt` has eight palette rows and six pattern sets (plain, club stripe, bands, dots; plain or striped shirt), `cwp_suit_narrow_<cloth>` four quieter ones (plain, knitted, fine stripes, small squares), `cwp_suit_wide_<cloth>` four loud ones (broad stripes, paisley, plain, plain with a softly striped shirt). A pattern may have a second figure in alpha (fine lines beside a tie's stripes, the over-check). The plain worsted (coat 01's nap was the measure), the sharkskin, the checks and the shadow stripe are our own; stripe and herringbone are vanilla's textures, named by path. Patterns that share a colormask, normal or properties texture name the same file (`OWN` in `dyes.py`), so there are no copies.
-- A garment needs an accessory, a gene template that lists it, and an entry in `portrait_modifiers`. Our gene is in a file of its own (`common/genes/cwp_genes_clothes.txt`); vanilla spreads its accessory genes over several files in the same way. Template 0 of the gene is empty, because characters without a modifier get it; `cwp_male_suits` is 1, `cwp_male_suits_narrow` 2, `cwp_male_suits_wide` 3, `cwp_male_field_jackets` 10. Gaps between the numbers do no harm (vanilla's `props` gene has two); 4, 5, 11 and 12 are set aside for garments in work.
+- A garment needs an accessory, a gene template that lists it, and an entry in `portrait_modifiers`. Our gene is in a file of its own (`common/genes/cwp_genes_clothes.txt`); vanilla spreads its accessory genes over several files in the same way. Template 0 of the gene is empty, because characters without a modifier get it; `cwp_male_suits` is 1, `cwp_male_suits_narrow` 2, `cwp_male_suits_wide` 3, `cwp_female_suits_tailored` 6, `cwp_male_field_jackets` 10. Gaps between the numbers do no harm (vanilla's `props` gene has two); 4, 5, 11 and 12 are set aside for garments in work.
 
 ## Making one
 
@@ -74,7 +75,7 @@ The garment's shape and textures are original. The file format needs the game's 
 
 ## The next garment
 
-Read this before a double-breasted suit or a woman's suit. The narrow suit was made from the first one this way: its folder `tools/3d/clothes/narrow/` holds numbers, and in `pieces.py`, `gamemesh.py` and `bake.py` a few functions of its own. The wide suit's folder `wide/` was made the same way and has the better inner sides, sleeve ends, elbow and pocket flaps: start from it.
+Read this before a double-breasted suit. Another garment for women: "The woman's suit" below. The narrow suit was made from the first one this way: its folder `tools/3d/clothes/narrow/` holds numbers, and in `pieces.py`, `gamemesh.py` and `bake.py` a few functions of its own. The wide suit's folder `wide/` was made the same way and has the better inner sides, sleeve ends, elbow and pocket flaps: start from it.
 
 **Own folder.** Make `tools/3d/clothes/<garment>/` with a file for each common file whose numbers change (table below), always `export.py` (names, folder, list of cloths, name of the variations). Such a file is one call: `like(globals(), HEM_Y=74.6, CHEST_X=lambda x: 0.98 * x)` runs the common file of the same name as if these constants stood there, so everything worked out from them follows; a function is given the common value. Setting a constant after the call changes only what reads it later, so do not. Run every step through `run.py`, which takes a file from that folder if it is there and the common one if not: `python3 run.py <garment> suit_drape`, then `suit_parts`, `pieces`, `gamemesh`, `export OUT_DIR`, `bake OUT_DIR 2048`, `poke ENTITY all`. Set `CWP_CLOTHES_WORK` to a folder of its own for each garment. `dyes.py` stays common, because it writes one file for all suits: add the cloths to `SUITS` and `WORN` there. After a change to a common file rebuild the finished garments and compare: they must come out byte for byte the same. The painted shadows are the exception: since the bake turns its rays by place (December 2026), a rebuild of the two older suits gives slightly other shading than their committed textures. To test a change, compare two rebuilds, one before it and one after.
 
@@ -136,7 +137,7 @@ Read this before a double-breasted suit or a woman's suit. The narrow suit was m
 - `HEMS` (rows of the mesh along the front edge), the tie's depth and the folds that start at the button follow `HEM_Y`, `BREAK_Y` and `BUTTON_Y` by themselves.
 - A double-breasted front, a coat without lapels or with a centre-back seam of another kind is new code in `form.py`, `pieces.py` (`cover`, `line_up`) and `gamemesh.shapes` (`lies`), not a change of numbers.
 
-**What is tied to the man's body.** For a woman's garment these come first:
+**What is tied to the man's body.** For a woman's garment these come first (`womans_suit/hers.py` and the files beside it do all of it, see "The woman's suit"):
 
 - Paths and prefix: `male_body`, `male_head` in `gameview.py` (`BODY`, `HEAD`, `pose_matrices`, `Character`, `fill`), `gamemesh.py` (`body_moves`, `skin`), `suit_drape.py` (`body_under`), `suit_parts.py` (`skin_depth`), `poke.py`; the bone prefix `male_body_rig_01:` in `export.py`. The woman's body has the same points, triangles and 69 bone names, so everything that works through bone names and point numbers carries over. The order of the bones differs from the 27th on, so never carry a bone's number from one body to the other. Her prefix is `female_body_rig_01:`.
 - Every number of the cut: her shoulders lie about 10 cm lower and she is narrower. Take level sections of the body first and draw `SECTION`, `ARMHOLE_*`, `CHEST_Z`, `CUT` anew.
@@ -181,6 +182,78 @@ Read this before a double-breasted suit or a woman's suit. The narrow suit was m
 - A strong sheen on dark wool looks like leather.
 - Pattern textures: 512 x 512, DXT5, ten mips, nothing else (they share one array).
 - Vanilla's outfit is waistcoat with shirt front, coat and legwear. The shirt accessory on top of it comes through the coat and makes vanilla look worse than it is.
+
+## The woman's suit
+
+`cwp_female_suit_tailored_01`: fitted jacket with three buttons and a flared skirt, blouse with a pointed collar, straight skirt to below the knee, all in one mesh, in six cloths with eight blouses each. The cut is that of about 1946 to 1960. Seen in the game on seven women without error lines (December 2026), all with hanging arms: heavy builds, raised arms and hands on hips have not been seen there. The shares of cloths and blouse patterns were evened out afterwards. Compared with vanilla's women's clothes in `gameview.py`, on her body, in her poses.
+
+| Garment | Points | Triangles | Texture | px/cm (a tenth of the surface has less / half / a tenth has more) | Body shapes |
+|---|---|---|---|---|---|
+| `female_coat_european_military_01` | 3,243 | 5,230 | 512 | 2.0 / 4.1 / 5.4 | 8, both for the bust among them |
+| `female_coat_european_greatcoat_01` | 7,281 | 12,224 | 512 | 3.0 / 3.3 / 3.5 | 6 |
+| `female_outfit_european_common_01` | 4,129 | 6,331 | 512 | 1.6 / 2.3 / 4.9 | 8 |
+| `female_outfit_working_class_01` | 2,041 | 3,316 | 512 | 2.7 / 3.6 / 4.3 | 6 |
+| `female_outfit_european_royal_01` | 3,665 | 5,961 | 1024 | 3.3 / 3.7 / 13.7 | 8 |
+| `female_outfit_european_agitator_01`, the closest in kind | 3,076 | 5,064 | 512 | 1.3 / 1.8 / 5.1 | 6 |
+| ours | 5,033 | 8,804 | 2048 | 6.3 / 11.0 / 17.9 (skirt 9, back 11, sleeves 15, fronts 18, lapels 20.5; lining and facings, hardly ever seen, 5 to 6) | 8 |
+
+**Its folder**, `tools/3d/clothes/womans_suit/`, changes more than numbers. `hers.py` runs the common file of the same name for her: every `male_` path, entity and bone prefix is read as `female_`, constants get our values, and where a height of the man's body stands in the middle of a line, that text is exchanged. If a common file no longer has the text, the step stops and names it. Run it like the narrow suit: `python3 run.py womans_suit suit_drape`, then `suit_parts`, `pieces`, `gamemesh`, `export OUT_DIR`, `bake OUT_DIR 2048`, `poke ENTITY all`, `flecks ENTITY`. `dyes MOD_ROOT` is her own and writes `accessory_variations/cwp_womans_suit.txt`. With `CWP_DRAFT=1` `gamemesh` packs the texture in seconds instead of minutes, for a look at the shape; every new layout needs a new bake. The quick look in Blender works through `run.py` too: `run.py womans_suit blender_preview ENTITY --beside female_outfit_european_agitator_01_entity`.
+
+**Another garment for women** needs the same `hers.py`, `gameview.py`, `stand.py` (her joints and how her trunk shares its weights) and `poke.py`: move them to a folder of their own then, instead of copying.
+
+**What is different from the man's**
+
+- A woman's jacket closes right over left. The suit is cut and sewn like the man's, and `export.py` turns the finished mesh over, bones and triangles included. So what every other file calls left ends up on her right.
+- The bust is added to the level sections in `form.py` (`BUST`: where, how far forward, how it runs out), and the dart that shapes it runs from under it over the waist into the pocket flap (`DART` in `bake.py`). The front edge stays closed down to the lowest of three buttons (`swing`).
+- Her sleeves are a third slimmer than his: 31 cm round the upper arm, 27 at the elbow, 21 at the end (vanilla's agitator jacket 33.5, 26.5, 19.3). The folds had to shrink with them (`DEEP`, `NET`, `RIDGES` in `sleeves.py`).
+- The skirt is one tube, a piece of its own in `pieces.py` with drawn folds (`SKIRT` and `LAP` in `folds.py`). Its weights (`weights` in `gamemesh.py`) go with the thigh at the sides, with both thighs in the middle, and only partly with the knee, or it bends like a trouser leg. Where it lies under the jacket it takes the jacket's weights and body shapes.
+- Two shapes more, for the bust: `bustsizemin` and `bustsizemax` in the entity are `bust_size_min` and `bust_lift` in the body's files (`BUST` in `gameview.py`).
+- The texture has no tie and no handkerchief: red is wool, blue the blouse. A cloth can have up to three colours beside its ground (`SUITS` in `dyes.py`: the tweed has a light yarn and two kinds of dyed knots).
+
+**Traps**
+
+- The hem of jacket and skirt has to go with both thighs alike in the middle, before and behind (`stand.py`). Held by the hips it stayed behind when a leg moved, and the hem had a step.
+- The skin round her armpit goes wholly with the arm. With the hands on the back it came through behind the armhole until the seam went further with the arm there too (`SHARE`). In front the same change opened the armpit on the child's build, so it stands only for the back. Builds with thick arms get extra room there (`stout` in `gamemesh.shapes`).
+- On top of the shoulder her skin goes with the collarbone, but the men's table let the jacket go a third of the way with the arm there. With an arm raised (`hattop_idle`, `struggle_umbrella_idle`) the cloth turned in and skin came out beside the collar, on the plain build too (first and last row of `SHARE`).
+- Of the neck band only the inside is drawn, of the blouse's collar only the outside. The band ended 1 to 3 mm from the fold, and on the far side of the neck the background showed through the slit. Now it follows the fold, with its points where the collar has them (`closed` in `pieces.py`).
+- The jacket's collar lies a little off the shoulder. One looks in under its edge as far as the neck seam, and past the seam blouse and skin showed as light flecks, most on heavy builds. A strip from the seam up to the collar's fold closes it, as the stand of a sewn collar does (`collar_stand` in `pieces.py`).
+- What only rests on the jacket shows the background under its edge as soon as it stands at the outline. Pocket flaps and buttons therefore run 3 mm down into the cloth (`foot` and `build` in `pieces.py`). From the side one also looks in behind the front edge and behind the lapel's fold, so the facing goes from the hem up to the collar (`FACING`).
+- `poke.py` cannot find such places: every layer lies where it belongs, and one looks past it. `flecks.py` does. It draws all poses on eight builds from the cameras that the game's windows use and from seven directions more, and lists small patches of skin, blouse or background in the middle of the cloth (one minute). It would serve the men's suits as well.
+- The game never moves the body shapes as far as `poke.py`'s extremes. `01_genes_morph.txt` gives an adult at most `fat` 0.45, `thin` (tall) or `thick` (short) 0.5 and `gaunt` 1 (the age curve adds up to 0.4 after 70), `old` reaches 0.4 at 90 (men 0.5), `infant` is 0 from the age of 15, and no gene moves the two bust shapes. Our `cwp_weight.txt` does push some characters to the full 0.45. So judge a fault by `heaviest` and the builds after it in her `poke.py`, not by `fat` 1.
+- On heavy builds the jacket's collar sank into the blouse's (`clear` keeps them apart), and the upper corner of the fronts came through the collar on top of it, which looked like black specks (`cover` in `pieces.py` sinks it by 4 mm).
+- The lower corner of each front is one point where all rows of the grid meet. The pass that settles the game mesh on the fine cloth pushes the points round it over the hem, so they keep their place (`settle`). Hem and front edge also run into each other there in one straight line, so a normal has no direction: the turned edge stood up as a light fleck until those cells took their neighbour's (`grid_normals` in `pieces.py`). The round corner of the pocket flaps had the same.
+- The belly of the `fat` body sags by 5 cm, its sides by 1. A jacket that follows the skin sags with it: the pocket flaps slope and the lowest button slides away from the others. Below the waist ours sinks by one measure all round (`levelled` in `gamemesh.py`). Vanilla's coats sag by up to 8 cm; the men's suits follow the skin too and could use the same function. With her hands on her hips the row of buttons still bends, but that is her trunk: 12 to 14 degrees, 16 to 17 on vanilla's military coat (`general_vs_left_handships`).
+- A thin turned edge is seen from its side and takes its colour from one of the smallest texture levels (the game's portrait shader samples without anisotropy). There wool, white blouse and undyed lining are mixed, and on dark cloth that shows as light specks along pocket flaps and lapels at portrait size. So blouse, buttons and lining keep some 12 pixels from the wool in the layout (`ROOM` in `gamemesh.py`), and in the mask's levels from the fifth on everything is wool but what is wholly blouse (`save_mask` in `bake.py`). The men's suits are packed and saved without this.
+
+**Who wears it.** `cwp_female_tailored_suit_clothes` in `portrait_modifiers/cwp_clothes.txt`, weight 4000, for adult civilian women without regional dress. It has no last year, although the cut is one of the 1940s and 1950s: the only other clothes for them are vanilla's long dresses (`cwp_female_civilian_clothes`, 1000). Give it an end when there is something newer.
+
+A weight is a rank, not a share ("How often it is worn" below). So:
+
+| Character (civilian woman, no regional dress) | Wears |
+|---|---|
+| Western leader, politician or agitator, business leaders included | always the suit; the long dresses (1000) never show |
+| Western agitator of the trade unions or the rural folk | suit or working dress, half and half |
+| African, not in business, from 1980 or in a communist country | suit or African dress, half and half |
+| Chinese, Korean or Vietnamese in a communist country | never the suit: Zhongshan suit |
+
+The numbers inside the gene's template (cloths) are true shares, because `range = { 0 1 }` draws evenly over them; four cloths among seven women agree with that. So are the weights of the blouse patterns in the accessory variation, as far as seen (one patterned blouse in seven).
+
+Women in regional dress never wear it. Women's uniforms and monarchs have entries of their own. The women of the pop portraits still wear vanilla's bustle dress when they are clerks, engineers, bureaucrats, academics, capitalists or aristocrats: `cwp_suit_clothes` gives such pops vanilla's `european_civilian_coats`, and `female_outfit_european_common_01` is that template's female half. A template with the same men's coats and our suit for women would mend it (one more gene index).
+
+**Open**
+
+- Untested in game: the variations with their own weaves, whether the tweed's herringbone stays calm when the portrait moves, how often the suit is seen.
+- Chest and shoulders are smoother than on vanilla's agitator jacket, which is draped. A pressed suit is, but from 3 times portrait size on vanilla shows more small folds.
+- The blouse is nearly flat in relief and almost pure white in full light. Vanilla's are as well.
+- With crossed arms the sleeves' painted hollows stay where they were painted, as vanilla's do.
+- Pixels of skin that `poke.py` counts over 76 poses: 1,398 on the plain build, 1,386 on the heaviest that the game makes, 1,317 with `fat` 1 (other garments' numbers: "What is open" below). It is the look into the cuffs when a hand is bent and into the collar when she bends forward. With `fat` 1, which no character reaches, a few pixels are left beside the collar when an arm is raised (`struggle_umbrella_idle`). Blouse through the jacket at the neck: none on any of 18 builds.
+- From exactly the side of her trunk a hair-thin slit of background or blouse is left behind the front edge between two buttons in a few poses (`general_vs_right_handships`; widest on the gaunt build in `idlefarmer1_1`), and behind the fold of the lapel (`holyscripture_idle`). The game's cameras hardly see it: over 76 poses on eight builds `flecks.py` finds nothing from `camera_body` and `camera_event_left`, 8 and 10 pixels from `camera_event_right` and `camera_duel_01`, 189 from `camera_duel_02`, which stands 40 degrees to the side.
+- `poke.py` also counts fair sights as wrong layers: the far lapel from exactly the side, the blouse's collar in front of the jacket's beside the neck, the band's inside behind the neck, the front over the sunk rim of a button.
+- Long loose hair (`female_hair_arabic_01`) sinks a little into the lapels on heavy builds.
+- At 5 times portrait size the outline of the blouse's cuff is angular.
+- From the side the jacket's skirt stands out behind, close to the fashion of 1947. A plainer jacket of the late 1950s hangs closer.
+- Below the skirt legs and feet are bare. No portrait camera sees that far down.
+- The proportions come from what is generally known of the period's cut, not from measured garments.
 
 ## What is open
 
