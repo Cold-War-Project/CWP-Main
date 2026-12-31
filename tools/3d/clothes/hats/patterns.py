@@ -66,7 +66,7 @@ def felt(out):
     h = 0.0013 * hair + 0.0030 * tuft + 0.0022 * fuzz(rng, 3.2, 3.2)
     figure = 0.30 + 0.17 * fleck + 0.05 * tuft + 0.04 * fuzz(rng, 14, 14)      # lighter hairs mixed in
     shade = 0.93 + 0.018 * hair + 0.012 * tuft
-    return tile(out, "cwp_hat_felt", figure, h, 13.5, (shade, 0.08, 0.0, 0.88 + 0.015 * tuft))
+    return tile(out, "cwp_hat_felt", figure, h, 13.5, (shade, 0.035, 0.0, 0.88 + 0.015 * tuft))
 
 
 def grosgrain(out):
@@ -85,7 +85,7 @@ def grosgrain(out):
 TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93)}       # and their mean shading
 
 # colours as they shall look (sRGB): felt, its lighter hairs, ribbon, its threads; all 8 rows of a palette vary them a little
-HATS = {"homburg_black": ("felt", (0.066, 0.066, 0.070), (0.094, 0.094, 0.100), (0.072, 0.072, 0.078), (0.098, 0.098, 0.106)),
+HATS = {"homburg_black": ("felt", (0.048, 0.048, 0.051), (0.072, 0.072, 0.077), (0.056, 0.056, 0.061), (0.080, 0.080, 0.087)),
         "homburg_dark_grey": ("felt", (0.188, 0.191, 0.200), (0.262, 0.266, 0.276), (0.098, 0.099, 0.106), (0.135, 0.136, 0.144))}
 
 

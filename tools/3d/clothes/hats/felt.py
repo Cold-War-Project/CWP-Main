@@ -36,9 +36,8 @@ def low(h, crown=560, step=8, fine=6):
     parts = [L.dome(q["crown"], start, step, crown)]
     w = L.lengths(U).mean(1)
     end = int(np.searchsorted(w, w[-1] - h.bound + 0.15)) if h.bound else len(U) - 1
-    ends = step if h.bound else fine
-    parts.append(L.ring(q["brim"], L.pick(U[: end + 1], 4), ends))
-    parts.append(L.ring(q["under"], L.pick(q["under"].P[: end + 1], 4), ends, size=0.8))
+    parts.append(L.ring(q["brim"], L.pick(U[: end + 1], 4), fine))  # as many corners as the edge has: else slits open beside it
+    parts.append(L.ring(q["under"], L.pick(q["under"].P[: end + 1], 6 if h.bound else 4), fine, size=0.8))   # a rolled brim shows its lower side
     if h.bound:
         parts.append(L.ring(q["binding"], L.pick(q["binding"].P, 6, 6.0), fine, start=w[-1] - h.bound + 0.4, seam=144, twist=True))
     else:

@@ -142,9 +142,9 @@ def hair(h, shell, tags=("cap1",), n=300, low=0.0):
     return np.concatenate(out, 1)
 
 
-def solve(res, w, K, V, scale, weight, lam=0.3, cap=60.0, rounds=25, free=None):
+def solve(res, w, K, V, scale, weight, lam=0.3, cap=200.0, rounds=25, least=0.0):
     """Gauss-Newton for weights w (not negative, together 1) and amounts K (shapes, up/back/tilt); res(w, U) gives the faults of every head
-    for its own U = V K. A fault counts up to `cap`: a head that cannot be helped does not spoil the rest."""
+    for its own U = V K. A fault counts up to `cap`: a head that cannot be helped does not spoil the rest. least: smallest weights."""
     n, (a, m) = len(w), K.shape
     scale = np.asarray(scale, float)
     keep = np.r_[np.zeros(n), np.full(a * m, lam)]
@@ -162,8 +162,9 @@ def solve(res, w, K, V, scale, weight, lam=0.3, cap=60.0, rounds=25, free=None):
         for _ in range(8):
             one = np.r_[np.ones(n), np.zeros(a * m)][:, None]
             x = np.linalg.solve(np.block([[H + mu * np.diag(np.diag(H) + 1e-6), one], [one.T, np.zeros((1, 1))]]), np.r_[-g, 0.0])[:-1]
-            w1 = np.maximum(w + x[:n], 0)
-            w1, K1 = w1 / w1.sum(), K + x[n:].reshape(a, m) * scale
+            w1 = np.maximum(w + x[:n], least)
+            free = w1 > least
+            w1, K1 = np.where(free, w1 * (1 - w1[~free].sum()) / w1[free].sum(), w1), K + x[n:].reshape(a, m) * scale
             r1 = res(w1, V @ K1)
             c1 = cost(r1, full(w1, K1))
             if c1 < c:
@@ -251,13 +252,13 @@ class Fit:
     def res(self, w, U):
         skin, hair, off, tilt, bend = self.look(w, U)
         cut, through, near = np.minimum(skin - 0.12, 0), np.minimum(hair - 0.03, 0), skin[:, self.front].min(1) - self.band
-        return np.stack([np.sqrt((cut ** 2).sum(1)) / 0.10, np.sqrt((through ** 2).sum(1)) / 0.3, np.maximum(near - 0.15, 0) / 0.40,
+        return np.stack([np.sqrt((cut ** 2).sum(1)) / 0.10, np.sqrt((through ** 2).sum(1)) / 0.2, np.maximum(near - 0.15, 0) / 0.40,
                          np.where(off[:, 1] < 0, off[:, 1] / 0.45, off[:, 1] / 0.9), tilt / 3.5, bend / 0.18], 1)
 
-    def solve(self, shapes=SHAPES):
+    def solve(self, shapes=SHAPES, sides=0.0):
         """The first row of K is what all heads want: it becomes part of the seat."""
         V = np.stack([np.ones(len(self.weight))] + [self.h.value[:, self.h.attr.index(a)] for a in shapes], -1)
-        w, K, c = solve(self.res, np.array([0.5, 0.45, 0.05]), np.zeros((V.shape[1], 3)), V, (0.1, 0.1, 1.0), self.weight)
+        w, K, c = solve(self.res, np.array([0.5, 0.45, 0.05]), np.zeros((V.shape[1], 3)), V, (0.1, 0.1, 1.0), self.weight, least=np.array([0.0, sides, 0.0]))
         self.w, self.K, self.V, self.cost, self.shapes = w, K, V, c, shapes
         return self
 
@@ -271,12 +272,13 @@ class Fit:
         return skin, hair, off, tilt, bend
 
 
-def fitted(name, heads, fourth="head_mid", shapes=()):
-    """Settles one hat; build.WISH holds where it should sit by its looks, and the solver stays near that."""
+def fitted(name, heads, fourth="head_mid", shapes=(), sides=0.5):
+    """Settles one hat; build.WISH holds where it should sit by its looks, and the solver stays near that. sides: least share of the two
+    side bones. Left alone the solver takes about 0.3, and then hair shows above the ears of the widest heads."""
     H, wish = build.BLOCKED[name]["shape"], build.WISH[name]
     q = {p.name: p for p in build.blocked.pieces(H)}
     shell = Shell(q["crown"], wish, q["under"])
-    f = Fit(heads, shell, build.seated(q["under"].P[0, 0], wish), thick=H.thick, fourth=fourth).solve(shapes)
+    f = Fit(heads, shell, build.seated(q["under"].P[0, 0], wish), thick=H.thick, fourth=fourth).solve(shapes, sides)
     r = lambda a: np.round(np.asarray(a, float), 3).tolist()
     side = round(float(f.w[1]), 3)
     carry = {"skull": round(1 - side - round(float(f.w[2]), 3), 3), "sides": side, fourth: round(float(f.w[2]), 3)}

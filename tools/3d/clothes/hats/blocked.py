@@ -286,10 +286,9 @@ def pieces(h):
 
 
 # ---------------------------------------------------------------- the three hats
-HOMBURG = Hat(high=(12.0, 12.3, 12.1), lean=(0.75, 0.75, 0.9), box=7.0, dent=(3.1, 4.2), dent_z=(-8.0, -1.5, 4.5, 9.2), dent_ends=(0.40, 0.36),
-              brim=(5.5, 5.45, 5.4, 5.45, 5.5), foot=(-0.20, 0.10, -0.20), start=(-3, 0, 3, 0, -3), end=(98, 104, 112, 104, 98), curl=0.55, curve=1.0, thick=0.26,
+HOMBURG = Hat(wide=8.76, high=(12.4, 12.4, 12.1), lean=(0.45, 0.75, 0.9), box=8.0, dent=(3.1, 4.0), dent_z=(-8.0, -1.5, 4.5, 9.2), dent_ends=(0.36, 0.34),
+              brim=(5.4, 5.7, 6.0, 5.7, 5.6), foot=(-0.45, 0.45, -0.45), start=(-6, 8, 18, 8, -6), end=(100, 124, 150, 124, 100), curl=0.40, curve=1.0, thick=0.26,
               bound=1.1, band=4.9, bow=(97.0, 3.6, 3.6, "bow"), seed=3)
-# In front the brim first rises a little and turns down only towards its edge: snapped down, and yet the eyes keep as much light as under vanilla's hats
 FEDORA = Hat(high=(11.6, 12.4, 11.6), lean=(1.9, 1.35, 1.9), box=3.6, taper=0.16, dent=(2.5, 4.0), dent_z=(-6.6, 0.5, 4.0, 8.0), dent_ends=(0.18, 0.0),
              pinch=(1.8, 6.9, 8.7, -6.0, 3.1, 3.3), brim=(5.5, 5.6, 5.4, 5.5, 5.6), foot=(-0.15, 0.10, -0.05), start=(13, 12, 13, 14, 13), end=(-24, 4, 36, 58, 64),
              curl=0.12, curve=1.3, band=3.5, bow=(97.0, 3.3, 3.4, "tail"), seed=5)

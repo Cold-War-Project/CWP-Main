@@ -185,12 +185,63 @@ def make(name, seat, textures=True, out=None, size=1024):
     return m, parts, uvs
 
 
+# what a portrait modifier can ask for besides one kind (all its colours) or one colour, with the weights of what is in it
+GROUPS = {"felt": ("Statesmen and officials about 1946 to 1965, before men went bareheaded", {"homburg_black": 3, "homburg_dark_grey": 2, "fedora_grey": 3, "fedora_brown": 2, "fedora_charcoal": 3, "fedora_navy": 2}),
+          "sober": ("Dark ones only: ministers, funerals, state visits", {"homburg_black": 3, "homburg_dark_grey": 1, "fedora_charcoal": 2})}
+WEIGHTS = {"homburg": (3, 2), "ushanka": (3, 2, 2), "fedora": (3, 2, 3, 2)}
+
+
+def scripts():
+    """The accessories and their gene. The tag cap1 swaps his hair for the flattened cut vanilla keeps for low hats."""
+    text = "# Hats of the Cold War. Models: gfx/models/portraits/cwp_hats. Written by tools/3d/clothes/hats/build.py\n"
+    for hat, colours in COLOURS.items():
+        for c in colours:
+            text += f'''
+cwp_hat_{hat}_{c} = {{
+	set_tags = "cap1"
+	entity = {{ required_tags = "" shared_pose_entity = head entity = "cwp_hat_{hat}_{c}_entity" }}
+}}
+'''
+    p = MOD / "gfx/portraits/accessories/cwp_hats.txt"
+    p.write_text(text, encoding="utf-8-sig", newline="\n")
+    there = {f"{h}_{c}" for h, cs in COLOURS.items() for c in cs}
+    rows = []
+    for hat, colours in COLOURS.items():
+        w = WEIGHTS.get(hat, (1,) * len(colours))
+        rows.append((hat, "", {f"{hat}_{c}": k for c, k in zip(colours, w)}))
+        rows += [(f"{hat}_{c}", "", {f"{hat}_{c}": 1}) for c in colours if len(colours) > 1]
+    rows += [(k, when, {n: w for n, w in g.items() if n in there}) for k, (when, g) in GROUPS.items()]
+    text = """# Own accessory gene for hats, so that no vanilla gene file is overwritten. Written by tools/3d/clothes/hats/build.py
+# Index 0 is what every character without a modifier gets, so it must stay empty. Only men have these hats.
+# Whoever gets one must get no_headgear in the vanilla gene headgear, or he wears two.
+special_genes = {
+	accessory_genes = {
+		cwp_hats = {
+			inheritable = no
+
+			no_cwp_hat = {
+				index = 0
+				male = {
+					1 = empty
+				}
+				female = male
+				boy = male
+				girl = male
+			}
+"""
+    for i, (key, when, w) in enumerate(rows, 1):
+        text += "\n" + (f"\t\t\t# {when}\n" if when else "") + f"\t\t\tcwp_hat_{key} = {{\n\t\t\t\tindex = {i}\n\t\t\t\tmale = {{\n"
+        text += "".join(f"\t\t\t\t\t{k} = cwp_hat_{n}\n" for n, k in w.items()) + "\t\t\t\t}\n\t\t\t\tfemale = {\n\t\t\t\t\t1 = empty\n\t\t\t\t}\n\t\t\t\tboy = female\n\t\t\t\tgirl = female\n\t\t\t}\n"
+    (MOD / "common/genes/cwp_genes_hats.txt").write_text(text + "\t\t}\n\t}\n}\n", encoding="utf-8-sig", newline="\n")
+
+
 def main(args):
     seats, only = json.loads(SEATS.read_text()), [a for a in args if not a.startswith("--")]
     for name in COLOURS:
         if not only or name in only:
             make(name, seats[name], "--mesh" not in args)
     patterns.write(MOD)
+    scripts()
 
 
 if __name__ == "__main__":
