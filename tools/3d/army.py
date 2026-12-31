@@ -55,7 +55,7 @@ MODELS = {
     "cwp_army_tank_modern_01": ("army_tank_modern", TANK, "tank"),
     "cwp_army_gun_towed_01": ("army_gun_towed", GUN, "gun"),
     "cwp_army_gun_tracked_01": ("army_gun_tracked", GUN, "gun"),
-    "cwp_army_gun_rocket_01": ("army_gun_rocket", GUN, "gun"),
+    "cwp_army_gun_rocket_01": ("army_gun_rocket", GUN, "salvo"),
     "cwp_army_gun_light_01": ("army_gun_light", GUN, "gun"),
     "cwp_army_gun_missile_01": ("army_gun_missile", GUN, "still"),
     "cwp_army_gun_strike_01": ("army_gun_strike", GUN, "gun"),
@@ -86,7 +86,7 @@ def paint():
             s.rivets(y, 21)
         s.colour[0] *= 1.25
         s.blots(field.DUST, 1.0, 0.45, 60, 16)
-        s.blots(field.RUST, 2.0, 0.6, 10, 6)
+        s.blots((104, 74, 50), 1.6, 0.35, 10, 5)
         s.runs(30, np.array(colour) * 0.55, 0, 0.5, 0.4, 3, 0.8)
         s.foot(0.35, 0.78)
     s = sheet.strip("camo", 64, (76, 84, 52), 175, 90)
@@ -169,6 +169,7 @@ SOLID = """		shader = "standard"
 FIRE = {  # kind: (particle at the muzzle, seconds between shots, sound)
     "tank": ("arms/heavy_tank_firing", (1.0, 5.5), "event:/SFX/Animation/weapons/artillery/heavy_tank/wpn_artillery_heavy_tank_shot"),
     "light": ("arms/light_tank_firing", (1.0, 2.1, 3.2), "event:/SFX/Animation/weapons/cavalry/renault-ft/wpn_artillery_light_tank_shot"),
+    "salvo": ("arms/siege_firing", (0.8, 1.1, 1.4, 1.7, 2.0, 2.3), "event:/SFX/Animation/weapons/artillery/heavy_tank/wpn_artillery_heavy_tank_shot"),
     "gun": ("arms/siege_firing", (1.2,), "event:/SFX/Animation/weapons/artillery/heavy_tank/wpn_artillery_heavy_tank_shot"),
 }
 
