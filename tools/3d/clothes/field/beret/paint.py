@@ -87,15 +87,11 @@ def shade_from(tx, felt, strap):
         V.append(v), T.append(t + n)
         n += len(v)
     V, T = np.concatenate(V), np.concatenate(T)
-    i = np.random.default_rng(1).permutation(len(tx.P))              # shuffled, or the turned rays leave a pattern of stripes
-    out = np.empty((2, len(i)), np.float32)
-    out[0, i] = light(tx.P[i], tx.N[i], V, T, 72, 1.0, 16.0, 0.05)
-    out[1, i] = light(tx.P[i], tx.N[i], V, T, 40, 0.12, 2.2, 0.03)
-    return out
+    return np.stack([light(tx.P, tx.N, V, T, *a, at=(tx.x, tx.y)) for a in ((72, 1.0, 16.0, 0.05), (40, 0.12, 2.2, 0.03))])
 
 
 def wreath(x, y):
-    """The badge's face, cm: two laurel branches round a plain boss, tied below. No country's, nobody's rank."""
+    """The badge's face, drawn 3.24 cm across: two laurel branches round a plain boss, tied below. No country's, nobody's rank."""
     r, h = np.hypot(x, y), np.zeros_like(x)
     for side in (1, -1):
         for i, t in enumerate(np.linspace(168, 26, 10)):
@@ -151,7 +147,8 @@ def main(root, size, again=False):
     stitch = bump(e, 0.055) * (0.62 + 0.38 * np.cos(cm * 2 * np.pi / 0.30))
     h = np.where(leather, 0.0040 * n_(1.6) + 0.0045 * n_(5) + 0.005 * n_(18) - 0.026 * stitch - 0.05 * bump(seam, 0.06), h)
     face = np.zeros(len(h))
-    face[metal] = wreath(*tx.at[metal].T)
+    small = PIN["r"] / 1.62
+    face[metal] = small * wreath(*tx.at[metal].T / small)
     h = np.where(metal, face, h)
     F = tx.bend(tx.N, h)
     n = tx.tangent(F)
@@ -176,13 +173,15 @@ def main(root, size, again=False):
     col = v[:, None] * (1 + dusk * np.array([0.05, -0.03, 0.05]))
     hide = 0.115 * (0.45 + 0.55 * far) * (0.40 + 0.60 * near) * (1 + 0.10 * n_(6) + 0.05 * n_(2)) * (1 - 0.55 * stitch) * (1 - 0.6 * bump(seam, 0.07)) + 0.035 * ridge
     hide = hide + 0.03 * bump(top - 0.28, 0.14)                      # rubbed bright along its upper edge
+    lip = np.where(leather, np.clip((np.interp(mesh.LIP, strap.q, strap.cm) - q) / 0.3, 0, 1), 0)
+    hide = hide * (1 - 0.5 * lip)                                    # inside there is only shadow
     col = np.where(leather[:, None], hide[:, None] * np.array([1.02, 0.98, 0.95]), col)
-    deep = np.clip((tx.blur(face, 5 * px) - face) / 0.030, 0, 1)
+    deep = np.clip((tx.blur(face, 5 * px) - face) / 0.030 / small, 0, 1)
     brass = METAL * (1 - 0.72 * deep) * (0.35 + 0.65 * near) * (1 - 0.25 * np.clip(-c1 / 6, 0, 1)) + 0.16 * np.clip(c1 / 6, 0, 1)
     col = np.where(metal[:, None], brass[:, None] * (1 + deep[:, None] * np.array([0.0, -0.05, -0.12])), col)
     save("diffuse", col, "DXT1")
     rough = np.select([wool, leather], [0.90, 0.46 + 0.05 * n_(4) + 0.10 * (1 - near)], 0.38)
-    save("properties", np.c_[np.zeros(len(n)), np.select([wool, leather], [0.0, 0.05], 0.42), np.where(metal, 1.0, 0.0), rough])
+    save("properties", np.c_[np.zeros(len(n)), np.select([wool, leather], [0.0, 0.05 * (1 - lip)], 0.42), np.where(metal, 1.0, 0.0), rough])
     save("masks", np.c_[wool, metal, 0 * wool, 0 * wool].astype(float))
 
 

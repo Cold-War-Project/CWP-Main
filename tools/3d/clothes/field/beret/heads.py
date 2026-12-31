@@ -5,6 +5,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.optimize import nnls
+from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent.parent), str(HERE.parent.parent.parent)]
@@ -76,3 +78,56 @@ def bind(genes):
         T, Q, S = T + t1 - t0, times(Q, times(q0 * [-1, -1, -1, 1], q1)), S * s1 / s0
     idx, W = world(names, T[None], Q[None], S[None], gv.parents(HEAD.skeleton))
     return {n: W[0, i] for n, i in idx.items()}
+
+
+# bones that hold still when the face moves
+STILL = ["bn_h_" + b for b in ("head", "head_mid", "skull", "skull_l_side", "skull_r_side", "forehead_main", "forehead_mid", "forehead_l_side", "forehead_r_side", "midhead_l_side", "midhead_r_side")]
+NAMES = [b.split(":")[-1] for b in HEAD.bones]
+HOME = gv.inverse_bind(HEAD.skeleton)
+
+
+def skinned(P, ix, w, bones, M):
+    """Points moved by the bones they hang on."""
+    T = np.array([M[b] @ HOME[NAMES.index(b)] for b in bones])
+    w = np.where(ix < 0, 0, w)
+    w = np.c_[w[:, :3], 1 - w[:, :3].sum(1)]
+    T = np.einsum("vc,vcij->vij", w, T[np.maximum(ix, 0)])
+    return np.einsum("vij,vj->vi", T[:, :3, :3], P) + T[:, :3, 3], T[:, :3, :3]
+
+
+def some(count, low=0.2, high=0.8):
+    """Head shapes to try things on: none, each gene alone at both ends, then mixtures of all."""
+    out = [{}] + [{g: v} for g in GENES for v in (low, high)]
+    rng = np.random.default_rng(7)
+    while len(out) < count:
+        out.append({g: float(np.clip(0.5 + rng.choice([-1, 1]) * abs(rng.normal(0, 0.15)), low, high)) for g in GENES})
+    return out[:count]
+
+
+def follow(P, spread):
+    """Four bones for each point, chosen so that under every head shape it goes where the skin below it goes (evened out over `spread`
+    cm). Only bones that hold still when the face moves."""
+    p, t, top = HEAD.p, HEAD.tri, HEAD.p[:, 1].max()
+    area = np.zeros(len(p))
+    np.add.at(area, t.ravel(), np.repeat(np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1) / 6, 3))
+    use = (p[:, 1] > top - 14) & ~((np.abs(p[:, 0]) > 7.3) & (p[:, 1] < top - 9.0)) & ~((p[:, 1] < top - 10) & (p[:, 2] < 0))
+    q = p[use]
+    d = ((q[cKDTree(q).query(P)[1]][:, None] - q[None]) ** 2).sum(-1)
+    k = area[use] * np.exp(-d / 2 / np.broadcast_to(spread, len(P))[:, None] ** 2)
+    k /= k.sum(1, keepdims=True)
+    A, D = [], []                                                    # what each bone does to the points, what the skin does
+    for g in GENES:
+        for v in (0.15, 0.85):
+            M = bind({g: v})
+            D.append(k @ (skinned(q, HEAD.ix[use], HEAD.w[use], NAMES, M)[0] - q))
+            T = [M[b] @ HOME[NAMES.index(b)] for b in STILL]
+            A.append(np.stack([P @ m[:3, :3].T + m[:3, 3] - P for m in T], -1))
+    A, D = np.stack(A, 1).reshape(len(P), -1, len(STILL)), np.stack(D, 1).reshape(len(P), -1)
+    ix, w, off = np.zeros((len(P), 4), int), np.zeros((len(P), 4)), np.zeros(len(P))
+    for i, (a, d) in enumerate(zip(A, D)):
+        a1, d1 = np.r_[a, np.full((1, len(STILL)), 30.0), 0.05 * np.eye(len(STILL))], np.r_[d, 30.0, np.zeros(len(STILL))]
+        best = np.argsort(-nnls(a1, d1)[0])[:4]
+        x = nnls(a1[:, best], d1)[0]
+        ix[i], w[i] = [NAMES.index(STILL[b]) for b in best], x / x.sum()
+        off[i] = np.abs(a[:, best] @ w[i] - d).max()
+    return ix, w, off

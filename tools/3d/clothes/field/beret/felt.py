@@ -36,7 +36,7 @@ def _settle(x, im, tri, e, rest, ke, soft, b, bw, kb, give, bent, goal, kt, home
                 continue
             dx, dy, dz = x[i, 0] - x[j, 0], x[i, 1] - x[j, 1], x[i, 2] - x[j, 2]
             L = math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9
-            k = ke[q] if L > rest[q] else ke[q] * soft
+            k = ke[q] if L > rest[q] else ke[q] * soft[q]
             la = -(L - rest[q]) / (w + i2 / k) / L
             x[i, 0] += im[i] * la * dx
             x[i, 1] += im[i] * la * dy
@@ -101,14 +101,14 @@ def _settle(x, im, tri, e, rest, ke, soft, b, bw, kb, give, bent, goal, kt, home
 
 def settle(x, mass, tri, e, rest, ke, b, h, kb, body, gap, pull, *, held=None, goal=None, kt=None, home=None, soft=0.5, give=0.5, bent=0.0, thick=0.35, apart=1.6,
            steps=3000, dt=1 / 1500, drag=5.0, grip=0.15, calm=80.0, every=10):
-    """x: points; e, rest, ke: springs, lengths, strength; b: runs of three points, h: their two distances laid flat, kb: stiffness, give: at which bend it
+    """x: points; e, rest, ke: springs, lengths, strength; soft: the share of it left against being pushed together; b: runs of three points, h: their two distances laid flat, kb: stiffness, give: at which bend it
     begins to crease, bent: the bend it has at rest; body: from body_field; gap: how far off it each point stays; pull: the acceleration, one for all or for each point; held: points that lie on their goal; home: places laid flat."""
     A = lambda a: np.ascontiguousarray(a, float)
     n = len(x)
     im = 1 / np.maximum(mass, 1e-5)
     im = np.where(held, 0, im) if held is not None else im
     phi, org, cell = body
-    x, v = _settle(A(x).copy(), A(im), np.asarray(tri, np.int64), np.asarray(e, np.int64), A(rest), A(ke), soft, np.asarray(b, np.int64), A(1 / np.asarray(h)), A(kb), A(np.broadcast_to(give, len(b))), A(np.broadcast_to(bent, len(b))),
+    x, v = _settle(A(x).copy(), A(im), np.asarray(tri, np.int64), np.asarray(e, np.int64), A(rest), A(ke), A(np.broadcast_to(soft, len(e))), np.asarray(b, np.int64), A(1 / np.asarray(h)), A(kb), A(np.broadcast_to(give, len(b))), A(np.broadcast_to(bent, len(b))),
                    A(x if goal is None else goal), A(np.zeros(n) if kt is None else kt), A(x if home is None else home), A(phi), A(org), cell, A(np.broadcast_to(gap, n)),
                    A(np.broadcast_to(pull, (n, 3))), thick, apart, steps, dt, drag, grip, calm, every, np.zeros((8 * n, 2), np.int64))
     assert np.isfinite(x).all()

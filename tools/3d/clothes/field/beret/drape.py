@@ -4,41 +4,56 @@ Step 1:  python3 drape.py [OUT.pkl]          (coordinates of the head's mesh: x 
 The bag is one piece: a disc, folded under at its rim, running back in to the band. First it is drawn down to the right, as the
 hand does that shapes it wet, then it hangs by its own weight and stiffness. The front left, where the badge sits, is stiffened
 and stands up."""
+import functools
 import pickle
 import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent.parent), str(HERE.parent.parent.parent)]
 
+import heads
 from body import WORK
-from cloth import body_field, sampled
+from cloth import _normals, body_field, sampled
 from felt import bends, settle
-from gamefiles import every, first, read_mesh
+from gamefiles import dds, every, first, read_mesh
 from gameview import HEAD, find_asset
 
 TOP = float(HEAD.p[:, 1].max())
 MID = np.array([0.0, -1.5])                      # middle of the skull (x, z)
-AROUND, RIM = 144, 14.2                          # points round the band; radius of the bag laid flat
+AROUND, RIM = 144, 13.6                          # points round the band; radius of the bag laid flat
 STEP = 0.5                                       # cm between rings
 EDGE = [(0, 7.9), (45, 8.5), (90, 9.9), (135, 11.5), (180, 12.4)]      # the band's lower edge: degrees from the front, cm below the crown
 HIGH = 1.35                                      # height of the leather band
-ROOM = 0.52, 0.85                                # the band's distance from the skin: at least; share of the hair's height below it, which it presses down
-CLEAR = 0.25                                     # the felt's distance from the hair
-# What the game's soldiers and townsmen have on their heads under a hat with the tag pope_cap1
-CUTS = "male_hair_european_05_entity", "male_hair_european_13_entity", "male_hair_european_08_pope_cap1_entity"
-THICK = 1.4                                      # no more room than this (the last one is thicker at the nape)
+ROOM = 0.42, -0.14                               # the band's distance from the skin: at least; more or less than the hair's height below it, which it presses down
+CLEAR = 0.10                                     # the felt's distance from the hair
+# What the game's soldiers and townsmen have on their heads under a hat with the tag pope_cap1, and how high it may push the felt, cm:
+# on top, elsewhere. (The first is what nearly all of them have. With room for all of the other two the beret would stand off everybody's head.)
+CUTS = ("male_hair_european_05_entity", 1.2, 1.2), ("male_hair_european_13_entity", 0.8, 1.2), ("male_hair_european_08_pope_cap1_entity", 1.0, 1.0)
+SHAPES = 30                                      # so many head shapes are tried
+SPREAD = 0.8, 2.0, 4.0                           # cm over which the skin's movement is evened out: at the band, higher up, from how high
 WEIGHT, STIFF, FIRM = 0.045, 600.0, 2.2e5        # wet felt: g/cm2, against bending (dyn cm), against stretching (dyn/cm); dry it is stiffer
-BADGE = 22.0, 20.0, 4.8                          # the stiffened front: its middle and half width (degrees, to the left), its height above the band (cm)
+BADGE = 22.0, 20.0, 4.3                          # the stiffened front: its middle and half width (degrees, to the left), its height above the band (cm)
 # The hands that shape it, as many times its weight and where to: one draws it over to the right, then the other presses the flap
 # that hangs there down against the head
-DRAW, PRESS = (6.0, (-0.66, -0.72, 0.22), 3500), (5.5, (-0.08, -0.99, 0.05), 5000)
+DRAW, PRESS = (6.0, (-0.62, -0.66, 0.42), 3500), (5.5, (0.30, -0.95, 0.05), 5000)
 REST = 0.8                                       # how firmly the crown is held meanwhile
 FLAP = -7.0, 2.5, 0.15                           # the flap begins this far to the right, over so many cm; it lies this close to hair and ear
 SHRINKS = 0.0005                                 # how little wet felt resists being pushed together: it is moulded, it does not fold
+ROLL = 0.08                                      # what is left of the flap's stiffness across its lower edge, where the hand rolls it
+# The hand's last touch: from behind the badge it draws two soft folds down and back over the ear, and presses the hollow between
+# them. Each is a line on the bag laid flat (degrees, cm from its middle, share of the strength), its half width (cm) and the
+# strength (times the felt's weight, minus = pressed in)
+HANDS = [([(20, 6.0, 0.2), (-40, 6.3, 0.8), (-85, 9.5, 1.0), (-100, 12.0, 0.6), (-106, 13.4, 0.1)], 1.8, 11.0),
+         ([(-5, 8.6, 0.3), (-42, 8.9, 1.0), (-76, 11.6, 1.0), (-88, 13.4, 0.8)], 1.3, -11.0),
+         ([(-15, 10.8, 0.3), (-45, 11.2, 1.0), (-66, 12.2, 0.6), (-74, 13.0, 0.2)], 1.4, 8.0),
+         ([(-48, 13.4, 0.4), (-62, 13.6, 1.0), (-82, 13.6, 0.6), (-110, 13.6, 0.6), (-135, 13.6, 0.3)], 1.0, -9.0),
+         ([(-148, 7.5, 0.2), (-126, 10.0, 1.0), (-120, 13.3, 1.0)], 1.5, -7.0),
+         ([(160, 13.4, 0.1), (178, 12.0, 0.7), (-165, 10.8, 1.0), (-148, 10.4, 0.9), (-137, 12.4, 0.2)], 1.5, 6.5)]
 
 
 def skull(ears=False):
@@ -49,23 +64,51 @@ def skull(ears=False):
     return HEAD.p, t[(m[:, 1] > TOP - (21 if ears else 15)) & ~ear]
 
 
+def spread(P):
+    """Over how many cm the skin's movement is evened out for a point of the beret: SPREAD, by its distance from the band's line."""
+    low = np.interp(np.degrees(np.arctan2(np.abs(P[:, 0]), MID[1] - P[:, 2])), *np.array(EDGE).T)
+    near, wide, far = SPREAD
+    return near + (wide - near) * np.clip(np.abs(P[:, 1] - TOP + low - HIGH / 2) / far, 0, 1)
+
+
+def strands(name, n=7):
+    """The meshes of a haircut, and for each the points where hair shows: which triangle, where on it. Much of the mesh is transparent."""
+    folder, tree, e = find_asset(name)
+    px = next(p for p in every(tree, "pdxmesh") if first(p, "name") == first(e, "pdxmesh"))
+    looks = every(px, "meshsettings")
+    b = np.array([(i + 1 / 3, j + 1 / 3) for i in range(n) for j in range(n - i)]) / n
+    b = np.c_[1 - b.sum(1), b]
+    for k, m in enumerate(read_mesh(str(folder / first(px, "file")))):
+        a = dds(str(folder / first(looks[min(k, len(looks) - 1)], "texture_diffuse")))[0][0][..., 3]
+        i = (np.einsum("bk,tkj->tbj", b, m.uv[0][m.tri])[..., ::-1] % 1 * a.shape).astype(int)
+        t, c = np.nonzero(a[i[..., 0], i[..., 1]] > 0.5)
+        yield m, m.tri[t], b[c]
+
+
+@functools.lru_cache(None)
 def hair():
-    """The hair's height over the skin: points of the scalp, their normals, cm."""
+    """The room the hair needs: points of the scalp, their normals, cm above them. On another head shape hair and beret do not move
+    quite alike, so it is the most that any of them needs."""
     P, N = sampled(*skull(), 0.45)
     tree, high = cKDTree(P), np.zeros(len(P))
-    for name in CUTS:
-        folder, tree_, e = find_asset(name)
-        px = next(p for p in every(tree_, "pdxmesh") if first(p, "name") == first(e, "pdxmesh"))
-        for m in read_mesh(str(folder / first(px, "file"))):
-            q = np.r_[m.p, m.p[m.tri].mean(1)]
+    ix, w, _ = heads.follow(P, spread(P))
+    shapes = [heads.bind(g) for g in heads.some(SHAPES)]
+    under = [heads.skinned(P, ix, w, heads.NAMES, M) for M in shapes]
+    away = np.clip(np.maximum((TOP - P[:, 1] - 1.5) / 2.5, (P[:, 2] - 1) / 4), 0, 1)
+    for name, top, most in CUTS:
+        most = top + (most - top) * away
+        for m, t, b in strands(name):
+            q = np.einsum("vk,vkj->vj", b, m.p[t])
             i = tree.query(q, 5)[1]
-            h = np.einsum("vkj,vkj->vk", q[:, None] - P[i], N[i]).mean(1)
-            for c, v in zip(P[i[:, 0]], h):
-                k = tree.query_ball_point(c, 1.1)
-                high[k] = np.maximum(high[k], v)
+            h, i = np.einsum("vkj,vkj->vk", q[:, None] - P[i], N[i]).mean(1), i[:, 0]
+            h = h - ((q - P[i]) * N[i]).sum(1)
+            up = np.max([((np.einsum("vk,vkj->vj", b, heads.skinned(m.p, m.ix, m.w, [k.split(":")[-1] for k in m.bones], M)[0][t]) - p[i]) * np.einsum("vij,vj->vi", R[i], N[i])).sum(1)
+                         for M, (p, R) in zip(shapes, under)], 0) + h
+            np.maximum.at(high, i, np.minimum(up, most[i]))
     d = ((P[:, None] - P[None]) ** 2).sum(-1)
-    w = np.exp(-d / 2 / 0.8 ** 2)
-    return P, N, (w @ np.minimum(high, THICK)) / w.sum(1)
+    high = np.where(d < 0.5 ** 2, high[None], 0).max(1)
+    w = np.exp(-d / 2 / 0.5 ** 2)
+    return P, N, np.maximum((w @ high) / w.sum(1), high - 0.02)
 
 
 def direction(a):
@@ -99,10 +142,25 @@ def ring(up):
     f[5:] = 0                                                        # leather does not follow every hollow
     P, _, h = hair()
     q = MID + r[:, None] * direction(a)
-    room = np.maximum(ROOM[0], ROOM[1] * h[cKDTree(P).query(np.c_[q[:, 0], y, q[:, 1]], 12)[1]].mean(1))
+    room = np.full(AROUND, ROOM[0])
+    for k in np.linspace(-0.2, HIGH + 0.1, 5) - up:                  # the same at both edges, so that it stands upright
+        i = cKDTree(P).query(np.c_[q[:, 0], y + k, q[:, 1]], 5)[1]
+        room = np.maximum(room, h[i].mean(1) + ROOM[1])
     g = np.fft.rfft(room)
-    g[7:] = 0
+    g[10:] = 0
     r = np.maximum(np.fft.irfft(f, AROUND), r - 0.10) + np.maximum(np.fft.irfft(g, AROUND), ROOM[0])
+    # where a lock would still show over the leather, the leather bulges over it
+    q = np.concatenate([np.einsum("vk,vkj->vj", b, m.p[t]) for m, t, b in strands(CUTS[0][0])])
+    turn = np.degrees(np.arctan2(q[:, 0], MID[1] - q[:, 2])) % 360
+    on = np.abs(q[:, 1] - np.interp(turn, a, y, period=360) + up - HIGH / 2) < HIGH / 2
+    need = np.zeros(AROUND)
+    np.maximum.at(need, np.round(turn[on] / 360 * AROUND).astype(int) % AROUND, np.hypot(*(q[on][:, [0, 2]] - MID).T))
+    need, bulge = np.maximum(need - r, 0), np.zeros(AROUND)
+    for _ in range(40):
+        g = np.fft.rfft(np.maximum(bulge, need))
+        g[14:] = 0
+        bulge = np.maximum(np.fft.irfft(g, AROUND), 0)
+    r = r + bulge
     return np.c_[MID[0] + r * np.sin(np.radians(a)), y, MID[1] - r * np.cos(np.radians(a))]
 
 
@@ -134,6 +192,7 @@ class Bag:
         rr = np.roll(g, 1, 1)
         B = [run(g[:-2], g[1:-1], g[2:], ds, STIFF * hoop[1:-1, None] / ds), run(rr, g, r, hoop[:, None], STIFF * ds / hoop[:, None])]
         self.b, h, self.kb = (np.concatenate(k) for k in zip(*B))
+        self.across = np.arange(len(self.b)) < len(B[0][0])          # the runs from the middle outwards, over the edge
         self.h = np.stack([h, h], 1)
         area = np.r_[(hoop[:, None] * ds * np.ones((n, m))).ravel(), np.pi * self.s[0] ** 2 / 3]
         self.mass = WEIGHT * area
@@ -144,6 +203,27 @@ class Bag:
         self.badge = np.r_[k.ravel(), 0]
         self.give = 0.45 + 2.0 * self.badge[self.b[:, 1]]
         self.kb = self.kb * (1 + 60 * self.badge[self.b[:, 1]])
+
+
+def touch(bag, x):
+    """The push of HANDS on every point, along the felt's own normal, as many times its weight."""
+    n = np.empty_like(x)
+    _normals(np.ascontiguousarray(x), bag.tri.astype(np.int64), n)
+    c = np.array([0, TOP - 8, MID[1]])
+    n = n * np.sign(((x - c) * n)[bag.g[2:14].ravel()].sum())        # outwards on the upper layer
+    s = np.r_[np.repeat(bag.s, AROUND), 0]
+    out = np.zeros(bag.count)
+    for line, half, much in HANDS:
+        a, r, k = np.array(line, float).T
+        t = np.linspace(0, len(a) - 1, 60)
+        f = lambda v: PchipInterpolator(np.arange(len(a)), v)(t)
+        a, r, k = np.radians(f(a)), f(r), f(k)
+        d, i = cKDTree(np.c_[r * np.sin(a), -r * np.cos(a)]).query(bag.home[:, [0, 2]])
+        out += much * k[i] * np.exp(-(d / half) ** 2)
+    a = np.r_[np.tile(bag.a, len(bag.s)), 0]
+    folded = np.exp(-(((a + 80 + 180) % 360 - 180) / 62) ** 6)       # there the bag lies double, and the layer below only follows
+    out *= 1 - folded + folded * np.exp(-(np.clip(s - RIM, 0, None) / 1.0) ** 2)
+    return out[:, None] * n
 
 
 def start(bag, high):
@@ -162,7 +242,7 @@ def start(bag, high):
     return np.r_[x.reshape(-1, 3), move(np.array([[0, 0.5, MID[1]]]))]
 
 
-TILT, SHIFT, LEAN = 20.0, -1.8, 0.12
+TILT, SHIFT, LEAN = 20.0, -1.8, -0.08
 
 
 def even(x, bag, times):
@@ -207,8 +287,11 @@ def main(out, quick=False):
     k_ = np.clip((FLAP[0] - x[:, :1]) / FLAP[1], 0, 1)
     k_ = k_ * k_ * (3 - 2 * k_)
     gap = CLEAR + (FLAP[2] - CLEAR) * k_[:, 0]
-    soft = bag.kb * (1 - 0.92 * k_[bag.b[:, 1], 0])                  # there the hand rolls the fold where it wants it
-    x = go(x, bag.rest, soft, k_ * pull(*PRESS[:2]) + (1 - k_) * pull(REST, DRAW[1]), PRESS[2], soft=SHRINKS, drag=8.0, grip=0.15)
+    soft = bag.kb * (1 - np.where(bag.across, 1 - ROLL, 0) * k_[bag.b[:, 1], 0])
+    hold = k_ * pull(*PRESS[:2]) + (1 - k_) * pull(REST, DRAW[1])
+    x = go(x, bag.rest, soft, hold, PRESS[2], soft=SHRINKS, drag=8.0, grip=0.15)
+    for _ in range(2):
+        x = go(x, bag.rest, soft, hold + 981 * touch(bag, x), PRESS[2] // 3, soft=SHRINKS, drag=8.0, grip=0.15)
     x = drawn = even(x, bag, 3)
     # dry: it keeps the lengths and the bends it was given, and is firmer
     now = np.linalg.norm(x[bag.e[:, 0]] - x[bag.e[:, 1]], axis=1)

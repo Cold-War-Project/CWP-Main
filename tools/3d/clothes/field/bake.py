@@ -16,7 +16,6 @@ from common import common
 from dyes import COTTON, TEE
 from export import NAME
 from form import CORD_Y, HEM_Y
-from occlusion import light
 from stand import step
 from suit_drape import CORD, sleeve_axis
 from surface import unit
@@ -259,17 +258,6 @@ def main(out, size, again=False):
     ao = np.stack([tx.blur(ao[0], 2.0 * px), tx.blur(ao[1], 0.8 * px)])
     P.still = hanging(tx, J, X)
     write(out, tx, P, N, n, ao, kind)
-
-
-def shuffled(P, N, *a):
-    """light() turns its rays a little further from each point to the next: texel after texel that leaves a weave of fine stripes."""
-    i = np.random.default_rng(1).permutation(len(P))
-    out = np.empty(len(P), np.float32)
-    out[i] = light(P[i], N[i], *a)
-    return out
-
-
-suit.light = shuffled
 
 
 def hanging(tx, J, X):

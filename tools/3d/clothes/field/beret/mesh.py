@@ -9,7 +9,6 @@ from pathlib import Path
 
 import numpy as np
 from scipy.interpolate import CubicSpline, RectBivariateSpline
-from scipy.optimize import nnls
 from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
@@ -19,9 +18,9 @@ import heads
 import pdxdata
 import thin
 from body import WORK
-from drape import RIM, TOP, direction
+from drape import RIM, SPREAD, TOP, direction, spread
 from export import tangents
-from gameview import HEAD, inverse_bind
+from gameview import HEAD
 from occlusion import _cast, tree
 from surface import unit
 
@@ -31,19 +30,19 @@ COLOURS = "black", "maroon", "green", "olive", "red"
 STORE = str(Path(WORK).parent / "beret")
 FELT = 3000                                                          # triangles of the felt
 ROUND = 56                                                           # columns of the band
-# the band across, from the inside under the edge up to where the felt comes out: cm outwards, cm up (1 = its height)
-STRAP = np.array([(-0.17, 0.75), (-0.17, 0.12), (-0.06, -0.01), (0.09, 0.02), (0.17, 0.16), (0.18, 0.55), (0.15, 0.90), (0.06, 1.03), (-0.07, 0.98)])
-ROWS = 0.0, 1.55, 2.6, 3.35, 5.0, 6.35, 7.0, 8.0                     # where the mesh has its rows on that line (index)
-PIN = dict(a=23.0, up=2.55, r=1.62)                                  # the badge: where (degrees; cm above the band), how big
-DISC = [(1.0, -0.08), (1.0, 0.13), (0.90, 0.19), (0.60, 0.15), (0.30, 0.20), (0.0, 0.225)]      # its rings: share of r, cm above the felt
+# the band across, up to where the felt comes out: cm outwards, cm up (1 = its height). It begins with a lip that reaches in to the
+# skin, so that no light shows between band and head on a narrow or a bald one
+STRAP = np.array([(-1.35, 0.52), (-0.55, 0.17), (-0.10, 0.00), (0.07, 0.01), (0.16, 0.15), (0.18, 0.55), (0.15, 0.90), (0.06, 1.03), (-0.07, 0.98)])
+ROWS = 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.35, 7.0, 8.0                  # where the mesh has its rows on that line (index)
+LIP = 2                                                              # so many of them are the lip
+PIN = dict(a=23.0, up=2.30, r=1.22)                                  # the badge: where (degrees; cm above the band), how big
+DISC = [(1.0, -0.08), (1.0, 0.11), (0.90, 0.155), (0.60, 0.125), (0.30, 0.165), (0.0, 0.185)]      # its rings: share of r, cm above the felt
 TURNS = 24
 HIDDEN = 0.9                                                         # cloth further than this from any that can be seen is left out, cm
 SLIM = 3e-3                                                          # how much long triangles are avoided
 CLOSE = 12.0                                                         # how much more a point counts where another layer lies close
 # the texture: middle and radius of the felt, the band's strip, the badge's middle and half width (parts of the whole)
 ROUND_UV, STRIP_UV, PIN_UV = ((0.434, 0.434), 0.429), (0.006, 0.994, 0.886, 0.992), ((0.902, 0.098), 0.092)
-SPREAD = 0.8, 2.0, 4.0                                               # cm over which the skin's movement is evened out: at the band, higher up, from how high
-STILL = ["bn_h_" + b for b in ("head", "head_mid", "skull", "skull_l_side", "skull_r_side", "forehead_main", "forehead_mid", "forehead_l_side", "forehead_r_side", "midhead_l_side", "midhead_r_side")]
 
 
 class Felt:
@@ -116,39 +115,6 @@ class Pin:
         k = f(x, y) if h is None else self.terms(x, y) @ self.form + self.lift + h
         N = unit(self.n - gx[..., None] * self.side - gy[..., None] * self.up)
         return self.p + x[..., None] * self.side + y[..., None] * self.up + k[..., None] * self.n, N, r
-
-
-def scalp_weights(P, spread):
-    """Four bones for each point, chosen so that under every head shape it goes where the skin below it goes (evened out over `spread`
-    cm). Only bones that hold still when the face moves."""
-    p, t = HEAD.p, HEAD.tri
-    area = np.zeros(len(p))
-    np.add.at(area, t.ravel(), np.repeat(np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1) / 6, 3))
-    use = (p[:, 1] > TOP - 14) & ~((np.abs(p[:, 0]) > 7.3) & (p[:, 1] < TOP - 9.0)) & ~((p[:, 1] < TOP - 10) & (p[:, 2] < 0))
-    names = [b.split(":")[-1] for b in HEAD.bones]
-    home = inverse_bind(HEAD.skeleton)
-    q, k = p[use], None
-    d = ((q[cKDTree(q).query(P)[1]][:, None] - q[None]) ** 2).sum(-1)
-    k = area[use] * np.exp(-d / 2 / np.broadcast_to(spread, len(P))[:, None] ** 2)
-    k /= k.sum(1, keepdims=True)
-    A, D = [], []                                                    # what each bone does to the points, what the skin does
-    for g in heads.GENES:
-        for v in (0.15, 0.85):
-            M = heads.bind({g: v})
-            T = np.array([M[b] @ i for b, i in zip(names, home)])
-            w = np.where(HEAD.ix[use] < 0, 0, HEAD.w[use])
-            S = sum(w[:, c:c + 1] * (np.einsum("vij,vj->vi", T[HEAD.ix[use][:, c]][:, :3, :3], q) + T[HEAD.ix[use][:, c]][:, :3, 3]) for c in range(4))
-            D.append(k @ (S - q))
-            A.append(np.stack([P @ T[names.index(b)][:3, :3].T + T[names.index(b)][:3, 3] - P for b in STILL], -1))
-    A, D = np.stack(A, 1).reshape(len(P), -1, len(STILL)), np.stack(D, 1).reshape(len(P), -1)
-    ix, w, off = np.zeros((len(P), 4), int), np.zeros((len(P), 4)), np.zeros(len(P))
-    for i, (a, d) in enumerate(zip(A, D)):
-        a1, d1 = np.r_[a, np.full((1, len(STILL)), 30.0), 0.05 * np.eye(len(STILL))], np.r_[d, 30.0, np.zeros(len(STILL))]
-        best = np.argsort(-nnls(a1, d1)[0])[:4]
-        x = nnls(a1[:, best], d1)[0]
-        ix[i], w[i] = [names.index(STILL[b]) for b in best], x / x.sum()
-        off[i] = np.abs(a[:, best] @ w[i] - d).max()
-    return ix, w, off
 
 
 def seen(P, N, V, T):
@@ -246,6 +212,12 @@ def build():
     P, N = felt(sa[:, 0], sa[:, 1])
     (mx, my), R = ROUND_UV
     way = direction(sa[:, 1])
+    # flat triangles cut a little below the round felt, down to the hair: their corners go out by as much
+    c = (way * sa[:, :1])[T].mean(1)
+    M, Mn = felt(np.hypot(*c.T), np.degrees(np.arctan2(c[:, 0], -c[:, 1])))
+    low, size = np.maximum(((M - P[T].mean(1)) * Mn).sum(1), 0), np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1)
+    far = np.bincount(T.ravel(), np.repeat(size * low, 3), len(P)) / np.maximum(np.bincount(T.ravel(), np.repeat(size, 3), len(P)), 1e-9)
+    P = P + (np.minimum(far, 0.1) * (sa[:, 0] < RIM - 1))[:, None] * N
     flat = np.where(sa[:, 0] > RIM, 2 * RIM - sa[:, 0], sa[:, 0])    # below the rim the cloth runs back in
     put(0, P, N, [mx, my] + way * (sa[:, :1] * R / felt.end), way * flat[:, None] / 54, T)
     q, a = np.array(ROWS), 180 + np.arange(ROUND + 1) * 360 / ROUND
@@ -254,7 +226,11 @@ def build():
     cm = np.interp(q, strap.q, strap.cm)
     U = np.stack(np.broadcast_arrays(np.linspace(u0, u1, ROUND + 1)[None], (v1 - (v1 - v0) * cm / strap.cm[-1])[:, None]), -1)
     P, N, T = P.reshape(-1, 3), N.reshape(-1, 3), grid(len(q), ROUND + 1)
-    put(1, P, N, U.reshape(-1, 2), U.reshape(-1, 2), T[(away[1](P, N) < HIDDEN)[T].any(1)])
+    c = ROUND + 1
+    shown = away[1](P, N) < HIDDEN
+    lip = T.min(1) < LIP * c                                         # the lip stays wherever the band above it does
+    edge = [k for k in range(count, count + LIP * c)]                # its points, and those of the edge they hang on
+    put(1, P, N, U.reshape(-1, 2), U.reshape(-1, 2), T[np.where(lip, shown[LIP * c + T % c].any(1), shown[T].any(1))])
     a = np.arange(TURNS + 1) * 2 * np.pi / TURNS
     r, h = np.array(DISC).T * [[PIN["r"]], [1]]
     x, y = r[:, None] * np.sin(a), r[:, None] * np.cos(a)
@@ -273,9 +249,12 @@ def build():
     tri = tri[k]
     keep, at = np.unique(tri, return_inverse=True)
     p, n, uv, uv1, piece, tri = p[keep], n[keep], uv[keep], uv1[keep], piece[keep], at.reshape(-1, 3)
-    near, wide, high = SPREAD
-    up = cKDTree(strap(5, np.arange(0, 360, 2.0))[0]).query(p)[0]
-    ix, w, off = scalp_weights(p, np.where(piece == 1, near, near + (wide - near) * np.clip(up / high, 0, 1)))
+    ix, w, off = heads.follow(p, np.where(piece == 1, SPREAD[0], spread(p)))
+    at = {k: i for i, k in enumerate(keep)}
+    for k in edge:                                                   # the lip moves with the band's edge
+        i, j = at.get(k), at.get(edge[0] + LIP * c + (k - edge[0]) % c)
+        if i is not None:
+            ix[i], w[i] = ix[j], w[j]
     i = np.nonzero(piece == 2)[0]                                    # metal does not bend
     ix[i], w[i] = ix[i][:1], w[i][:1]
     print("bones: under any head shape within %.2f cm of the skin's own movement (95%% within %.2f)" % (off.max(), np.percentile(off, 95)))
