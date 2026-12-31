@@ -1,0 +1,53 @@
+# Great Lakes and the St. Lawrence Seaway (`cwp_seaway_`, `tools/great_lakes`)
+
+The five Great Lakes are sea. The canals between them stand in 1946; the way to the Atlantic opens when the Seaway is built. The idea, the working prototype, the province ids and the engine facts below are Matti's (tested in game on 1.15.3, 5 December 2026). Built 31 December 2026, **not yet launched**.
+
+## In play
+
+- **1946:** ships sail between the lakes, and the seven lake states without a coast (Minnesota, Wisconsin, Illinois, Indiana, Michigan, Ohio, Pennsylvania) can have ports, naval fortifications and shipyards. `building_welland_strait`, `building_st_marys_strait` (Soo Locks) and `building_detroit_river` stand. Nothing larger than a canal boat passes the St. Lawrence rapids, so the lakes are closed to the ocean.
+- **The rapids at Massena:** either `building_wiley_dondero_strait` (New York) or `building_iroquois_strait` (Ontario), both from the technology `tunnel_boring` (era 3, the 1950s). Once one of the two stands, the other cannot be started.
+- **Montreal:** `building_south_shore_strait`, shown as "St. Lawrence Seaway", in Quebec. It needs one of the two above. It holds `strait = canal_st_lawrence`: when it is finished, the engine opens the way to the Atlantic.
+- **Only the USA builds:** New York has its canal and 10 infrastructure, and ships still stop at Montreal until Canada builds.
+- **Only Canada builds:** it can do both parts alone, for twice the construction (10,000 instead of 5,000). Canada threatened this in 1951.
+- **AI:** each owner builds its part as soon as it may (`ai_value` 50000, as for Suez). An AI Ontario leaves the rapids to New York until it has `containerization`, or is at war or on poor terms with New York's owner (`cwp_seaway_goes_alone`). No date appears anywhere.
+- Six small canals: 1,000 jobs and 10 infrastructure each, `pm_canal_minor`.
+
+`building_beauharnois_strait` is gone: its locks are part of the Quebec building.
+
+## Files
+
+| File | What |
+|---|---|
+| `map_data/default.map`, `province_terrains.txt`, `adjacencies.csv`, `state_regions/99_seas.txt`, `05_north_america.txt` | Lakes are `sea_starts` and `ocean`; five crossings; five sea states (3160 to 3164); port and `naval_exit_id` for the seven states |
+| `common/travel_network/naval_network.txt`, `gfx/map/spline_network/spline_network.splnet`, `gfx/map/map_object_data/generated_map_object_locators_port.txt` | Same-name overwrites of vanilla 1.15.3: vanilla unchanged, ours added at the end |
+| `common/strait_definitions/cwp_great_lakes_straits.txt`, `common/strategic_regions/cwp_great_lakes_strategic_regions.txt` | Straits, one water region for each lake |
+| `common/buildings/10_canals.txt`, `common/scripted_triggers/cwp_seaway_triggers.txt`, `common/history/buildings/05_north_america.txt` | Buildings, conditions, the three canals of 1946 |
+| `gfx/models/buildings/canals/cwp_canal_{st_lawrence,welland,st_marys}.*`, `gfx/map/map_object_data/cwp_canal_locators.txt` | Models that follow the ground |
+
+All map files come from `tools/great_lakes/build_map.py`, the models from `build_models.py` (numpy and Pillow, no Blender). **After a game update** run `build_map.py --vanilla DIR` with the new version's three files; it stops if the route file has changed its layout.
+
+## Engine facts (Matti, in game)
+
+- A sea state has exactly one province.
+- The game makes no route points for a lake turned into sea. Fleets need both `naval_network.txt` and strips in `spline_network.splnet`; without either, "No naval route exists".
+- A point in `naval_network.txt` lies on pixel row `3616 - 1 - y`; every other map file uses `3616 - y`.
+- `adjacencies.csv` names every strait `canal_x`; a natural one is `strait_x` in `strait_definitions`.
+- Seven lines `travel_network_definition.cpp:1171 ... port province that is not coastal land - discarding it` (one for each new port) are expected, and the ports work all the same.
+- `nodes.dat` and the height map need no change.
+
+## Not tested by anyone
+
+Matti's lakes were open to the ocean from the start. Ports on a sea that is closed off have no example in vanilla (its Caspian is a lake). If a launch shows fleets or headquarters stuck in the lakes before the Seaway stands, the way back is one entry: put `building_south_shore_strait` in `common/history/buildings/05_north_america.txt` (Quebec) and the lakes are open in 1946, as Matti tested them.
+
+New sea states change the map, so a campaign must be started anew.
+
+## Launch steps
+
+1. **error.log at load.** Expected: at most the seven lines above. New lines naming a lake state, `canal_*`, `cwp_canal_*`, `naval_network` or `spline` are faults.
+2. **Map, 1946.1.1, as the USA.** Hover each lake (name shown), zoom to the St. Lawrence, Niagara and Sault Ste. Marie. The St. Lawrence model must be absent; Welland and the Soo Locks must lie on the ground. Screenshot each.
+3. **Fleets before the Seaway.** Every US and Canadian fleet stands in the ocean and can be sent to the North Sea. Order one to Lake Michigan: no route. Canadian and US headquarters have not moved to a lake.
+4. **Ports.** Build a port in Illinois and a naval fortification in Michigan. Market access of Illinois stays as before. Shipyards can be ordered in Wisconsin.
+5. **Seaway.** The three buildings are in the Development tab, with readable requirements. With `tunnel_boring`, order the Wiley-Dondero Canal; when it is finished the Iroquois Canal is refused and Quebec's Seaway is allowed (switch to Canada). When that is finished the model shows, and a fleet sails from New York to Chicago.
+6. **Canada alone.** New game or reload: finish the Iroquois Canal first; New York's is refused, Quebec's allowed.
+7. **Save and reload** after step 5: the route is still open.
+8. **Observer, 1946 to 1965.** Year of each building and its builder; US and Canadian navy size and where fleets are based against the same build without this branch; naval fortifications in Michigan, Ontario and Quebec (the AI wants two levels at every strait); seconds per year against the same build.
