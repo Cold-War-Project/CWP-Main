@@ -44,7 +44,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
 
 ### A game garment in another cloth
 
-If a garment of the game has the right cut and the wrong cloth, an entity of ours can name the game's `pdxmesh` and masks and bring its own variation; no file is copied. `tools/3d/clothes/priest.py` does it for the priest's cassock (`cwp_male_outfit_priest_01`): the game puts silk on the cloth, which looks like black leather, ours has matt wool and silk only on the sash. It works because that garment's own properties texture is neutral (no metal, fully rough): look at it first, shine in there cannot be taken away by a pattern. `gameview.py` draws such an entity.
+If a garment of the game has the right cut and the wrong cloth, an entity of ours can name the game's `pdxmesh` and masks and bring its own variation; no file is copied. `tools/3d/clothes/priest.py` does it for the priest's cassock (`cwp_male_outfit_priest_01`): the game puts silk on the cloth, which looks like black leather, ours has matt wool and silk only on the sash. It works because that garment's own properties texture is neutral (no metal, fully rough): look at it first, shine in there cannot be taken away by a pattern. `gameview.py` draws such an entity. The cassock is worn only once a gene template and an entry in `portrait_modifiers` name it; **untested in game**.
 
 ## Making one
 
@@ -104,7 +104,7 @@ Read this before a double-breasted suit. Another garment for women: "The woman's
 | Sleeve end; the shirt cuff's room in it | `SLEEVE_END` in `pieces.py`; `CUFF_ROOM` in `gamemesh.py` |
 | Room at the neck | `OFF_NECK` in `suit_parts.py`; `LOOSER`, `BESIDE`, `WHERE`, `SUNK` in `gamemesh.py` |
 | Flaps over a raised leg | `LEG`, `CLEAR`, `LIFT` in `gamemesh.py`; `FLAP_LINES` in `pieces.py` |
-| Depth under lapels and collar; tie behind the closed fronts | `SINK`, `OVER_SKIN`; `TIE_ROOM`, `ASIDE` in `pieces.py` |
+| Depth under lapels and collar; tie behind the closed fronts | `SINK`, `OVER_SKIN`; `TIE_ROOM`, `ASIDE` in `pieces.py` (`TIE_ROOM` stands in `gamemesh.py` too: change both) |
 | Trousers beside the fly | `THIGH` in `trousers.py` |
 | Strength of drawn folds; paint | `HIGH`, `FINE` in `folds.py`; `DRAWN`, `ARMPIT`, `INSIDE`, `SOFT` in `bake.py` |
 | Points and triangles spent on sleeves and trousers | `SLEEVE_TRIANGLES`, `TROUSER_TRIANGLES` in `pieces.py` |
@@ -138,7 +138,7 @@ Read this before a double-breasted suit. Another garment for women: "The woman's
 - A point of the sleeve's edge that has no partner on the jacket opens a slit when the arm moves. `thin.tube` therefore joins every point it could not take out of the edge to its neighbour.
 - The jacket's shadow is only faintly painted on the trousers: a hard edge would stay put while both move.
 - "Inflated" crossed arms lack edges between flat planes, they are not too thick: our sleeves are no deeper than vanilla's. The wide suit's have a squarer section, a flatter outer side and a small corner at the shoulder. Folds that cross the edge between the lit and the dark plane show as streaks: keep them low.
-- The elbow: with `arm_weights` the sleeve goes over to the forearm most slowly in the crook (11 cm) and fastest at the point (4 to 5), vanilla's coats the other way round (1.5 to 2 and 6.5). `gamemesh.py` (`CROOK`, `POINT`) takes 4.2 cm in the crook and 3.0 at the point, and the crossed arm gets a corner at the elbow. At the sides the change needs more room (`SIDES`), or a hand at the ear gives the outline teeth. The bake has to use the weights that the sleeve was made with.
+- The elbow: with `arm_weights` the sleeve goes over to the forearm most slowly in the crook (11 cm) and fastest at the point (4 to 5), vanilla's coats the other way round (1.5 to 2 and 6.5). `gamemesh.py` has `CROOK` 3.0 and `POINT` 2.6 (cm to each side of the joint; the slim sleeves in `narrow/` need `CROOK` 3.0, 2.0 and `SIDES` 2.5), and the crossed arm gets a corner at the elbow. At the sides the change needs more room (`SIDES`), or a hand at the ear gives the outline teeth. The bake has to use the weights that the sleeve was made with.
 
 **What has to move along.** These places repeat a position and do not follow by themselves:
 
@@ -171,7 +171,7 @@ Read this before a double-breasted suit. Another garment for women: "The woman's
 - The game draws no cloth from behind. Every opening one can look into (cuff, skirt between the legs, collar, the gap behind a lapel) needs an inside of its own. To find the gaps, draw the suit once as the game does and once with the back faces too, and compare.
 - Facing and lining have to overlap, the lining nearer to the cloth. The facing needs the front's own grid lines and moves with the lapel on every body shape. Over the back the lining ends at about 81 cm: higher up its large triangles come out where the legs part. Inner sides turned away from the light go black; tilt their normals upwards. `facing`, `rolled`, `lining` and `sleeve_end` in `pieces.py`.
 - Kept clear of the skin by itself, the band inside the shirt collar goes 1 to 3 cm back to the throat on every body shape, so that on old, thin and infant necks one sees the background behind the far side of the collar. So the band rides on the collar.
-- What lies on the jacket (flaps, welt, buttons) needs weights made for it, or a raised leg sinks the flaps on heavy men: `ride`, `lean`, `feet` and `over_leg` in `gamemesh.py`.
+- What lies on the jacket (flaps, welt, buttons) needs weights made for it, or a raised leg sinks the flaps on heavy men: `lean`, `feet` and `over_leg` in `gamemesh.py`.
 - Characters are not lit as in our pictures: the character panel uses `politician_environment` and `ruler_environment`, with the sun from the other side than in `environment_standard`. Look at a garment in those too (`env=` of `picture`).
 - A sunlit shirt is over-exposed, so a pale dye looks white. Dye shirts deeper than they should look, with little green, or they turn lemon and turquoise (`CREAM`, `BLUE` in `dyes.py`, for all suits).
 - Shallow folds painted by their broad shade look like stains on light cloth. Paint only what bends more sharply than the cloth within 0.8 cm, and take away no more than a quarter (`limbs`, `drawn` and `sky` in `bake.py`). Judge it on tan.
@@ -297,7 +297,7 @@ Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asi
 
 ## What is open
 
-- Untested in game: the calmer sleeves, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
+- Untested in game: the rebuilt two-button and narrow suits, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures; the wide suit's from general knowledge of the period, not from a measured source.
 - The wide suit against vanilla's coats: crossed arms are still a little rounder than `ceo_02`'s, the sleeve head is smoother and the back plainer than on `male_civilian_coat_european_02`, and one looks further into the cuffs. On `fat` and `infant` men the right flap still ends as a thin sliver in `general_vs_left_saber`. On `infant` a small dark step stays in the raised armpit in `hattop_idle`, and a dark jagged fold shows in the crook of the right arm in `emotions_idleScheming`. On `fat` the tie's lower end has a painted dark V where the belly opens the jacket, on all three suits. On heavy and `infant` men the wrist touches the cuff in `emotions_idleScheming`.
 - How often it is worn. **A weight in `portrait_modifiers` is a rank, not a share** (seen in the game, December 2026): of the valid entries the one with the highest weight is worn, and only entries of equal weight are drawn by lot. An entry of 1000 beside one of 4000 never shows. So:
