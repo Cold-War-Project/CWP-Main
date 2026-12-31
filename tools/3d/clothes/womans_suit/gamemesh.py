@@ -21,9 +21,45 @@ KINDS = []                                                           # of the pi
 ROOM = 0.67                                                          # cm that blouse, buttons and lining keep from the wool in the texture
 
 
+def sides(d, p):
+    """Which side of the bow's doubled strip each point belongs to, 0 or 1. The first goes on past the second folded edge."""
+    side = np.zeros(len(d["P"]), int)
+    side[d["tri"]] = (np.searchsorted(p.edges, d["rc"][d["tri"]][..., 1].mean(1)) % 2)[:, None]
+    return side
+
+
 def charts(parts, pieces):
+    """The common one, but the two sides of the bow's loops lie apart in the texture: each has directions of its own, and where they
+    share texels along the folded edge, it shows teeth."""
     KINDS[:] = [p.kind for p in pieces]
-    return charts_common(parts, pieces)
+    sheets, of = [], []
+    for d, p in zip(parts, pieces):
+        if not hasattr(p, "edges"):
+            sheets.append(d)
+            of.append(p)
+            continue
+        side, c, start = sides(d, p), d["rc"][:, 1], d["start"].copy()
+        round_ = c.max()                                             # the last column is the first once more
+        start[(side == 0) & (c > np.mean(p.edges)), 0] -= start[c == round_, 0].max()
+        d["sheets"] = []
+        for k in (0, 1):
+            m = np.nonzero(side == k)[0]
+            _, at, spot = np.unique(np.c_[d["rc"][m, 0], c[m] % round_], axis=0, return_index=True, return_inverse=True)
+            new = np.zeros(len(side), int)
+            new[m] = spot.ravel()
+            e = dict(P=d["P"][m][at], rc=d["rc"][m][at], start=start[m][at], tri=new[d["tri"][side[d["tri"][:, 0]] == k]])
+            d["sheets"].append((m, spot.ravel(), e))
+            sheets.append(e)
+            of.append(p)
+    charts_common(sheets, of)
+    for d in parts:
+        x = 0.0
+        if "sheets" in d:
+            d["flat"] = np.zeros((len(d["P"]), 2))
+        for m, spot, e in d.pop("sheets", ()):
+            d["flat"][m] = e["flat"][spot] + [x, 0]
+            x += e["flat"][:, 0].max() + ROOM
+    return parts
 
 
 def roomy(c, t, r):
@@ -60,6 +96,9 @@ def settle(parts, pieces, **how):
             m = np.linalg.norm(P - cloth(p)[0][0, 0], axis=1) < 0.6
             d["P"][m] = P[m]
     lift(parts, pieces)
+    for d, p in zip(parts, pieces):                                  # a thin strip in tight folds and few triangles: each point faces as the triangles of its side do
+        if hasattr(p, "edges"):
+            d["N"] = vertex_normals(d["P"], d["tri"], np.unique(np.c_[np.round(d["P"] / 0.002), sides(d, p)], axis=0, return_inverse=True)[1].ravel())
     return parts
 
 
@@ -76,6 +115,7 @@ def lift(parts, pieces, room=0.10, steps=12):
             if not n.startswith(movers):
                 continue
             t, was = d["tri"], d["P"].copy()
+            key = np.unique(np.round(was / 0.002).astype(np.int64), axis=0, return_inverse=True)[1].ravel()      # doubled points go together
             for _ in range(steps):
                 X = np.einsum("kj,tjc->tkc", share, d["P"][t]).reshape(-1, 3)
                 front = X - [0, 0, 6.0]                                # how far behind it, seen from the front, the first thing lies
@@ -85,8 +125,8 @@ def lift(parts, pieces, room=0.10, steps=12):
                     break
                 up = np.zeros(len(was))
                 for j in range(3):
-                    np.maximum.at(up, t[:, j], (lack * np.minimum(1, 1.6 * share[:, j])).max(1))
-                d["P"][:, 2] -= up
+                    np.maximum.at(up, key[t[:, j]], (lack * np.minimum(1, 1.6 * share[:, j])).max(1))
+                d["P"][:, 2] -= up[key]
             print("%s: raised %d of %d points by up to %.2f cm, still short by %.2f" % (n, (np.abs(d["P"] - was).max(1) > 0.01).sum(), len(was), np.abs(d["P"] - was).max(), lack.max()))
 
 
@@ -205,10 +245,14 @@ def at_(a, on):
 
 
 def only(G, pieces, which):
-    """The game mesh with one of the two blouses ("collar" or "bow"): its points, numbered anew, and its triangles."""
+    """The game mesh with one of the two blouses ("collar" or "bow"): its points, numbered anew, and its triangles, without those
+    that sewing the sleeves in has left with two corners on one spot."""
+    a, b, c = np.moveaxis(G["seam"][G["tri"]], 1, 0)
+    tri = G["tri"][(a != b) & (b != c) & (c != a)]
     has = np.array([getattr(p, "only", which) == which for p in pieces])[G["piece"]]
+    has &= np.isin(np.arange(len(has)), tri)
     new = np.cumsum(has) - 1
-    out = dict(G, tri=new[G["tri"][has[G["tri"][:, 0]]]], shapes={s: (p[has], n[has]) for s, (p, n) in G["shapes"].items()})
+    out = dict(G, tri=new[tri[has[tri[:, 0]]]], shapes={s: (p[has], n[has]) for s, (p, n) in G["shapes"].items()})
     out.update({k: v[has] for k, v in G.items() if isinstance(v, np.ndarray) and len(v) == len(has) and k != "tri"})
     return out
 
@@ -222,8 +266,9 @@ def shapes(G, pieces):
     src = body_moves()
     q, tri, key, y = G["p"], G["tri"], G["seam"], G["stand"][:, 1]
     of = lambda *k: np.any([np.char.startswith(name.astype(str), x) for x in k], 0)
-    # facings only lie on the fronts: welded to them, they would hold the fronts' edges back
-    key = np.unique(key + of("facing") * (key.max() + 1), return_inverse=True)[1].ravel()
+    # facings only lie on the fronts: welded to them, they would hold the fronts' edges back. And what lifts the blouse's collar off
+    # her would press the band inside it into her neck
+    key = np.unique(key + of("facing", "stand") * (key.max() + 1), return_inverse=True)[1].ravel()
     shell, sleeve, ring, skirt = of("front", "back", "sleeve"), of("sleeve"), of("shirt_collar", "stand", "bow_band"), of("skirt")
     blouse, cuff = of("shirt", "stand", "bow"), of("cuff")
     lapels, on = of("lapel", "collar"), of("lapel", "collar", "flap", "button", "facing")
@@ -279,6 +324,11 @@ def shapes(G, pieces):
     for m, lid_ in ((of("shirt_front") & ~of("shirt_front_bow"), of("shirt_collar")), (of("shirt_yoke"), of("shirt_collar")), (of("shirt_yoke"), of("bow_band")), (of("shirt_front_bow"), of("bow_band"))):
         deep = -above(q[m], G["n"][m], (q, part(lid_)))
         under_ring.append((np.where(m)[0][(deep > 0) & (deep < 1.5)], part(lid_), np.minimum(deep, 0.30)[(deep > 0) & (deep < 1.5)]))
+    # the band inside the collar goes with it, all at the fold and less and less below
+    band, leaf = np.where(of("stand"))[0], np.where(of("shirt_collar"))[0]
+    row, column = G["rc"][band].T
+    rim = band[row == row.max()][np.unique(column, return_inverse=True)[1]]
+    fold = leaf[cKDTree(G["stand"][leaf]).query(G["stand"][rim])[1]]
     # the bow's ends lie on the blouse, its loops on lapels, blouse and ends, and go with them, but where they come out of the knot
     # they go with that
     middle, bow = q[name == "bow_knot"].mean(0), []
@@ -334,6 +384,7 @@ def shapes(G, pieces):
                 need = np.clip(high - above((q + d)[m], up, (q + d, under)), 0, 2)
                 need = np.maximum(smooth(at_(need[:, None], m), A, key, 4)[m, 0], need)
                 d[m] += up * need[:, None]
+        d[band] += (d[fold] - d[rim]) * ((row / row.max()) ** 2)[:, None]
         P = q + d
         G["shapes"][s] = (P, unit(G["n"] + vertex_normals(P, tri, key) - N0))
 

@@ -52,8 +52,29 @@ def doubled(P, half=0.065, tip=False):
     return Q
 
 
+NET = thin.net
+
+
+def edged(edges):
+    """thin.net for a tube with folded edges: a point on one of these columns goes only along it."""
+    def net(V, rc, period, tri, mask, *more, **how):
+        for k, c in enumerate(edges, 3):
+            mask = mask | (rc[:, 1] == c) << k
+        return NET(V, rc, period, tri, mask, *more, **how)
+    return net
+
+
+def parted(rc, tri, edges):
+    """The net of a strip in two halves, one for each side, with the points of the folded edges in both: each side can face its own way."""
+    side = np.searchsorted(edges, rc[tri][..., 1].mean(1)) % 2           # the first side goes on past the second edge
+    keep, new = np.unique(tri + side[:, None] * len(rc), return_inverse=True)
+    return rc[keep % len(rc)], new.reshape(-1, 3)
+
+
 def strip_piece(P, name, triangles, side, tip=False):
-    """A loop or an end of the bow, thinned out along its folds: most triangles where one sees it from the front."""
+    """A loop or an end of the bow, thinned out along its folds: most triangles where one sees it from the front. A loop is folded too
+    tightly for that alone: triangles reached round its edges, and one saw a piece of the strip's far side on the near one, black and
+    jagged like a tear. So the middle of each edge keeps a line of points of its own there, and each side has its own points on it."""
     Q = doubled(P, tip=tip)
     n = grid_normals(np.concatenate([Q[:, -4:-1], Q, Q[:, 1:4]], 1))[:, 3:-3]
     if tip:
@@ -63,8 +84,14 @@ def strip_piece(P, name, triangles, side, tip=False):
     seen[:, c + 3:2 * c + 3] *= 0.6                                  # the side that lies inwards
     few = np.round(np.linspace(0, c - 1, 5)).astype(int)
     ring = np.r_[few, 2 * c + 2 - few[::-1]]                         # both sides have their points at the same places, so that an end closes
+    loop = {} if tip else dict(edges=(c + 1, 2 * c + 4))
+    if loop:
+        thin.net = edged(**loop)
     rc, tri = thin.tube(Q, triangles, ring, ring, weight=seen, slim=2e-3)
-    return Piece(name, "shirt", Q, n, None, side=side, r0=0, c0=0, K=1, flip=1, wrap=True, free=(rc, tri), only="bow", dense=1.0, across=c)
+    if loop:
+        thin.net = NET
+        rc, tri = parted(rc, tri, **loop)
+    return Piece(name, "shirt", Q, n, None, side=side, r0=0, c0=0, K=1, flip=1, wrap=True, free=(rc, tri), only="bow", dense=1.0, across=c, **loop)
 
 
 def build(d, parts):
@@ -197,13 +224,15 @@ def build(d, parts):
         R = lines(row([0.0, 0.035, 0.07, 0.095, 0.115, 0.13, 0.145, 0.16, 0.175, 0.19, 0.205, 0.225, 0.25, 0.29, 0.36, 0.46, 0.57, 0.70, 0.85, 1]))      # close together round the point
         C = lines(col([0, 0.12, 0.35, 0.65, 0.92, 1]), col(1) + 1, col(1) + 5)
         out.append(Piece("shirt_collar_" + tag, "shirt", Q, m, use, R, C, side=s, r0=r0, c0=c0, K=3, flip=flip, dense=1.1, core=(nr, nw), only="collar"))
-    P = closed(refine(parts["stand"], 2), np.concatenate([p.P[p.use[:, 0], 0] for p in out[-2:]]))
+    a, b = out[-2:]                                                      # both halves of the collar, from the throat to the centre back
+    P = closed(refine(parts["stand"], 2), np.concatenate([a.P[:, 0], b.P[-2::-1, 0]]))
     nr, nw = P.shape[:2]
     flip = -sign_out(P, spine(P))                                        # its inside is what one sees
-    ends = np.array([0, (nw - 1) // 2, nw - 1])
-    at = np.array([np.argmin(np.linalg.norm(P[-1] - p.P[int(round(r)), 0], axis=1)) for p in out[-2:] for r in p.r if r - p.r0 > 0.2 * p.core[0]])
-    at = np.union1d(ends, at[np.abs(at[:, None] - ends).min(1) > 3])     # points where the collar has them, or their chords gape
-    out.append(Piece("stand", "shirt", P, grid_normals(P, flip), None, lines([0, 4, 4 + 0.5 * (nr - 5), nr - 1]), at, side=0, K=2, flip=flip, dense=0.45, inside=True, only="collar"))
+    n = grid_normals(P, flip)
+    deep = np.linalg.norm(P - P[-1], axis=-1, keepdims=True)             # below the fold: there the cloth rolls over, so it faces up as the collar does
+    roll = 0.15 + 0.85 * np.exp(-(deep / 0.55) ** 1.3)
+    n = unit((1 - roll) * n + roll * np.concatenate([a.n[:, 0], b.n[-2::-1, 0]]))
+    out.append(Piece("stand", "shirt", P, n, None, lines([0, 4, 11, 17, nr - 1]), np.union1d(a.r, nw - 1 - b.r), side=0, K=2, flip=flip, dense=0.7, inside=True, only="collar"))
     P = refine(parts["shirt_front"], 2)
     flip = sign_out(P, spine(P))
     nr, nw = P.shape[:2]
@@ -247,7 +276,7 @@ def tied(parts):
     flip = sign_out(P, np.broadcast_to(P.mean((0, 1)), P.shape))
     out.append(Piece("bow_knot", "shirt", P, grid_normals(P, flip), None, np.linspace(0, len(P) - 1, 13), np.linspace(0, P.shape[1] - 1, 12), side=0, K=1, flip=flip, dense=1.15, only="bow"))
     for s, tag in ((1, "l"), (-1, "r")):
-        out.append(strip_piece(parts["bow_loop_" + tag], "bow_loop_" + tag, 620, s))
+        out.append(strip_piece(parts["bow_loop_" + tag], "bow_loop_" + tag, 700, s))
         out.append(strip_piece(parts["bow_end_" + tag], "bow_end_" + tag, 230, s, tip=True))
     return out
 
@@ -283,13 +312,21 @@ def collar_stand(pieces, part=(0.10, 0.90), columns=17):
     return Piece("collar_stand", "wool", Q, grid_normals(Q, flip), None, [0, 8], np.linspace(0, Q.shape[1] - 1, columns), side=0, K=3, flip=flip, dense=0.30)
 
 
-def closed(P, fold, past=0.10):
-    """The neck band with its upper edge on the fold of the blouse's collar and a little past it: only the inside of the one and the
-    outside of the other are drawn, so where they do not meet one looks through between them on the far side of the neck."""
-    at = fold[np.argmin(np.linalg.norm(P[-1][:, None] - fold[None], axis=2), 1)]
-    at = np.where(np.abs(P[-1][:, :1]) < 0.4, np.c_[P[-1][:, 0], at[:, 1:]], at)      # the two halves leave a gap at the throat and meet at the back
-    move = gaussian_filter1d(at - P[-1], 2, axis=0, mode="nearest") + [0, past, 0]
-    return P + move[None] * (np.linspace(0, 1, len(P)) ** 2)[:, None, None]
+def closed(P, fold):
+    """The neck band with a column for each point of the fold of the blouse's collar and its upper edge exactly there: only the
+    inside of the one and the outside of the other are drawn, so where they do not meet one looks through between them on the far
+    side of the neck, and where they cross, specks of the white outside show in the shade."""
+    top, half = P[-1], (P.shape[1] - 1) // 2
+    way = np.linspace(0, half, 20 * half + 1)
+    line = np.stack([np.interp(way, np.arange(half + 1), top[:half + 1, k]) for k in range(3)], 1)
+    at = way[np.linalg.norm(fold[:len(fold) // 2 + 1, None] - line[None], axis=2).argmin(1)]
+    at[[0, -1]] = 0, half
+    at = gaussian_filter1d(np.maximum.accumulate(at), 3, mode="nearest")
+    at[[0, -1]] = 0, half
+    at = np.r_[at, 2 * half - at[-2::-1]]
+    i = np.minimum(at.astype(int), 2 * half - 1)
+    P = P[:, i] * (1 - at + i)[:, None] + P[:, i + 1] * (at - i)[:, None]
+    return P + (fold - P[-1]) * (np.linspace(0, 1, len(P)) ** 2)[:, None, None]
 
 
 def placed(first, n):

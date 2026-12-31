@@ -154,7 +154,15 @@ def yoke(d, s, band, rows=61, columns=21):
     high = np.minimum(high, np.minimum(np.minimum(room[0], room[1]) - 0.15, np.minimum(room[2], room[3]) - 0.20))      # and below both blouses' collars
     high = gaussian_filter(np.clip(high, 0.06, None), 1.5, mode="nearest")
     high *= 0.35 + 0.65 * step(np.arange(rows) / 10)[:, None]            # its front edge lies on the blouse's front
-    return P + n * high[..., None]
+    P = P + n * high[..., None]
+    # but everywhere outside the band within the collar: in front, where all lie close on her skin, it came through into the neck
+    axis = P * [0, 1, 0] + [0, 0, -3.4]
+    out = P - axis
+    far = np.linalg.norm(out, axis=-1)
+    band = cast(axis.reshape(-1, 3), (out / far[..., None]).reshape(-1, 3), *mesh_of(stand_band()), 14.0).reshape(far.shape)
+    lack = np.where(band < 13.9, np.clip(band + 0.14 - far, 0, 0.6), 0)
+    lack = np.maximum(gaussian_filter(lack, 1.5, mode="nearest"), lack)
+    return P + out * (lack / far)[..., None]
 
 
 def mesh_of(Q):
