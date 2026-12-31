@@ -18,7 +18,7 @@ import heads
 import pdxdata
 import thin
 from body import WORK
-from drape import RIM, SPREAD, TOP, direction, spread
+from drape import RIM, SPREAD, direction, spread
 from export import tangents
 from gameview import HEAD
 from occlusion import _cast, tree

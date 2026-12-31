@@ -13,7 +13,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent.parent), str(HERE.p
 
 import gameview as gv
 from body import world
-from gameview import BODY, HEAD, ROOT
+from gameview import HEAD, ROOT
 
 # the genes that reach the scalp; 0.5 = none. 0.2 to 0.8 is what nearly everybody has (gene ranges in common/ethnicities)
 GENES = "head_height", "head_top_height", "head_top_width", "head_width", "head_profile", "forehead_angle", "forehead_height", "forehead_roundness", "forehead_width", "forehead_brow_height"

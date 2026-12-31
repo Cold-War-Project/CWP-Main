@@ -2,7 +2,6 @@
 Step 3:  python3 paint.py MOD_ROOT [size] [again]           again: with the light worked out before
 
 red mask = felt, green mask = the badge's metal (gilt or silver, by the row of the palette); the leather is painted as it is."""
-import pickle
 import struct
 import sys
 from pathlib import Path
@@ -33,7 +32,7 @@ gam = lambda c: np.clip(c, 0, 1) ** (1 / 2.2)
 # as they shall look: the black of tank crews, militias and guerrillas, the maroon of paratroopers, the green of commandos,
 # olive, and the red of military police and revolutionaries; new, and after some summers
 DYES = dict(black=((0.082, 0.082, 0.090), (0.130, 0.124, 0.122)), maroon=((0.315, 0.088, 0.125), (0.390, 0.150, 0.180)),
-            green=((0.082, 0.182, 0.132), (0.140, 0.240, 0.180)), olive=((0.238, 0.228, 0.148), (0.310, 0.290, 0.200)),
+            green=((0.082, 0.182, 0.132), (0.140, 0.240, 0.180)), olive=((0.200, 0.195, 0.138), (0.262, 0.250, 0.182)),
             red=((0.480, 0.066, 0.076), (0.540, 0.135, 0.125)))
 METALS = (0.80, 0.62, 0.33), (0.74, 0.74, 0.73), (0.71, 0.53, 0.27), (0.60, 0.60, 0.60), (0.80, 0.62, 0.33), (0.36, 0.33, 0.28)      # gilt, silver, brass, dull, gilt, blackened
 
@@ -138,14 +137,14 @@ def main(root, size, again=False):
     turn = np.radians(a)
     w = sum(k * np.sin(m * turn + f) for m, k, f in ((31, 1.0, 0.4), (47, 0.8, 2.1), (68, 0.7, 4.0), (19, 0.6, 1.0)))
     tuck = 0.022 * w * smooth(0.0, 0.5, up) * smooth(2.6, 0.6, up)   # the felt was a little wider than the leather it is sewn into
-    h = np.where(wool, 0.009 * f_(0.60) + 0.006 * f_(0.28) + 0.0030 * f_(0.10) + tuck, 0)
+    h = np.where(wool, 0.007 * f_(0.60) + 0.0040 * f_(0.28) + 0.0022 * f_(0.10) + tuck, 0)
     q = np.interp(s, strap.q, strap.cm)
     top = strap.cm[-1] - q
     cm = turn * 9.6
     seam = np.abs((a - 180 + 180) % 360 - 180) * np.radians(1) * 9.6 # cm from the join at the back
     e = np.abs(top - 0.62)
     stitch = bump(e, 0.055) * (0.62 + 0.38 * np.cos(cm * 2 * np.pi / 0.30))
-    h = np.where(leather, 0.0040 * n_(1.6) + 0.0045 * n_(5) + 0.005 * n_(18) - 0.026 * stitch - 0.05 * bump(seam, 0.06), h)
+    h = np.where(leather, 0.0030 * n_(1.6) + 0.0032 * n_(5) + 0.004 * n_(18) - 0.026 * stitch - 0.05 * bump(seam, 0.06), h)
     face = np.zeros(len(h))
     small = PIN["r"] / 1.62
     face[metal] = small * wreath(*tx.at[metal].T / small)
@@ -167,7 +166,7 @@ def main(root, size, again=False):
     valley = np.clip(-c1 / 3.0, 0, 1) * 0.35 + np.clip(-c2 / 0.7, 0, 1) * 0.45 + np.clip(-c3 / 0.35, 0, 1) * 0.25
     sky = 0.5 + 0.5 * tx.N[:, 1]                                     # the crown catches the light, the underside does not
     hand = 1 + 0.016 * f_(1.2) + 0.012 * f_(0.38) + 0.010 * f_(0.10)
-    v = FELT * (0.26 + 0.74 * far ** 1.15) * (0.44 + 0.56 * near) * (0.80 + 0.22 * sky) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.42 * lit) * hand + 0.13 * ridge * (0.4 + 0.6 * near)
+    v = FELT * (0.26 + 0.74 * far ** 1.15) * (0.44 + 0.56 * near) * (0.80 + 0.22 * sky) * (1 - 0.34 * np.clip(valley, 0, 1)) * (1 + 0.34 * lit) * hand + 0.13 * ridge * (0.4 + 0.6 * near)
     v = v * (1 - 0.30 * bump(np.clip(up - 0.05, 0, None), 0.35))     # where the felt goes into the leather
     dusk = (1 - np.clip(v / FELT, 0, 1))[:, None]
     col = v[:, None] * (1 + dusk * np.array([0.05, -0.03, 0.05]))
@@ -180,7 +179,7 @@ def main(root, size, again=False):
     brass = METAL * (1 - 0.72 * deep) * (0.35 + 0.65 * near) * (1 - 0.25 * np.clip(-c1 / 6, 0, 1)) + 0.16 * np.clip(c1 / 6, 0, 1)
     col = np.where(metal[:, None], brass[:, None] * (1 + deep[:, None] * np.array([0.0, -0.05, -0.12])), col)
     save("diffuse", col, "DXT1")
-    rough = np.select([wool, leather], [0.90, 0.46 + 0.05 * n_(4) + 0.10 * (1 - near)], 0.38)
+    rough = np.select([wool, leather], [0.90, 0.54 + 0.05 * n_(4) + 0.08 * (1 - near)], 0.48)
     save("properties", np.c_[np.zeros(len(n)), np.select([wool, leather], [0.0, 0.05 * (1 - lip)], 0.42), np.where(metal, 1.0, 0.0), rough])
     save("masks", np.c_[wool, metal, 0 * wool, 0 * wool].astype(float))
 
@@ -222,10 +221,10 @@ def cloths(root):
     save = lambda name, a: dds.save(str(out / name), np.clip(a, 0, 1) * 255, "DXT5")
     save("cwp_wool_felt_normal.dds", np.stack([-gx * k, -gx * k, np.ones_like(h), gy * k], -1) * 0.5 + 0.5)
     save("cwp_wool_felt_properties.dds", p)
-    one = np.ones((16, 16, 4))
+    one = np.ones((N, N, 4))                                         # one colour, but as large as all the others: the game puts its patterns into one array
     save("cwp_one_colour_masks.dds", one * [1, 0, 0, 0])
     save("cwp_badge_metal_normal.dds", one * [0.5, 0.5, 1, 0.5])
-    save("cwp_badge_metal_properties.dds", one * [1.0, 0.42, 1.0, 0.40])
+    save("cwp_badge_metal_properties.dds", one * [1.0, 0.42, 1.0, 0.48])
     for c in COLOURS:
         rows = []
         for i, m in enumerate(METALS):
