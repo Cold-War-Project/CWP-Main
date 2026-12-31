@@ -9,7 +9,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from hairform import PACE
-from skull import C, radius, unit
+from skull import C, radius, surface, unit
 
 
 def scatter(f, gap, where, rng, tries=26000):
@@ -111,3 +111,37 @@ def strips(f, roots, kind, rng):
     T[turn] = T[turn][:, ::-1]                               # all one way round: the cross product points outwards
     return dict(p=P, n=N, tri=T, x=q.reshape(-1), y=v.reshape(-1), lock=np.repeat(np.arange(n), size), count=n,
                 d=np.stack([mid] * cols, 2).reshape(-1, 3), length=L, width=W)
+
+
+def upright(f, roots, kind, rng):
+    """Locks that stand on the skull like brushes, for hair that is cut short and brushed up. Same result as strips().
+    kind: wide, over (cm above the hair's outside: lowest, highest), seg, yaw (degrees out of facing outwards), splay, foot (share of the height)"""
+    n, seg = len(roots), kind.get("seg", 2)
+    W = kind["wide"] * rng.uniform(0.8, 1.2, n)
+    h = f.high(roots) + rng.uniform(*kind["over"], n)
+    foot = kind.get("foot", 0.0)
+    up = unit(f.lean(roots) + rng.normal(0, kind.get("splay", 0.06), (n, 3)))
+    out = unit(roots * [1, 0.15, 1])                         # faces away from the head
+    a = np.radians(rng.normal(0, kind.get("yaw", 25), n))
+    out = unit(out * np.cos(a)[:, None] + np.cross([0, 1.0, 0], out) * np.sin(a)[:, None])
+    out = unit(out - up * (out * up).sum(1, keepdims=True))
+    side = np.cross(up, out)
+    u = np.linspace(0, 1, seg + 1)
+    base = surface(roots)
+    M = base[:, None] + up[:, None] * (h[:, None] * (foot + (1 - foot) * u))[..., None]
+    P = np.stack([M + side[:, None] * (c * W[:, None] / 2 * (1 - kind.get("thin", 0.0) * u))[..., None] for c in (-1, 1)], 2)
+    S = f.shell_normal(roots)
+    N = np.stack([np.stack([unit(out * (1.0 - 0.5 * t) + S * (0.4 + 0.8 * t) + side * c * 0.3) for t in u], 1) for c in (-1, 1)], 2)
+    a = np.arange(seg) * 2
+    one = np.concatenate([np.stack([a, a + 1, a + 2], 1), np.stack([a + 1, a + 3, a + 2], 1)])
+    size = (seg + 1) * 2
+    T = (one[None] + np.arange(n)[:, None, None] * size).reshape(-1, 3)
+    P, N = P.reshape(-1, 3), N.reshape(-1, 3)
+    face = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    turn = (face * N[T].mean(1)).sum(1) < 0
+    T[turn] = T[turn][:, ::-1]
+    flip = rng.random(n) < 0.5
+    q = np.tile([0.0, 1.0], (n, seg + 1))
+    q = np.where(flip[:, None], 1 - q, q)
+    return dict(p=P, n=N, tri=T, x=q.reshape(-1), y=np.tile(np.repeat(u, 2), n), lock=np.repeat(np.arange(n), size), count=n,
+                d=np.repeat(roots, size, 0), length=h, width=W)

@@ -26,6 +26,8 @@ def _offset(line, by):
 
 def cap(f):
     """Directions, points, triangles, plane positions. The rim lies OUT past the edge of the form f."""
+    MESH = getattr(f.cut, "MESH", globals()["MESH"])
+    share = getattr(f.cut, "SHARE", SHARE)
     rim = _even(_offset(f.edge, OUT / 10), MESH * 0.52)
     ring = _even(_offset(f.edge, -0.045), MESH * 0.85)
     ring2 = _even(_offset(f.edge, -0.13), MESH * 0.95)
@@ -62,7 +64,7 @@ def cap(f):
     new[used] = np.arange(len(used))
     q, tri = q[used], new[tri]
     d = f.round(q)
-    p = f.shell(d, np.maximum(f.high(d) * SHARE, 0.06))
+    p = f.shell(d, np.maximum(f.high(d) * share, 0.06))
     a = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
     turn = (a * d[tri].mean(1)).sum(1) < 0
     tri[turn] = tri[turn][:, ::-1]                           # one way round, as vanilla's: the cross product points outwards

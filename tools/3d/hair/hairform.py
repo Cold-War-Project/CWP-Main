@@ -191,6 +191,14 @@ class Form:
             g = np.maximum(1 - (1 - x) ** 2, 0) ** 0.8
             g = g + (1 - g) * np.clip(past / 2.5, 0, 1)
             h = np.minimum(h, low) + np.maximum(h - low, 0) * g
+        flat = getattr(k, "PLANE", None)                     # cut level: (y at the crown, rise per cm forwards, cm of soft edge)
+        if flat:
+            y, slope, soft = flat
+            s, v = surface(d), self.lean(d)
+            most = (y - slope * (s[..., 2] - C[2]) - s[..., 1]) / np.maximum(v[..., 1] + slope * v[..., 2], 0.05)
+            most = np.where(v[..., 1] > 0.1, np.maximum(most, 0.2), 99)
+            x = np.clip(0.5 + (h - most) / (2 * soft), 0, 1)
+            h = h * (1 - x) + most * x - soft * x * (1 - x)
         return np.maximum(h, 0.03)
 
     def _flow(self, d):
@@ -228,11 +236,22 @@ class Form:
         more than it stands out: LEAN of the cut says where and how much."""
         d = unit(d)
         h = self.high(d) if high is None else np.asarray(high)
+        return surface(d) + self.lean(d) * h[..., None]
+
+    def lean(self, d):
+        """The way the hair stands off the skull."""
         v = d
         for az, el, soft, up in getattr(self.cut, "LEAN", ()):
             a = np.degrees(np.arccos(np.clip(d @ direction(az, el), -1, 1)))
             v = v + (np.exp(-(a / soft) ** 2) * up)[..., None] * [0, 1.0, 0]
-        return surface(d) + unit(v) * h[..., None]
+        return unit(v)
+
+    def fringe(self, d):
+        """cm over which the hair thins out towards its edge: a number of the cut, or (az, el, cm) for each place."""
+        k = getattr(self.cut, "FRINGE", 0)
+        if isinstance(k, (int, float)):
+            return np.full(np.shape(d)[:-1], float(k))
+        return blend(k, unit(d)) @ np.array([p[2] for p in k], float)
 
     def shell_normal(self, d, share=1.0, e=0.03):
         d = unit(d)

@@ -15,11 +15,11 @@ def top(f, d):
 
 
 def sides(f, d):
-    return ~top(f, d) & (f.inside(d) > max(0.5, getattr(f.cut, "FRINGE", 0) * 0.6)) & (f.high(d) > 0.55)
+    return ~top(f, d) & (f.inside(d) > np.maximum(0.5, f.fringe(d) * 0.6)) & (f.high(d) > 0.55)
 
 
 def short(f, d):
-    return (f.high(d) <= 0.62) & (f.inside(d) > getattr(f.cut, "FRINGE", 0.3) / 2)
+    return (f.high(d) <= 0.62) & (f.inside(d) > (f.fringe(d) if hasattr(f.cut, "FRINGE") else 0.3) / 2)
 
 
 def _towards(f, d, by):

@@ -6,10 +6,10 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from skull import HEAD, C, angles, normal, radius, surface, unit
-from cap import SHARE, cap
+from cap import SHARE as cap_share, cap
 from hairform import Form
 from kinds import shade as shade_of
-from locks import strips
+from locks import strips, upright
 from paint import BIG, SIZE, Sheet
 from export import tangents
 import dds as ddsfile
@@ -137,6 +137,7 @@ def build(cut, mod=MOD):
     rng = np.random.default_rng(getattr(k, "SEED", 1))
     # ---- cap
     d, p, tri, q = cap(f)
+    SHARE = getattr(k, "SHARE", cap_share)
     f._unroll(SHARE)
     e = f.unroll(q)
     lo, hi = e.min(0), e.max(0)
@@ -153,7 +154,7 @@ def build(cut, mod=MOD):
     for kind in k.LOCKS:
         r = np.concatenate([w(f, rng) for w in kind["roots"]])
         r = r[f.inside(r) > (-99 if kind["row"] == "wisp" else 0.03)]
-        s = strips(f, r, kind, rng)
+        s = (upright if kind.get("stand") else strips)(f, r, kind, rng)
         cells = np.array(own.get(kind["row"]) or ROWS[kind["row"]], float)
         c = cells[rng.integers(len(cells), size=s["count"])][s["lock"]]
         uv = np.stack([c[:, 0] + s["x"] * (c[:, 2] - c[:, 0]), c[:, 1] + s["y"] * (c[:, 3] - c[:, 1])], 1) / SIZE
@@ -192,7 +193,7 @@ def build(cut, mod=MOD):
     wob = np.random.default_rng(5).normal(size=ins.shape)
     from scipy.ndimage import gaussian_filter
     wob = gaussian_filter(wob, 3) * 6
-    m = ins > getattr(k, "FRINGE", 0.34) + 0.16 * wob
+    m = ins > (f.fringe(dd) if hasattr(k, "FRINGE") else 0.34) + 0.16 * wob
     if f.part is not None:
         r, _, past = f.parting(dd)
         m &= (r > k.PART_WIDE * (1.0 + 0.5 * wob)) | (past > 0)

@@ -6,7 +6,7 @@ import numba as nb
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates, uniform_filter1d
 
-from hairform import PACE
+from hairform import PACE, blend
 
 BIG = 4
 SIZE = 512
@@ -102,9 +102,9 @@ class Sheet:
         if f.part is not None:                      # the bare line
             r, _, past = f.parting(d)
             ok &= (r > f.cut.PART_WIDE * rng.uniform(.6, 1.5, len(r))) | (past > 0)
-        thin = getattr(f.cut, "FRINGE", 0)
-        if thin > 0.5:                              # fewer and fewer hairs towards the edge
-            ok &= rng.random(len(d)) < 0.05 + np.clip(ins / thin, 0, 1) ** 2.2
+        thin = f.fringe(d)                          # fewer and fewer hairs towards the edge
+        if (thin > 0.5).any():
+            ok &= (thin <= 0.5) | (rng.random(len(d)) < 0.05 + np.clip(ins / np.maximum(thin, 0.5), 0, 1) ** getattr(f.cut, "FADE", 2.2))
         d = d[ok][:count]
         n = len(d)
         steps = 16
@@ -116,12 +116,21 @@ class Sheet:
         pts, wide, lum, deep = [], [], [], []
         s = shade(d)
         far = f.inside(way)
+        stub = getattr(f.cut, "STUB", None)         # standing hair seen from outside: (az, el, cm) of what shows of each
+        if stub:
+            show = blend(stub, d) @ np.array([a[2] for a in stub], float) * rng.uniform(.6, 1.3, n)
+            turn = np.radians(rng.normal(0, getattr(f.cut, "STRAY", 14), n))
         for i in range(n):
             m = int(np.clip(round(L[i] / PACE), 3, steps))
             out = np.nonzero(far[i, :m + 1] < -rng.uniform(0.0, 0.28))[0]        # no hair beyond the sheet
             if len(out):
                 m = max(1, out[0])
             p = xy[i, :m + 1]
+            if stub:
+                a = np.linspace(0, min(show[i] / PACE, m), 4)
+                p = np.stack([np.interp(a, np.arange(m + 1), p[:, c]) for c in (0, 1)], 1)
+                c, t = np.cos(turn[i]), np.sin(turn[i])
+                p = p[0] + (p - p[0]) @ np.array([[c, t], [-t, c]])
             v = np.linspace(0, 1, len(p))
             pts.append(p)
             wide.append((1.55 - 0.70 * layer[i]) * fine * rng.uniform(.8, 1.2) * np.clip((1.02 - v) / 0.4, 0.2, 1) ** 0.6)
