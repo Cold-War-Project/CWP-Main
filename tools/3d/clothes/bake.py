@@ -463,7 +463,7 @@ def write(out, tx, P, N, n, ao, kind):
     ridge = np.clip(c1 / 3.0, 0, 1) * 0.55 + np.clip(c2 / 0.7, 0, 1) * 0.45
     valley = np.clip(-c1 / 3.0, 0, 1) * 0.40 + np.clip(-c2 / 0.7, 0, 1) * 0.35 + np.clip(-c3 / 0.35, 0, 1) * 0.30
     crown = np.clip(c3 / 0.35, 0, 1)
-    relief = tx.blur(N, 2.5 * px) - tx.blur(N, 55 * px)
+    relief = tx.blur(N, 2.5 * px) - tx.level(N, 55 * px)
     lit = np.clip(relief @ unit(np.array([0, 0.80, -0.60])), -0.6, 0.6)
     far, near = ao
     # sleeves and trousers fold more and hang in the shade: their folds are painted as the game's are, a thin light line on
