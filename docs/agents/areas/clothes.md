@@ -3,7 +3,7 @@
 How to give characters Cold War clothes. So far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a woman's suit, and what soldiers wear in the field:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Its sleeves have been made calmer since: **untested in game**.
-- `cwp_male_suit_narrow_01`, 1958 to 1969, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Seen in the game without error lines (December 2026).
+- `cwp_male_suit_narrow_01`, 1958 to 1969 and again 2005 to 2024, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Seen in the game without error lines (December 2026).
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. Seen in the game without error lines (December 2026).
 - `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, straight skirt and one of two blouses, with a round collar or with a bow. Its first version was seen in the game on seven women without error lines (December 2026); the neckline is new since then and untested there. What is different about it, how it is made and what is open: "The woman's suit" below.
 - `cwp_male_field_jacket_01` in nine cloths and `cwp_male_beret_01` in five colours: [their own section](#field-jacket-camouflage-and-berets). Partly seen in the game.
@@ -243,20 +243,25 @@ Read this before a double-breasted suit. Another garment for women: "The woman's
 - The belly of the `fat` body sags by 5 cm, its sides by 1. A jacket that follows the skin sags with it: the pocket flaps slope and the lowest button slides away from the others. Below the waist ours sinks by one measure all round (`levelled` in `gamemesh.py`). Vanilla's coats sag by up to 8 cm; the men's suits follow the skin too and could use the same function. With her hands on her hips the row of buttons still bends, but that is her trunk: 12 to 14 degrees, 16 to 17 on vanilla's military coat (`general_vs_left_handships`).
 - A thin turned edge is seen from its side and takes its colour from one of the smallest texture levels (the game's portrait shader samples without anisotropy). There wool, white blouse and undyed lining are mixed, and on dark cloth that shows as light specks along pocket flaps and lapels at portrait size. So blouse, buttons and lining keep some 12 pixels from the wool in the layout (`ROOM` in `gamemesh.py`), and in the mask's levels from the fifth on everything is wool but what is wholly blouse (`save_mask` in `bake.py`). The men's suits are packed and saved without this.
 
-**Who wears it.** `cwp_female_tailored_suit_clothes` in `portrait_modifiers/cwp_clothes.txt`, weight 4000, for adult civilian women without regional dress. It has no last year, although the cut is one of the 1940s and 1950s: the only other clothes for them are vanilla's long dresses (`cwp_female_civilian_clothes`, 1000). Give it an end when there is something newer.
+**Who wears it.** `cwp_female_tailored_suit_clothes` in `portrait_modifiers/cwp_clothes.txt`, weight 4000, for adult civilian women who do not wear a dress of their region (`cwp_portrait_character_female_regional_dress`), and `cwp_female_uniform_clothes` for women generals and officers, who have no uniform of their own yet. The suit has no last year, although the cut is one of the 1940s and 1950s, because there is nothing newer. No woman character draws vanilla's long European dress any more.
 
 A weight is a rank, not a share ("How often it is worn" below). So:
 
-| Character (civilian woman, no regional dress) | Wears |
+| Character (woman) | Wears |
 |---|---|
-| Western leader, politician or agitator, business leaders included | always the suit; the long dresses (1000) never show |
-| Western agitator of the trade unions or the rural folk | suit or working dress, half and half |
-| African, not in business, from 1980 or in a communist country | suit or African dress, half and half |
-| Chinese, Korean or Vietnamese in a communist country | never the suit: Zhongshan suit |
+| Western, Latin American, Middle Eastern outside Arabia, East and Southeast Asian, communist or not | the suit; Koreans, and Muslims in a theocracy, below |
+| African, but for the Muslims below | the suit; vanilla's African dresses leave the shoulders bare |
+| South Asian, in any office and any year | always the sari: vanilla's flowered cloth over a blouse (`female_outfit_indian_low_01` with `indian_top_layer`; alone the belly is bare) or, with the Indian cosmetics, also Sarojini Naidu's and the homespun one, a third each |
+| Arab on the peninsula; invented Arab landowner or countrywoman elsewhere; African Muslim of the devout, the rural folk or the landowners; Muslim of any people but the South Asian under a theocracy | vanilla's plain black dress; but for the theocracy not in communist countries |
+| Korean until 1979, not in business, not in communist countries | suit or hanbok, half and half |
+| Steppe until 1979, and the devout, rural folk and landowners after | regional dress, not in communist countries |
+| General, admiral, politician of the armed forces | the suit |
+
+Every woman's outfit of vanilla was drawn once to choose these (December 2026). Not for this period: `european_common_01`, `european_agitator_01`, `working_class_01`, `polynesian_01_high`, `african_common_02`, `chinese_01_mid`, `chinese_agitator_01`. Of the men's, `male_outfit_polynesian_01_high` is a jacket with ribbon tie of about 1900, and vanilla's `european_shirt` draws it half the time; trade union and rural agitators wear the suit until there are open collars.
 
 The numbers inside the gene's template (cloths) are true shares, because `range = { 0 1 }` draws evenly over them; four cloths among seven women agree with that. So are the weights of the blouse patterns in the accessory variation, as far as seen (one patterned blouse in seven).
 
-Women in regional dress never wear it. Women's uniforms and monarchs have entries of their own. The women of the pop portraits still wear vanilla's bustle dress when they are clerks, engineers, bureaucrats, academics, capitalists or aristocrats: `cwp_suit_clothes` gives such pops vanilla's `european_civilian_coats`, and `female_outfit_european_common_01` is that template's female half. A template with the same men's coats and our suit for women would mend it (one more gene index).
+Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asian ones the sari, Arab ones the black dress. Known gaps: the shalwar kameez (Benazir Bhutto has a sari), the Burmese htamein (Aung San Suu Kyi has the suit), and a headscarf: no Arab or Iranian woman character has one. The women of the pop portraits still wear vanilla's bustle dress when they are clerks, engineers, bureaucrats, academics, capitalists or aristocrats: `cwp_suit_clothes` gives such pops vanilla's `european_civilian_coats`, and `female_outfit_european_common_01` is that template's female half. A template with the same men's coats and our suit for women would mend it (one more gene index).
 
 **Open**
 
@@ -398,7 +403,7 @@ Traps:
 
 ## What is open
 
-- Untested in game: the calmer sleeves, everything about the narrow suit (its own weaves and ties included), the whole wide suit, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
+- Untested in game: the calmer sleeves, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
 - The two older suits lack what the wide one has, to be mended in one rebuild: the shorter elbow, flaps that hold better on heavy men with a raised leg, a band that follows the shirt collar, closed inner sides and sleeve ends, room between neck and shirt collar and no shoulder skin between the two collars on `fat` and `infant`, trousers that follow the thigh beside the fly, cuffs without a hard edge at their seam. The first suit also has no `FACING` and no `BAND_DEEP`: looked at from the side, one sees through it behind the far lapel and at the skirt's front edge, and in `shackles_idle` through the back of the collar band. Switching the two on would mend it.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures; the wide suit's from general knowledge of the period, not from a measured source.
 - The wide suit against vanilla's coats: crossed arms are still a little rounder than `ceo_02`'s, the sleeve head is smoother and the back plainer than on `male_civilian_coat_european_02`, and one looks further into the cuffs. On `fat` and `infant` men the right flap still ends as a thin sliver in `general_vs_left_saber`. On `infant` a small dark step stays in the raised armpit in `hattop_idle`, and a dark jagged fold shows in the crook of the right arm in `emotions_idleScheming`. On `fat` the tie's lower end has a painted dark V where the belly opens the jacket, on all three suits. On heavy and `infant` men the wrist touches the cuff in `emotions_idleScheming`.
@@ -409,23 +414,22 @@ Traps:
 
   | Character (civilian man) | Wears |
   |---|---|
-  | No regional dress, until 1957 and from 1980 | two-button suit |
-  | No regional dress, 1958 to 1969 | narrow suit; 1 in 5 the two-button suit |
+  | No regional dress, until 1957, 1980 to 2004, and from 2025 | two-button suit. **A suit of the 1980s and 1990s has still to be modelled** |
+  | No regional dress, 1958 to 1969, and 2005 to 2024, when the slim cut was back | narrow suit; 1 in 5 the two-button suit |
   | No regional dress, 1970 to 1979 | wide suit; 1 in 4 the two-button suit |
   | Western agitator without office, November to February (DLC) | suit or overcoat, half and half |
-  | Western agitator of the trade unions or the rural folk | suit or work clothes, half and half; in winter also the overcoat, a third each |
   | Arab, in a country of the Arabian peninsula, Kuwait, Qatar or Bahrain | always the robe with the keffiyeh, business leaders too; not officers, clergy and communists (South Yemen) |
   | Arab elsewhere (Egypt, Syria, Lebanon, Iraq...) | suit, until 1952 half of the Muslims with the tarboosh; only invented landowners and men of the rural folk the robe with the keffiyeh |
   | Steppe, until 1979 | always regional dress |
-  | Southeast Asian | suit; invented non-Christian landowners, rural folk and the devout vanilla's Siamese coat, a court dress that looked wrong on Sukarno |
+  | Southeast Asian | suit; until 1979 invented landowners of Thailand, Laos and Cambodia vanilla's Siamese coat, a court dress that looked wrong on Sukarno |
   | African, until 1979 | suit or regional dress, half and half |
   | South Asian until 1979 | Nehru coat (DLC) or kurta, half and half, half of the non-Muslims with the Gandhi cap; trade unionists, and Muslims of the intelligentsia, the petty bourgeoisie and business: suit or Nehru coat. From 1980 all but the devout, rural folk and landowners: suit or Nehru coat |
   | African from 1980, not in business | suit or African dress, half and half |
   | Chinese outside the communist states, until 1979 | suit; landowners, rural folk and the devout the long gown |
   | Chinese, Korean, Vietnamese in a communist state | always the long gown, as a stand-in: **the Zhongshan suit has still to be modelled.** What vanilla gives Sun Yat-sen (`male_outfit_chinese_common_01`) is a gown, seen in the game in December 2026 |
-  | Clergy: invented politicians and agitators of the devout, and the historical people in `cwp_portrait_character_clergy_by_name` | cassock, robe or habit of their faith. All other historical people of the devout are laymen (Adenauer, De Gasperi, Schuman, Mukherjee) and dress like any politician |
+  | Clergy: the historical people in `cwp_portrait_character_clergy_by_name`; of the invented men the rulers and the devout of a theocracy, the devout among Shiites, and agitators of the devout who are not Protestants | cassock, robe or habit of their faith. Everybody else of the devout is a layman (as Adenauer, De Gasperi, Schuman and Mukherjee were) and dresses like any politician of his culture |
 
-  Regional dress ends with 1979, but the devout, the rural folk and the landowners keep it, all but the Chinese gown. Chinese women outside the communist states: vanilla's Chinese outfit or the common dress, half and half, until 1979. Business leaders wear no regional dress, but for those of the Arabian peninsula and of South Asia. Clothes and headgear are drawn apart and know nothing of each other, so whoever may draw a hat of his people must not be able to draw a suit: both ask `cwp_portrait_character_regional_dress`, and `cwp_portrait_character_regional_dress_only` keeps the suits away. A new bishop or mullah among the character templates needs a line in the list of clergy. The older suit with waistcoat is only for pops, and for monarchs without the uniforms (DLC). The template numbers have been seen to vary the cloths in the game; that they give the shares exactly has not been counted.
+  Regional dress ends with 1979, but the devout, the rural folk and the landowners keep it, all but the Chinese gown and the Siamese coat. Business leaders wear no regional dress, but for those of the Arabian peninsula and of South Asia. Clothes and headgear are drawn apart and know nothing of each other, so whoever may draw a hat of his people must not be able to draw a suit: both ask `cwp_portrait_character_regional_dress`, and `cwp_portrait_character_regional_dress_only` keeps the suits away. A new bishop or mullah among the character templates needs a line in the list of clergy. The older suit with waistcoat is only for pops, and for monarchs without the uniforms (DLC). The template numbers have been seen to vary the cloths in the game; that they give the shares exactly has not been counted.
 - The trousers have no shoes and the figure then has bare feet. No portrait camera of the game sees lower than 53 cm above the ground; only the main menu's might.
 - The sleeves are livelier than coat 01's and `ceo_02`'s, but the fine bright network of `male_civilian_coat_european_02` (shiny cloth) is not reached and hardly fits worsted.
 - From three-quarter with crossed arms the sleeve's head is still a little rounder and smoother than on `male_civilian_coat_european_02`, whose fine short creases (under 1.5 cm) in front and behind the upper arm are about twice as steep as ours.

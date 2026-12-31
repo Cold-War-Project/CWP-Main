@@ -143,7 +143,7 @@ HAIR = [
     ("a01", 100, (0, 1, 2, 3), "young middle old", "african diaspora"),
     ("a02", 25, (0, 1), "young middle old", "african diaspora"),
     ("a02", 70, (2,), "young middle", "african"),
-    ("a02", 180, (2,), "young middle", "diaspora"),                               # the Afro
+    ("a02", 90, (2,), "young middle", "diaspora"),                                # the Afro
     ("a02", 30, (2,), "old", "african diaspora"),
     ("a02", 15, (3,), "young middle old", "african diaspora"),
     ("a04", 25, (0, 1, 2, 3), "middle", "african diaspora"),
@@ -152,11 +152,10 @@ HAIR = [
     ("butch", 25, (0, 1, 2), "young middle old", "diaspora"),
     ("butch", 90, (3,), "young middle old", "african diaspora"),
 ]
-# soldiers: cut, share, eras, ages, regions
+# soldiers, without g05, which has no flat version for caps: cut, share, eras, ages, regions
 SOLDIERS = [
     ("g13", 45, (0, 1, 2, 3), "young middle old", FINE),
     ("g04", 20, (0, 1, 2, 3), "young middle old", FINE),
-    ("g05", 20, (0, 1, 2, 3), "middle old", FINE),
     ("butch", 36, (0, 1, 2, 3), "young middle", FINE),
     ("crew", 45, (0, 1), "young middle", W),
     ("crew", 25, (2, 3), "young middle", W),
@@ -190,7 +189,7 @@ HERS = [
     ("afro", 55, (2,), "young middle", "african"), ("afro", 25, (2,), "old", "african"), ("low", 40, (2, 3), "young middle old", "african"),
     ("afro", 25, (3,), "young middle old", "african"), ("short", 20, (2, 3), "young middle old", "african"),
     ("short", 50, (0, 1), "young middle old", "diaspora"), ("bun", 25, (0, 1), "young middle old", "diaspora"), ("low", 25, (0, 1, 2, 3), "young middle old", "diaspora"),
-    ("afro", 100, (2,), "young middle", "diaspora"), ("afro", 25, (2,), "old", "diaspora"), ("afro", 25, (3,), "young middle old", "diaspora"),
+    ("afro", 50, (2,), "young middle", "diaspora"), ("afro", 25, (2,), "old", "diaspora"), ("afro", 25, (3,), "young middle old", "diaspora"),
     ("short", 40, (2, 3), "young middle old", "diaspora"), ("loose", 15, (3,), "young", "diaspora"),
     ("low", 40, (0, 1, 2, 3), "young middle old", "islands"), ("loose", 30, (0, 1, 2, 3), "young middle", "islands"),
     ("bun", 20, (0, 1, 2, 3), "young middle old", "islands"), ("short", 15, (2, 3), "young middle old", "islands"),
@@ -202,7 +201,7 @@ STYLES = {
     "classic": dict(pencil=4, pyramid=3, e01=3, a03=3), "fifties": dict(pencil=3, e01=3, a03=3),
     "seventies": dict(e06=4, e01=3, e05=2, thick=2, a02=2), "eighties": dict(e01=4, e06=2, thick=2, a02=2), "modern": dict(e01=3, a02=3),
     "thin": dict(a03=5, a02=3, pencil=2), "full": dict(thick=5, e01=2, a02=3, i01=2, a03=1), "indian": dict(i01=4, thick=3, a02=3, a03=1),
-    "stalin": dict(late_stalin=3, pyramid=3, e01=2), "clergy": dict(e01=2, a02=1), "sikh": dict(i01=2, e06=2, pratap=1), "elder": dict(as1=1),
+    "stalin": dict(late_stalin=3, pyramid=3, e01=2), "clergy": dict(e01=2, a02=1), "sikh": dict(i01=2, e06=2, pratap=1), "elder": dict(as1=1, a02=1, a03=1), "asian_clergy": dict(none=2, a03=3),
 }
 BEARDS = {
     "hippie": dict(short=2, medium=2, round=1, curly=1), "barbudo": dict(medium=2, short=2, curly=1), "trimmed": dict(stubble=3, short=2),
@@ -259,7 +258,7 @@ WHO = {     # the conditions of a character and of a pop
     "not_muslim": (["religion = {", "\tNOT = { has_discrimination_trait = heritage_islamic }", "}"],) * 2,
 }
 # Entries written by hand in cwp_beards.txt use these pairs of templates: moustache, beard, per cent with a beard.
-FIXED = {"cwp_muslim_clergy": ("clergy", "muslim_clergy", 100), "cwp_asian_muslim_clergy": ("elder", "asian_muslim_clergy", 60),
+FIXED = {"cwp_muslim_clergy": ("clergy", "muslim_clergy", 100), "cwp_asian_muslim_clergy": ("asian_clergy", "asian_muslim_clergy", 60),
          "cwp_full_clergy": ("clergy", "full_clergy", 100), "cwp_sikh": ("sikh", "sikh", 100)}
 
 
@@ -394,6 +393,13 @@ def all_ages(table, e, reg):
     return {k: round(v, 1) for k, v in out.items()}
 
 
+def under_hats(mix):
+    """Women of soldiers' pops wear hats, and the hair tied low has no flat version for them."""
+    m = dict(mix)
+    low = m.pop("low", 0)
+    return frozen({**m, "bun": round(m.get("bun", 0) + low, 1)})
+
+
 def hair():
     men, women, pops = Mixes("cwp_hair_mix"), Mixes("cwp_womens_hair_mix"), Mixes("cwp_pop_hair_mix")
     both = frozenset([False, True])
@@ -406,7 +412,8 @@ def hair():
                         men.add((frozen(shares(table, e, age, reg)), ()), "man", frozenset([c]), lands, years, (lo, hi), frozenset([soldier]), "")
                     women.add(((), frozen(shares(HERS, e, age, "west" if reg in ("usa", "britain") else reg))), "woman", frozenset([c]), lands, years, (lo, hi), both, "")
                 for soldier, table in ((False, HAIR), (True, SOLDIERS)):
-                    pops.add((frozen(all_ages(table, e, reg)), frozen(all_ages(HERS, e, "west" if reg in ("usa", "britain") else reg))),
+                    hers = frozen(all_ages(HERS, e, "west" if reg in ("usa", "britain") else reg))
+                    pops.add((frozen(all_ages(table, e, reg)), under_hats(hers) if soldier else hers),
                              "pop", frozenset([c]), lands, years, (None, None), frozenset([soldier]), "")
     return men, women, pops
 
@@ -426,7 +433,8 @@ def faces():
     for cultures, years, ages, office, pops, style, beard, p in CHIN:
         mix = frozen(part_of(STYLES[style], 100)), frozen({"none": 100 - p, **part_of(BEARDS[beard], p)})
         for who in ("man", "pop") if pops else ("man",):
-            chin.add(mix, who, frozenset(cultures), ALL, years, ages if who == "man" else (None, None), frozenset([False]), office)
+            chin.add(mix, who, frozenset(cultures), ALL, years, ages if who == "man" else (None, None),
+                     frozenset([False, True] if office == "theocracy" else [False]), office)
     return lip, chin
 
 

@@ -5,7 +5,7 @@
 
 VIC3 names the folder `game` of the installed game (read only). Rule: within a group of portrait_modifiers the highest weight wins,
 equal weights draw lots; then the numbers in the gene template are the shares. Everybody owns every DLC here; --no-dlc: none.
-Laws and single religions count as no, so monarchies, theocracies and Sikhs are not tried.
+Laws count as no unless the person says otherwise (`theocracy`), single religions too (`faith`), so the tables here try neither.
 """
 import collections
 import glob
@@ -108,6 +108,8 @@ def one(k, op, v, w, scope):
         return k[2:] == w.get("tag")
     if v == "this" and k.startswith("rel:") or k == "religion":
         return (k[4:] if v == "this" else v[4:]) == w.get("faith")
+    if k == "has_law_or_variant" and v == "law_type:law_theocracy":
+        return w.get("theocracy", False)
     if k == "is_pop_type":
         return w.get("pop") == v
     if k == "has_role_of_type":

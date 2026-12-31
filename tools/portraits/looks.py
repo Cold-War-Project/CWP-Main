@@ -99,19 +99,21 @@ OLD = re.compile(r"_hair_european_(01|02|03|06|15|pesant.*)$|female_hair_(africa
 
 
 def check():
-    """Everybody the mixes know, in the middle of every span of years and ages."""
+    """Invented people of five faiths in every span of years and ages, with a theocracy in two of the years for Muslims. Not tried: historical
+    people, other faiths, hats over hair."""
     files, bad, seen = {f: w.group(FILES[f]) for f in ("hair", "beard")}, collections.Counter(), 0
     kinds = [dict(roles=("politician",), ig="ig_intelligentsia"), dict(roles=("agitator",), ig="ig_rural_folk"), dict(roles=("politician",), ig="ig_devout"),
              dict(roles=("general",), ig="ig_armed_forces"), *(dict(kind="pop", pop=p) for p in ("farmers", "academics", "clergymen", "soldiers", "clerks"))]
     for c in [a for a in sys.argv[1:] if a in w.HERITAGE] or w.HERITAGE:
         for year in (1946, 1954, 1955, 1960, 1966, 1967, 1975, 1979, 1980, 1990, 2007, 2008, 2030):
             for tag, com in (("USA", False), ("GBR", False), ("XXX", False), ("XXX", True)):
-                for faith, trait in (("protestant", "heritage_christian"), ("sunni", "heritage_islamic"), ("sikh", "heritage_dharmic")):
+                for faith, trait in (("protestant", "heritage_christian"), ("sunni", "heritage_islamic"), ("sikh", "heritage_dharmic"),
+                                     ("mahayana", "heritage_dharmic"), ("orthodox", "heritage_christian")):
                     for k in kinds:
                         for age in (10, 25, 40, 70) if k.get("kind") != "pop" else (40,):
                             for her in (False, True):
                                 p = {"kind": "character", "culture": c, "religion": trait, "faith": faith, "communist": com, "tag": tag,
-                                     "date": "%d.1.1" % year, "age": age, "is_female": her, "is_adult": age > 16, **k}
+                                     "date": "%d.1.1" % year, "age": age, "theocracy": trait == "heritage_islamic" and year in (1954, 1990), "is_female": her, "is_adult": age > 16, **k}
                                 seen += 1
                                 for f, entries in files.items():
                                     got = w.weights(entries, p)
@@ -120,8 +122,10 @@ def check():
                                     who = "%s %s %s" % (f, "woman" if her else "man", top)
                                     if not top or len(top) > (1 if f == "hair" else 2):
                                         bad["lots: " + who] += 1
-                                    if f == "hair" and what.get("-", 0) > .001:
+                                    if f == "hair" and what.get("-", 0) > .001 and top != ["cwp_buddhist_monk_hair"]:
                                         bad["bald: " + who] += 1
+                                    if f == "beard" and her and set(what) - {"-"}:
+                                        bad["beard on a woman: " + who] += 1
                                     bad.update("old %s: %s" % (x, who) for x in what if OLD.search(x))
     for k, n in bad.most_common(40):
         print(n, k)
