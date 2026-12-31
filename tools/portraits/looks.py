@@ -1,6 +1,9 @@
 """What invented people wear and how their hair looks, by culture and decade, worked out from the script itself.
 
     VIC3=<the game folder> python3 tools/portraits/looks.py [hair|beard|clothes|hats] [women] [pops] [soldiers]
+    VIC3=<the game folder> python3 tools/portraits/looks.py --check [CULTURE ...]
+                                                                        hair and beards of every culture: nobody in a 19th-century cut,
+                                                                        nobody bald or left out, never more than two entries drawn by lot
 
 VIC3 names the folder `game` of the installed game or a copy of its text files (read only). The rule is the game's: the highest weight in a
 group of portrait_modifiers wins, equal weights are drawn by lot, and the numbers in a gene template are shares."""
@@ -91,7 +94,44 @@ def short(o):
     return ", ".join("%s %d" % (k, round(100 * v)) for k, v in o.most_common(12) if v > .004)
 
 
+OLD = re.compile(r"_hair_european_(01|02|03|06|15|pesant.*)$|female_hair_(african_01|portuguese|chinese|japanese|korean|lakshmibai|indian_01)|"
+                 r"mustache_european_(03|04|07|08|10|12|13|pesant.*)$|beard_european_(0[457]|1[0-9]|2[0-9]|pesant.*)$|historical")
+
+
+def check():
+    """Everybody the mixes know, in the middle of every span of years and ages."""
+    files, bad, seen = {f: w.group(FILES[f]) for f in ("hair", "beard")}, collections.Counter(), 0
+    kinds = [dict(roles=("politician",), ig="ig_intelligentsia"), dict(roles=("agitator",), ig="ig_rural_folk"), dict(roles=("politician",), ig="ig_devout"),
+             dict(roles=("general",), ig="ig_armed_forces"), *(dict(kind="pop", pop=p) for p in ("farmers", "academics", "clergymen", "soldiers", "clerks"))]
+    for c in [a for a in sys.argv[1:] if a in w.HERITAGE] or w.HERITAGE:
+        for year in (1946, 1954, 1955, 1960, 1966, 1967, 1975, 1979, 1980, 1990, 2007, 2008, 2030):
+            for tag, com in (("USA", False), ("GBR", False), ("XXX", False), ("XXX", True)):
+                for faith, trait in (("protestant", "heritage_christian"), ("sunni", "heritage_islamic"), ("sikh", "heritage_dharmic")):
+                    for k in kinds:
+                        for age in (10, 25, 40, 70) if k.get("kind") != "pop" else (40,):
+                            for her in (False, True):
+                                p = {"kind": "character", "culture": c, "religion": trait, "faith": faith, "communist": com, "tag": tag,
+                                     "date": "%d.1.1" % year, "age": age, "is_female": her, "is_adult": age > 16, **k}
+                                seen += 1
+                                for f, entries in files.items():
+                                    got = w.weights(entries, p)
+                                    top = [e for e, v in got.items() if v == max(got.values())]
+                                    what = worn(entries, p)
+                                    who = "%s %s %s" % (f, "woman" if her else "man", top)
+                                    if not top or len(top) > (1 if f == "hair" else 2):
+                                        bad["lots: " + who] += 1
+                                    if f == "hair" and what.get("-", 0) > .001:
+                                        bad["bald: " + who] += 1
+                                    bad.update("old %s: %s" % (x, who) for x in what if OLD.search(x))
+    for k, n in bad.most_common(40):
+        print(n, k)
+    print(seen, "people,", sum(bad.values()), "faults; taken as no:", ", ".join(sorted(w.UNKNOWN)))
+    return bool(bad)
+
+
 def main():
+    if "--check" in sys.argv:
+        sys.exit(check())
     what = [a for a in sys.argv[1:] if a in FILES] or list(FILES)
     for f in what:
         entries = w.group(FILES[f])
@@ -104,7 +144,9 @@ def main():
                     k = {}
                     if "women" in sys.argv:
                         k["is_female"] = True
-                    if "soldiers" in sys.argv:
+                    if "pops" in sys.argv:
+                        k.update(kind="pop", pop="soldiers" if "soldiers" in sys.argv else "clerks")
+                    elif "soldiers" in sys.argv:
                         k.update(roles=("general",), ig="ig_armed_forces")
                     s = short(worn(entries, person(name, y, age, **k)))
                     if s != line:

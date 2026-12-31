@@ -104,6 +104,10 @@ def one(k, op, v, w, scope):
         return v[3:] == w["culture"]
     if k.startswith("cu:"):
         return k[3:] == w["culture"]
+    if k.startswith("c:") and v == "this":
+        return k[2:] == w.get("tag")
+    if v == "this" and k.startswith("rel:") or k == "religion":
+        return (k[4:] if v == "this" else v[4:]) == w.get("faith")
     if k == "is_pop_type":
         return w.get("pop") == v
     if k == "has_role_of_type":
@@ -119,7 +123,7 @@ def one(k, op, v, w, scope):
     if k == "has_dlc_feature":
         return "--no-dlc" not in sys.argv
     if k == "is_adult":
-        return v == "yes"
+        return w.get("is_adult", True) == (v == "yes")
     if k in ("is_historical", "is_female", "is_ruler_of_own_country"):
         return w.get(k, False) == (v == "yes")
     UNKNOWN[k] += 1                                                  # no for everybody
