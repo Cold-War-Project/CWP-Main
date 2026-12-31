@@ -3,9 +3,13 @@
 # are vanilla (common/genes); every DLC gate matches the vanilla entry the garment was taken from.
 # Triggers: common/scripted_triggers/cwp_portrait_triggers.txt.
 #
-# Weight tiers (weighted_random picks one valid entry in proportion to its weight):
+# How the game picks (seen in the game, December 2026): of the valid entries the one with the HIGHEST weight is worn, and only
+# entries of equal weight are drawn by lot. A weight is a rank, not a share: 1000 beside 4000 never shows. So what is to alternate
+# gets the same weight, and unequal shares are set by the numbers in a gene's template (common/genes/cwp_genes_clothes.txt).
+#
+# Weight tiers:
 #   200000 children | 30000 special leaders | 20000 uniforms | 15000 monarchs | 5000 clergy
-#   1000-4000 civilian characters and pops (20000 Zhongshan suit) | 1 fallback
+#   1000-4000 civilian characters and pops (20000 Zhongshan suit in communist states) | 1 fallback
 clothes = {
 	usage = game
 	selection_behavior = weighted_random
@@ -1147,8 +1151,10 @@ clothes = {
 	### Civilian characters ###
 	##########################
 
-	# The modern two-button suit with shirt, long tie and trousers of its own (docs/agents/areas/clothes.md).
-	# Four times as likely as the older lounge suit with waistcoat below, later sixteen times.
+	# Modern suits with shirt, long tie and trousers of their own (docs/agents/areas/clothes.md). One entry for each span of years,
+	# never two at once; the template mixes the cuts of its years. 4000 for everyone without regional dress, 2000, level with
+	# the robes and kurtas below, for the others.
+	# Before 1958 and from 1980: the two-button suit.
 	cwp_modern_suit_clothes = {
 		dna_modifiers = {
 			accessory = {
@@ -1162,21 +1168,19 @@ clothes = {
 			base = 0
 			modifier = {
 				add = 4000
+				cwp_portrait_era_narrow_suit_trigger = no
+				cwp_portrait_era_wide_suit_trigger = no
 				cwp_portrait_character_civilian = yes
 				cwp_portrait_character_adult_male = yes
-				cwp_portrait_character_regional_dress = no
 			}
-			modifier = { # The slim and the wide cut below take over in their years
-				factor = 0.25
-				OR = {
-					cwp_portrait_era_narrow_suit_trigger = yes
-					cwp_portrait_era_wide_suit_trigger = yes
-				}
+			modifier = { # In regional dress he may wear the suit instead: drawn by lot
+				factor = 0.5
+				cwp_portrait_character_regional_dress = yes
 			}
 		}
 	}
 
-	# The slim suit of the 1960s: narrow lapels, narrow tie, pocket square.
+	# The slim suit of the 1960s: narrow lapels, narrow tie, pocket square. One man in five keeps the two-button suit.
 	cwp_narrow_suit_clothes = {
 		dna_modifiers = {
 			accessory = {
@@ -1193,12 +1197,15 @@ clothes = {
 				cwp_portrait_era_narrow_suit_trigger = yes
 				cwp_portrait_character_civilian = yes
 				cwp_portrait_character_adult_male = yes
-				cwp_portrait_character_regional_dress = no
+			}
+			modifier = { # In regional dress he may wear the suit instead: drawn by lot
+				factor = 0.5
+				cwp_portrait_character_regional_dress = yes
 			}
 		}
 	}
 
-	# The wide suit of the 1970s: broad lapels, big tie, flared trousers.
+	# The wide suit of the 1970s: broad lapels, big tie, flared trousers. One man in four keeps the two-button suit.
 	cwp_wide_suit_clothes = {
 		dna_modifiers = {
 			accessory = {
@@ -1215,12 +1222,15 @@ clothes = {
 				cwp_portrait_era_wide_suit_trigger = yes
 				cwp_portrait_character_civilian = yes
 				cwp_portrait_character_adult_male = yes
-				cwp_portrait_character_regional_dress = no
+			}
+			modifier = { # In regional dress he may wear the suit instead: drawn by lot
+				factor = 0.5
+				cwp_portrait_character_regional_dress = yes
 			}
 		}
 	}
 
-	# The older lounge suit with waistcoat, for pops and as the exception among characters.
+	# The older lounge suit with waistcoat, for pops; of the characters only for monarchs without the uniforms.
 	cwp_suit_clothes = {
 		dna_modifiers = {
 			accessory = {
@@ -1246,21 +1256,6 @@ clothes = {
 			base = 0
 			modifier = {
 				add = 1000
-				cwp_portrait_character_civilian = yes
-				cwp_portrait_character_adult_male = yes
-			}
-			modifier = { # Regional dress is preferred where it applies; see the entries below
-				factor = 0.5
-				cwp_portrait_character_regional_dress = yes
-			}
-			modifier = {
-				factor = 0.25
-				cwp_portrait_era_waistcoat_suit_trigger = no
-				cwp_portrait_character_civilian = yes
-				cwp_portrait_character_regional_dress = no
-			}
-			modifier = {
-				add = 1000
 				cwp_portrait_pop_western = yes
 				scope:pop ?= {
 					OR = {
@@ -1273,10 +1268,15 @@ clothes = {
 					}
 				}
 			}
-			modifier = { # Urban classes everywhere adopt the suit from the 1970s
-				add = 1000
+			modifier = { # Urban classes everywhere adopt the suit from the 1980s, level with their regional dress
+				add = 2000
 				cwp_portrait_era_traditional_dress_trigger = no
 				cwp_portrait_pop_western = no
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_traditional_dress_zone = yes
+					}
+				}
 				OR = {
 					cwp_portrait_pop_middle = yes
 					cwp_portrait_pop_upper = yes
@@ -1351,6 +1351,14 @@ clothes = {
 					cwp_portrait_era_traditional_dress_trigger = no
 				}
 			}
+			modifier = { # Level with the suits and the regional dress there
+				factor = 2
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_traditional_dress_zone = yes
+					}
+				}
+			}
 		}
 	}
 
@@ -1373,7 +1381,7 @@ clothes = {
 		weight = {
 			base = 0
 			modifier = {
-				add = 1000
+				add = 4000 # level with the suits
 				has_dlc_feature = ep1_cosmetics
 				cwp_portrait_era_winter_trigger = yes
 				cwp_portrait_character_civilian = yes
@@ -1454,6 +1462,15 @@ clothes = {
 					}
 				}
 			}
+			modifier = { # Outside the communist states level with the suits: 4000, in regional dress 2000
+				factor = 0.2
+				cwp_portrait_character_communist_country = no
+			}
+			modifier = {
+				factor = 0.5
+				cwp_portrait_character_communist_country = no
+				cwp_portrait_character_regional_dress = yes
+			}
 			modifier = { # Women have only the common dress against it
 				factor = 0.25
 				cwp_portrait_character_adult_female = yes
@@ -1479,7 +1496,7 @@ clothes = {
 		weight = {
 			base = 0
 			modifier = {
-				add = 4000
+				add = 4000 # level with the suits, in regional dress with the kurta
 				has_dlc_feature = ip2_cosmetics
 				cwp_portrait_character_civilian = yes
 				cwp_portrait_character_adult_male = yes
@@ -1489,6 +1506,10 @@ clothes = {
 						cwp_portrait_culture_south_asian = yes
 					}
 				}
+			}
+			modifier = {
+				factor = 0.5
+				cwp_portrait_character_regional_dress = yes
 			}
 		}
 	}
@@ -1621,7 +1642,7 @@ clothes = {
 		weight = {
 			base = 0
 			modifier = {
-				add = 1000
+				add = 4000 # level with the suits
 				cwp_portrait_character_civilian = yes
 				scope:character ?= {
 					is_adult = yes
@@ -1631,10 +1652,14 @@ clothes = {
 				}
 				cwp_portrait_character_business = no
 			}
+			modifier = {
+				factor = 0.5
+				cwp_portrait_character_regional_dress = yes
+			}
 		}
 	}
 
-	# Trade union and rural agitators in work clothes rather than suits.
+	# Trade union and rural agitators: work clothes, level with the suits.
 	cwp_working_agitator_clothes = {
 		dna_modifiers = {
 			accessory = {
@@ -1659,7 +1684,7 @@ clothes = {
 		weight = {
 			base = 0
 			modifier = {
-				add = 3000
+				add = 4000
 				cwp_portrait_character_civilian = yes
 				cwp_portrait_character_western = yes
 				scope:character ?= {
@@ -1719,15 +1744,47 @@ clothes = {
 				}
 			}
 			modifier = { # Outside the West, industrial workers move into Western work clothes
-				add = 500
+				add = 2000 # level with the regional dress
 				scope:pop ?= {
 					OR = {
 						is_pop_type = laborers
 						is_pop_type = machinists
 					}
 				}
+				cwp_portrait_era_traditional_dress_trigger = no
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_traditional_dress_zone = yes
+					}
+				}
+			}
+			modifier = { # The same for peoples with no regional dress in this file
+				add = 1000
+				scope:pop ?= {
+					OR = {
+						is_pop_type = laborers
+						is_pop_type = machinists
+					}
+					culture = {
+						cwp_portrait_culture_traditional_dress_zone = no
+					}
+				}
 				cwp_portrait_pop_western = no
 				cwp_portrait_era_traditional_dress_trigger = no
+			}
+			modifier = { # Soviet and Chinese Central Asia: work clothes on the collective farms, level with the regional dress
+				add = 2000
+				cwp_portrait_pop_poor = yes
+				cwp_portrait_pop_communist_country = yes
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_steppe = yes
+					}
+				}
+				OR = { # Industrial workers from the 1980s have it from above
+					cwp_portrait_era_traditional_dress_trigger = yes
+					cwp_portrait_pop_rural = yes
+				}
 			}
 		}
 	}
@@ -2035,10 +2092,6 @@ clothes = {
 					}
 				}
 			}
-			modifier = { # Soviet and Chinese Central Asia: collective-farm workers in Western work clothes
-				factor = 0.5
-				cwp_portrait_pop_communist_country = yes
-			}
 		}
 	}
 
@@ -2240,7 +2293,7 @@ clothes = {
 		weight = {
 			base = 0
 			modifier = {
-				add = 2000
+				add = 1000 # level with Western clothes
 				cwp_portrait_era_traditional_dress_trigger = yes
 				cwp_portrait_pop_rural = yes
 				scope:pop ?= {
@@ -2264,7 +2317,7 @@ clothes = {
 		weight = {
 			base = 0
 			modifier = {
-				add = 2000
+				add = 1000 # level with Western clothes
 				cwp_portrait_era_traditional_dress_trigger = yes
 				OR = {
 					cwp_portrait_pop_middle = yes

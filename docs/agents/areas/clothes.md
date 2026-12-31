@@ -3,7 +3,7 @@
 How to give characters Cold War clothes. Three garments so far, all men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Its sleeves have been made calmer since: **untested in game**.
-- `cwp_male_suit_narrow_01`, about 1958 to 1968, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. **Untested in game**.
+- `cwp_male_suit_narrow_01`, 1958 to 1969, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. **Untested in game**.
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. **Untested in game**.
 
 All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
@@ -187,20 +187,25 @@ Read this before a double-breasted suit or a woman's suit. The narrow suit was m
 - The two older suits lack what the wide one has, to be mended in one rebuild: the shorter elbow, flaps that hold better on heavy men with a raised leg, a band that follows the shirt collar, closed inner sides and sleeve ends, room between neck and shirt collar and no shoulder skin between the two collars on `fat` and `infant`, trousers that follow the thigh beside the fly, cuffs without a hard edge at their seam. The first suit also has no `FACING` and no `BAND_DEEP`: looked at from the side, one sees through it behind the far lapel and at the skirt's front edge, and in `shackles_idle` through the back of the collar band. Switching the two on would mend it.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures; the wide suit's from general knowledge of the period, not from a measured source.
 - The wide suit against vanilla's coats: crossed arms are still a little rounder than `ceo_02`'s, the sleeve head is smoother and the back plainer than on `male_civilian_coat_european_02`, and one looks further into the cuffs. On `fat` and `infant` men the right flap still ends as a thin sliver in `general_vs_left_saber`. On `infant` a small dark step stays in the raised armpit in `hattop_idle`, and a dark jagged fold shows in the crook of the right arm in `emotions_idleScheming`. On `fat` the tie's lower end has a painted dark V where the belly opens the jacket, on all three suits. On heavy and `infant` men the wrist touches the cuff in `emotions_idleScheming`.
-- How often it is worn. `cwp_modern_suit_clothes` has weight 4000 and competes with every other entry that is valid for the character. Portraits show officeholders indoors, so the winter overcoats (DLC) are only for western agitators without office, and the executives' fur-lined overcoat (DLC) only for capitalist pops:
+- How often it is worn. **A weight in `portrait_modifiers` is a rank, not a share** (seen in the game, December 2026): of the valid entries the one with the highest weight is worn, and only entries of equal weight are drawn by lot. An entry of 1000 beside one of 4000 never shows. So:
+  - what is to alternate gets the same weight, which gives equal shares;
+  - unequal shares are the numbers in one template of the gene (`common/genes/cwp_genes_clothes.txt`), with `range = { 0 1 }`. The cuts of one span of years therefore share one template, and there is one entry for each span, never two valid at once (`cwp_portrait_era_*`). A new cut goes into the template of its years, not into an entry with a weight of its own;
+  - this cannot mix our suits with vanilla's coat and waistcoat, which are three other genes: only equal weights can.
 
-  | Character (civilian man, no regional dress) | Share |
+  | Character (civilian man) | Wears |
   |---|---|
-  | Western leader or politician, business leaders included, all year | 4 in 5 |
-  | Western agitator in winter with the overcoats (DLC) | 2 in 3 |
-  | Western agitator of the trade unions or the rural folk | 1 in 2, in winter 4 in 9 |
-  | African, not in business | 2 in 3 |
-  | Chinese communist (Zhongshan suit, 20000) | 1 in 6 |
-  | South Asian from 1980, not in business (Nehru coat, DLC, 4000) | 16 in 33 |
+  | No regional dress, until 1957 and from 1980 | two-button suit |
+  | No regional dress, 1958 to 1969 | narrow suit; 1 in 5 the two-button suit |
+  | No regional dress, 1970 to 1979 | wide suit; 1 in 4 the two-button suit |
+  | Western agitator without office, November to February (DLC) | suit or overcoat, half and half |
+  | Western agitator of the trade unions or the rural folk | suit or work clothes, half and half; in winter also the overcoat, a third each |
+  | Regional dress (Arab, steppe, Southeast Asian, African), until 1979 | suit or regional dress, half and half |
+  | South Asian until 1979 | suit, Nehru coat (DLC) or kurta, a third each; from 1980 suit or Nehru coat, half and half |
+  | African from 1980, not in business | suit or African dress, half and half |
+  | Chinese outside the communist states, until 1979 | suit or Zhongshan suit, half and half |
+  | Chinese, Korean, Vietnamese in a communist state | always the Zhongshan suit |
 
-  The table is for 1946 to 1957, but for its last row. From 1958 the older suit with waistcoat falls to 250 for characters without regional dress. From 1958 to 1969 the two-button suit falls to 1000 and `cwp_narrow_suit_clothes` comes in with 4000 (western leader: 16 in 21 narrow, 4 in 21 two-button). From 1970 to 1979 `cwp_wide_suit_clothes` takes the narrow suit's place, with the same shares. The dates are in `cwp_portrait_era_narrow_suit_trigger`, `cwp_portrait_era_wide_suit_trigger` and `cwp_portrait_era_waistcoat_suit_trigger`.
-
-  With regional dress it is not in the draw at all.
+  Regional dress ends with 1979, but the devout, the rural folk and the landowners keep it. Chinese women outside the communist states: Zhongshan suit or the common dress, half and half, until 1979. Business leaders never wear regional dress, but until 1979 a Chinese one may wear the Zhongshan suit. The older suit with waistcoat is only for pops, and for monarchs without the uniforms (DLC). The template numbers have been seen to vary the cloths in the game; that they give the shares exactly has not been counted.
 - The trousers have no shoes and the figure then has bare feet. No portrait camera of the game sees lower than 53 cm above the ground; only the main menu's might.
 - The sleeves are livelier than coat 01's and `ceo_02`'s, but the fine bright network of `male_civilian_coat_european_02` (shiny cloth) is not reached and hardly fits worsted.
 - From three-quarter with crossed arms the sleeve's head is still a little rounder and smoother than on `male_civilian_coat_european_02`, whose fine short creases (under 1.5 cm) in front and behind the upper arm are about twice as steep as ours.
