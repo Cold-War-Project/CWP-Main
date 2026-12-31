@@ -4,7 +4,8 @@
 # ---- Opening, chapters, closing ----
 
 # From the entry's immediate. Two sovereign states face each other under the Hallstein Doctrine. An uprising in the last
-# five years (cwp_german_question.18) moves the start of the GDR's legitimacy by 10.
+# five years (cwp_german_question.18) moves the start of the GDR's legitimacy by 10. A bar set in immediate falls back to its
+# start_value (engine report on 1.15.3), so the step is noted here and the first monthly pulse takes it.
 cwp_sit_de_open = {
 	cwp_sit_chapter_set = { SIT = de CH = hallstein PHASE = none }
 	set_global_variable = { name = cwp_sit_de_hold_c value = 0 }
@@ -13,11 +14,11 @@ cwp_sit_de_open = {
 	set_global_variable = { name = cwp_sit_de_review_months value = 0 }
 	if = {
 		limit = { cwp_sit_happened = { KEY = de_uprising_crushed } }
-		scope:journal_entry ?= { set_bar_progress = { name = cwp_sit_de_bar value = 40 } }
+		set_global_variable = { name = cwp_sit_de_start_step value = -10 }
 	}
 	else_if = {
 		limit = { cwp_sit_happened = { KEY = de_uprising_conceded } }
-		scope:journal_entry ?= { set_bar_progress = { name = cwp_sit_de_bar value = 60 } }
+		set_global_variable = { name = cwp_sit_de_start_step value = 10 }
 	}
 	# The West gave up Berlin during the blockade: there is no open city left to leave through
 	if = {
@@ -230,6 +231,13 @@ cwp_sit_de_mark_survivor = {
 
 cwp_sit_de_pulse = {
 	cwp_sit_month_tick = { SIT = de }
+	if = {
+		limit = { has_global_variable = cwp_sit_de_start_step }
+		scope:journal_entry = {
+			add_progress = { name = cwp_sit_de_bar value = global_var:cwp_sit_de_start_step }
+		}
+		remove_global_variable = cwp_sit_de_start_step
+	}
 	cwp_sit_hold_tick = { KEY = de_one_left COND = cwp_sit_de_one_left }
 	cwp_sit_hold_tick = { KEY = de_none_left COND = cwp_sit_de_none_left }
 	cwp_tg_stances_pulse = yes
