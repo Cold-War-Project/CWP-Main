@@ -22,7 +22,7 @@ sys.path.insert(0, str(MOD / "tools/3d"))
 import pdxdata  # noqa: E402
 
 MAP_H = 3616
-CANALS = {"st_lawrence": 6, "welland": 2, "st_marys": 2}  # name: locks
+CANALS = {"st_lawrence": 6, "welland": 2, "st_marys": 2, "detroit_river": 0}  # name: locks
 WIDTH = 1.0
 BANK = 0.35
 TOP, FOOT, WATER = 0.3, -0.15, 0.06
