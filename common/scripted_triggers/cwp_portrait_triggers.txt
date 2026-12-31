@@ -24,10 +24,19 @@ cwp_portrait_era_traditional_dress_trigger = {
 	game_date < 1980.1.1
 }
 
-# The slim cut with narrow lapels and ties, in fashion from the late 1950s to the end of the 1960s.
+# The slim cut with narrow lapels and ties, in fashion from the late 1950s to the end of the 1960s, and again from the middle of the
+# 2000s to the middle of the 2020s.
 cwp_portrait_era_narrow_suit_trigger = {
-	game_date >= 1958.1.1
-	game_date < 1970.1.1
+	OR = {
+		AND = {
+			game_date >= 1958.1.1
+			game_date < 1970.1.1
+		}
+		AND = {
+			game_date >= 2005.1.1
+			game_date < 2025.1.1
+		}
+	}
 }
 
 # The wide cut of the 1970s: broad lapels, big ties, flared trousers.
@@ -312,24 +321,42 @@ cwp_portrait_character_clergy = {
 	}
 }
 
-# Sikhs have no garment for clergy: they wear the kurta and the turban.
+# Most invented politicians of the devout are laymen too, as party leaders and ministers were from Rome to Cairo. Clergy are the rulers
+# and the devout of a theocracy, the leaders of the devout among Shiites, and the agitators of the devout: the priest at the head of a
+# strike, the mullah, the monk. Protestant preachers wear a suit. Sikhs have no garment for clergy: they wear the kurta and the turban.
 cwp_portrait_character_clergy_invented = {
 	scope:character ?= {
 		is_historical = no
+		is_female = no
 		NOT = { religion = rel:sikh }
 		OR = {
-			AND = {
-				is_interest_group_type = ig_devout
-				is_ruler_of_own_country = no
-				OR = {
-					has_role_of_type = politician
-					has_role_of_type = agitator
-				}
-			}
 			AND = {
 				is_ruler_of_own_country = yes
 				owner ?= {
 					has_law_or_variant = law_type:law_theocracy
+				}
+			}
+			AND = {
+				is_interest_group_type = ig_devout
+				is_ruler_of_own_country = no
+				OR = {
+					AND = {
+						has_role_of_type = politician
+						OR = {
+							owner ?= {
+								has_law_or_variant = law_type:law_theocracy
+							}
+							AND = {
+								is_interest_group_leader = yes
+								religion = rel:shiite
+							}
+						}
+					}
+					AND = {
+						has_role_of_type = agitator
+						NOT = { has_role_of_type = politician }
+						NOT = { religion = rel:protestant }
+					}
 				}
 			}
 		}
@@ -482,19 +509,49 @@ cwp_portrait_character_south_asian_dress = {
 	}
 }
 
-# The garment is vanilla's brocade coat of the Siamese court, so it is only for invented landowners, country people and the devout.
-# Sukarno, Hatta, U Nu and Pibun wore suits.
+# The garment is vanilla's brocade coat of the Siamese court, so it is only for invented landowners in Thailand, Laos and Cambodia, until
+# the 1980s. Sukarno, Hatta, U Nu and Pibun wore suits. Women: see cwp_portrait_character_female_regional_dress.
 cwp_portrait_character_southeast_asian_dress = {
-	cwp_portrait_character_old_order = yes
+	cwp_portrait_era_traditional_dress_trigger = yes
 	scope:character ?= {
 		is_historical = no
+		is_female = no
+		is_interest_group_type = ig_landowners
 		culture = {
-			cwp_portrait_culture_southeast_asian = yes
-		}
-		NOT = { # Filipinos
-			religion = {
-				has_discrimination_trait = heritage_christian
+			OR = {
+				has_discrimination_trait = heritage_tai
+				has_discrimination_trait = heritage_cambodian
 			}
+		}
+	}
+}
+
+# Women who wear a dress of their region and not the tailored suit. South Asian women in politics wore the sari throughout, in communist
+# Bengal and at the head of companies too. China, Korea and Southeast Asia have no garment of the time, so women there wear the suit.
+cwp_portrait_character_female_regional_dress = {
+	cwp_portrait_character_adult_female = yes
+	OR = {
+		cwp_portrait_character_sari = yes
+		AND = {
+			cwp_portrait_character_regional_dress = yes
+			scope:character ?= {
+				culture = {
+					OR = {
+						cwp_portrait_culture_arab = yes
+						cwp_portrait_culture_steppe = yes
+						cwp_portrait_culture_african = yes
+					}
+				}
+			}
+		}
+	}
+}
+
+cwp_portrait_character_sari = {
+	cwp_portrait_character_adult_female = yes
+	scope:character ?= {
+		culture = {
+			cwp_portrait_culture_south_asian = yes
 		}
 	}
 }
@@ -524,6 +581,7 @@ cwp_portrait_character_chinese_gown = {
 	cwp_portrait_character_communist_country = no
 	cwp_portrait_character_old_order = yes
 	scope:character ?= {
+		is_female = no
 		culture = {
 			cwp_portrait_culture_chinese = yes
 		}
