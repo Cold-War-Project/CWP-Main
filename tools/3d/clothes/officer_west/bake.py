@@ -57,8 +57,8 @@ def laps(tx, names, kind, V, T, coarse, out, below=("front_r", "lapel_r"), above
     pts[pts] = cKDTree(corner).query(tx.P[pts])[0] < reach           # noqa: F821
     use &= ~np.array([n.startswith(tuple(aside)) for n in names])[np.maximum(kind, 0)] | (kind < 0)
     few = pts & coarse
-    out[0, few] = (1 - much) * out[0, few] + much * light(tx.P[few], tx.N[few], V, T[use])      # noqa: F821
-    out[1, pts] = (1 - much) * out[1, pts] + much * light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04)      # noqa: F821
+    out[0, few] = (1 - much) * out[0, few] + much * light(tx.P[few], tx.N[few], V, T[use], at=(tx.x[few] // 2, tx.y[few] // 2))      # noqa: F821
+    out[1, pts] = (1 - much) * out[1, pts] + much * light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04, (tx.x[pts], tx.y[pts]))      # noqa: F821
     return out
 
 

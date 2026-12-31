@@ -141,7 +141,8 @@ def shading(tx, ps):
         V.append(g.reshape(-1, 3)), T.append(np.r_[q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
         n += r * c
     V, T = np.concatenate(V), np.concatenate(T)
-    return light(tx.P, tx.N, V, T), light(tx.P, tx.N, V, T, 40, 0.25, 2.6, 0.05)
+    at = tx.x, tx.y
+    return light(tx.P, tx.N, V, T, at=at), light(tx.P, tx.N, V, T, 80, 0.25, 2.6, 0.05, at)
 
 
 def main(cap, ps, G, size, out):
