@@ -97,6 +97,7 @@ def main():
     from mathutils import Vector
 
     import dds
+    import look as studio
     import preview
 
     args = sys.argv[sys.argv.index("--") + 1:]
@@ -114,9 +115,10 @@ def main():
         """The mesh's textures; the country's colours are laid on where the mask says so, as in pdxmesh.shader."""
         text = path.with_suffix(".asset").read_text(encoding="utf-8-sig")
         base = text.split('texture_diffuse = "')[1].split('_diffuse.dds"')[0]
-        if base not in paints:
+        key = path.with_name(base)
+        if key not in paints:
             files = [path.with_name(base + "_%s.dds" % end) for end in ("diffuse", "normal", "properties")]
-            mat = paints[base] = preview.material(*map(str, files))
+            mat = paints[key] = preview.material(*map(str, files))
             node = next(n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and "diffuse" in n.image.name)
             mask = path.with_name(base + "_masks.dds")
             if mask.exists():
@@ -128,7 +130,7 @@ def main():
                     linear = linear * (1 - m) + linear * (np.array(colour) / 255) ** 2.2 * m * m
                 pixels[..., :3] = linear ** (1 / 2.2)
                 node.image.pixels[:] = pixels.ravel()
-        return paints[base]
+        return paints[key]
 
     def build(name, p, n, uv, tri, mat, away):
         mesh = bpy.data.meshes.new(name)
@@ -162,7 +164,8 @@ def main():
     scene.camera = cam
     scene.render.engine = "CYCLES"
     scene.cycles.samples, scene.cycles.use_denoising = 24, True
-    scene.render.threads_mode, scene.render.threads = "FIXED", 5
+    studio.graphics_card(scene)
+    scene.render.threads_mode, scene.render.threads = "FIXED", 2
     side = int(os.environ.get("SIDE", 420))
     scene.render.resolution_x = scene.render.resolution_y = side
 

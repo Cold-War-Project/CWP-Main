@@ -1,15 +1,16 @@
 """Foot soldiers for the fronts, and their rifles: skinned to the game's infantry skeleton, moved by its animations.
 
-    blender --background --factory-startup -t 5 --python-exit-code 1 --python tools/3d/soldiers.py -- [OUT_DIR] [mesh names]
+    blender --background --factory-startup -t 2 --python-exit-code 1 --python tools/3d/soldiers.py -- [OUT_DIR] [mesh names]
 
-The skeleton is read from the installed game (CWP_VICTORIA, or the usual Steam folder): bone names and rest positions,
-nothing else. All infantry cultures and generals share it, so one body can serve everybody. A soldier is modelled
-in its bind pose, arms spread, in map units: 1 m is about 0.594, front at -y, feet on z = 0, his left at +x.
-Everything on the left (bones l_...) is made once and mirrored. tools/3d/soldier_poses.py shows the result in motion.
+A soldier is an altered copy of one of the game's own, read from the installed game (CWP_VICTORIA, or the usual Steam
+folder): head, hands, body, skeleton, weights and uvs come from there; what dates him is cut away, reshaped and repainted,
+and kit of ours is added. Map units: 1 m is about 0.594, front at -y, feet on z = 0, his left at +x.
+The texture has two squares side by side: left the game's layout, right our kit. soldier_poses.py shows the result in motion.
 
-    Body    collects a soldier's surfaces with uvs and bone weights, one Body for each level of detail
-    Paint   the atlas, painted by place: every texel knows the point and the normal of the surface it covers
-    Gun     a rifle out of side-view outlines, which are also its picture
+    Base    the game's soldier as loose triangles in named parts, to cut, bend and paint over
+    Body    collects the surfaces of the kit with uvs and bone weights, one Body for each level of detail
+    Paint   a square of the texture, painted by place: every texel knows the point and the normal of the surface it covers
+    Gun     a rifle built from outlines; the same outlines paint its side of the texture
 """
 import importlib
 import math
@@ -65,6 +66,137 @@ class Skeleton:
             if parent >= 0:
                 bone.set("pa", "i", [parent])
             bone.set("tx", "f", tx)
+
+
+# ---------------------------------------------------------------- the game's soldier
+class Base:
+    """One level of the game's soldier as loose triangles: pos, nor (n, 3, 3), uv (n, 3, 2), share (n, 3, bones), part (n,)."""
+
+    charts, size = {}, 512
+
+    def __init__(self, source, bones, level, name):
+        """name(points, uv of one uv island) gives the part's name, or None to leave it out."""
+        self.path, self.level = GAME / "gfx/models/military/infantry" / (source + ".mesh"), level
+        shape = next(c for c in pdxdata.parse(self.path.read_bytes()).child("object").children if (c.get("lod") or [0])[0] == level)
+        mesh = shape.child("mesh")
+        get = lambda node, key, wide: np.array(node.get(key)).reshape(-1, wide)
+        p, n, uv, tri = get(mesh, "p", 3)[:, SWAP], get(mesh, "n", 3)[:, SWAP], get(mesh, "u0", 2), get(mesh, "tri", 3)
+        ix, w = get(mesh.child("skin"), "ix", 4), get(mesh.child("skin"), "w", 4)
+        share = np.zeros((len(p), len(bones.names)))
+        for k in range(4):
+            np.add.at(share, (np.arange(len(p)), np.maximum(ix[:, k], 0)), np.where(ix[:, k] < 0, 0, w[:, k]))
+        island = np.unique(np.round(np.concatenate([p, uv], 1), 4), axis=0, return_inverse=True)[1].reshape(-1)
+        while True:  # the smallest number spreads over each island
+            least = np.arange(island.max() + 1)
+            np.minimum.at(least, island[tri].ravel(), np.repeat(island[tri].min(1), 3))
+            if (least[island] == island).all():
+                break
+            island = least[island]
+        tri = tri[:, ::-1]
+        self.pos, self.nor, self.uv, self.share = p[tri], n[tri], uv[tri], share[tri]
+        self.part = np.full(len(tri), "", object)
+        for number in np.unique(island):
+            mine = island[tri[:, 0]] == number
+            self.part[mine] = name(self.pos[mine].reshape(-1, 3), self.uv[mine].reshape(-1, 2)) or ""
+        self.keep(self.part != "")
+
+    def keep(self, which):
+        for key in ("pos", "nor", "uv", "share", "part"):
+            setattr(self, key, getattr(self, key)[which])
+
+    def on(self, *names):
+        return np.isin(self.part, names)
+
+    def cut(self, names, height):
+        """Split the triangles of these parts where they cross a level plane; place, uv and weights are interpolated."""
+        z = self.pos[..., 2] - height
+        z[np.abs(z) < 1e-5] = 0
+        crossing = np.flatnonzero(self.on(*names) & (z.min(1) < 0) & (z.max(1) > 0))
+        pieces = {key: [] for key in ("pos", "nor", "uv", "share", "part")}
+        for t in crossing:
+            sides = {1: [], -1: []}
+            for k in range(3):
+                m = (k + 1) % 3
+                corner = [getattr(self, key)[t, k] for key in ("pos", "nor", "uv", "share")]
+                for side in (1, -1):
+                    if z[t, k] * side >= 0:
+                        sides[side].append(corner)
+                if z[t, k] * z[t, m] < 0:
+                    # the same share from both sides, so that neighbours meet
+                    a, b = (k, m) if z[t, k] < z[t, m] else (m, k)
+                    f = z[t, a] / (z[t, a] - z[t, b])
+                    new = [getattr(self, key)[t, a] * (1 - f) + getattr(self, key)[t, b] * f for key in ("pos", "nor", "uv", "share")]
+                    for side in (1, -1):
+                        sides[side].append(new)
+            for ring in sides.values():
+                for k in range(1, len(ring) - 1):
+                    for i, key in enumerate(("pos", "nor", "uv", "share")):
+                        pieces[key].append([ring[0][i], ring[k][i], ring[k + 1][i]])
+                    pieces["part"].append(self.part[t])
+        if len(crossing):
+            rest = np.ones(len(self.pos), bool)
+            rest[crossing] = False
+            self.keep(rest)
+            for key, new in pieces.items():
+                setattr(self, key, np.concatenate([getattr(self, key), np.array(new, object if key == "part" else float)]))
+
+    def close(self, names, inside):
+        """Fill the hole in these parts whose middle passes inside(point) with a fan; its uvs lie within the hole's outline."""
+        mine = np.flatnonzero(self.on(*names))
+        spot = np.unique(np.round(self.pos[mine].reshape(-1, 3), 4), axis=0, return_inverse=True)[1].reshape(-1, 3)
+        edges = {(trio[k], trio[(k + 1) % 3]): (t, k) for t, trio in enumerate(spot) for k in range(3)}
+        after = {b: (a, *edges[a, b]) for a, b in edges if (b, a) not in edges}  # walked backwards, so that the fan faces outwards
+        while after:
+            ring, at = [], next(iter(after))
+            while at in after:
+                at, t, k = after.pop(at)
+                ring.append((mine[t], k))
+            corner = [np.array([getattr(self, key)[t, k] for t, k in ring]) for key in ("pos", "nor", "uv", "share")]
+            if len(ring) > 2 and inside(corner[0].mean(0)):
+                middle = [c.mean(0) for c in corner]
+                middle[1] = unit(middle[1])
+                for key, c, m in zip(("pos", "nor", "uv", "share"), corner, middle):
+                    setattr(self, key, np.concatenate([getattr(self, key), [[m, c[i], c[(i + 1) % len(ring)]] for i in range(len(ring))]]))
+                self.part = np.concatenate([self.part, np.full(len(ring), names[0], object)])
+
+    def smooth(self, names, crease=75):
+        """New normals for parts whose shape has changed; parts named together run into each other."""
+        mine = np.flatnonzero(self.on(*names))
+        p = self.pos[mine]
+        face = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+        flat, spot = unit(face), np.unique(np.round(p.reshape(-1, 3), 4), axis=0, return_inverse=True)[1].reshape(-1, 3)
+        around = {}
+        for t, trio in enumerate(spot):
+            for s in trio:
+                around.setdefault(s, []).append(t)
+        for t, trio in enumerate(spot):
+            for k, s in enumerate(trio):
+                near = np.array(around[s])
+                self.nor[mine[t], k] = unit(face[near[flat[near] @ flat[t] > math.cos(math.radians(crease))]].sum(0))
+
+    def hit(self, start, way, names):
+        """First point and normal on these parts along a ray."""
+        start, way = np.array(start, float), unit(way)
+        p = self.pos[self.on(*names)]
+        e1, e2 = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]
+        h = np.cross(way, e2)
+        det = (e1 * h).sum(1)
+        det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+        s = start - p[:, 0]
+        q = np.cross(s, e1)
+        u, v, far = (s * h).sum(1) / det, q @ way / det, (e2 * q).sum(1) / det
+        good = (u > -1e-4) & (v > -1e-4) & (u + v < 1.0001) & (far > 0)
+        best = np.flatnonzero(good)[far[good].argmin()]
+        n = unit(np.cross(e1[best], e2[best]))
+        return start + way * far[best], n if n @ way < 0 else -n
+
+    def corners(self):
+        """As Body.corners, for Paint. The right arm and leg lie on the left one's picture."""
+        twin = self.on("arm", "shin", "boot", "sole", "hand", "cuff") & (self.pos[..., 0].mean(1) < 0)
+        return self.pos, self.nor, self.uv, self.share, list(self.part), ~twin
+
+    def texture(self, end):
+        return dds.load(str(self.path)[:-5] + "_%s.dds" % end).astype(float)
 
 
 # ---------------------------------------------------------------- surfaces
@@ -311,7 +443,7 @@ class Paint:
         self.body, self.rng = body, np.random.default_rng(seed)
         self.p, self.n = np.zeros((size, size, 3)), np.zeros((size, size, 3))
         self.chart = np.zeros((size, size), int)
-        self.names = list(body.charts)
+        self.names = list(body.charts) or sorted(set(body.part))
         self.s, self.t = np.zeros((size, size)), np.zeros((size, size))
         pos, nor, uv, _, chart, first = body.corners()
         for p, n, q, name in ((pos[i], nor[i], uv[i] * size, chart[i]) for i in np.flatnonzero(first)):
@@ -464,8 +596,9 @@ class Paint:
         light, share = (blurred(a, 2) for a in (wide[0], wide[1]))
         return np.where(same > 0, light / np.maximum(share, 1e-3), 1)
 
-    def save(self, folder, name, occlusion, relief=1.0, light=(0.0, -0.35, 0.9)):
-        """Bake the shape's own shading into the colours, as vanilla's units have it, and write the four textures."""
+    def finish(self, occlusion, relief=1.0, light=(0.0, -0.35, 0.9), own=1.0, slopes=None):
+        """Bake the shape's own shading into the colours, as vanilla's units have it: diffuse, normal, properties, masks.
+        own: 1 where the picture is all ours, 0 where the game's, with its shading, shows through; slopes: the game's relief."""
         slope = []
         for axis in (1, 0):
             dp = (np.roll(self.p, -1, axis) - np.roll(self.p, 1, axis)) / 2
@@ -476,24 +609,39 @@ class Paint:
         (sx, tx), (sy, ty) = slope
         bent = unit(self.n - sx[..., None] * tx - sy[..., None] * ty)
         light = unit(light)
-        glow = 0.96 + 0.12 * (self.n @ light) + 0.34 * ((bent - self.n) @ light)
+        glow = 0.96 + 0.12 * (self.n @ light) * own + 0.34 * ((bent - self.n) @ light)
         hollow = self.height - blurred(self.height, 5)
         glow *= 1 + np.clip(hollow / 0.0040, -0.3, 0.15)
-        glow *= 0.5 + 0.5 * np.clip(occlusion, 0, 1) ** 0.9 * 1.06
+        glow *= 1 + (0.5 * np.clip(occlusion, 0, 1) ** 0.9 * 1.06 - 0.5) * (0.55 + 0.45 * own)
         colour = np.clip(self.colour * np.clip(glow, 0.25, 1.4)[..., None], 0, 255)
         half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
         colour, sx, sy = half(colour), half(sx), half(sy)
         soft = (blurred(colour, 1, 1))
         colour = np.clip(colour + (colour - soft) * 0.35, 0, 255)
+        if slopes is not None:
+            sx, sy = sx + slopes[0], sy + slopes[1]
         length = np.sqrt(sx ** 2 + sy ** 2 + 1)
         normal = np.zeros(colour.shape[:2] + (4,))
         normal[..., 0] = normal[..., 1] = 127.5 - 127.5 * sx / length
         normal[..., 3] = 127.5 + 127.5 * sy / length
         looks = np.stack([np.zeros_like(sx), half(self.spec), half(self.metal), half(self.rough)], -1)
-        dds.save(folder / (name + "_diffuse.dds"), colour, "DXT1")
-        dds.save(folder / (name + "_normal.dds"), normal, "DXT5")
-        dds.save(folder / (name + "_properties.dds"), looks, "DXT5")
-        dds.save(folder / (name + "_masks.dds"), half(self.tint) * 255, "DXT1")
+        return colour, normal, looks, half(self.tint) * 255
+
+
+def filled(image, hole, known):
+    """The image with a hole closed smoothly from the known texels around it."""
+    known = known & ~hole
+    out, done = image.copy(), known.astype(float)
+    for radius in (2, 4, 8, 16, 32, 64):
+        weight = blurred(done, radius)
+        new = blurred(out * done[..., None], radius) / np.maximum(weight, 1e-6)[..., None]
+        take = hole & (done == 0) & (weight > 0.02)
+        out[take], done[take] = new[take], 1
+    for _ in range(12):
+        weight = blurred((known | hole).astype(float), 3)
+        soft = blurred(out * (known | hole)[..., None], 3) / np.maximum(weight, 1e-6)[..., None]
+        out[hole] = soft[hole]
+    return out
 
 
 # ---------------------------------------------------------------- rifles
@@ -726,17 +874,25 @@ def model(name):
 def build_soldier(folder, name):
     shape, weapon = SOLDIERS[name]
     maker, bones = model(shape), Skeleton()
-    bodies = []
+    levels, bases, bodies = [], [], []
     for level in range(3):
-        bodies.append(Body(bones, maker.CHARTS, maker.SIZE, level))
-        maker.build(bodies[-1])
-    levels = [merge(*body.corners()[:4]) for body in bodies]
+        base, body = maker.base(bones, level), Body(bones, maker.CHARTS, maker.SIZE, level)
+        maker.build(body, base)
+        kit = body.corners()
+        uv = np.concatenate([np.clip(base.uv, 0, 0.9985) * (0.5, 1), kit[2] * (0.5, 1) + (0.5, 0)])
+        levels.append(merge(np.concatenate([base.pos, kit[0]]), np.concatenate([base.nor, kit[1]]), uv, np.concatenate([base.share, kit[3]])))
+        bases.append(base)
+        bodies.append(body)
     shapes = write_mesh(folder / (name + ".mesh"), levels, name, bones)
     (folder / (name + ".asset")).write_bytes(soldier_asset(name, shapes, weapon).encode("utf-8"))
     if "NOPAINT" not in os.environ:
-        paint = Paint(bodies[0], seed=5)
-        maker.paint(paint)
-        paint.save(folder, name, paint.occlusion(bodies[:1]))
+        whole = [bases[0], bodies[0]]
+        left, right = Paint(bases[0], seed=5), Paint(bodies[0], seed=6)
+        own, slopes = maker.paint_base(left, bases[0])
+        maker.paint_kit(right)
+        sheets = zip(left.finish(left.occlusion(whole), own=own, slopes=slopes), right.finish(right.occlusion(whole)))
+        for end, kind, pair in zip(("diffuse", "normal", "properties", "masks"), ("DXT1", "DXT5", "DXT5", "DXT1"), sheets):
+            dds.save(folder / ("%s_%s.dds" % (name, end)), np.concatenate(pair, 1), kind)
 
 
 def build_rifles(folder, names):

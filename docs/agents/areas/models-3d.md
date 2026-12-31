@@ -31,7 +31,7 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 | Gun and missile mounts | 350, turrets 700 (one level) |
 | Ports, airport; factories, offices, city centres | 5000 / 1800 / 600; 4500 / 1600 / 500 |
 | Flats, houses, old-town blocks, city homes by region | 1600 / 600 / 200 |
-| Village houses; manors | 900 / 320 / 100; 2800 / 900 / 250 |
+| Village houses; manors | 900 / 320 / 90; 4000 / 1400 / 400 |
 | Harbour fronts, large and small; treaty port | 4500 / 1600 / 500, 2200 / 800 / 250 |
 | Lighthouses, buoy, coastal battery | limits in `MODELS` of `waterfront.py` |
 | Front-line objects; tanks; guns; aircraft | limits in `field.py`; 3800 / 1400 / 400; 3500 / 1300 / 380; 2800 / 1000 / 300 |
@@ -105,6 +105,7 @@ Fields and yards have to be darker than they look right in Blender: the game's o
 | `gfx/models/buildings/cwp_housing/`, `cwp_airport/`, `cwp_industry/`, `cwp_offices/`, `cwp_port/` | Original, `tools/3d/flats.py`, `houses.py`, `airport.py`, `factories.py`, `offices.py`, `docks.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_rural/`, `cwp_extraction/`, `cwp_civic/` | Original, `tools/3d/rural.py`, `extraction.py`, `civic.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_village/`, `gfx/models/military/cwp_field/`, `cwp_army/`, `gfx/models/papermap/cwp_desk/` | Original, `tools/3d/villages.py`, `waterfront.py` (in `cwp_port/`), `field.py`, `army.py`, `desk_*.py` | Cold War Project | the mod's own |
+| `gfx/models/military/cwp_infantry/` | Based on vanilla's European infantryman, tier 3 (head, hands, build, skeleton, weights), changed by `tools/3d/soldiers.py`; helmet, kit, clothes and rifles are ours | Paradox; changes by Cold War Project | modding use of the base game's files |
 | `gfx/models/infrastructure/rolling_stock/`, `gfx/models/infrastructure/bridges/` | Original, `tools/3d/rolling_stock.py`, `bridges.py` | Cold War Project | the mod's own |
 
 The airliners replace `commercial_plane_white`: a propeller one, joined and mostly replaced by a jet once the country has `jetliners`, in three liveries each. That mesh named `PolyPackPlanes.png` as its texture, which points to a third-party model pack, and the repo recorded no source or licence for it. It also had no levels of detail.
