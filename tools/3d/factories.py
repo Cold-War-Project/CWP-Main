@@ -1417,6 +1417,9 @@ MODELS = {
     "cwp_factory_chemical_01": (kit.model("factory_chemical"), "cwp_factory_02"),
     "cwp_factory_light_01": (kit.model("factory_light"), "cwp_factory_01"),
     "cwp_factory_vehicle_01": (kit.model("factory_vehicle"), "cwp_factory_01"),
+    "cwp_power_coal_01": (kit.model("power_coal"), "cwp_factory_02"),
+    "cwp_power_nuclear_01": (kit.model("power_nuclear"), "cwp_factory_02"),
+    "cwp_power_hydro_01": (kit.model("power_hydro"), "cwp_factory_01"),
 }
 
 

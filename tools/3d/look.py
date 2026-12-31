@@ -7,7 +7,9 @@ separated by semicolons, seen from outside; zoom 3 shows a third of the model, s
 along it, -0.5 being the bow or front; height 0 aims at the foot, 1 at the top of the masts. Warships stand on the sea with their guns in place.
 "backs" paints the back of every face magenta: the game does not draw backs, so magenta there means a hole.
 """
+import ctypes
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -28,6 +30,28 @@ VIEWS = "-1,-1.1,0.7;1,1.2,0.6;-1,0,0.12;-1,-0.8,0.6,3,-0.25;-1,0.8,0.6,3,0.25"
 TURRETS = {"battleship": "mount_turret_heavy", "battlecruiser": "mount_turret_twin", "cruiser_gun": "mount_turret_medium"}
 TWINS = ("destroyer_gun", "frigate_gun", "corvette_gun", "carrier_fleet", "carrier_escort")
 ARMS = ("cruiser_missile", "destroyer_missile", "frigate_missile", "cruiser_aviation", "carrier_super", "carrier_ultra")
+
+
+def graphics_card(scene):
+    """Render on the graphics card where there is one: many models are often looked at side by side."""
+    if os.name == "nt":  # a dozen renders at once fill the card's memory and crawl, so two go at a time and the rest queue
+        kernel = ctypes.windll.kernel32
+        kernel.CreateMutexW.restype = ctypes.c_void_p
+        seats = (ctypes.c_void_p * 2)(*(kernel.CreateMutexW(None, False, "cwp_look_%d" % i) for i in range(2)))
+        kernel.WaitForMultipleObjects(2, seats, False, 600000)  # given back when this process ends
+    settings = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA", "HIP", "METAL"):
+        try:
+            settings.compute_device_type = kind
+            settings.refresh_devices()
+        except TypeError:
+            continue
+        cards = [d for d in settings.devices if d.type == kind]
+        if cards:
+            for d in settings.devices:
+                d.use = d in cards
+            scene.cycles.device, scene.cycles.denoising_use_gpu = "GPU", True
+            return
 
 
 def main():
@@ -111,6 +135,7 @@ def main():
     scene.camera = cam
     scene.render.engine = "CYCLES"
     scene.cycles.samples, scene.cycles.use_denoising = 16, True
+    graphics_card(scene)
     scene.render.threads_mode, scene.render.threads = "FIXED", 5
     box = [Vector((x, y, z)) for x in (low.x, high.x) for y in (low.y, high.y) for z in (max(low.z, -0.05), high.z)]
     rows = []
@@ -135,7 +160,11 @@ def main():
         lens.clip_end = 500
         path = out.with_name("%s_%d.png" % (out.stem, number))
         scene.render.filepath = str(path)
-        bpy.ops.render.render(write_still=True)
+        try:
+            bpy.ops.render.render(write_still=True)
+        except RuntimeError:  # the card's memory is full
+            scene.cycles.device = "CPU"
+            bpy.ops.render.render(write_still=True)
         picture = bpy.data.images.load(str(path))
         rows.append(np.array(picture.pixels[:]).reshape(picture.size[1], picture.size[0], 4))
         path.unlink()
