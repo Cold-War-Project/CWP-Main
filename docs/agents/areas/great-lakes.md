@@ -40,6 +40,7 @@ All map files come from `tools/great_lakes/build_map.py`, the models from `build
 - A sea state has exactly one province.
 - The game makes no route points for a lake turned into sea. Fleets need both `naval_network.txt` and strips in `spline_network.splnet`; without either, "No naval route exists".
 - A point in `naval_network.txt` lies on pixel row `3616 - 1 - y`; every other map file uses `3616 - y`.
+- `adjacencies.csv` must not end with a newline: the game reads the empty line and logs `map.cpp:260 Failed to read province string!` (launch of 31 December 2026).
 - `adjacencies.csv` names every strait `canal_x`; a natural one is `strait_x` in `strait_definitions`.
 - Seven lines `travel_network_definition.cpp:1171 ... port province that is not coastal land - discarding it` (one for each new port) are expected, and the ports work all the same. A possible cause: vanilla gives none of its 371 port provinces a `harbor` point in `naval_network.txt`, and Matti's version, which we follow because it was seen working, gives the seven new ones both that and a spline anchor. `build_map.py --no-port-points` leaves them out: try it once the first launch works.
 - The new ports have no road anchor (`state_id * 100 + 3`) in the spline file, so no road may be drawn to them.
