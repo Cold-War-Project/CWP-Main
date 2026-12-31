@@ -139,8 +139,11 @@ def kit(body, man):
                                                                        (1, -0.022, 0.0275, 0.0165), (1, -0.034, 0.021, 0.012))]
         body.tube("canteen", rings, sides, hold, across=np.cross(up, way), ahead=way, caps=(True, True), crease=50)
         way = np.array((math.sin(2.20), -math.cos(2.20), 0))                                # folded spade, on the left
-        p, hold = man.hit((0, 0.01, 0.588), way, jacket)[0], {"pelvis": 0.8, "l_hip": 0.2}
-        body.box("tool", p - way * 0.003, np.cross(up, way), up, way, 0.054, 0.078, 0.017, hold, taper=0.84, lid=0.92)
+        low, high = (man.hit((0, 0.01, z), way, jacket)[0] for z in (0.560, 0.616))
+        p, hold = (low + high) / 2 - way * 0.007, {"pelvis": 0.8, "l_hip": 0.2}
+        up = unit(high - low)                                                               # lies on the slope of the skirt
+        way = np.cross(np.cross(up, way), up)
+        body.box("tool", p, np.cross(up, way), up, way, 0.054, 0.078, 0.017, hold, taper=0.84, lid=0.92)
         rings = [Ring(2, p + way * 0.008 + up * h, 0.0058, 0.0058, power=2.0) for h in (-0.036, -0.105)]
         body.tube("handle", rings, (6, 4)[level], hold, across=np.cross(up, way), ahead=way, caps=(False, True))
 
@@ -232,13 +235,19 @@ def paint_jacket(p, x, y, z, a, jacket):
             q, h, lean = rng.uniform(0.7, 2.4), rng.uniform(0.67, 0.80), rng.uniform(0.02, 0.05)
             line = [(side * 0.118 * math.sin(q - 0.6 * f), 0.004 - 0.084 * math.cos(q - 0.6 * f), h + lean * f) for f in (0, 0.5, 1)]
             p.fold(jacket, line, rng.uniform(0.005, 0.008), rng.uniform(0.0018, 0.0034))
+    for where, x0, z0, x1, z1 in ((front, -0.100, 0.800, -0.024, 0.765), (front, 0.098, 0.785, 0.022, 0.762), (front, 0.104, 0.690, 0.030, 0.665), (front, -0.104, 0.680, -0.034, 0.668),
+                                  (p.on("back"), -0.100, 0.790, -0.040, 0.720), (p.on("back"), 0.100, 0.785, 0.044, 0.710), (p.on("back"), 0.100, 0.690, 0.020, 0.660)):
+        dx, dz = x1 - x0, z1 - z0                                                           # broad folds from the armpits and above the belt
+        f = np.clip(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz), 0, 1)
+        far = np.hypot(x - x0 - f * dx, z - z0 - f * dz) / 0.0085
+        p.height += np.where(where, 0.0042 * np.sin(np.pi * f) ** 0.7 * (np.exp(-far ** 2) - 0.45 * np.exp(-((far - 1.7) / 0.8) ** 2)), 0)
     p.patch(front, np.abs(x) - 0.0125, 0.0012, 0.004, 0.72)                                 # fly over the buttons
     for h in (0.565, 0.605, 0.685, 0.735, 0.785):
         p.dot(front, np.hypot(x, z - h), 0.0040, BUTTON, 0.001, rough=150)
     for h, low, inner, outer in ((0.752, 0.698, 0.030, 0.082), (0.604, 0.550, 0.032, 0.092)):  # four patch pockets
         where = front & (a > 0.02)
-        p.patch(where, p.rect(a, z, inner, outer, low, h, 0.004), 0.0020)
-        p.patch(where, p.rect(a, z + 0.10 * np.abs(a - (inner + outer) / 2), inner - 0.002, outer + 0.002, h - 0.018, h + 0.006, 0.003), 0.0018, shade=0.55)
+        p.patch(where, p.rect(a, z, inner, outer, low, h, 0.004), 0.0020, soft=0.0008)
+        p.patch(where, p.rect(a, z + 0.10 * np.abs(a - (inner + outer) / 2), inner - 0.002, outer + 0.002, h - 0.018, h + 0.006, 0.003), 0.0018, shade=0.60, soft=0.0008)
         p.dot(where, np.hypot(a - (inner + outer) / 2, z - h + 0.014), 0.0036, BUTTON, 0.001, rough=150)
     p.groove(jacket, z - HEM - 0.006, 0.0010, 0.0006, 0.78)
     belt = np.where(jacket, np.abs(z - BELT_Z) - 0.0125, 1)
@@ -278,7 +287,7 @@ def paint_jacket(p, x, y, z, a, jacket):
     p.limb_folds(sleeve, elbow, hand, (0.7, 0, 0.7), 0.034, random_folds(rng, 6, (0.45, 0.85), (0, 360), (0.05, 0.2), 0.0045, 0.0026))
     p.groove(jacket & (z > 0.80) & (a > 0.045) & (brace > 0.003) & (tab > 0.002), y - 0.014, 0.0012, 0.0008, 0.80)            # shoulder seam
     p.groove(p.on("back") & (a < 0.10) & (brace > 0.003), z - 0.800 + 0.12 * a, 0.0012, 0.0008, 0.80)         # yoke
-    p.groove(jacket & (a < 0.055) & (z > 0.84), z - 0.8745, 0.0014, 0.0010, 0.72)           # foot of the collar
+    p.groove(p.on("back") & (a < 0.050) & (z > 0.84), z - 0.8680 - 3.0 * x ** 2, 0.0014, 0.0005, 0.86)           # foot of the collar
     # Cuffs, and pouches of canvas where the leather ones sat.
     wrist = np.where(p.on("arm"), (a - 0.296) * 0.80 - (z - 0.602) * 0.60, -1)
     p.patch(p.on("arm"), np.abs(wrist + 0.004) - 0.011, 0.0016, 0.003, 0.68)
@@ -368,14 +377,14 @@ def paint_skin(p, x, y, z, a, old):
     p.colour = np.where(tache[..., None], filled(old, tache, around), p.colour)
     blob = lambda cx, cz, wx, wz: np.where(face, np.exp(-(((a - cx) / wx) ** 2 + ((z - cz) / wz) ** 2)), 0)
     line = lambda h, wide, end, bow=0.0: np.where(face, np.exp(-((z - h - bow * a ** 2) / wide) ** 2) * (1 - ease(a, end * 0.55, end)), 0)
-    p.mix(blob(0.0, 0.9475, 0.022, 0.0050) * 0.85, (216, 154, 120))                         # clear skin under the nose
+    p.mix(np.minimum(1.6 * blob(0.0, 0.9475, 0.022, 0.0058), 1) * 0.95, (218, 157, 123))                         # clear skin under the nose
     p.mix(line(0.9359, 0.0030, 0.0150) * 0.85, (172, 100, 83))                               # lower lip
     p.mix(line(0.9414, 0.0019, 0.0155, -5) * 0.60, (146, 82, 67))                           # upper lip
     p.mix(line(0.9393, 0.0009, 0.0170, -3) * 0.80, (76, 40, 34))
     p.shade(line(0.9355, 0.0012, 0.009), 1.10)
     p.shade(line(0.9308, 0.0016, 0.012), 0.86)
     beard = p.on("head") & (z < 0.955)
-    p.mix(np.where(beard, 0.20 * ease(0.956 - z, 0, 0.012) * (1 - ease(y, 0.0, 0.025)), 0) * (1 - 0.8 * line(0.939, 0.006, 0.02)), (74, 60, 54))
+    p.mix(np.where(beard, (1 - np.minimum(1.6 * blob(0.0, 0.9475, 0.026, 0.0065), 1)) * 0.20 * ease(0.956 - z, 0, 0.012) * (1 - ease(y, 0.0, 0.025)), 0) * (1 - 0.8 * line(0.939, 0.006, 0.02)), (74, 60, 54))
     p.shade(np.where(p.on("head"), ease(z, 0.980, 1.000), 0), 0.66)                         # the helmet's shadow
     p.mix(p.on("head") * ease(z, 1.001, 1.008) * 0.8, (36, 30, 24))
     near = np.minimum(np.hypot(row - 400, column - 647), np.hypot(row - 482, column - 647))
@@ -384,7 +393,7 @@ def paint_skin(p, x, y, z, a, old):
     white = face * (1 - ease(near, 10, 14)) * ease(grey(old), 120, 160) * (1 - eye)
     p.mix(white * 0.45, (206, 192, 176))
     p.shade(face * (1 - ease(near, 11, 16)) * ease(column, 650, 656), 0.62)                 # upper lid
-    return tache
+    return tache | (face & (a < 0.026) & (z > 0.9405) & (z < 0.9525))
 
 
 def paint_kit(p: Paint):
