@@ -67,11 +67,44 @@ ICON = [("basic_oil", {"refinery", "rig", "platform", "gas"}), ("basic_steel", {
         ("basic_food", {"food", "beverage", "ranch"}), ("basic_textiles", {"textile"}),
         ("basic_forestry", {"logging"}), ("basic_colonial_plantations_2", {"banana", "coffee", "tobacco"}),
         ("basic_metalworks", {"tool", "aluminum"}), ("basic_paper", {"paper", "media", "banks"})]
-BACKGROUND = [("harbor_shipbuilding", {"shipyard", "port"}), ("plantation", {"banana", "coffee", "tobacco"}),
-              ("mining", {"iron", "copper", "lead", "ferro", "gold", "coal", "uranium", "lithium", "bauxite"}),
-              ("farm_wheat", {"ranch"}),
-              ("manufacturing_heavy", {"steel", "refinery", "rig", "platform", "gas", "chemical", "plastic", "synthetics",
-                                       "cement", "aluminum", "tank", "munitions", "hydro", "nuclear", "combustion"})]
+# Main building -> painted picture comp_illu_cwp_<name>.dds (docs/agents/areas/painted-pictures.md).
+BACKGROUND = [("shipyard", {"shipyard", "port"}), ("plantation", {"banana", "coffee", "tobacco", "cotton", "sugar", "sugar_p"}),
+              ("mining", {"iron", "copper", "lead", "ferro", "gold", "coal", "uranium", "lithium", "bauxite", "rare",
+                          "sulfur", "cement"}),
+              ("livestock", {"ranch"}), ("grain", {"rye"}), ("fishing", {"fishing"}),
+              ("forestry", {"logging", "paper", "furniture"}), ("steel", {"steel", "aluminum"}),
+              ("oil", {"refinery", "rig", "platform", "gas"}), ("laboratory", {"pharma"}),
+              ("chemicals", {"chemical", "plastic", "synthetics", "glass", "explosives"}),
+              ("armaments", {"small_arms", "tank", "munitions"}), ("aircraft", {"aircraft"}),
+              ("vehicles", {"auto", "motor"}), ("power", {"hydro", "nuclear", "wind", "solar", "combustion"}),
+              ("electronics", {"electronic", "ce"}), ("computers", {"computer", "semi", "skyscraper"}),
+              ("telecom", {"telecom"}), ("textiles", {"textile"}), ("food", {"food", "beverage"}), ("machinery", {"tool"}),
+              ("railways", {"railway"}), ("media", {"media"}), ("finance", {"banks", "service", "hotels"})]
+# Firms better known for something other than their main building.
+BACKGROUND_OF = {
+    "company_united_fruit": "plantation", "company_imperial_tobacco": "plantation", "company_nokia": "telecom",
+    "company_cwp_google": "computers", "company_cwp_yandex": "computers", "company_cwp_asml": "electronics",
+    "company_cwp_carl_zeiss": "machinery", "company_cwp_westinghouse": "power", "company_cwp_elektrosila": "power",
+    "company_cwp_deere": "grain", "company_cwp_minsk_tractor": "grain", "company_ursus": "grain",
+    "company_cwp_aerospatiale": "aircraft", "company_cwp_raytheon": "armaments", "company_cwp_lego": "machinery",
+}
+# The founding event's pictures (docs/agents/areas/event-art.md); .claude/tools/event_pictures.py checks them.
+PICTURE = """\
+\tevent_image = {
+\t\ttrigger = {
+\t\t\tcwp_picture_since_late = yes
+\t\t\tcwp_western_assembly_picture_fits = yes
+\t\t}
+\t\ttexture = "gfx/event_pictures/cwp/europenorthamerica_late_assembly_line.dds"
+\t}
+\tevent_image = {
+\t\ttrigger = { cwp_western_assembly_picture_fits = yes }
+\t\ttexture = "gfx/event_pictures/cwp/europenorthamerica_early_assembly_line.dds"
+\t}
+\tevent_image = {
+\t\ttrigger = { always = yes }
+\t\tvideo = "unspecific_signed_contract"
+\t}"""
 # After the newcomer rule has made room, the slot goes to a later firm, not to one more generic or 1946 firm.
 NEWCOMER_BID = ["\t\tif = {", "\t\t\tlimit = { has_variable = cwp_company_newcomer_cooldown }", "\t\t\tadd = 30", "\t\t}"]
 # Later firms that stand in the 1946 files and take part in the newcomer rule: key -> (state, main building, tech).
@@ -132,8 +165,8 @@ def company(r, factors, icons, regions):
     stat, value = STAT[r["stat"]]
     target = (f"has_potential_resource = {r['main']}" if r["core"][0] in RESOURCE else f"state_region = s:{r['hq'][0]}")
     out = [f"# {r['name']}, {r['founded']}", f"{r['key']} = {{", f'\ticon = "{icon}"',
-           '\tbackground = "gfx/interface/icons/company_icons/company_backgrounds/comp_illu_'
-           f'{pick(BACKGROUND, r["core"][0], "manufacturing_light")}.dds"', "", "\tflavored_company = yes", ""]
+           '\tbackground = "gfx/interface/icons/company_icons/company_backgrounds/comp_illu_cwp_'
+           f'{BACKGROUND_OF.get(r["key"]) or pick(BACKGROUND, r["core"][0], "machinery")}.dds"', "", "\tflavored_company = yes", ""]
     if r["owner"] == "b":
         out += ["\tcategory = bureaucrat_owned", ""]
     out += [f"\tpreferred_headquarters = {{ {' '.join(r['hq'])} }}", "", "\tbuilding_types = {", *b(r["core"]), "\t}", "",
@@ -220,7 +253,7 @@ def founding_event(rows):
                 f"\t\t\t\ttrigger = {{ scope:company = {{ is_company_type = company_type:{key} }} }}",
                 f"\t\t\t\tdesc = {key}_desc", "\t\t\t}"]
     out += ["\t\t\tdesc = cwp_company_founding.1.d", "\t\t}", "\t}", "\tflavor = cwp_company_founding.1.f", "",
-            '\tevent_image = { video = "europenorthamerica_capitalists_meeting" }',
+            *PICTURE.splitlines(),
             '\ton_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"',
             '\ticon = "gfx/interface/icons/event_icons/event_industry.dds"', "", "\tduration = 3", "",
             "\ttrigger = {", "\t\texists = scope:company", "\t}", "",
