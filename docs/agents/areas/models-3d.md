@@ -111,6 +111,7 @@ Fields and yards have to be darker than they look right in Blender: the game's o
 | `gfx/models/buildings/cwp_rural/`, `cwp_extraction/`, `cwp_civic/` | Original, `tools/3d/rural.py`, `extraction.py`, `civic.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_village/`, `gfx/models/military/cwp_field/`, `cwp_army/`, `gfx/models/papermap/cwp_desk/`, `gfx/models/buildings/cwp_construction/` | Original, `tools/3d/villages.py`, `waterfront.py` (in `cwp_port/`), `field.py`, `army.py`, `desk_*.py`, `construction.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/canals/` | Based on vanilla's canal files of the same names: bed, water, collision and flag shapes are vanilla's, unmoved, because they fit the terrain; locks, buildings, cranes and ships are ours (`tools/3d/canal_*.py`, which read the installed game) | Paradox; changes by Cold War Project | modding use of the base game's files |
+| `gfx/models/buildings/canals/cwp_canal_{st_lawrence,welland,st_marys}.*` | Original, `tools/great_lakes/build_models.py`, after a method by Matti | Cold War Project | the mod's own |
 | `gfx/models/military/cwp_infantry/` | Based on vanilla's European infantryman, tier 3 (head, hands, build, skeleton, weights), changed by `tools/3d/soldiers.py`; helmet, kit, clothes and rifles are ours | Paradox; changes by Cold War Project | modding use of the base game's files |
 | `gfx/models/infrastructure/rolling_stock/`, `gfx/models/infrastructure/bridges/` | Original, `tools/3d/rolling_stock.py`, `bridges.py` | Cold War Project | the mod's own |
 
