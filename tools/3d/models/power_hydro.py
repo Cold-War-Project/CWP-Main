@@ -286,7 +286,7 @@ def spillway(p):
         w = 0.013
         if L == 2 and k in (0, 3):
             continue
-        crate(p, x - w, 0.045, x + w, BACK + 0.035, 0.330, CREST - 0.016 if L == 0 else CREST, STONE, STONE)
+        crate(p, x - w, 0.045, x + w, BACK + 0.035, 0.330, CREST - 0.016, STONE, STONE)
         if L < 2:
             crate(p, x - w * 0.8, 0.050, x + w * 0.8, FRONT - 0.006, CREST - 0.02, CREST + 0.050, STONE, STEEL)  # winch houses
     for a, b in zip(bays_, bays_[1:]):  # gates, half open
