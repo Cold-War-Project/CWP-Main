@@ -28,6 +28,8 @@ WINDOWS = ("building_browser_panel building_details_panel companies_panel compan
            "states_panel_buildings strait_panel table_tooltips world_market_panel").split()
 HEAD = "# Cold War Project: same-name overwrite of the vanilla 1.15.3 file, written by tools/money_signs/prices.py. " \
        "Only change: the money sign.\n"
+# Pictures that a window of vanilla's should not show as they are: the coins of a high price are amber, those on a button are not.
+PICTURES = {"right_click_menu": ("generic_icons/coin_icon_10.dds", "generic_icons/cwp_sort_by_price.dds")}
 GDP = re.compile("gdp|^GOODS_DEPENDENCE_", re.I)
 # Other texts hand these to a function in quotes, where another function might not be read.
 QUOTED = {"INCOME_TAX_BREAKDOWN", "POLL_TAX_BREAKDOWN"}
@@ -66,6 +68,8 @@ def windows(game):
         path = os.path.join(make.ROOT, "gui", name + ".gui")
         own = os.path.exists(path) and not open(path, encoding="utf-8-sig").read().startswith(HEAD)
         text = open(path if own else os.path.join(game, "gui", name + ".gui"), encoding="utf-8-sig", newline="").read()
+        if name in PICTURES:
+            text = text.replace(*PICTURES[name])
         lines = [x if GDP.search(x) else x.replace("@money!", make.READ) for x in text.replace("\r\n", "\n").split("\n")]
         make.write(f"gui/{name}.gui", ("" if own else HEAD) + "\n".join(lines))
     known = LEFT | set(WINDOWS)
