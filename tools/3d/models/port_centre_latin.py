@@ -366,7 +366,7 @@ def town_house(p, level, x0, y0, x1, y1, paint, storeys=2, storey=0.064, roof="t
     """Plastered house with tall windows, a balcony to the sea, and a hipped or a flat roof."""
     p.at()
     z, top = QUAY, QUAY + storeys * storey
-    block(p, x0, y0, x1, y1, z, top, paint, "stained" if level == 2 and roof == "flat" else "", "frbl" if level < 2 else "frl")
+    block(p, x0, y0, x1, y1, z, top, paint, "stained" if level == 2 and roof == "flat" else "", "frbl")
     if roof == "tiles":
         hipped(p, x0, y0, x1, y1, top, top + 0.042, "roof", 0.012 if level < 2 else 0.0)
     elif level < 2:
