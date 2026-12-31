@@ -44,7 +44,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
 
 ### A game garment in another cloth
 
-If a garment of the game has the right cut and the wrong cloth, an entity of ours can name the game's `pdxmesh` and masks and bring its own variation; no file is copied. `tools/3d/clothes/priest.py` does it for the priest's cassock (`cwp_male_outfit_priest_01`): the game puts silk on the cloth, which looks like black leather, ours has matt wool and silk only on the sash. It works because that garment's own properties texture is neutral (no metal, fully rough): look at it first, shine in there cannot be taken away by a pattern. `gameview.py` draws such an entity. The cassock is worn only once a gene template and an entry in `portrait_modifiers` name it; **untested in game**.
+If a garment of the game has the right cut and the wrong cloth, an entity of ours can name the game's `pdxmesh` and masks and bring its own variation; no file is copied. `tools/3d/clothes/priest.py` does it for the priest's cassock (`cwp_male_outfit_priest_01`): the game puts silk on the cloth, which looks like black leather, ours has matt wool and silk only on the sash. It works because that garment's own properties texture is neutral (no metal, fully rough): look at it first, shine in there cannot be taken away by a pattern. `gameview.py` draws such an entity. It is worn through the template `cwp_male_outfits_priest` (index 20) by `cwp_christian_clergy_clothes`; **untested in game**.
 
 ## Making one
 
