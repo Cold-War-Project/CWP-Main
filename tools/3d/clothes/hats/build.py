@@ -1,0 +1,197 @@
+"""Builds the hats: meshes, blend shapes, textures, .asset files, accessories, variations and gene.
+
+    python3 build.py [hat ...] [--mesh]        writes gfx/models/portraits/cwp_hats/<hat>/ and the script files
+                                               (needs the installed game for its head; --mesh leaves the textures alone)
+
+blocked.py and the other shape files draw a hat in real centimetres, seats.json (written by seat.py) says where it sits and how the head
+carries it, patterns.py makes what repeats over its surface. A second run writes the same files again. After a change of shape
+run seat.py first, for the seat depends on the shape. fit.py measures how well the finished files sit.
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+import blocked
+import felt
+import lowpoly
+import patterns
+from blocked import unit
+from hatview import MOD, read_mesh, sex_root
+from export import tangents                                          # hatview has made the common tools importable
+import pdxdata
+
+FOLDER = "gfx/models/portraits/cwp_hats"
+SEATS = Path(__file__).with_name("seats.json")
+SIDE = 9.0                                                           # beyond this from the middle the brim keeps its width on a wider head
+S = 1.07                                                             # cm of the game's head for a real one: 64 mm between his pupils
+SHADER = "portrait_attachment_pattern"
+HEADER = "# Original model of the Cold War Project (tools/3d/clothes/hats).\n"
+
+
+# ---------------------------------------------------------------- where a hat sits
+def turned(tilt):
+    """Its front goes down by `tilt` degrees."""
+    c, s = np.cos(np.radians(tilt)), np.sin(np.radians(tilt))
+    return np.array([[1, 0, 0], [0, c, s], [0, -s, c]])
+
+
+def seated(P, seat, direction=False):
+    """From the hat's own frame to the plain head. seat: height of its foot over the ears, place of its middle (both cm), tilt."""
+    up, back, tilt = seat
+    Q = np.asarray(P) @ turned(tilt).T
+    return Q if direction else S * Q + [0, up, back]
+
+
+def lifted(P, seat):
+    """And back again."""
+    up, back, tilt = seat
+    return (np.asarray(P) - [0, up, back]) / S @ turned(tilt)
+
+
+def moved(p, n, shape, seat):
+    """A blend shape may only move the hat as one stiff piece: up, back (cm) and tilt (degrees) about the middle of its foot."""
+    up, back, tilt = shape
+    c = np.array([0, seat[0], seat[1]])
+    R = turned(tilt)
+    return (p - c) @ R.T + c + [0, up, back], n @ R.T
+
+
+# ---------------------------------------------------------------- files
+def mesh_node(name, stem, p, n, uv, uv1, tri, shader=SHADER, skin=None):
+    root = pdxdata.Node("").set("pdxasset", "i", [1, 0])
+    m = root.add("object").add(name + "Shape")
+    g = m.add("mesh")
+    for key, kind, a in (("p", "f", p), ("n", "f", n), ("ta", "f", tangents(p, n, uv, tri)), ("u0", "f", uv), ("u1", "f", uv1), ("tri", "i", tri)):
+        g.set(key, kind, np.asarray(a).ravel().tolist())
+    lo, hi = p.min(0), p.max(0)
+    c = (lo + hi) / 2
+    g.set("boundingsphere", "f", [*c.tolist(), float(np.linalg.norm(p - c, axis=1).max())])
+    g.add("aabb").set("min", "f", lo.tolist()).set("max", "f", hi.tolist())
+    g.add("material").set("shader", "s", [shader]).set("diff", "s", [stem + "_diffuse.dds"]).set("n", "s", [stem + "_normal.dds"]).set("spec", "s", [stem + "_properties.dds"])
+    if skin:
+        ix, w, bones = skin
+        g.add("skin").set("bones", "i", [4]).set("ix", "i", ix.ravel().tolist()).set("w", "f", w.ravel().tolist())
+        sk = m.add("skeleton")
+        for i, b in enumerate(bones):                                # names and rest places of the game's head, which the format asks for
+            q = sk.add(b.name).set("ix", "i", [i])
+            if "pa" in b.p:
+                q.set("pa", "i", [int(b.p["pa"][0])])
+            q.set("tx", "f", np.asarray(b.p["tx"]).ravel().tolist())
+    root.add("locator")
+    return pdxdata.serialise(root)
+
+
+def weights(p, carry, number):
+    """The bones of every point. All points have the same, except that the bones at the two sides of the skull share theirs from left to
+    right: on a wider head the hat is a wider size, and stays stiff."""
+    left = np.clip(0.5 + p[:, 0] / (2 * SIDE), 0, 1)
+    rows = []
+    for b, share in carry.items():
+        if share > 0.004:
+            rows += [("skull_l_side", share * left), ("skull_r_side", share * (1 - left))] if b == "sides" else [(b, np.full(len(p), share))]
+    ix, w = np.full((len(p), 4), -1), np.zeros((len(p), 4))
+    for k, (b, share) in enumerate(rows):
+        ix[:, k], w[:, k] = np.where(share > 1e-4, number["bn_h_" + b], -1), np.where(share > 1e-4, share, 0)
+    order = np.argsort(-w, axis=1, kind="stable")
+    ix, w = np.take_along_axis(ix, order, 1), np.take_along_axis(w, order, 1)
+    return w / w.sum(1, keepdims=True), ix
+
+
+def meshes(m, seat, stem, out):
+    """The mesh and its blend shapes; returns the names of the shapes."""
+    bones = read_mesh(sex_root("male")[0] + ".mesh")[0].skeleton.c
+    number = {b.name.split(":")[-1]: i for i, b in enumerate(bones)}
+    p, n, uv1 = seated(m.p, seat["seat"]), seated(m.n, seat["seat"], True), m.grain / 54
+    w, ix = weights(p, seat["carry"], number)
+    size = (out / (stem + ".mesh")).write_bytes(mesh_node(stem, stem, p, n, m.uv, uv1, m.tri, skin=(ix, w, bones)))
+    shapes = {}
+    for a, k in sorted(seat["shapes"].items()):
+        shapes[a] = stem + "_bs_" + a[8:]
+        size += (out / (shapes[a] + ".mesh")).write_bytes(mesh_node(shapes[a], stem, *moved(p, n, k, seat["seat"]), m.uv, uv1, m.tri))
+    print("%s: %d points, %d triangles, %d blend shapes, %.0f KB" % (stem, len(p), len(m.tri), len(shapes), size / 1024))
+    return shapes
+
+
+def asset(stem, colours, shapes, out):
+    """One mesh and entity for each colour; they differ only in the accessory variation, which holds the colours."""
+    text = HEADER
+    for colour in colours:
+        own = "%s_%s" % (stem, colour)
+        text += f'''
+pdxmesh = {{
+	name = "{own}_mesh"
+	file = "{stem}.mesh"
+
+''' + "".join(f'	blend_shape = {{ id = "{s}" type = "{s}.mesh" }}\n' for s in shapes.values()) + f'''
+	meshsettings = {{
+		name = "{stem}Shape"
+		index = 0
+		texture_diffuse = "{stem}_diffuse.dds"
+		texture_normal = "{stem}_normal.dds"
+		texture_specular = "{stem}_properties.dds"
+		shader = "{SHADER}"
+		shader_file = "gfx/FX/jomini/portrait.shader"
+	}}
+}}
+
+entity = {{
+	name = "{own}_entity"
+	pdxmesh = "{own}_mesh"
+
+''' + "".join(f'	attribute = {{ name = "{a}" blend_shape = "{s}" }}\n' for a, s in shapes.items()) + f'''
+	game_data = {{
+		portrait_entity_user_data = {{
+			portrait_accessory = {{
+				pattern_mask = "{FOLDER}/{stem[8:]}/{stem}_masks.dds"
+				variation = "{own}"
+			}}
+		}}
+	}}
+}}
+'''
+    (out / (stem + ".asset")).write_text(text, encoding="utf-8-sig", newline="\n")
+
+
+# ---------------------------------------------------------------- the hats
+BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6)}
+COLOURS = {"homburg": ("black", "dark_grey")}
+WISH = {"homburg": (49.25, 0.05, -4.0)}                              # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
+
+
+def head_in(seat):
+    """The plain head in the hat's frame, for the shadow it throws on the hat."""
+    q = read_mesh(sex_root("male")[0] + ".mesh")[0]
+    return lifted(q.p, seat["seat"]), np.asarray(q.tri)
+
+
+def make(name, seat, textures=True, out=None, size=1024):
+    stem = "cwp_hat_" + name
+    out = Path(out or MOD / FOLDER / name)
+    out.mkdir(parents=True, exist_ok=True)
+    t = time.time()
+    how = dict(BLOCKED[name])
+    h = how.pop("shape")
+    pieces, parts = felt.low(h)
+    uvs, k = lowpoly.pack(parts)
+    m = felt.paint.Mesh(parts, uvs)
+    if textures:
+        felt.hat(h, pieces, parts, uvs, out / stem, head_in(seat), S=size, **how)
+    shapes = meshes(m, seat, stem, out)
+    asset(stem, COLOURS[name], shapes, out)
+    print("  %.1f texels to a real centimetre at %d; %.0f s" % (k * size, size, time.time() - t))
+    return m, parts, uvs
+
+
+def main(args):
+    seats, only = json.loads(SEATS.read_text()), [a for a in args if not a.startswith("--")]
+    for name in COLOURS:
+        if not only or name in only:
+            make(name, seats[name], "--mesh" not in args)
+    patterns.write(MOD)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

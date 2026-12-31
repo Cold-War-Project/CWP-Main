@@ -1,0 +1,142 @@
+"""From the fine grids of a hat to the mesh the game loads: far fewer points, all of them points of the fine surface, and a flat place
+for each in the textures.
+
+Crown, brim and bound edge lie in the texture as a disc and as rings, whole, so felt and straw have no seam anywhere. `grain` is a second
+flat place in centimetres, along which the game lays its pattern of felt, straw or ribbed ribbon.
+"""
+import numpy as np
+from scipy.spatial import Delaunay
+
+from blocked import TURN, unit
+import hatview                                                       # noqa: F401  (makes the common tools importable)
+import layout
+import thin
+
+
+class Part:
+    def __init__(self, piece, rc, tri, flat, grain, size=1.0):
+        self.piece, self.name, self.kind = piece, piece.name, piece.kind
+        self.rc, self.tri, self.flat, self.grain, self.size = np.asarray(rc), np.asarray(tri), np.asarray(flat, float), np.asarray(grain, float), size
+        r, c = self.rc.T
+        self.p, self.n = piece.P[r, c], piece.n[r, c]
+        k = np.cross(self.p[self.tri[:, 1]] - self.p[self.tri[:, 0]], self.p[self.tri[:, 2]] - self.p[self.tri[:, 0]])
+        full = np.linalg.norm(k, axis=1) > 1e-7
+        self.tri, k = self.tri[full], k[full]
+        back = (k * self.n[self.tri].sum(1)).sum(1) < 0              # every triangle faces the way its normals point
+        self.tri[back] = self.tri[back][:, ::-1]
+
+
+def cells(rows, cols):
+    """Triangles of a grid of rows x cols points."""
+    g = np.arange(rows * cols).reshape(rows, cols)
+    a, b, c, d = g[:-1, :-1], g[1:, :-1], g[1:, 1:], g[:-1, 1:]
+    even = (np.add.outer(np.arange(rows - 1), np.arange(cols - 1)) % 2 == 0)[..., None]
+    t1 = np.where(even, np.stack([a, b, c], -1), np.stack([a, b, d], -1))
+    t2 = np.where(even, np.stack([a, c, d], -1), np.stack([b, c, d], -1))
+    return np.concatenate([t1.reshape(-1, 3), t2.reshape(-1, 3)])
+
+
+def pick(P, n, bend=3.0, axis=0):
+    """n rows (or columns) of a grid that keep its section best: close together where it bends."""
+    P = np.asarray(P) if axis == 0 else np.asarray(P).swapaxes(0, 1)
+    d = np.diff(P, axis=0)
+    L = np.linalg.norm(d, axis=-1)
+    u = d / np.maximum(L[..., None], 1e-9)
+    turn = np.arccos(np.clip((u[1:] * u[:-1]).sum(-1), -1, 1))
+    k = np.r_[0, np.cumsum((L + bend * (np.r_[turn, turn[-1:]] + np.r_[turn[:1], turn]) / 2 * np.sqrt(np.maximum(L, 1e-4))).mean(1))]
+    at = np.unique(np.abs(k[None] - np.linspace(0, k[-1], n)[:, None]).argmin(1))
+    return at
+
+
+def lengths(P):
+    """Way along each column from the first row."""
+    return np.r_[np.zeros((1, P.shape[1])), np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=-1), 0)]
+
+
+def ring(piece, rows, step, start=None, inwards=False, size=1.0, seam=0, twist=False):
+    """A band round the hat laid out as a flat ring. start: distance of its first row from the foot of the crown. The grain runs along
+    the ring if `twist` (a ribbon on the edge), else straight across the sheet it was cut from."""
+    P = piece.P
+    C = P.shape[1] - 1
+    cols = np.r_[(np.arange(0, C, step) + seam) % C, seam % C]
+    cols[-1] = cols[0] if seam else C
+    t = np.linspace(0, TURN, C + 1)
+    s = lengths(P) * (-1 if inwards else 1) + (start or 0.0)
+    a, b = piece.base
+    foot, out = np.stack([a * np.sin(t), -b * np.cos(t)], -1), unit(np.stack([np.sin(t) / a, -np.cos(t) / b], -1))
+    flat = foot + out * s[..., None]
+    r, c = np.meshgrid(rows, np.arange(len(cols)), indexing="ij")
+    rc = np.stack([r, cols[c]], -1).reshape(-1, 2)
+    if twist:
+        edge = np.linalg.norm(np.diff(P[len(P) // 2], axis=0), axis=-1)
+        way = np.r_[0, np.cumsum(edge)]
+        x = (way[cols] - way[cols[0]]) % way[-1]
+        x[-1] = way[-1]
+        grain = np.stack([np.broadcast_to(x, r.shape), lengths(P)[r, cols[c]]], -1).reshape(-1, 2)
+    else:
+        grain = flat[rc[:, 0], rc[:, 1]]
+    part = Part(piece, rc, cells(len(rows), len(cols)), flat[rc[:, 0], rc[:, 1]], grain, size)
+    return part if twist else welded(part)
+
+
+def welded(part):
+    """The last column of a closed ring is its first one: joins them where nothing tells them apart."""
+    key = np.round(np.c_[part.p, part.flat, part.grain], 5)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    order = np.sort(first)
+    num = np.searchsorted(order, first)[np.ravel(inv)]
+    part.p, part.n, part.flat, part.grain, part.rc = (a[order] for a in (part.p, part.n, part.flat, part.grain, part.rc))
+    part.tri = num[part.tri]
+    part.tri = part.tri[(part.tri[:, 0] != part.tri[:, 1]) & (part.tri[:, 1] != part.tri[:, 2]) & (part.tri[:, 0] != part.tri[:, 2])]
+    return part
+
+
+def strip(piece, rows, cols, size=1.0, turn=False):
+    """A piece laid out straight: its columns along x."""
+    P = piece.P
+    r, c = np.meshgrid(rows, cols, indexing="ij")
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=-1).mean(0))]
+    mid = np.linalg.norm(np.diff(P[len(P) // 2], axis=0), axis=-1)
+    along = np.r_[0, np.cumsum(np.maximum(mid, along[1:] - along[:-1]))]
+    flat = np.stack([np.broadcast_to(along, P.shape[:2]), lengths(P)], -1)
+    rc = np.stack([r, c], -1).reshape(-1, 2)
+    f = flat[rc[:, 0], rc[:, 1]]
+    return Part(piece, rc, cells(len(rows), len(cols)), f, f, size)
+
+
+def dome(piece, start, step, target, size=1.0, gap=0.24):
+    """The crown from the row `start` up as one flat disc, thinned to `target` triangles where it bends least."""
+    P = piece.P[start:]
+    R, C = P.shape[0] - 1, P.shape[1] - 1                            # the last row is a single point
+    # to begin with an even spread of points: towards the middle of the top, where all columns meet, fewer and fewer of them
+    wide = np.linalg.norm(np.diff(P, axis=1), axis=-1).mean(1)
+    rc = [(0, c) for c in range(0, C, step)]                        # the rim: an even row of corners that stay
+    for r in range(1, R):
+        k = 1
+        while wide[r] * k < gap and C % (2 * k) == 0 and k < C // 9:
+            k *= 2
+        if wide[r] * k > 0.55 * gap:
+            rc += [(r, c) for c in range((k // 2) * (r % 2), C, k)]
+    rc = np.array(rc + [(R, 0)])
+    s, t = lengths(P[::-1])[::-1], np.linspace(0, TURN, C + 1)
+    polar = np.stack([np.sin(t[rc[:, 1]]), -np.cos(t[rc[:, 1]])], -1) * s[rc[:, 0], rc[:, 1], None]
+    tri = Delaunay(polar).simplices
+    rim = rc[:, 0] == 0
+    tri = tri[~rim[tri].all(1)].astype(np.int64)                     # what fills hollows outside the rim
+    V = P[rc[:, 0], rc[:, 1]]
+    T, before = tri, 0
+    while len(T) > target and len(T) != before:                      # an edge refused once is not tried again, so it starts anew from what it left
+        before = len(T)
+        T, left = thin.net(V, polar, 1e9, T, rim.astype(np.int64), rim, np.ones(len(V)), target, 6e-4)
+        T = T[left]
+    keep, inv = np.unique(T, return_inverse=True)
+    T, rc = inv.reshape(-1, 3), rc[keep]
+    flat = layout.flatten(V[keep], T, polar[keep] * 0.9)
+    return Part(piece, rc + [start, 0], T, flat - (flat.min(0) + flat.max(0)) / 2, flat, size)
+
+
+def pack(parts, seed=1, tries=60, cells=256):
+    """Places all parts on the texture's square; returns each part's uv and the texture's scale (squares to a centimetre)."""
+    charts, tris = [q.flat * q.size for q in parts], [q.tri for q in parts]
+    k, place = layout.packed(charts, tris, seed, cells=cells, tries=tries)
+    return [layout.turned(c, turns) * k + shift for c, (turns, shift) in zip(charts, place)], k

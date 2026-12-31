@@ -1,0 +1,141 @@
+"""What repeats over a hat's surface (nap of the felt, ribs of the ribbon) and the hats' colours: tiles, palettes, accessory variations.
+
+A tile is 512 texels wide, as every pattern of the game (they share one array): colour mask, normal (x in green, y negated in alpha) and
+properties (contact shadow, specular, metalness, roughness). On a hat one repeat of the second flat place is 54 cm, as on the suits.
+A character gets one row of the palette: columns 0-3 colour the felt, 4-7 the ribbon, 8-11 what else there is.
+The game leaves out relief of a pattern with a slope under 0.02 and shows it in full from 0.054.
+"""
+import struct
+from pathlib import Path
+
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates
+
+import hatview                                                       # noqa: F401  (makes the common tools importable)
+import dds
+from blocked import soft
+from paint import FELT, RIBBON
+
+FOLDER = "gfx/models/portraits/cwp_hats/patterns"
+VARIATIONS = "gfx/portraits/accessory_variations/cwp_hats.txt"
+N = 512
+LAYOUTS = {"cwp_hat_felt_layout": 0.25, "cwp_hat_ribbon_layout": 0.1}      # tiles of 13.5 and 5.4 cm
+lin = lambda c: np.asarray(c, float) ** 2.2
+gam = lambda c: np.clip(c, 0, 1) ** (1 / 2.2)
+
+
+def tile(out, name, figure, height, size, props):
+    """figure: share of the second colour, or several of them (…, k); height in cm on a tile of `size` cm; props: shadow, specular, metalness, roughness."""
+    fig = np.zeros((N, N)) if figure is None else np.asarray(figure, float)
+    fig = fig.reshape(N, N, -1)
+    img = np.zeros((N, N, 4))
+    img[..., 0] = 1
+    img[..., 1 : 1 + fig.shape[-1]] = fig
+    dds.save(str(out / ("%s_masks.dds" % name)), np.clip(img, 0, 1) * 255, "DXT5")
+    d = 2 * size / N
+    gx, gy = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / d, (np.roll(height, -1, 0) - np.roll(height, 1, 0)) / d
+    k = 1 / np.sqrt(1 + gx ** 2 + gy ** 2)
+    x, y = -gx * k, -gy * k                                          # x right, y down the texture
+    dds.save(str(out / ("%s_normal.dds" % name)), np.stack([x, x, np.ones_like(x), -y], -1) * 127.5 + 127.5, "DXT5")
+    dds.save(str(out / ("%s_properties.dds" % name)), np.clip(np.stack([np.broadcast_to(p, (N, N)) for p in props], -1), 0, 1) * 255, "DXT5")
+    return np.hypot(gx, gy)
+
+
+def fuzz(rng, *s):
+    """Even noise that closes at the tile's edges."""
+    a = gaussian_filter(rng.standard_normal((N, N)), s, mode="wrap")
+    return (a - a.mean()) / a.std()
+
+
+def strokes(rng, angle, long, wide):
+    """Noise drawn out along a direction that may change from place to place: short hairs that lie that way."""
+    out, n = np.zeros((N, N)), 9
+    base = fuzz(rng, wide, wide)
+    y, x = np.mgrid[:N, :N].astype(float)
+    for s in np.linspace(-long, long, n):
+        out += map_coordinates(base, [y + s * np.sin(angle), x + s * np.cos(angle)], order=1, mode="grid-wrap") * (1 - (s / long) ** 2 * 0.8)
+    return (out - out.mean()) / out.std()
+
+
+def felt(out):
+    """Fur felt: a dense mat of fibres too short to follow, brushed one way, so that small patches catch the light a little differently."""
+    rng = np.random.default_rng(11)
+    way = 0.5 + 0.45 * fuzz(rng, 40, 40)
+    hair, tuft = strokes(rng, way, 4.5, 0.8), strokes(rng, way, 6, 2.6)
+    fleck = strokes(rng, way + 0.4, 4, 0.7)
+    h = 0.0013 * hair + 0.0030 * tuft + 0.0022 * fuzz(rng, 3.2, 3.2)
+    figure = 0.30 + 0.17 * fleck + 0.05 * tuft + 0.04 * fuzz(rng, 14, 14)      # lighter hairs mixed in
+    shade = 0.93 + 0.018 * hair + 0.012 * tuft
+    return tile(out, "cwp_hat_felt", figure, h, 13.5, (shade, 0.08, 0.0, 0.88 + 0.015 * tuft))
+
+
+def grosgrain(out):
+    """Ribbed ribbon: 48 cords of 1.1 mm across it, bound by fine threads."""
+    rng = np.random.default_rng(12)
+    y, x = np.meshgrid(*[(np.arange(N) + 0.5) / N] * 2, indexing="ij")
+    c = (x * 48 + 0.010 * fuzz(rng, 60, 3)) % 1
+    cord = np.sin(np.pi * c) ** 0.75
+    thread = 0.5 + 0.5 * np.cos(2 * np.pi * (y * 64 + 0.5 * np.floor(x * 48 + 1e-6)))
+    uneven = fuzz(rng, 40, 1.8)
+    h = 0.016 * cord + 0.0016 * thread * cord + 0.0012 * uneven
+    shade = 0.80 + 0.20 * cord * (0.94 + 0.06 * thread) + 0.012 * uneven
+    return tile(out, "cwp_hat_grosgrain", 0.25 * thread, h, 5.4, (shade, 0.14, 0.06, 0.66 + 0.02 * uneven))
+
+
+TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93)}       # and their mean shading
+
+# colours as they shall look (sRGB): felt, its lighter hairs, ribbon, its threads; all 8 rows of a palette vary them a little
+HATS = {"homburg_black": ("felt", (0.066, 0.066, 0.070), (0.094, 0.094, 0.100), (0.072, 0.072, 0.078), (0.098, 0.098, 0.106)),
+        "homburg_dark_grey": ("felt", (0.188, 0.191, 0.200), (0.262, 0.266, 0.276), (0.098, 0.099, 0.106), (0.135, 0.136, 0.144))}
+
+
+def palette(path, name):
+    """16 colours wide, one row for each shade a character may get, plain 32-bit like the game's."""
+    _, ground, figure, ribbon, thread = HATS[name]
+    i = np.arange(8)
+    seed = sum(map(ord, name))
+    light = 1 + 0.13 * np.sin(2.4 * i + seed)                        # no two felts are dyed quite alike
+    warm = 0.05 * np.sin(1.7 * i + 0.5 * seed)
+    tint = np.stack([1 + warm, np.ones(8), 1 - warm], -1)
+    c = np.ones((8, 16, 3))
+    for k, (rgb, much) in enumerate(((ground, 1.0), (figure, 1.0), (ribbon, 0.5), (thread, 0.5))):
+        base = (FELT, TILES["felt"][1]) if k < 2 else (RIBBON, TILES["grosgrain"][1])
+        c[:, (0, 1, 4, 5)[k]] = gam(lin(rgb) * (1 + (light[:, None] - 1) * much) * (1 + (tint - 1) * much) / (lin(base[0]) * base[1]))
+    a = (np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8)
+    h, w = a.shape[:2]
+    head = struct.pack("<4s7I44x", b"DDS ", 124, 0x100F, h, w, w * 4, 1, 1) + struct.pack("<8I", 32, 0x41, 0, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
+    head += struct.pack("<5I", 0x1000, 0, 0, 0, 0)
+    Path(path).write_bytes(head + np.concatenate([a[..., ::-1], np.full((h, w, 1), 255, np.uint8)], -1).tobytes())
+
+
+def text():
+    t = "# Felt, straw, fur and ribbon of the hats in gfx/models/portraits/cwp_hats. Written by tools/3d/clothes/hats/patterns.py.\n"
+    t += "# r = the hat's own stuff, g = its ribbon.\n"
+    for n in TILES:
+        t += f'\npattern_textures = {{\n\tname = "cwp_hat_{n}"\n\tcolormask = "{FOLDER}/cwp_hat_{n}_masks.dds"\n\tnormal = "{FOLDER}/cwp_hat_{n}_normal.dds"\n\tproperties = "{FOLDER}/cwp_hat_{n}_properties.dds"\n}}\n'
+    for name, scale in LAYOUTS.items():
+        t += f'\npattern_layout = {{\n\tname = "{name}"\n\tscale = {{ min = {scale} max = {scale} }}\n\trotation = {{ min = 0 max = 0 }}\n\toffset = {{ x = {{ min = 0 max = 0 }} y = {{ min = 0 max = 0 }} }}\n}}\n'
+    for hat, (stuff, *_) in HATS.items():
+        t += f'\nvariation = {{\n\tname = "cwp_hat_{hat}"\n\n\tpattern = {{\n\t\tweight = 1\n\n'
+        t += f'\t\tr = {{ textures = "cwp_hat_{stuff}" layout = "cwp_hat_felt_layout" }}\n'
+        t += "".join(f'\t\t{k} = {{ textures = "cwp_hat_grosgrain" layout = "cwp_hat_ribbon_layout" }}\n' for k in "gba")
+        t += f'\t}}\n\n\tcolor_palette = {{ weight = 1 texture = "{FOLDER}/cwp_hat_{hat}_palette.dds" }}\n}}\n'
+    return t
+
+
+def write(mod, tiles=True):
+    out = Path(mod) / FOLDER
+    out.mkdir(parents=True, exist_ok=True)
+    if tiles:
+        for n, (make, mean) in TILES.items():
+            g = make(out)
+            print("%-10s slope: median %.3f, 95%% %.3f" % (n, np.median(g), np.percentile(g, 95)))
+    for hat in HATS:
+        palette(out / ("cwp_hat_%s_palette.dds" % hat), hat)
+    p = Path(mod) / VARIATIONS
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text(), encoding="utf-8-sig", newline="\n")
+
+
+if __name__ == "__main__":
+    write(hatview.MOD)
