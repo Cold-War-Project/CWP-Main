@@ -6,7 +6,8 @@ import numpy as np
 from run import like
 
 name, __name__ = __name__, "gamemesh"                                # the common file's last lines wait for what is added here
-like(globals(), LEG=(), SUNK=(0.15, 0, 0))                           # its flaps lie clear of the raised thigh as they are, and its fronts of the collar
+like(globals(), LEG=(), SUNK=(0.15, 0, 0),                           # its flaps lie clear of the raised thigh as they are, and its fronts of the collar
+     PATTERN=None, SIDES=0)                                          # made before the others had these two; they would do it good as well
 __name__ = name
 _grain = grain
 

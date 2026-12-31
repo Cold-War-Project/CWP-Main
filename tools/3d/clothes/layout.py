@@ -13,9 +13,11 @@ def cross2(a, b):
 
 
 def flatten(V, tri, uv, times=60):
-    """Lay a patch of triangles flat, as rigidly as possible (local/global iterations), from the start layout uv."""
+    """Lay a patch of triangles flat, as rigidly as possible (local/global iterations), from the start layout uv. V: its points, or the
+    three corners of every triangle by itself, (f, 3, 3), where each is to have a size of its own."""
     V, uv = np.asarray(V, float), np.array(uv, float)
-    a, b, c = V[tri[:, 0]], V[tri[:, 1]], V[tri[:, 2]]
+    V = V if V.ndim == 3 else V[tri]
+    a, b, c = V[:, 0], V[:, 1], V[:, 2]
     e1 = b - a
     l1 = np.linalg.norm(e1, axis=1)
     x = e1 / np.maximum(l1, 1e-9)[:, None]
@@ -31,12 +33,12 @@ def flatten(V, tri, uv, times=60):
         flat[..., 1] *= -1
     I, J, W, H = [], [], [], []
     for k in range(3):
-        i, j, o = tri[:, (k + 1) % 3], tri[:, (k + 2) % 3], tri[:, k]
-        u, v = V[i] - V[o], V[j] - V[o]
+        i, j = tri[:, (k + 1) % 3], tri[:, (k + 2) % 3]
+        u, v = V[:, (k + 1) % 3] - V[:, k], V[:, (k + 2) % 3] - V[:, k]
         cot = (u * v).sum(1) / np.maximum(np.linalg.norm(np.cross(u, v), axis=1), 1e-9)
         w = np.clip(cot, 0.02, 20) * 0.5
         I.append(i), J.append(j), W.append(w), H.append(flat[:, (k + 1) % 3] - flat[:, (k + 2) % 3])
-    m = len(V)
+    m = len(uv)
     i, j, w = np.concatenate(I), np.concatenate(J), np.concatenate(W)
     L = sp.coo_matrix((np.r_[w, w, -w, -w], (np.r_[i, j, i, j], np.r_[i, j, j, i])), (m, m)).tocsc()
     solve = factorized((L + sp.coo_matrix(([1.0], ([0], [0])), (m, m))).tocsc())

@@ -6,7 +6,7 @@ import numpy as np
 from run import like
 
 name, __name__ = __name__, "gamemesh"                                # the common file's last lines wait for what is added here
-like(globals(), CROOK=(3.0, 2.0),                                    # so slim a sleeve gaped in the crook of a thick arm: it breaks a little further down
+like(globals(), CROOK=(3.0, 2.0), SIDES=2.5,                         # so slim a sleeve gaped in the crook of a thick arm: it breaks further down, and evenly enough
      BESIDE=dict(fat=1.3, infant=0.9), SUNK=(0.15, 0, 0.5))          # its collars lie closer to the neck: on two builds they need more room there than the first suit's
 __name__ = name
 GAP, OFF = 0.30, 0.70                       # the shirt's collar: cm from the jacket over it and from the skin under it
@@ -28,6 +28,8 @@ def seated(G, pieces):
         like_edge = np.array([np.argmin(np.abs(G["rc"][m, 0] - a) * 1e3 + np.abs(col[m] - min(b, edge))) for a, b in G["rc"][m]])
         hidden = cast(V[m] + N[m] * 0.02, N[m], V, jacket, 3.0) < 3.0
         for s, (P, n) in G["shapes"].items():
+            if s == "fat":                                           # pushed off by itself it came out through the jacket's collar; on other builds it closes the gap
+                P[m] = P[m][like_edge] + G["p"][m] - G["p"][m][like_edge]
             far, down = cast(P[m] + n[m] * 3.5, -n[m], P, jacket, 6.0), cast(P[m], -n[m], *skin(s), 4.0)
             need = (hidden & (far < 6)) * np.clip(GAP - 3.5 + far, 0, np.maximum(down - OFF, 0))      # a build whose jacket lies further out shows more of it: that part stays
             P[m] -= (n[m] * need[:, None])[like_edge]
