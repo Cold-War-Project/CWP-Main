@@ -8,6 +8,7 @@ Step 3: writes pieces.pkl.
     kind    wool, shirt, tie, button, lining, square (the handkerchief)
     mesh    (points, normals) the game mesh follows instead, if the piece has creases too small for it
 """
+import threads  # before numpy
 import pickle
 
 import numpy as np

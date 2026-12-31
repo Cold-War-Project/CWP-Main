@@ -3,6 +3,7 @@
 All numbers are the tailor's: centimetres, x to the wearer's left, y up, z to the back. The figure is the
 game's body in stand.py's pose. Grids are (row, column); rows run upwards.
 """
+import threads  # before numpy
 import numpy as np
 from scipy.interpolate import CubicSpline
 import scipy.sparse as sp

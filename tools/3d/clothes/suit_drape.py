@@ -1,4 +1,5 @@
 """Lays the jacket on the standing figure and lets it fold. Writes jacket.npz to the work folder. Step 1."""
+import threads  # before numpy
 import pickle
 import time
 

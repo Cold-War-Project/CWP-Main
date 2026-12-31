@@ -17,7 +17,9 @@ import os
 import sys
 from pathlib import Path
 
-import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))      # Blender does not look there by itself
+import threads  # before numpy                                       # noqa: E402
+import numpy as np                                                   # noqa: E402
 
 VIEWS = (0, 40, -40, 90, 180)
 VANILLA = "male_waistcoat_european_02_entity,male_civilian_coat_european_02_entity,male_legwear_european_01_entity"
