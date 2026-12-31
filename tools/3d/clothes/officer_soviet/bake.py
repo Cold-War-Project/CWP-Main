@@ -23,6 +23,24 @@ common(globals(), of="officer_west", lines=[
 from soviet_paint import MEDALS, cord, redstar, sidepiping, starred, turned_cuff      # noqa: E402,F401  (after it: the western file has medals of its own)
 
 
+lighted = shading                                                    # noqa: F821
+
+
+def shading(tx, pieces):
+    """The collar goes on under the fronts, and where their edges meet in front a few millimetres of that come to light. They get a soft shadow,
+    three quarters of the light just above them, or a black notch shows there."""
+    out = lighted(tx, pieces)
+    i = [p.name for p in pieces].index("collar")
+    p, m = pieces[i], np.nonzero(tx.piece == i)[0]
+    r, c = tx.rc[m].T
+    cm = 0.2 * (r - p.r0 - (p.core[0] - 1) / 1.174)                  # below the lowest line that is meant to be seen, cm
+    seen = np.abs(cm + 0.95) < 0.12
+    like = m[seen][cKDTree(c[seen][:, None]).query(c[:, None])[1]]   # noqa: F821
+    k = smooth(-0.90, -0.50, cm) * smooth(5.0, 3.5, np.abs(tx.P[m, 0])) * (tx.P[m, 2] < 0)      # noqa: F821
+    out[:, m] += k * np.maximum(0.75 * out[:, like] - out[:, m], 0)
+    return out
+
+
 def tailor(P, J):
     """Seams, stitching, piping, boards and metal of the tunic."""
     h = J.h
