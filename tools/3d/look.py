@@ -50,7 +50,7 @@ def graphics_card(scene):
         if cards:
             for d in settings.devices:
                 d.use = d in cards
-            scene.cycles.device = "GPU"
+            scene.cycles.device, scene.cycles.denoising_use_gpu = "GPU", True
             return
 
 
