@@ -7,6 +7,7 @@ folds, the fine one gives them their edges. Units: centimetres, grams, seconds.
 """
 import math
 
+import threads  # before numba
 import numba as nb
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
