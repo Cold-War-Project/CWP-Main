@@ -4,6 +4,7 @@ A Part is a patch of points and triangles with a flat chart of its own (u, v in 
 texel is a place on the real thing. Nothing here knows about heads or about the game's files.
 """
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 
 def unit(a):
@@ -57,7 +58,6 @@ def spaced(p, n, closed=False, flat=80.0):
     """n points on a line, closer together where it bends, so that the corners of a wire show nowhere more than elsewhere."""
     q = at(p, np.linspace(0, length(p, closed)[-1], 1200, endpoint=not closed), closed)
     dense = np.sqrt(bend(q, closed, 14) + 1 / flat)
-    from scipy.ndimage import gaussian_filter1d
     dense = gaussian_filter1d(dense, 12, mode="wrap" if closed else "nearest")
     c = np.r_[0, np.cumsum((dense + np.roll(dense, -1)) / 2)]
     c = c if closed else c[:-1]
@@ -70,8 +70,7 @@ def pair(inner, outer, n, even=0.35, flat=80.0):
     """n pairs of points that belong together on two open outlines: neither crossing nor fanning out, closer together where a line
     turns. Both lines run the same way and begin and end at places that belong together. even: how much of an even spacing is
     mixed in, so that no point gets several partners."""
-    closed = False
-    a, b = (at(p, np.linspace(0, length(p, closed)[-1], 361), closed) for p in (inner, outer))
+    a, b = (at(p, np.linspace(0, length(p)[-1], 361)) for p in (inner, outer))
     da, db = (length(p)[-1] / 360 for p in (a, b))
     d = ((a[:, None] - b[None]) ** 2).sum(-1)
     m = len(a)
@@ -88,23 +87,16 @@ def pair(inner, outer, n, even=0.35, flat=80.0):
         x, y = ((1, 1), (1, 0), (0, 1))[step[i, j]]
         i, j = i - x, j - y
     way = np.array([(0, 0)] + way[::-1], float)
-    from scipy.ndimage import gaussian_filter1d
     k = np.linspace(0, len(way) - 1, 1441)
-    ends = "nearest"
     s = np.stack([np.interp(k, np.arange(len(way)), way[:, c]) for c in (0, 1)], 1)
     line = np.linspace(0, m - 1, len(s))[:, None]
-    s = line + gaussian_filter1d(s - line, 40, axis=0, mode="wrap" if closed else ends)
-    if not closed:
-        s = s - (1 - line / (m - 1)) * s[:1] - line / (m - 1) * (s[-1:] - (m - 1))
+    s = line + gaussian_filter1d(s - line, 40, axis=0, mode="nearest")
+    s = s - (1 - line / (m - 1)) * s[:1] - line / (m - 1) * (s[-1:] - (m - 1))
     s = np.maximum.accumulate(np.clip(s, 0, m - 1), 0) * (1 - even) + line * even
     A, B = (np.stack([np.interp(s[:, c], np.arange(m), q[:, e]) for e in range(q.shape[1])], -1) for c, q in ((0, a), (1, b)))
-    dense = 0
-    for q in (A, B):
-        way = np.linalg.norm(np.diff(q, axis=0), axis=1)
-        turn = bend(q, False, 12)[1:]
-        dense = dense + way * np.sqrt(turn + 1 / flat)
-    c = np.r_[0, np.cumsum(gaussian_filter1d(dense, 6, mode="wrap" if closed else ends))]
-    t = np.interp(np.linspace(0, c[-1], n, endpoint=not closed), c, np.arange(len(c)))
+    dense = sum(np.linalg.norm(np.diff(q, axis=0), axis=1) * np.sqrt(bend(q, False, 12)[1:] + 1 / flat) for q in (A, B))
+    c = np.r_[0, np.cumsum(gaussian_filter1d(dense, 6, mode="nearest"))]
+    t = np.interp(np.linspace(0, c[-1], n), c, np.arange(len(c)))
     pick = lambda q: np.stack([np.interp(t, np.arange(len(q)), q[:, e]) for e in range(q.shape[1])], -1)
     return pick(A), pick(B)
 
@@ -210,12 +202,6 @@ def ellipse(w, h, n=6, turn=0.0):
     """Section of a wire w wide and h high."""
     a = turn + np.arange(n) * 2 * np.pi / n
     return np.stack([np.cos(a) * w / 2, np.sin(a) * h / 2], 1)
-
-
-def slab(w, h, soft=0.8):
-    """Section of a milled bar: eight corners, w wide, h high, edges broken by `soft`."""
-    x, y, c = w / 2, h / 2, min(soft, 0.45 * w, 0.45 * h)
-    return np.array([(x, y - c), (x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c), (-x + c, -y), (x - c, -y), (x, -y + c)])
 
 
 def disc(ring, surface, kind, chart, rings=(1.0, 0.55), **more):

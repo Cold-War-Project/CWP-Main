@@ -71,7 +71,11 @@ def draw(make, sex, seats):
         q.p = q.p + loose(q, seat["ear"], seat["bow"], seat["pad"])
         if q.kind == "lens" and q.side < 0:
             q.chart = "lens_right"                                   # each lens has its own picture: reflections are not mirrored
-    return f, shade(parts), seat, frames.pivot(head)
+    parts = shade(parts)
+    for q in parts:
+        if "round" in q.info:                                        # degrees at the edges: the side of a temple is slightly round, or one light would fill it whole
+            q.n = unit(q.n + np.sign(q.draw[:, 1:2]) * [0, np.tan(np.radians(q.info["round"])), 0])
+    return f, parts, seat, frames.pivot(head)
 
 
 # ---------------------------------------------------------------- files
@@ -116,13 +120,13 @@ def meshes(parts, seat, about, atlas, sex, stem, out):
     ix, w = np.where(w > 1e-4, ix, -1), np.where(w > 1e-4, w, 0)
     w /= w.sum(1, keepdims=True)
     (out / (name + ".mesh")).write_bytes(mesh_node(name, stem, p, n, uv, tri, (ix, w, bones)))
-    shapes = {}
+    shapes, size = {}, (out / (name + ".mesh")).stat().st_size
     for a, k in sorted(seat["shapes"].items()):
         s = [shaped(q, k, about) for q in parts]
         short = "bs_" + a[8:].removesuffix("_max").removesuffix("_min")
         shapes[a] = name + "_" + short
-        (out / (name + "_" + short + ".mesh")).write_bytes(mesh_node(name, stem, np.concatenate([x[0] for x in s]), np.concatenate([x[1] for x in s]), uv, tri))
-    print("%s, %s: %d points, %d triangles, %d blend shapes, %.0f KB" % (stem, sex, len(p), len(tri), len(shapes), sum(f.stat().st_size for f in out.glob(name + "*.mesh")) / 1024))
+        size += (out / (name + "_" + short + ".mesh")).write_bytes(mesh_node(name, stem, np.concatenate([x[0] for x in s]), np.concatenate([x[1] for x in s]), uv, tri))
+    print("%s, %s: %d points, %d triangles, %d blend shapes, %.0f KB" % (stem, sex, len(p), len(tri), len(shapes), size / 1024))
     return shapes
 
 
@@ -157,6 +161,51 @@ entity = {{
     (out / (stem + ".asset")).write_text(text, encoding="utf-8-sig", newline="\n")
 
 
+# ---------------------------------------------------------------- the script files
+# How often a kind comes up in the groups that a portrait modifier can draw from; tortoiseshell is counted apart.
+KINDS = {"horn_rimmed": {"horn_rimmed": 3, "horn_rimmed_tortoise": 1}, "browline": {"browline": 1}, "aviator_tinted": {"aviator_tinted": 1},
+         "aviator_clear": {"aviator_clear": 1}, "large_square": {"large_square": 1}}
+GROUPS = {"postwar": ("1946 to about 1965", {"browline": 3, "horn_rimmed": 3, "horn_rimmed_tortoise": 2}),
+          "seventies": ("About 1966 to 1980", {"aviator_clear": 3, "horn_rimmed": 2, "horn_rimmed_tortoise": 1, "browline": 1}),
+          "eighties": ("About 1981 to 2000", {"large_square": 3, "aviator_clear": 3})}
+
+
+def scripts():
+    """The accessories and their gene."""
+    names = [f"cwp_glasses_{make.__name__}{'_' + c if c else ''}{tail}" for make in frames.FRAMES for tail in SEXES.values() for c in paint.COLOURS[make.__name__]]
+    text = "# Glasses of the Cold War. Models: gfx/models/portraits/cwp_glasses. Written by tools/3d/clothes/glasses/build.py\n"
+    text += "".join(f'''
+{n} = {{
+	entity = {{ required_tags = "" shared_pose_entity = head entity = "{n}_entity" }}
+}}
+''' for n in names)
+    (MOD / "gfx/portraits/accessories/cwp_glasses.txt").write_text(text, encoding="utf-8-sig", newline="\n")
+    text = """# Own accessory gene for glasses, so that no vanilla gene file is overwritten. Written by tools/3d/clothes/glasses/build.py
+# Index 0 is what every character without a modifier gets, so it must stay empty. Children get none.
+special_genes = {
+	accessory_genes = {
+		cwp_eyewear = {
+			inheritable = no
+
+			no_cwp_eyewear = {
+				index = 0
+				male = {
+					1 = empty
+				}
+				female = male
+				boy = male
+				girl = male
+			}
+"""
+    rows = [(k, "", w) for k, w in KINDS.items()] + [(k, *g) for k, g in GROUPS.items()]
+    for i, (key, when, weights) in enumerate(rows, 1):
+        text += "\n" + (f"\t\t\t# {when}\n" if when else "") + f"\t\t\tcwp_eyewear_{key} = {{\n\t\t\t\tindex = {i}\n"
+        for sex, tail in SEXES.items():
+            text += f"\t\t\t\t{sex} = {{\n" + "".join(f"\t\t\t\t\t{w} = cwp_glasses_{k}{tail}\n" for k, w in weights.items()) + "\t\t\t\t}\n"
+        text += "".join(f"\t\t\t\t{child} = {{\n\t\t\t\t\t1 = empty\n\t\t\t\t}}\n" for child in ("boy", "girl")) + "\t\t\t}\n"
+    (MOD / "common/genes/cwp_genes_glasses.txt").write_text(text + "\t\t}\n\t}\n}\n", encoding="utf-8-sig", newline="\n")
+
+
 def main(args):
     seats, only = json.loads(SEATS.read_text()), [a for a in args if not a.startswith("--")]
     for make in frames.FRAMES:
@@ -172,6 +221,7 @@ def main(args):
         asset(f.name, paint.COLOURS[make.__name__], shapes, out)
         if "--mesh" not in args:
             paint.pair(make.__name__, f, his, own, atlas, Plain(), out / f.name)
+    scripts()
 
 
 if __name__ == "__main__":

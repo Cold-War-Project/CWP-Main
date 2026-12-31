@@ -229,7 +229,8 @@ def temple(f, start, head, sizes, kind="plastic", chart="temple", share=(0, 1), 
     # the share along the path is not the share of its points' distances once cut, so give each ring its own section
     way = length(P) / length(P)[-1]
     shape = lambda t: (section or bar)(*size(np.interp(t, way, (s - s[0]) / (s[-1] - s[0]))))
-    return millimetres(tube(P, shape, [0, 1, 0], kind, chart, zone="temple", along=s / ear, crease=62 if section is None else 100), head)
+    return millimetres(tube(P, shape, [0, 1, 0], kind, chart, zone="temple", along=s / ear, crease=62 if section is None else 100,
+                             info={"round": 28.0} if section is None else {}), head)
 
 
 # ---------------------------------------------------------------- nose pads
@@ -246,12 +247,13 @@ def hinge(f, xy, back, head, size=(3.2, 6.0, 4.0), chart="hinge"):
     c = f.lay(np.array([xy]), back)[0]
     x, y, z = np.meshgrid([-w / 2, w / 2], [-h / 2, h / 2], [0, d], indexing="ij")
     p = c + np.stack([x, y, z], -1).reshape(-1, 3)
-    faces = [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (1, 3, 7, 5)]
+    faces = [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (1, 3, 7, 5)] + [(0, 2, 6, 4)] * (chart == "sleeve")   # a sleeve shows its front beside the rim
     out = []
     for k in faces:
         a, b, _, e = p[list(k)]
         uv = np.array([(0, 0), (np.linalg.norm(b - a), 0), (np.linalg.norm(b - a), np.linalg.norm(e - a)), (0, np.linalg.norm(e - a))])
-        out.append(facing(Part(p[list(k)], uv, [(0, 1, 2), (0, 2, 3)], "metal", chart, zone="temple"), p[list(k)].mean(0) - p.mean(0)))
+        out.append(facing(Part(p[list(k)], uv, [(0, 1, 2), (0, 2, 3)], "metal", chart, zone="temple", info={"round": 16.0} if chart == "sleeve" else {},
+                               draw=p[list(k)] - p.mean(0)), p[list(k)].mean(0) - p.mean(0)))
     return on_head(f, out, head)
 
 
@@ -284,7 +286,7 @@ def horn_rimmed(head):
     """Heavy top line, nearly straight, blunt corners; lenses wide above and narrow below."""
     f = Frame("cwp_glasses_horn_rimmed", 50, 40, 19, dict(un=(-24, 19, 11), ut=(25, 19.4, 9), lt=(23.4, -20, 14), ln=(-18.5, -20, 17), top=1.0, out=0.8, low=1.4, nose=1.2),
               tilt=8, wrap=5, pupil=4.0, gap=12.5)
-    line = bridge_line(f, {90: 5.8, 60: 5.8, 20: 5, -10: 3.9, -60: 3.6, -100: 3.6, -150: 4.0, 180: 4.6, 130: 5.6}, [(0, 19.0), (2.4, 19.0), (6.0, 19.7), (10.5, 22.6)],
+    line = bridge_line(f, {90: 5.8, 60: 6.0, 20: 5.1, -10: 3.7, -40: 2.9, -65: 2.6, -105: 2.6, -140: 3.0, -165: 3.8, 180: 4.4, 130: 5.5}, [(0, 19.0), (2.4, 19.0), (6.0, 19.7), (10.5, 22.6)],
                        [(59, 25.4), (64.0, 25.0), (67.0, 24.4), (67.6, 22.2), (67.5, 16), (66.8, 10.4), (65.2, 4.6)], [(7.9, 1), (6.6, 6.0), (4.2, 8.9), (1.6, 9.8), (0, 9.8)], (128, 56), (-6, -152))
     H = f.outline(-0.6)
     H = np.roll(H, -np.argmin(np.hypot(*(H - line[0]).T)), 0)
@@ -305,9 +307,9 @@ def large_square(head):
     H = np.roll(H, -np.argmin(np.hypot(*(H - line[0]).T)), 0)
     back = lambda o: 1.6 + 2.6 * smooth(12.5, 7.5, o[0]) * smooth(4, -2, o[1]) * smooth(-20, -12, o[1])
     P = plate(f, H, line, 40, 1.8, back, 0.7)
-    start = f.place(f.lay(np.array([[69.4, 13.4]]), 5.6), head)[0]
+    start = f.place(f.lay(np.array([[69.4, 13.4]]), 3.8), head)[0]
     T = temple(f, start, head, [(0, 3.2, 6.6, 0.8), (0.25, 3.0, 5.6, 0.8), (0.62, 2.8, 4.6, 0.7), (0.8, 2.7, 5.0, 0.7), (0.95, 2.6, 5.8, 0.7), (1, 2.0, 4.4, 0.6)])
-    return f, on_head(f, P + [glass(f)], head) + T + hinge(f, (69.3, 13.4), 1.2, head, (3.5, 6.9, 5.2), "sleeve")
+    return f, on_head(f, P + [glass(f)], head) + T + hinge(f, (69.3, 13.4), 1.2, head, (3.0, 5.8, 3.2), "sleeve")
 
 
 def browline(head):
@@ -342,7 +344,7 @@ def aviator(name, A, B, bridge, shape, head, bars, hinge, thick=(1.6, 2.0), **mo
         q = curve(c, 300, closed=False)
         q = at(q, np.linspace(0, length(q)[-1], 11 if i else 9))
         half = np.abs(c[:, 0]).max()
-        size = (lambda t: ellipse(*(np.array([w, h]) * (1 - 0.6 * abs(2 * t - 1) ** 2.5)), 6)) if own else ellipse(w, h, 6)
+        size = (lambda t: ellipse(*(np.array([w, h]) * (1 - 0.5 * abs(2 * t - 1) ** 2)), 6)) if own else ellipse(w, h, 6)
         out += tube(f.lay(q, -before * np.cos(q[:, 0] / half * np.pi / 2)), size, [0, 0, -1], *(own or ["metal"]), "bar%d" % i, caps=(bool(own),) * 2, crease=100)
     x, y = hinge
     j = np.argmin(np.hypot(*(rim - hinge).T))
@@ -358,7 +360,7 @@ def aviator(name, A, B, bridge, shape, head, bars, hinge, thick=(1.6, 2.0), **mo
 
 def aviator_tinted(head):
     return aviator("cwp_glasses_aviator_tinted", 58, 51, 14, dict(un=(-29, 21, 15), ut=(28, 24, 23), lt=(25, -24, 25), ln=(-14, -25, 17), top=2.2, out=2, low=2, nose=1.2), head,
-                   [([(0, 12.0), (2.5, 11.6), (5.5, 9.8), (8.6, 7.0)], (1.8, 2.0), 1.6), ([(0, 22.4), (6, 22.4), (12, 22.1), (17, 21.6), (21, 21.2)], (4.0, 2.6), 1.7, "bar")],
+                   [([(0, 12.0), (2.5, 11.6), (5.5, 9.8), (8.6, 7.0)], (1.8, 2.0), 1.6), ([(0, 21.3), (5, 21.3), (10, 21.1), (14, 20.8), (17.2, 20.5)], (2.4, 2.0), 0.9, "bar")],
                    (69.5, 11.5), pupil=5.0, gap=14.5, tilt=9, wrap=6)
 
 

@@ -140,6 +140,7 @@ def mix(a, b, t):
 
 # ---------------------------------------------------------------- materials (colours are light, not screen values)
 GOLD, SILVER, STEEL = np.array([0.76, 0.56, 0.27]), np.array([0.66, 0.65, 0.62]), np.array([0.55, 0.55, 0.55])
+FLOW = np.array([[0.80, 0.10, 0.25], [0.10, 1.35, -0.20], [0.25, -0.20, 0.80]])   # the clouds of tortoiseshell are longer than high
 BLACK = np.full(3, 0.00518)                                          # 16 of 255 on the screen: a value the compressed texture can hold, so no blocks show
 
 
@@ -174,18 +175,17 @@ class Sheet:
 
 
 def acetate(s, m, seed, colour="black"):
-    """Polished plastic: deep black, or tortoiseshell with amber clouds in brown."""
+    """Polished plastic: deep black, or tortoiseshell, amber drawn out into dark brown."""
     p = s.tx.p
     dull = 0.008 * noise(p, 1.6, seed) + 0.004 * noise(p, 0.35, seed + 1)
     if colour == "black":
         col = np.broadcast_to(BLACK, p.shape)
     else:
-        q = p + 0.35 * np.stack([noise(p, 0.7, seed + k) for k in (2, 3, 4)], -1)
-        a = noise(q, 0.62, seed + 5) + 0.35 * noise(q, 0.26, seed + 6)
-        spots = soft(0.10, 0.62, a)
-        deep = soft(-0.2, 0.7, noise(q, 0.9, seed + 7))
-        col = mix(np.array([0.0110, 0.0048, 0.0030]), np.array([0.165, 0.052, 0.0095]), spots * (0.55 + 0.45 * deep))
-        col = mix(col, np.array([0.30, 0.125, 0.026]), 0.55 * soft(0.55, 1.0, a) * deep)
+        q = p @ FLOW + 0.42 * np.stack([noise(p, 0.80, seed + k) for k in (2, 3, 4)], -1) + 0.13 * np.stack([noise(p, 0.27, seed + k) for k in (12, 13, 14)], -1)
+        a = noise(q, 0.70, seed + 5) + 0.55 * noise(q, 0.33, seed + 6) + 0.28 * noise(q, 0.15, seed + 7)
+        a = a - 0.22 - 0.9 * soft(0.85, 0.0, np.abs(p[..., 0]))      # dark on the bridge: the halves share the texture, and a pattern there would show its mirror image
+        col = mix(np.array([0.0075, 0.0034, 0.0026]), np.array([0.055, 0.0150, 0.0040]), soft(-0.30, 0.35, a))
+        col = mix(col, np.array([0.225, 0.076, 0.0140]), soft(0.22, 0.85, a))
     s.put(m, col, 0.22, 0, 0.135 + dull)
 
 
@@ -195,45 +195,47 @@ def metal(s, m, colour, seed, rough=0.21):
     s.put(m, colour * (1 + 0.05 * n[..., None]), 1.0, 1.0, rough + 0.035 * noise(p, 0.3, seed + 1) + 0.03 * n)
 
 
-def dot(s, x, y, at, r, high=0.12, edge=0.16):
-    """A flush rivet head: a shallow dome in a fine groove. Returns its mask."""
-    d = np.hypot(x - at[0], y - at[1])
-    s.h += np.where(d < r + 0.4, high * np.sqrt(np.clip(1 - (d / (r * 1.25)) ** 2, 0, 1)) * (d < r) - 0.10 * np.exp(-((d - r) / edge) ** 2), 0)
-    return d < r
-
-
 # ---------------------------------------------------------------- lenses
 def lens_place(s, f):
-    """A viewer's x and y on the lenses, -1 to 1 from their middles, and the distance from their edges in mm."""
+    """A viewer's x and y on the lenses, -1 to 1 from their middles, the distance from their edges in mm, and whose lens it is."""
     tx = s.tx
     side = np.array([q.side for q in tx.parts] + [1])[tx.part]
     m = tx.of(lambda q: q.kind == "lens")
     rim = distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] / tx.dense[..., 0]
-    return m, side * (tx.draw[..., 0] - f.xc) / (f.A / 2), tx.draw[..., 1] / (f.B / 2), rim
+    return m, side * (tx.draw[..., 0] - f.xc) / (f.A / 2), tx.draw[..., 1] / (f.B / 2), rim, side
+
+
+def sky(x, y, side):
+    """How far a place is above the edge of the light that the glass mirrors, in half lenses. The edge slants, for the light comes from
+    one side, and lies a little differently in the two lenses, which never stand quite alike."""
+    return np.where(side > 0, y - 0.56 - 0.44 * x - 0.10 * x ** 2, y - 0.66 - 0.32 * x - 0.16 * x ** 2)
 
 
 def clear(s, f, edge=0.0):
-    """Glass one looks through: nothing at all over most of it, so that the eyes stay as they are. Where the sky is mirrored, above
-    the eye, a quarter of the light comes from the glass. The patch ends sharply, for the game cannot fade it. edge: width of the
+    """Glass one looks through: nothing at all over most of it, so that the eyes stay as they are. Where light is mirrored, a quarter of
+    what one sees comes from the glass, the least the game can show. It cannot fade that either, so the colour does it: at its lower
+    edge the patch has the tone of skin in half shade and no gloss, and only higher up it turns into a reflection. edge: width of the
     ground edge that shows inside a wire rim."""
-    m, x, y, rim = lens_place(s, f)
-    s.put(m, (0.020, 0.024, 0.026), 0.30, 0, 0.07, 0.0)
-    s.put(m & (y > 0.60 + 0.20 * x + 0.10 * x ** 2) & (rim > 0.5), (0.085, 0.095, 0.105), 1.0, 0, 0.10, 0.25)
+    m, x, y, rim, side = lens_place(s, f)
+    up = sky(x, y, side)
+    t = soft(0.02, 0.42, up)
+    s.put(m, (0.13, 0.078, 0.055), 0.12, 0, 0.12, 0.0)
+    here = m & (up > 0) & (rim > 0.4)
+    s.put(here, mix(np.array([0.19, 0.115, 0.082]), np.array([0.070, 0.066, 0.062]), t), 0.10 + 0.62 * t, 0, 0.16 - 0.05 * t, 0.25)
     if edge:
         s.put(m & (rim < edge), (0.040, 0.056, 0.050), 0.5, 0, 0.14, 0.5)
 
 
 def tinted(s, f):
     """Grey-green glass, dark above and lighter below. Three quarters of what one sees is the glass."""
-    m, x, y, rim = lens_place(s, f)
+    m, x, y, rim, side = lens_place(s, f)
     t = soft(0.55, -0.95, y) ** 1.3 + np.random.default_rng(4).uniform(-0.05, 0.05, y.shape)   # the grain hides the steps of the compressed colours
-    s.put(m, mix(np.array([0.0060, 0.0085, 0.0066]), np.array([0.050, 0.053, 0.023]), np.clip(t, 0, 1)), 0.30, 0, 0.055, 0.75)
-    s.put(m & (y > 0.62 + 0.20 * x + 0.10 * x ** 2) & (rim > 0.5), spec=0.9)               # the sky in it
+    s.put(m, mix(np.array([0.0060, 0.0085, 0.0066]), np.array([0.050, 0.053, 0.023]), np.clip(t, 0, 1)), 0.26 + 0.6 * soft(-0.05, 0.4, sky(x, y, side)), 0, 0.055, 0.75)
 
 
 # ---------------------------------------------------------------- the pairs
 COLOURS = {"horn_rimmed": ("", "tortoise"), "browline": ("",), "aviator_tinted": ("",), "aviator_clear": ("",), "large_square": ("",)}
-METAL = {"horn_rimmed": STEEL, "browline": SILVER, "aviator_tinted": SILVER, "aviator_clear": GOLD, "large_square": GOLD}
+METAL = {"horn_rimmed": STEEL, "browline": SILVER, "aviator_tinted": SILVER, "aviator_clear": GOLD, "large_square": GOLD * [0.75, 0.86, 1.15]}
 
 
 def rivets(s, on, places, r=0.75):
@@ -245,12 +247,12 @@ def rivets(s, on, places, r=0.75):
         s.put(d < r, STEEL * 0.45, 1.0, 1.0, 0.30)
 
 
-def dart(s, on, x, y, at, long=7.6):
+def dart(s, on, x, y, at, long=5.2):
     """The small metal plaque of the fifties: a bar with a pointed head, let into the plastic. at: its head; it runs to larger x."""
     a, b = x - at[0], np.abs(y - at[1])
-    inside = np.maximum(np.minimum(np.minimum(a - 0.6, long - a), 0.85 - b), 1.45 - np.abs(a - 1.45) * 0.95 - b * 0.90)
+    inside = np.maximum(np.minimum(np.minimum(a - 0.4, long - a), 0.58 - b), 1.0 - np.abs(a - 1.0) * 0.95 - b * 0.90)
     d = np.where(on, inside, -9)
-    s.h += 0.14 * soft(-0.10, 0.45, d) - 0.05 * np.exp(-(((d + 0.18) / 0.18) ** 2))
+    s.h += 0.14 * soft(-0.10, 0.35, d) - 0.05 * np.exp(-(((d + 0.18) / 0.18) ** 2))
     s.put(d > 0, SILVER, 1.0, 1.0, 0.22)
 
 
@@ -261,10 +263,10 @@ def pair(kind, f, parts, own, atlas, head, stem):
     is_ = lambda *names: tx.of(lambda q: q.kind in names)
     face, flank = tx.n[..., 2] < -0.6, tx.n[..., 0] > 0.8            # what looks forwards, and the outer side of a temple
     along, up, across = (tx.draw[..., i] for i in range(3))
-    metal(s, is_("metal"), METAL[kind], 31)
+    metal(s, is_("metal"), METAL[kind], 31, 0.30 if kind == "large_square" else 0.21)
     s.put(is_("tip"), mix(np.array([0.026, 0.0100, 0.0050]), np.array([0.070, 0.027, 0.011]), soft(-0.5, 0.6, noise(tx.p, 0.6, 5))), 0.2, 0, 0.17)
-    s.put(is_("bar"), np.array([0.34, 0.25, 0.155]) * (1 + 0.10 * noise(tx.p, 0.4, 6)[..., None]), 0.12, 0, 0.40)
-    s.put(is_("pad"), (0.33, 0.20, 0.125), 0.16, 0, 0.22, 0.5)
+    s.put(is_("bar"), np.array([0.27, 0.195, 0.125]) * (1 + 0.10 * noise(tx.p, 0.4, 6)[..., None]), 0.12, 0, 0.40)
+    s.put(is_("pad"), (0.25, 0.150, 0.088), 0.16, 0, 0.24, 0.5)
     s.h -= np.where(tx.of(lambda q: q.chart == "sleeve"), 0.08 * np.exp(-(((np.abs(tx.uv[..., 1] - 2.7) - 1.1) / 0.18) ** 2)), 0)
     hinge = tx.of(lambda q: q.chart == "hinge")
     s.h -= np.where(hinge, 0.10 * (np.abs((tx.uv[..., 1] % 1.2) - 0.6) > 0.45), 0)                 # its knuckles
@@ -275,8 +277,8 @@ def pair(kind, f, parts, own, atlas, head, stem):
         if kind == "horn_rimmed":
             rivets(s, temple, ((5.2, 2.6), (9.2, 1.7)))
         if kind == "browline":
-            dart(s, tx.of(lambda q: q.chart == "brow") & face, along, up, (61.8, 17.5))
-            dart(s, temple, along, up, (3.0, 0.0), 9.0)
+            dart(s, tx.of(lambda q: q.chart == "brow") & face, along, up, (63.0, 17.6))
+            dart(s, temple, along, up, (3.0, 0.0), 6.0)
             engraved = tx.of(lambda q: q.chart == "bridge")
             s.h -= np.where(engraved, 0.09 * np.exp(-(((np.abs(across) - 0.62) / 0.16) ** 2)) * soft(8.6, 7.4, np.abs(along - along[engraved].max() / 2)), 0)
 
@@ -290,6 +292,7 @@ def pair(kind, f, parts, own, atlas, head, stem):
     for colour in COLOURS[kind]:
         s.h = relief.copy()
         acetate(s, is_("plastic"), 11, colour or "black")
+        s.rough += 0.05 * temple                                     # worn by the hand that takes them off
         fittings()
         # no light can be taken from black without the same blocks; a flat surface has no relief at all for a like reason
         s.save(str(stem) + ("_" + colour if colour else ""), np.where(plain & (s.metal == 0), 1, shade) if not colour else shade, colour_only=bool(colour))
