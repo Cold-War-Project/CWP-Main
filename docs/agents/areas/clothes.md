@@ -209,12 +209,15 @@ Read this before a wide 1970s suit. The narrow suit was made from the first one 
 
 **Who wears it.** `cwp_female_tailored_suit_clothes` in `portrait_modifiers/cwp_clothes.txt`, weight 4000, for adult civilian women without regional dress. It has no last year, although the cut is one of the 1940s and 1950s: the only other clothes for them are vanilla's long dresses (`cwp_female_civilian_clothes`, 1000). Give it an end when there is something newer.
 
-| Character (civilian woman, no regional dress) | Share |
+Weights are no shares: the game puts on the entry with the highest weight and draws by lot only between equal ones (seen in the game, December 2026). So:
+
+| Character (civilian woman, no regional dress) | Wears the suit |
 |---|---|
-| Western leader or politician, business leaders included | 4 in 5 |
-| Western agitator of the trade unions or the rural folk | 1 in 2 |
-| African, not in business | 2 in 3 |
-| Chinese, Korean or Vietnamese in a communist country (Zhongshan suit, 20000) | 1 in 6 |
+| Western leader, politician or agitator, business leaders included | always; the long dresses (1000) and the working dress (3000) never show |
+| African, not in business, from 1980 or in a communist country | 1 in 2, by lot: African dress is raised to 4000 for these women |
+| Chinese, Korean or Vietnamese in a communist country | never: Zhongshan suit (20000, for women in regional dress 5000) |
+
+The numbers inside the gene's template (cloths) are true shares, because `range = { 0 1 }` draws evenly over them; four cloths among seven women agree with that. So are the weights of the blouse patterns in the accessory variation, as far as seen (one patterned blouse in seven).
 
 Women in regional dress never wear it. Women's uniforms and monarchs have entries of their own. The women of the pop portraits still wear vanilla's bustle dress when they are clerks, engineers, bureaucrats, academics, capitalists or aristocrats: `cwp_suit_clothes` gives such pops vanilla's `european_civilian_coats`, and `female_outfit_european_common_01` is that template's female half. A template with the same men's coats and our suit for women would mend it (one more gene index).
 
