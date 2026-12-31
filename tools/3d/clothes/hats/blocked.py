@@ -37,7 +37,7 @@ class Hat:
     wide: float = 8.68
     high: tuple = (11.0, 11.4, 10.8)                                 # height of the crown in front, in the middle, behind
     lean: tuple = (1.2, 1.0, 1.5)                                    # how far its wall leans in up to the top: front, side, back
-    box: float = 4.0                                                 # its section: 2 = a dome, 6 = steep sides and a clear edge at the top
+    box: float = 4.0                                                 # its section: 2 = a dome, 6 = steep sides and a clear edge at the top; or three: front, side, back
     taper: float = 0.0                                               # share by which the top is narrower at the front
     dent: tuple = (3.0, 4.0)                                         # the dent along the middle: depth and half its width
     dent_z: tuple = (-7.0, 1.0, 4.5, 8.5)                            # along it: begins to deepen, is whole, begins to end, is gone
@@ -103,12 +103,12 @@ def oval(h, t):
 def crown(h, rows=170, cols=FINE):
     """The blocked crown from the foot (first row) to the middle of its top (last row)."""
     t = np.linspace(0, TURN, cols + 1)
-    lean, o = around(h.lean)(t), oval(h, t)
+    lean, o, box = around(h.lean)(t), oval(h, t), around(h.box)(t)
     r = np.linalg.norm(o, axis=-1)
 
     def surface(a):
         """a: 0 at the foot, a quarter turn at the top; one row for each."""
-        c, s = np.cos(a)[:, None] ** (2 / h.box), np.sin(a)[:, None] ** (2 / h.box)
+        c, s = np.cos(a)[:, None] ** (2 / box), np.sin(a)[:, None] ** (2 / box)
         k = c * (1 - s ** 1.15 * lean / r)
         x, z = o[:, 0] * k, o[:, 1] * k
         x = x * (1 - h.taper * soft(1.0, -h.long, z) * soft(0.1, 1.0, s))
@@ -299,9 +299,9 @@ HOMBURG = Hat(wide=8.76, high=(12.4, 12.4, 12.1), lean=(0.45, 0.75, 0.9), box=8.
               bound=1.1, band=4.9, bow=(97.0, 3.6, 3.6, "bow"), seed=3)
 # In front the brim of the next two first rises a little and turns down only towards its edge: snapped down, and yet the eyes keep more light
 # than under vanilla's bowler.
-FEDORA = Hat(high=(11.6, 12.4, 11.6), lean=(1.9, 1.35, 1.9), box=3.6, taper=0.16, dent=(2.5, 4.0), dent_z=(-6.6, 0.5, 4.0, 8.0), dent_ends=(0.18, 0.0),
-             pinch=(1.8, 6.9, 8.7, -6.0, 3.1, 3.3), brim=(5.0, 5.3, 5.4, 5.5, 5.6), foot=(-0.15, 0.10, -0.05), start=(18, 14, 13, 14, 13), end=(-30, 2, 36, 58, 64),
-             curl=0.12, curve=1.3, band=3.5, bow=(97.0, 3.3, 3.4, "tail"), seed=5)
+FEDORA = Hat(high=(12.6, 12.6, 11.3), lean=(1.2, 1.5, 1.8), box=(5.5, 3.3, 3.4), taper=0.15, dent=(2.7, 3.7), dent_z=(-7.4, -1.0, 3.2, 7.4), dent_ends=(0.25, 0.0),
+             pinch=(2.7, 6.8, 9.9, -6.4, 3.2, 3.3), brim=(5.1, 5.4, 5.5, 5.6, 5.7), foot=(0.0, 0.55, -0.10), start=(21, 16, 15, 15, 12), end=(-32, 2, 44, 62, 66),
+             curl=0.12, curve=1.3, band=3.6, bow=(99.0, 4.2, 3.9, "tail"), seed=5)
 PANAMA = Hat(high=(12.0, 12.4, 11.8), lean=(1.1, 1.25, 2.0), box=3.3, taper=0.05, dent=(2.85, 4.2), dent_z=(-7.0, -1.8, 2.4, 7.2), dent_ends=(0.35, 0.10),
              pinch=(2.2, 7.2, 9.0, -4.4, 4.2, 3.1), brim=(5.4, 5.7, 6.0, 6.0, 6.1), foot=(-0.05, 0.65, -0.20), start=(20, 17, 17, 14, 9), end=(-15, -1, 9, 22, 27),
              curl=0.10, curve=1.2, thick=0.17, bound=0.75, band=4.0, pleats=3, bow=(100.0, 0.72, 0.20, "loop"), wave=0.10, seed=8)

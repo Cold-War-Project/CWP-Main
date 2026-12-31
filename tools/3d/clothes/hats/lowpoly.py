@@ -139,11 +139,51 @@ def thinned(piece, start, step, target, gap=0.24, join=None, counts=None):
     return rc[keep] + [start, 0], inv.reshape(-1, 3), polar[keep]
 
 
-def dome(piece, start, step, target, size=1.0, gap=0.24):
+def seen(P, hollows=()):
+    """How much the shape matters at each point of a crown's fine grid: the ridges beside the dent draw the outline from the side and count
+    double, what lies down in the dent is hardly seen. hollows: middles of dents in the wall that shall be round and not folded: (x, y, z, size)."""
+    z = np.round(P[..., 2] * 2).astype(int)
+    top = {k: P[..., 1][z == k].max() for k in np.unique(z)}
+    deep = np.vectorize(top.get)(z) - P[..., 1]
+    high = np.arange(len(P))[:, None] > 0.5 * len(P)
+    w = np.where(high & (deep < 0.25), 2.0, np.where(high & (np.abs(P[..., 0]) < 3.6) & (deep > 0.8), 0.25, 1.0))
+    for *at, size in hollows:
+        w = np.maximum(w, 1 + 2 * np.exp(-((np.linalg.norm(P - at, axis=-1) / size) ** 2)))
+    return w
+
+
+def dome(piece, start, step, target, size=1.0, gap=0.24, counts=None):
     """The crown from the row `start` up as one flat disc."""
-    rc, T, polar = thinned(piece, start, step, target, gap)
+    rc, T, polar = thinned(piece, start, step, target, gap, counts=counts)
     flat = layout.flatten(piece.P[rc[:, 0], rc[:, 1]], T, polar * 0.9)
     return Part(piece, rc, T, flat - (flat.min(0) + flat.max(0)) / 2, flat, size)
+
+
+def tucked(m, name, inwards, up, texel=1 / 1024):
+    """Leads the sheet `name` on from its innermost row, by so many cm, to behind the hat's lining: the two have different corners, and from
+    below one could look through between them. The new triangles take their colour from the sheet's edge, so the textures stay as they are."""
+    for q, first in zip(m.parts, m.first):
+        if q.name.rstrip("2") != name:
+            continue
+        rows = np.unique(q.rc[:, 0])
+        a, b = (first + np.nonzero(q.rc[:, 0] == k)[0][np.argsort(q.rc[q.rc[:, 0] == k, 1])] for k in rows[:2])
+        T = q.tri + first
+        if ((T == a[0]).any(1) & (T == a[-1]).any(1)).any():         # a closed ring
+            a, b = np.r_[a, a[0]], np.r_[b, b[0]]
+        way, step = unit(m.p[a] * [1, 0, 1]), m.uv[a] - m.uv[b]
+        c = len(m.p) + np.arange(len(a))
+        tri = np.concatenate([np.stack([a[:-1], a[1:], c[1:]], -1), np.stack([a[:-1], c[1:], c[:-1]], -1)])
+        m.p, m.n, m.grain = np.r_[m.p, m.p[a] - way * inwards + [0, up, 0]], np.r_[m.n, m.n[a]], np.r_[m.grain, m.grain[a]]
+        m.uv = np.r_[m.uv, m.uv[a] + unit(step) * 1.5 * texel]
+
+        def turn(T):
+            u, v = m.uv[T[..., 1]] - m.uv[T[..., 0]], m.uv[T[..., 2]] - m.uv[T[..., 0]]
+            return np.sign(u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0])
+
+        flip = turn(tri) != turn(T[(q.rc[q.tri, 0] <= rows[1]).all(1)][0])      # it goes on facing the way the sheet does: both turn the same way on the square
+        tri[flip] = tri[flip][:, ::-1]
+        m.tri = np.r_[m.tri, tri]
+    return m
 
 
 def pack(parts, seed=1, tries=60, cells=256):

@@ -25,15 +25,16 @@ def named(part, name):
     return part
 
 
-def low(h, crown=560, step=8, fine=6):
-    """The parts of the game's mesh. step: every so many columns of the 288 a corner (36 of them round the crown), fine: at the edge
-    of the brim, which draws the outline."""
+def low(h, crown=560, step=8, fine=6, folds=False):
+    """The parts of the game's mesh. crown: its triangles. step: every so many columns of the 288 a corner (36 of them round the crown), fine:
+    at the edge of the brim, which draws the outline. folds: a crown with more to it than one dent keeps its corners where they are seen."""
     q = {p.name: p for p in pieces(h)}
     for p in q.values():
         p.base = (h.wide, h.long)
     C, U = q["crown"].P, q["brim"].P
     start = int(np.nonzero((C[..., 1] - C[:1, :, 1]).max(1) > h.band - 0.30)[0][0])      # the ribbon hides what is lower
-    parts = [L.dome(q["crown"], start, step, crown)]
+    hollows = [(k * (h.pinch[1] - h.pinch[0]), h.pinch[2], h.pinch[3], 3.0) for k in (1, -1)] if h.pinch else []
+    parts = [L.dome(q["crown"], start, step, crown, counts=L.seen(C, hollows) if folds else None)]
     w = L.lengths(U).mean(1)
     end = int(np.searchsorted(w, w[-1] - h.bound + 0.15)) if h.bound else len(U) - 1
     parts.append(L.ring(q["brim"], L.pick(U[: end + 1], 4), fine))  # as many corners as the edge has: else slits open beside it
@@ -55,9 +56,9 @@ def low(h, crown=560, step=8, fine=6):
     return list(q.values()), parts
 
 
-def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_felt=1.0, rings=()):
+def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_felt=1.0, outline=0.0, rings=()):
     """Paints one hat. stitched: rows of stitches along the brim, each (distance from its edge, top or under). soft_felt: how uneven the felt is.
-    rings: for straw, the lines round the hat where the weaver put in more strands: rows of the crown's and of the brim's fine grid."""
+    outline: how much a dull ribbon needs the bow's edges drawn, light on the bow and a shadow beside it. rings: for straw, the lines round the hat where the weaver put in more strands: rows of the crown's and of the brim's fine grid."""
     straw = bool(rings)
     m = paint.Mesh(parts, uvs)
     tx = paint.Texels(m, S)
@@ -114,6 +115,10 @@ def hat(h, all_pieces, parts, uvs, stem, head=None, S=1024, stitched=(), soft_fe
             s = wide[q.name][-1].mean()
             d = np.minimum(y[k], s - y[k])
             relief[k] += selvedge(d) + 0.006 * noise(P[k], 0.9)
+        if outline and q.name in ("ribbon", "ribbon2", "wing", "tail", "knot"):
+            rim = np.concatenate([e for p in all_pieces if p.name in ("wing", "tail", "knot") for e in (p.P[0], p.P[-1], p.P[:, -1], p.P[:, 0][:: 1 if p.name == "knot" else 99])])
+            d = paint.cKDTree(rim).query(P[k])[0]
+            tone[k] += outline * (0.35 * bump(d - 0.07, 0.06) if q.name not in ("ribbon", "ribbon2") else -bump(d, 0.17))
         if q.name == "binding":
             full = wide["binding"][-1].mean()
             d = np.minimum(y[k], full - y[k])

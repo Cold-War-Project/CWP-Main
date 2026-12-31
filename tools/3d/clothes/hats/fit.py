@@ -6,7 +6,7 @@
 Heads: those of heads.py which seat.py has not seen: every slider alone at both ends, ageing, fat and gaunt, and 260 people drawn from
 vanilla's ethnicities, each in a frame of an idle or an emotion clip.
   skin     how far skin comes out through the hat, and on how many heads more than 1 mm
-  hair     the same for the haircuts that the tag cap1 leaves (each as often as vanilla's gene draws it), from 2 mm on, for hair is ragged
+  hair     the same for the haircuts that the tag cap1 leaves, each as often as vanilla's gene draws it
   gap      from the forehead to the nearest part of the hat; a hat that touches has 0
   eyes     how much higher over the eyes it sits than on the plain head (minus: lower)
   tilt     by how much it leans forward or back against the head; bend: how far a point is from where a stiff hat would have it
@@ -19,7 +19,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from hatview import SUIT, Head, accessories, beside, chosen, dds, every, find, first, picture, read_mesh
-from heads import CLIPS, Heads
+from heads import Heads
 from seat import borne
 
 VANILLA = ("male_headgear_european_common_01", "male_headgear_european_common_02", "male_headgear_balkan_fur_01")      # bowler, executive hat, fur hat
@@ -218,7 +218,7 @@ def measure(name, h, cuts):
                 x = np.einsum("nc,hncd->hnd", share[near], x[:, t.reshape(-1, 3)])
                 through[i] = np.maximum(through[i], q.out(q.back(x, spots[near])).max(1) * 10)
     out["hair"], out["cut"] = through.max(0), np.array(list(cuts))[through.argmax(0)]
-    out["ragged"] = sum(n * (t > 2) for n, t in zip(cuts.values(), through)) / total * 100
+    out["men"] = sum(n * (t > 1) for n, t in zip(cuts.values(), through)) / total * 100
     # ---- the hat itself
     P, rest = q.moved(), q.p
     s = h.rest
@@ -250,7 +250,7 @@ def table(names, h):
         for kind, k in (("sliders", h.kind == 0), ("people", h.kind == 2)):
             q = lambda a, *p: tuple(np.percentile(a[k], p))
             print("%-34s %-8s %6.1f %5.0f%% %7.1f %6.0f%% %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %9.1f" % (
-                (n if kind == "sliders" else "", kind, r["skin"][k].max(), 100 * (r["skin"][k] > 1).mean(), r["hair"][k].max(), r["ragged"][k].mean()) + q(r["gap"], 50, 95)
+                (n if kind == "sliders" else "", kind, r["skin"][k].max(), 100 * (r["skin"][k] > 1).mean(), r["hair"][k].max(), r["men"][k].mean()) + q(r["gap"], 50, 95)
                 + q(r["eyes"], 5, 50, 95) + (np.percentile(np.abs(r["tilt"][k]), 95), np.abs(r["tilt"][k]).max(), r["bend"][k].max())), flush=True)
     return got
 

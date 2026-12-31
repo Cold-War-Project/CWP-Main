@@ -32,19 +32,10 @@ def halves(piece, rows, step, tiles, size=1.0):
     return out
 
 
-def seen(P):
-    """The ridges beside the dent draw the outline from the side and count double; what lies down in the dent is hardly seen."""
-    z = np.round(P[..., 2] * 2).astype(int)
-    top = {k: P[..., 1][z == k].max() for k in np.unique(z)}
-    deep = np.vectorize(top.get)(z) - P[..., 1]
-    high = np.arange(len(P))[:, None] > 0.5 * len(P)
-    return np.where(high & (deep < 0.25), 2.0, np.where(high & (np.abs(P[..., 0]) < 3.6) & (deep > 0.8), 0.25, 1.0))
-
-
 def crown(piece, start, step, target):
     """Its wall as two bands and the middle of the top."""
     C, join = piece.P.shape[1] - 1, int(JOIN * len(piece.P))
-    rc, T, polar = L.thinned(piece, start, step, target, join=join, counts=seen(piece.P))
+    rc, T, polar = L.thinned(piece, start, step, target, join=join, counts=L.seen(piece.P))
     s, r = L.lengths(piece.P), rc[:, 0]
     wall = (r[T] <= join).all(1) & (r[T] < join).any(1)
     col = (rc[:, 1] - 3 * QUARTER) % C

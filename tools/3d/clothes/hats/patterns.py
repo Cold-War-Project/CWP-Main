@@ -79,6 +79,7 @@ def grosgrain(out):
     uneven = fuzz(rng, 40, 1.8)
     h = 0.016 * cord + 0.0016 * thread * cord + 0.0012 * uneven
     shade = 0.80 + 0.20 * cord * (0.94 + 0.06 * thread) + 0.012 * uneven
+    dds.save(str(out / "cwp_hat_grosgrain_dull_properties.dds"), np.stack([shade, 0 * x + 0.075, 0 * x, 0.76 + 0.02 * uneven], -1).clip(0, 1) * 255, "DXT5")      # the same without its silk
     return tile(out, "cwp_hat_grosgrain", 0.25 * thread, h, 5.4, (shade, 0.14, 0.06, 0.66 + 0.02 * uneven))
 
 
@@ -142,7 +143,12 @@ HATS = {"homburg_black": ("felt", (0.048, 0.048, 0.051), (0.072, 0.072, 0.077), 
         "ushanka_black": ("fur", (0.062, 0.061, 0.063), (0.115, 0.113, 0.116), (0.150, 0.148, 0.150), (0.200, 0.198, 0.200)),
         "ushanka_brown": ("fur", (0.215, 0.143, 0.095), (0.345, 0.245, 0.170), (0.300, 0.235, 0.175), (0.390, 0.315, 0.245)),
         "songkok_black": ("velvet", (0.040, 0.040, 0.043), (0.075, 0.075, 0.082), (0.040, 0.040, 0.043), (0.075, 0.075, 0.082)),
-        "panama_natural": ("straw", (0.640, 0.575, 0.455), (0.740, 0.680, 0.560), (0.650, 0.600, 0.520), (0.650, 0.600, 0.520))}
+        "panama_natural": ("straw", (0.640, 0.575, 0.455), (0.740, 0.680, 0.560), (0.650, 0.600, 0.520), (0.650, 0.600, 0.520)),
+        "fedora_grey": ("felt", (0.350, 0.350, 0.347), (0.415, 0.415, 0.410), (0.110, 0.114, 0.128), (0.155, 0.160, 0.178)),
+        "fedora_brown": ("felt", (0.255, 0.178, 0.125), (0.315, 0.230, 0.168), (0.140, 0.088, 0.058), (0.190, 0.126, 0.088)),
+        "fedora_charcoal": ("felt", (0.124, 0.127, 0.126), (0.166, 0.170, 0.168), (0.055, 0.055, 0.060), (0.080, 0.080, 0.087)),
+        "fedora_navy": ("felt", (0.066, 0.078, 0.126), (0.094, 0.109, 0.168), (0.045, 0.052, 0.086), (0.066, 0.075, 0.118))}
+DULL = {h for h in HATS if h.startswith("fedora")}                   # a soft hat has a plain ribbon: silk would shine lighter than dark felt
 TAN = (0.560, 0.450, 0.310)                                          # the few darker strands in straw
 
 
@@ -171,13 +177,15 @@ def text():
     t += "# r = the hat's own stuff, g = its ribbon or tape, b = a lining.\n"
     for n in TILES:
         t += f'\npattern_textures = {{\n\tname = "cwp_hat_{n}"\n\tcolormask = "{FOLDER}/cwp_hat_{n}_masks.dds"\n\tnormal = "{FOLDER}/cwp_hat_{n}_normal.dds"\n\tproperties = "{FOLDER}/cwp_hat_{n}_properties.dds"\n}}\n'
+    g = f"{FOLDER}/cwp_hat_grosgrain"
+    t += f'\npattern_textures = {{\n\tname = "cwp_hat_grosgrain_dull"\n\tcolormask = "{g}_masks.dds"\n\tnormal = "{g}_normal.dds"\n\tproperties = "{g}_dull_properties.dds"\n}}\n'
     t += f'\npattern_textures = {{\n\tname = "cwp_hat_cloth"\n\tcolormask = "{CLOTH[0]}_masks.dds"\n\tnormal = "{CLOTH[0]}_normal.dds"\n\tproperties = "{CLOTH[0]}_properties.dds"\n}}\n'
     for name, scale in LAYOUTS.items():
         t += f'\npattern_layout = {{\n\tname = "{name}"\n\tscale = {{ min = {scale} max = {scale} }}\n\trotation = {{ min = 0 max = 0 }}\n\toffset = {{ x = {{ min = 0 max = 0 }} y = {{ min = 0 max = 0 }} }}\n}}\n'
     for hat, (stuff, *_) in HATS.items():
         t += f'\nvariation = {{\n\tname = "cwp_hat_{hat}"\n\n\tpattern = {{\n\t\tweight = 1\n\n'
         t += f'\t\tr = {{ textures = "cwp_hat_{stuff}" layout = "cwp_hat_felt_layout" }}\n'
-        band = "cloth" if stuff == "straw" else "grosgrain"
+        band = "cloth" if stuff == "straw" else "grosgrain_dull" if hat in DULL else "grosgrain"
         t += "".join(f'\t\t{k} = {{ textures = "cwp_hat_{band}" layout = "cwp_hat_ribbon_layout" }}\n' for k in "gba")
         t += f'\t}}\n\n\tcolor_palette = {{ weight = 1 texture = "{FOLDER}/cwp_hat_{hat}_palette.dds" }}\n}}\n'
     return t
