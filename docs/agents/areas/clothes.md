@@ -3,8 +3,8 @@
 How to give characters Cold War clothes. Three garments so far, all men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Its sleeves have been made calmer since: **untested in game**.
-- `cwp_male_suit_narrow_01`, 1958 to 1969, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. **Untested in game**.
-- `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. **Untested in game**.
+- `cwp_male_suit_narrow_01`, 1958 to 1969, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Seen in the game without error lines (December 2026).
+- `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. Seen in the game without error lines (December 2026).
 
 All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
 
@@ -202,7 +202,8 @@ Read this before a double-breasted suit or a woman's suit. The narrow suit was m
   | Arab, in a country of the Arabian peninsula, Kuwait, Qatar or Bahrain | always the robe with the keffiyeh, business leaders too; not officers, clergy and communists (South Yemen) |
   | Arab elsewhere (Egypt, Syria, Lebanon, Iraq...) | suit, until 1952 half of the Muslims with the tarboosh; only invented landowners and men of the rural folk the robe with the keffiyeh |
   | Steppe, until 1979 | always regional dress |
-  | Southeast Asian, African, until 1979 | suit or regional dress, half and half |
+  | Southeast Asian | suit; invented landowners, rural folk and the devout vanilla's Siamese coat, a court dress that looked wrong on Sukarno |
+  | African, until 1979 | suit or regional dress, half and half |
   | South Asian until 1979 | Nehru coat (DLC) or kurta, half and half, half of the non-Muslims with the Gandhi cap; trade unionists, and Muslims of the intelligentsia, the petty bourgeoisie and business: suit or Nehru coat. From 1980 all but the devout, rural folk and landowners: suit or Nehru coat |
   | African from 1980, not in business | suit or African dress, half and half |
   | Chinese outside the communist states, until 1979 | suit; landowners, rural folk and the devout the long gown |
