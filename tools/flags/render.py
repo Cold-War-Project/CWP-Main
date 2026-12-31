@@ -32,9 +32,12 @@ OUT = ROOT / "gfx/coat_of_arms/textured_emblems"
 W, H = 768, 512
 OK = re.compile(r"pd|public domain|cc-zero|cc0|cc[ -]by([ -]sa)?([ -]\d|$)")  # no NC, no ND
 
+# preserveAspectRatio(none) stretches flags of other shapes (5:3, 1:2, 4:3) over the whole canvas; without it
+# they keep their shape and leave bars. The magenta page shows through any bar, and main() refuses such a render.
+BARE = (255, 0, 255)
 PAGE = ("<!doctype html><html><head><style>html,body{margin:0;padding:0;width:%dpx;height:%dpx;"
-        "overflow:hidden;background:#000}img{display:block;width:%dpx;height:%dpx}</style></head>"
-        "<body><img src=\"../svg/%s.svg\"></body></html>")
+        "overflow:hidden;background:#f0f}img{display:block;width:%dpx;height:%dpx}</style></head>"
+        "<body><img src=\"../svg/%s.svg#svgView(preserveAspectRatio(none))\"></body></html>")
 
 
 def rows():
@@ -97,6 +100,11 @@ def main():
         colours = len(im.resize((64, 43)).getcolors(64 * 43) or [])
         if colours < 2:
             print(f"BAD {key}: render is a single colour (SVG did not load?)")
+            status = 1
+            continue
+        if any(set(im.convert("RGB").crop(edge).getdata()) == {BARE} for edge in
+               ((0, 0, W, 1), (0, H - 1, W, H), (0, 0, 1, H), (W - 1, 0, W, H))):
+            print(f"BAD {key}: the flag does not fill the canvas (bars at an edge)")
             status = 1
             continue
         dds = OUT / f"cwp_flag_{key.removeprefix('cwp_')}.dds"
