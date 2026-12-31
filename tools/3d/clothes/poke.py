@@ -9,6 +9,7 @@ cuffs that are open where they should be sewn together.
 The layers' names come from the last build (game.pkl), so run it on the garment that was built last.
 """
 import math
+import threads  # before numpy
 import pickle
 import sys
 

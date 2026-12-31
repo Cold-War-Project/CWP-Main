@@ -7,6 +7,7 @@ there is one. A character gets one row of the palette for all of them at once, s
 together. Columns of a row: 0-3 the wool's colours, 4-7 the tie's, 8-11 the shirt's: ground, figure, (unused), a second
 figure in the last. All weaves are our own but the striped one and the herringbone, which are the game's textures, named by path.
 """
+import threads  # before numpy
 import struct
 import sys
 from pathlib import Path

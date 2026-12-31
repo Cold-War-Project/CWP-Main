@@ -6,6 +6,7 @@ Step 4: writes game.pkl.
     piece       which piece a point belongs to                rc               its place on that piece's fine grid
     ix, w       four bones and weights                        shapes           {name: (points, normals)} in the bind pose
 """
+import threads  # before numpy
 import pickle
 
 import numpy as np

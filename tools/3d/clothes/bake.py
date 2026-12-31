@@ -2,6 +2,7 @@
 diffuse, properties, and the mask that says where the game lays its cloth pattern.
 Step 6:  python3 bake.py OUT_DIR [size]
 """
+import threads  # before numpy
 import pickle
 import sys
 from pathlib import Path

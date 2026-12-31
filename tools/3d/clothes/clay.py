@@ -1,4 +1,5 @@
 """Quick pictures of a model while it is being shaped: grey clay, three lights, soft contact shadows."""
+import threads  # before numpy
 import math
 
 import numpy as np

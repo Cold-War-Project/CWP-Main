@@ -6,6 +6,7 @@ Used to judge our garments and to draw vanilla's beside them with the same light
     from gameview import *;  c = Character("idle1_1", 60, {"old": .4}); c.wear(asset, entity)
     picture([c], "camera_body", (700, 875)).save("x.png")
 """
+import threads  # before numpy
 import math
 import os
 import re

@@ -1,4 +1,5 @@
-"""How many processor threads or worker processes the tools may use: CWP_CLOTHES_THREADS, default all. Import it before numba."""
+"""How many processor threads or worker processes the tools may use: CWP_CLOTHES_THREADS, default all. Import it before numpy and numba.
+Both fix their number of threads when they are loaded."""
 import os
 
 THREADS = int(os.environ.get("CWP_CLOTHES_THREADS") or os.cpu_count() or 1)
