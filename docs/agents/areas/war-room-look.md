@@ -11,7 +11,7 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Part | Files | Without it |
 |---|---|---|
 | Interface | `gfx/skins/cwp_war_room.skin` and the folder of that name: while the theme is on, a file there takes the place of the file with the same path under `gfx/interface/`, the mod's own included, wherever a `.gui` file names it | delete both and the first theme in the theme file |
-| Signs | 1,385 icons below `gfx/interface/`, nearly all listed in the tables in `tools/war_room_skin/signs/`: one set for both looks | `git revert -X ours` the commits "War room: a clearer sign for Create Army", "War room: the lens bar shows its signs" and "War room: one set of signs for both looks", in this order (tried on 25 December 2026). "Admit Local Leaders" keeps its sign, the game has no picture for it |
+| Signs | 1,386 icons below `gfx/interface/`, nearly all listed in the tables in `tools/war_room_skin/signs/`: one set for both looks | `git revert -X ours` the commits "War room: a clearer sign for Create Army", "War room: the lens bar shows its signs" and "War room: one set of signs for both looks", in this order (tried on 25 December 2026). "Admit Local Leaders" keeps its sign, the game has no picture for it |
 | Maps and scenes | 39 pictures below `gfx/interface/`: maps above journal entries (`illustrations/journal/`), the council room of a bloc, the ink stamp under a treaty, letter signs, battle markers. They show in both looks | delete them: the game's own pictures show again |
 | Map | `gfx/map/textures/cwp_board*`, `gfx/models/papermap/cwp_board*`, six shaders in `gfx/FX/` | delete them and the other themes in the theme file; without `pdxborder.shader` alone, borders break into dots when zoomed far out; without `tree.shader` alone, snowy trees are white grain on the dark land |
 | Words | four files, see "Words" below | delete the four together; they belong to both looks |
@@ -25,7 +25,7 @@ The look is a **theme** of the game (pause menu, Theme): `common/themes/cwp_them
 | Standard of living | rim and plate: red to 9, amber to 14, white to 19 (Middling), green from 20 (Secure) |
 | Coins beside a price | 1 to 5 blue, 6 to 8 white, 9 to 13 amber. The two sort buttons of the treaty goods list use a white copy, `cwp_sort_by_price.dds`, kept by `PICTURES` in `tools/money_signs/prices.py` |
 | Popularity of a character | broken red heart from -25 down, green from 25 up: the type `cwp_popularity_heart` in `gui/shared/00_cwp_popularity_heart.gui`. `gui/character_panel.gui`, `politics_panel_overview.gui` and `pops_overview.gui` are vanilla's files for this one change. The text icon `@popularity!` stays white |
-| Battle conditions | green helps the side that has it, red hurts it. Aggressive maneuver does both and controlled retreat stays white. Read the modifiers before coloring a new one |
+| Battle conditions | green helps the side that has it, red hurts it. Aggressive maneuver (casualties and morale damage both rise) keeps its red burst, controlled retreat stays white. Vanilla's guerrilla conditions borrow the signs of careful maneuver, aggressive maneuver and broken supply line though they help and hurt at once: left so. Read the modifiers before coloring a new one |
 | Attitudes of countries | belligerent, domineering, antagonistic, defiant and rebellious red, wary amber, cooperative, protective, loyal, genial and conciliatory green |
 
 White on purpose: literacy, GDP, population, legitimacy and the resources of the top bar, whose numbers or bars say it already.
