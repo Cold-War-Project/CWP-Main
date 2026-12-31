@@ -4,7 +4,7 @@ How to give characters Cold War clothes. Three garments so far: two men's two-bu
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Its sleeves have been made calmer since: **untested in game**.
 - `cwp_male_suit_narrow_01`, about 1958 to 1968, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. **Untested in game**.
-- `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, blouse and straight skirt. **Untested in game**. What is different about it, how it is made and what is open: "The woman's suit" below.
+- `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, blouse and straight skirt. Seen in the game on seven women without error lines (December 2026). What is different about it, how it is made and what is open: "The woman's suit" below.
 
 All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
 
@@ -167,7 +167,7 @@ Read this before a wide 1970s suit. The narrow suit was made from the first one 
 
 ## The woman's suit
 
-`cwp_female_suit_tailored_01`: fitted jacket with three buttons and a flared skirt, blouse with a pointed collar, straight skirt to below the knee, all in one mesh, in six cloths with eight blouses each. The cut is that of about 1946 to 1960. **Untested in game**; compared with vanilla's women's clothes in `gameview.py`, on her body, in her poses.
+`cwp_female_suit_tailored_01`: fitted jacket with three buttons and a flared skirt, blouse with a pointed collar, straight skirt to below the knee, all in one mesh, in six cloths with eight blouses each. The cut is that of about 1946 to 1960. Seen in the game on seven women without error lines (December 2026), all with hanging arms: heavy builds, raised arms and hands on hips have not been seen there. The shares of cloths and blouse patterns were evened out afterwards. Compared with vanilla's women's clothes in `gameview.py`, on her body, in her poses.
 
 | Garment | Points | Triangles | Texture | px/cm (a tenth of the surface has less / half / a tenth has more) | Body shapes |
 |---|---|---|---|---|---|

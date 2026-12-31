@@ -34,7 +34,7 @@ BLOUSES = dict(white=((1, 1, 0.985), (0.42, 0.50, 0.66)), white_red=((1, 1, 0.98
 WORN = dict(navy="white white_red sky ivory white blush white_red cream", charcoal="white blush ivory sky white primrose grey white_red",
             grey_flannel="white blush sky primrose white_red ivory sea white", bottle_green="ivory cream white primrose ivory white grey cream",
             tweed="ivory cream sea white cream sky ivory primrose", wine="white ivory grey blush cream white ivory grey")
-SETS = [("poplin", 6), ("striped", 2), ("dotted", 2)]                # pattern of the blouse, how often
+SETS = [("poplin", 5), ("striped", 3), ("dotted", 2)]                # pattern of the blouse, how often; pale colours look white in the game's warm light, so figures carry the variety
 
 
 def flannel(seed=8):
