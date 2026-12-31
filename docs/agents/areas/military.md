@@ -57,7 +57,7 @@ Units, ships, mobilization, commanders, and the AI's army and navy sizing. The h
 | 1946 to 1950s | 12% | 17% | 3% | 68% |
 | Main battle tanks, heavy jets | 17% | 16% | 5% | 62% |
 | Composite armor, stealth | 19% | 15% | 8% | 58% |
-| Network-centric warfare | 18% | 14% | 10% | 58% |
+| Network-centric warfare | 19% | 14% | 10% | 57% |
 
 Since 31 Dec 2026 the aircraft weight rises further with each step of air power ([air-power.md](air-power.md)): +3 at `multi_role_jets` (was 2), +2 at `cruise_missiles`, +3 at `network_centric_warfare`.
 
