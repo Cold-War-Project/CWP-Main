@@ -422,7 +422,7 @@ def main(out, size, again=False):
     d = pickle.load(open(WORK + "/jacket.pkl", "rb"))
     J, X = d["jacket"], d["laid"]
     gamemesh.armhole(J, X)
-    tx = Texels(G, pieces, size)
+    tx = Texels({**G, **G["made"]}, pieces, size)                    # the relief is measured on the sleeves as they were made
     print("texels %d, skinning off by %.3f cm, %.2f degrees" % (len(tx.t), *tx.off))
     P = Paint(tx)
     tailor(P, J)

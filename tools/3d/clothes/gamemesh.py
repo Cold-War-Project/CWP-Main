@@ -5,6 +5,7 @@ Step 4: writes game.pkl.
     uv, uv1     texture layout, layout of the cloth pattern   tri              triangles
     piece       which piece a point belongs to                rc               its place on that piece's fine grid
     ix, w       four bones and weights                        shapes           {name: (points, normals)} in the bind pose
+    made        p, n, ix, w before the elbows: the sleeves as they were made
 """
 import threads  # before numpy
 import pickle
@@ -27,6 +28,10 @@ from suit_drape import FLEX
 
 SIZE = 2048
 CM_PER_REPEAT = 54.0                     # one repeat of the cloth pattern, as on vanilla's clothes
+# the elbow, in the crook and on its point: over how many cm each way the arm's bones change over, and how far past the joint
+CROOK = 3.0, 1.0
+POINT = 2.6, -2.6
+HELD = 0.4                               # the sleeve keeps its form in this share of the bend that it was made in
 
 
 # ---------------------------------------------------------------- points and triangles
@@ -222,6 +227,37 @@ def four(W):
     return np.where(w > 0, ix, -1), w, D
 
 
+def elbows(G, pieces):
+    """Sleeves that break at the elbow. arm_weights() changes over from upper arm to forearm within 11 cm in the crook and 5 on the
+    elbow's point, vanilla's coats do so within 2 and 6: ours bent like a hose when the arms were crossed. On the point the change
+    lies further up the arm: so the forearm's cloth makes the corner, which was cut off there. The sleeve was made on half bent arms;
+    it keeps its form close to hanging, so that a hanging one gets no new crease, and all further bending goes by the new weights.
+    The bake needs it as it was made: that stays in G["made"]."""
+    G["made"] = {k: G[k] for k in ("p", "n", "ix", "w")}
+    W, (_, (S, E, H)) = G["W"].copy(), arms(**FLEX)
+    for i, p in enumerate(pieces):
+        if p.name.startswith("sleeve"):
+            m, side, mid = np.where(G["piece"] == i)[0], [p.side, 1, 1], cloth(p)[0].mean(1)
+            far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]      # cm along the sleeve, by the cloth's own rows
+            far -= far[np.linalg.norm(mid - E * side, axis=1).argmin()]
+            row = np.clip(np.round(G["rc"][m, 0]).astype(int), 0, len(mid) - 1)
+            down, out = unit(np.gradient(mid, axis=0))[row], G["stand"][m] - mid[row]
+            out = unit(out - (out * down).sum(1, keepdims=True) * down)
+            k = np.clip(0.5 + 0.5 * out @ (unit(unit(H - E) - unit(E - S)) * side), 0, 1) ** 1.5      # 1 in the crook, 0 on the elbow's point
+            half, past = (k * a + (1 - k) * b for a, b in zip(CROOK, POINT))
+            e = step((far[row] - past + half) / (2 * half))
+            up, el, fo = (BONES.index("bn_%s_%s" % ("l" if p.side > 0 else "r", b)) for b in ("deltoid", "elbow", "forearm"))
+            arm, f = W[m][:, [up, el, fo]].sum(1), W[m, fo] / np.maximum(W[m, el] + W[m, fo], 1e-9)
+            W[m, up], W[m, el], W[m, fo] = arm * (1 - e), arm * e * (1 - f), arm * e * f
+    n = np.bincount(G["seam"])
+    ix, w, W = four(np.stack([np.bincount(G["seam"], x) / n for x in W.T], 1)[G["seam"]])
+    m, M = abs(W - G["W"]).sum(1) > 1e-6, matrices(**{k: v * HELD for k, v in FLEX.items()})
+    A, q, n = np.linalg.inv(blend(W[m], M)) @ blend(G["W"][m], M), G["p"].copy(), G["n"].copy()
+    q[m] = np.einsum("vij,vj->vi", A[:, :3, :3], q[m]) + A[:, :3, 3]
+    n[m] = back(unit(np.einsum("vb,bij,vj->vi", G["W"][m], M[:, :3, :3], n[m])), W[m], M)
+    G.update(p=q, n=n, ix=ix, w=w, W=W)
+
+
 # ---------------------------------------------------------------- body shapes
 def body_moves():
     """Points of body and neck in the bind pose, their arm share and their offsets for every body shape."""
@@ -373,6 +409,7 @@ def build(pieces, J, X):
     G["p"] = np.einsum("vij,vj->vi", B[:, :3, :3], G["stand"]) + B[:, :3, 3]
     G["W"] = W
     G["n"] = back(G["stand_n"], W, M)
+    elbows(G, pieces)
     shapes(G, pieces)
     return G
 

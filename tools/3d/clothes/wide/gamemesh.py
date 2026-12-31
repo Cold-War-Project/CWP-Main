@@ -1,5 +1,5 @@
 """The wide suit's mesh. Its fronts turn, its lapels reach the sleeves and its tie lies wide behind the fronts: on the body shapes all
-three need more care than the common file takes, hence the additions here. And its sleeves break at the elbow."""
+three need more care than the common file takes, hence the additions here."""
 import pickle
 
 import numpy as np
@@ -14,44 +14,11 @@ __name__ = name
 TURNED = {}
 PIT = np.array([17.9, 125.6, 4.0]), np.array([3.0, 4.0, 3.0])        # behind the armpit: middle and reach of the place where the cloth goes wholly with the arm
 COLLARBONE = (138, 142), (5, 13), (0.9, 0.12)                        # beside the neck: from which height on, how far out, how much more of it there
-CROOK, POINT = (3.0, 1.0), (2.6, -2.6)                               # in the crook, on the elbow's point: over how many cm each way the arm's bones change over, and how far past the joint
 LOOSER = dict(infant=0.6)                                            # on this build the shirt collar's fold stands further off the neck again, by this share of what it does on every build
 # on these builds all cloth beside the neck stands further off it, or a raised arm lets the shoulder out between the two collars: by how many
 # cm, at which angle round the neck (0 in front) how much of that, and how much deeper there lies what the jacket's collar hides
 BESIDE, WHERE, SUNK = dict(fat=0.9, infant=0.5), [(50, 0), (72, 1), (100, 1), (130, 0)], 0.15
-HELD = 0.4                                                           # the sleeve keeps its form in this share of the bend that it was made in
 _smooth, _shapes, _grain, _torso_weights, _pull = smooth, shapes, grain, torso_weights, pull
-
-
-def elbows(G, pieces):
-    """Sleeves that break at the elbow. The common weights change over from upper arm to forearm within 11 cm in the crook and 5 on
-    the elbow's point, vanilla's coats within 2 and 6: ours bent like a hose when the arms were crossed. On the point the change
-    lies further up the arm: so the forearm's cloth makes the corner, which was cut off there. The sleeve was made on half bent arms;
-    it keeps its form close to hanging, so that a hanging one gets no new crease, and all further bending goes by the new weights.
-    The bake needs it as it was made: that stays in G["made"]."""
-    G["made"] = {k: G[k] for k in ("p", "n", "ix", "w")}
-    W, (_, (S, E, H)) = G["W"].copy(), arms(**FLEX)
-    for i, p in enumerate(pieces):
-        if p.name.startswith("sleeve"):
-            m, side, mid = np.where(G["piece"] == i)[0], [p.side, 1, 1], cloth(p)[0].mean(1)
-            far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]      # cm along the sleeve, by the cloth's own rows
-            far -= far[np.linalg.norm(mid - E * side, axis=1).argmin()]
-            row = np.clip(np.round(G["rc"][m, 0]).astype(int), 0, len(mid) - 1)
-            down, out = unit(np.gradient(mid, axis=0))[row], G["stand"][m] - mid[row]
-            out = unit(out - (out * down).sum(1, keepdims=True) * down)
-            k = np.clip(0.5 + 0.5 * out @ (unit(unit(H - E) - unit(E - S)) * side), 0, 1) ** 1.5      # 1 in the crook, 0 on the elbow's point
-            half, past = (k * a + (1 - k) * b for a, b in zip(CROOK, POINT))
-            e = step((far[row] - past + half) / (2 * half))
-            up, el, fo = (BONES.index("bn_%s_%s" % ("l" if p.side > 0 else "r", b)) for b in ("deltoid", "elbow", "forearm"))
-            arm, f = W[m][:, [up, el, fo]].sum(1), W[m, fo] / np.maximum(W[m, el] + W[m, fo], 1e-9)
-            W[m, up], W[m, el], W[m, fo] = arm * (1 - e), arm * e * (1 - f), arm * e * f
-    n = np.bincount(G["seam"])
-    ix, w, W = four(np.stack([np.bincount(G["seam"], x) / n for x in W.T], 1)[G["seam"]])
-    m, M = abs(W - G["W"]).sum(1) > 1e-6, matrices(**{k: v * HELD for k, v in FLEX.items()})
-    A, q, n = np.linalg.inv(blend(W[m], M)) @ blend(G["W"][m], M), G["p"].copy(), G["n"].copy()
-    q[m] = np.einsum("vij,vj->vi", A[:, :3, :3], q[m]) + A[:, :3, 3]
-    n[m] = back(unit(np.einsum("vb,bij,vj->vi", G["W"][m], M[:, :3, :3], n[m])), W[m], M)
-    G.update(p=q, n=n, ix=ix, w=w, W=W)
 
 
 def torso_weights(p):
@@ -143,7 +110,6 @@ def beside(q, part, far):
 
 
 def shapes(G, pieces):
-    elbows(G, pieces)
     TURNED.update(turned_edges(G, pieces))
     _shapes(G, pieces)
     part, q, tri = np.array(G["names"])[G["piece"]], G["p"], G["tri"]
