@@ -14,16 +14,17 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg                                          # noqa: F401
 from scipy.spatial import cKDTree
+from scipy.spatial.transform import Rotation
 
 import trousers
 from body import ROOT, WORK
-from form import BREAK_Y, edge_x, roll_x
+from form import ARMHOLE_BACK, BREAK_Y, edge_x, roll_x
 from gamefiles import read_mesh
 from gameview import BODY, HEAD, SHAPES
 from layout import cross2, flatten, pack, stretch, turned
 from occlusion import cast
 from surface import unit
-from stand import BODY_W, BONES, HEAD_AT, JOINT, arm_share, arm_weights, arms, blend, matrices, step, torso_weights
+from stand import BODY_W, BONES, HEAD_AT, JOINT, REST, about, arm_share, arm_weights, arms, blend, matrices, posed, step, torso_weights
 from suit_drape import FLEX
 
 SIZE = 2048
@@ -32,6 +33,19 @@ CM_PER_REPEAT = 54.0                     # one repeat of the cloth pattern, as o
 CROOK = 3.0, 1.0
 POINT = 2.6, -2.6
 HELD = 0.4                               # the sleeve keeps its form in this share of the bend that it was made in
+# behind the armpit: the middle of the place where the cloth goes wholly with the arm, from the lower end of the back's armhole, and its reach
+PIT = (0, -0.6, 0), (3.0, 4.0, 3.0)
+COLLARBONE = (138, 142), (5, 13), (0.9, 0.12)      # beside the neck: from which height on, how far out, how much more of it there
+# On this build the shirt collar's fold stands further off the neck again, by this share of OFF_NECK (suit_parts.py).
+LOOSER = dict(infant=0.6)
+# On these builds all cloth beside the neck stands so many cm further off it, or a raised arm lets the shoulder out between the two collars.
+BESIDE = dict(fat=0.9, infant=0.5)
+WHERE = [(50, 0), (72, 1), (100, 1), (130, 0)]      # at which angle round the neck (0 in front) how much of that
+SUNK = 0.15                              # and how much deeper there lies what the jacket's collar hides
+# How the game's poses lift a thigh, in degrees: raised, turned outward, spread. On every build the pocket flaps are lifted until they lie CLEAR cm
+# above the jacket then, but LIFT cm at most: in a deep fold under a belly they go in with the cloth, as real ones do.
+LEG = (17, 15, 8), (25, 5, 5)
+CLEAR, LIFT = 0.25, 0.5
 
 
 # ---------------------------------------------------------------- points and triangles
@@ -177,8 +191,10 @@ def armhole(J, X):
 
 
 def pull(q, s, on_arm):
-    """Share of the arm in the weights: 0 on the trunk, 1 on the sleeve."""
-    return arm_share(q, LOOP[s], on_arm)
+    """Share of the arm in the weights: 0 on the trunk, 1 on the sleeve. Behind the armpit the skin belongs to the arm alone, the cloth at
+    the seam did so by three fifths only: with an arm on the back it stayed behind, and a patch of skin came out on fat bodies."""
+    a = arm_share(q, LOOP[s], on_arm)
+    return a + (1 - a) * np.exp(-(((q * [s, 1, 1] - np.round(ARMHOLE_BACK[0] + PIT[0], 3)) / PIT[1]) ** 2).sum(1))
 
 
 def with_hand(A, q, s):
@@ -192,10 +208,11 @@ def with_hand(A, q, s):
 
 
 def weights(q, p):
-    """Bone weights of points of piece p on the standing figure."""
+    """Bone weights of points of piece p on the standing figure. Beside the neck the cloth has more of the collarbone, as skin and vanilla's
+    coats have it: with less, the shoulder came out beside the shirt's collar when an arm was raised or the shoulders went forward."""
     if p.name.startswith("trousers"):
         return trousers.weights(q, p.side)
-    W = torso_weights(q)
+    W = torso_weights(q, neck=COLLARBONE)
     for s in (1, -1):
         if p.side == -s and (p.name.startswith("sleeve") or p.name.startswith("cuff")):
             continue
@@ -333,6 +350,28 @@ def smooth(X, A, key, times):
     return Y[key]
 
 
+def turned_edges(G, pieces):
+    """Points of the turned edges and hems of fronts and back, and for each the point of the edge that it belongs to."""
+    points, edge = [], []
+    for i, p in enumerate(pieces):
+        if p.name in ("front_l", "front_r", "back"):
+            at = {tuple(rc): k for rc, k in zip(G["rc"][G["piece"] == i], np.where(G["piece"] == i)[0])}
+            r1, c1 = p.r[p.r >= p.r0][0], p.c[p.c >= p.c0][0]
+            for (r, c), k in at.items():
+                e = at.get((max(r, r1), max(c, c1)), k)
+                if e != k:
+                    points.append(k)
+                    edge.append(e)
+    return np.array(points, int), np.array(edge, int)
+
+
+def seams(G):
+    """The number of its place for each point, the same for all that share one. The facing only lies on the front: welded to it, it would hold
+    the front's edge back, so it has numbers of its own."""
+    facing = np.array([k.startswith("facing") for k in G["names"]])[G["piece"]]
+    return np.unique(G["seam"] + facing * (G["seam"].max() + 1), return_inverse=True)[1].ravel()
+
+
 def vertex_normals(P, tri, key):
     """Smooth normals over welded points."""
     f = np.cross(P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]])
@@ -343,8 +382,9 @@ def vertex_normals(P, tri, key):
 
 
 def grain(parts, pieces):
-    """Where each point lies on the cloth, in cm. The parts of a trouser leg are one piece of cloth: their stripes go on."""
-    out = {p.name: d["flat"][:, ::-1] * [1, -1] if p.name == "collar" else d["flat"] * [-1, 1] if p.name == "tie_knot" else d["flat"]      # the stripes of a knot lean the other way
+    """Where each point lies on the cloth, in cm. The parts of a trouser leg are one piece of cloth: their stripes go on. The stripes of
+    a shirt run down its collar points, as they do on the jacket's collar."""
+    out = {p.name: d["flat"][:, ::-1] * [1, -1] if p.name.startswith(("collar", "shirt_collar")) else d["flat"] * [-1, 1] if p.name == "tie_knot" else d["flat"]      # the stripes of a knot lean the other way
            for d, p in zip(parts, pieces)}
     rc = {p.name: [tuple(a) for a in d["rc"]] for d, p in zip(parts, pieces) if p.name.startswith("trousers")}
     for t in "lr":
@@ -459,6 +499,144 @@ def keep_clear(P, tri, key, N0, n, A, S, least):
     return P
 
 
+def lean(a, n, m):
+    """Vectors a, turned the way that takes the directions n to the directions m."""
+    v, c = np.cross(n, m), (n * m).sum(1, keepdims=True)
+    return a * c + np.cross(v, a) + v * (v * a).sum(1, keepdims=True) / (1 + c)
+
+
+def high(P, N, m, near, base):
+    return cast(P[m] + N[near] * 2, -N[near], P, base, 6.0) - 2
+
+
+def feet(G, pieces):
+    """Flaps and breast pocket: the end of their turned edge, which runs into the jacket. Its points, for each of them the one inside
+    the edge that knows the way down, the jacket under it, and how high above that it lies (so below 0)."""
+    out = []
+    for i, p in enumerate(pieces):
+        if p.name.startswith(("flap", "welt")):
+            m = np.where(G["piece"] == i)[0]
+            rc, low, up = G["rc"][m], np.array([p.r0, p.c0]), np.array([p.r0, p.c0]) + p.core - 1
+            inside = np.where(((rc >= low) & (rc <= up)).all(1))[0]
+            near = m[inside[cKDTree(rc[inside]).query(np.clip(rc, low, up))[1]]]
+            base = G["tri"][np.isin(np.array(G["names"])[G["piece"][G["tri"][:, 0]]], ("front_l" if p.side > 0 else "front_r", "back"))]
+            h = high(G["p"], G["n"], m, near, base)
+            out.append((m[h < -0.05], near[h < -0.05], base, h[h < -0.05]))
+    return out
+
+
+def over_leg(G, P, pieces):
+    """The body shape P with its pocket flaps lifted where a raised thigh would push the jacket through them: under a heavy belly the cloth
+    folds in there, and the flap kept its place in front of the fold, which lies below the fold's lower side as soon as this turns up."""
+    names, tri, start = np.array(G["names"])[G["piece"]], G["tri"], P
+    P = P.copy()
+    for i, p in enumerate(pieces):
+        if not p.name.startswith("flap") or not LEG:
+            continue
+        m, rc = np.where(G["piece"] == i)[0], G["rc"][G["piece"] == i]
+        low, up = np.array([p.r0, p.c0]), np.array([p.r0, p.c0]) + p.core - 1
+        face = ((rc >= low) & (rc <= up)).all(1)
+        near = np.where(face)[0][cKDTree(rc[face]).query(np.clip(rc, low, up))[1]]      # the turned edges go with the face
+        at = np.full(len(P), -1)
+        at[m] = np.arange(len(m))
+        own = at[tri[(at[tri] >= 0).all(1)]]
+        own = own[face[own].all(1)]
+        base = tri[np.isin(names[tri[:, 0]], ("front" + p.name[-2:], "back"))]      # the jacket round about, without its turned hem
+        d, j = cKDTree(G["p"][m[face]]).query(G["p"][base].mean(1))
+        base = base[(d < 9) & (np.cross(*(G["p"][base[:, k]] - G["p"][base[:, 0]] for k in (1, 2))) * G["n"][m[face]][j] > 0).sum(1).astype(bool)]
+        b, on = np.unique(base, return_inverse=True)
+        on = on.reshape(-1, 3)
+        A, side = smoother(np.arange(len(m)), own), "bn_%s_" % ("l" if p.side > 0 else "r")
+        hip, leg = REST[side + "hip"][:3, 3], np.isin(BONES, [side + k for k in ("hip", "knee", "ankle")])
+        for _ in range(3):
+            for lift, turn, spread in LEG:
+                M = np.tile(np.eye(4), (len(BONES), 1, 1))
+                M[leg] = about(Rotation.from_rotvec([lift, -p.side * turn, p.side * spread], degrees=True), hip, hip)
+                q, f = posed(P[m], G["W"][m], M), posed(P[b], G["W"][b], M)
+                n, k = vertex_normals(q, own, np.arange(len(m))), vertex_normals(f, on, np.arange(len(b)))
+                for _ in range(4):
+                    n = np.where(face[:, None], A @ n, n)
+                n, need = unit(n), np.zeros(len(m))
+                t, share, far = onto(q, f, on)                       # points of the flap that lie too low
+                v = unit((k[t] * share[..., None]).sum(1))
+                high = ((q - (f[t] * share[..., None]).sum(1)) * v).sum(1)
+                ok = face & (np.abs(high) > 0.7 * far) & (high < CLEAR)
+                need[ok] = ((CLEAR - high) / np.maximum((v * n).sum(1), 0.5))[ok]
+                t, share, far = onto(f, q, own)                      # points of the jacket that stand too high under it
+                v = unit((n[t] * share[..., None]).sum(1))
+                high = (((q[t] * share[..., None]).sum(1) - f) * k).sum(1)
+                ok = (far < 2.5) & (np.abs(high) > 0.7 * far) & (high < CLEAR) & ((k * v).sum(1) > 0.3)
+                np.maximum.at(need, t[ok].ravel(), np.repeat(((CLEAR - high) / np.maximum((v * k).sum(1), 0.5))[ok], 3))
+                w = need = np.minimum(need, LIFT)
+                for _ in range(2):
+                    w = np.maximum(A @ w, need)
+                way = P[m] + np.einsum("vij,vj->vi", np.linalg.inv(blend(G["W"][m][near], M)[:, :3, :3]), n[near] * w[near, None]) - start[m]
+                P[m] = start[m] + way * np.minimum(LIFT / np.maximum(np.linalg.norm(way, axis=1), 1e-9), 1)[:, None]
+    return P
+
+
+def beside(q, part, far):
+    """The way of every point for `far` cm more room beside the neck. It dies away slowly, up to 22 cm out: within 4 cm the hidden edge of
+    the fronts came out black through the jacket's own collar. That edge sinks a little too, but not as far out as the collar's rim lies:
+    there one would look in under it."""
+    from suit_parts import off_neck
+    out = np.hypot(q[:, 0], q[:, 2] + 3.5)
+    way = off_neck(q, 1, WHERE) - q                                  # as long as WHERE says for this angle
+    hidden = np.isin(part, ("front_l", "front_r", "back", "lining")) * np.linalg.norm(way, axis=1) * step((q[:, 1] - 143) / 2.5) * (1 - step((out - 10.5) / 2))
+    return way * (far * step((q[:, 1] - 139) / 5) * (1 - step((out - 13) / 9)))[:, None] - [0, SUNK, 0] * hidden[:, None]
+
+
+def seated(G, pieces):
+    """The body shapes once more. shapes() moves what lies on the jacket, or inside it, exactly as the triangle under it; here it also
+    turns with that, and so stays as far away as it is on the plain build. Before that, room beside the neck where a build needs it."""
+    from suit_parts import off_neck
+    part, q, tri, key = np.array(G["names"])[G["piece"]].astype(str), G["p"], G["tri"], seams(G)
+    of = lambda *k: np.any([np.char.startswith(part, x) for x in k], 0)
+    N0 = vertex_normals(q, tri, key)
+
+    def held(m, on):
+        t, b, _ = onto(q[m], q, tri[on[tri[:, 0]]])
+        return m, t, b[..., None], q[m] - (q[t] * b[..., None]).sum(1)
+
+    ride = [held(of("lapel_l", "flap_l", "facing_l", "welt", "square", "button_0"), np.isin(part, ("front_l", "back"))),
+            held(of("lapel_r", "flap_r", "facing_r", "button_1"), np.isin(part, ("front_r", "back"))),
+            held(of("collar", "lining"), np.isin(part, ("front_l", "front_r", "back")))]
+    roll = []                                                        # the facing's edge below the lapel's roll goes with the lapel
+    for i, p in enumerate(pieces):
+        if p.name.startswith("facing"):
+            m = np.where((G["piece"] == i) & (G["rc"][:, 1] == 0) & (G["rc"][:, 0] >= p.on_lapel[0]) & (G["rc"][:, 0] <= p.on_lapel[1]))[0]
+            roll.append(held(m, part == "lapel" + p.name[-2:]))
+    roll.append(held(np.where(part == "stand")[0], of("shirt_collar")))      # and the band inside the shirt's collar with that: shapes() pushes its front back to the throat
+    wrists = []                                                      # the last ring of a cuff stays in the wrist, or one looks past it into the sleeve
+    for s in (1, -1):
+        E, H = (JOINT[j] * [s, 1, 1] for j in ("elbow", "wrist"))
+        ax, m = unit(H - E), np.where(of("cuff") & (q[:, 0] * s > 0))[0]
+        m = m[G["rc"][m, 0] == G["rc"][m, 0].max()]
+        out = q[m] - H - ((q[m] - H) @ ax)[:, None] * ax
+        wrists.append((m, out / np.linalg.norm(out, axis=1, keepdims=True)))
+    neck = onto(q, q, tri[of("shirt_collar")[tri[:, 0]]])[2]         # not at the neck, where they go with the shirt's collar
+    loose = np.where(of("lapel", "collar"), step((neck - 1.0) / 3.5), 1)[:, None]
+    edges, fold = feet(G, pieces), np.where(of("shirt_collar"))[0]
+    up = 1 - step((G["rc"][fold, 1] - G["rc"][fold, 1].min()) / np.ptp(G["rc"][fold, 1]) / 0.7)
+    for s, (P, _) in G["shapes"].items():
+        P[fold] += off_neck(q[fold], up * LOOSER.get(s, 0)) - q[fold]
+        if s in BESIDE:
+            P += beside(q, part, BESIDE[s])
+        N = vertex_normals(P, tri, key)
+        for m, t, b, off in ride:
+            P[m] += loose[m] * (lean(off, unit((N0[t] * b).sum(1)), unit((N[t] * b).sum(1))) - off)
+        for m, t, b, off in roll:
+            P[m] = (P[t] * b).sum(1) + off
+        for m, out in wrists:
+            far = cast(P[m] + out, -out, *skin(s), 4.0) - 1
+            P[m] -= out * np.where(far < 2.9, np.maximum(far + 0.3, 0), 0)[:, None]
+        P[:] = over_leg(G, P, pieces)
+        for m, near, base, was in edges:                             # a flap keeps its length and so stands off a round belly: its edge reaches down again
+            now = high(P, N, m, near, base)
+            P[m] -= N[near] * np.where(now < 3.9, now - was, 0)[:, None]
+        G["shapes"][s] = (P, unit(G["n"] + vertex_normals(P, tri, key) - N0))
+
+
 def shapes(G, pieces):
     """The suit on every body shape. The jacket follows the body, shirt and tie follow chest and neck as one, and
     what lies on something moves exactly as the triangle under it, so that no layer comes through another."""
@@ -466,14 +644,12 @@ def shapes(G, pieces):
     arm = np.array([any(k in b for k in ("deltoid", "shoulder", "elbow", "forearm", "wrist")) for b in BONES])
     share = G["W"][:, arm].sum(1)
     src = body_moves()
-    q, tri, key = G["p"], G["tri"], G["seam"]
+    q, tri, key = G["p"], G["tri"], seams(G)
     of = lambda *k: np.char.startswith(name.astype(str), k[0]) if len(k) == 1 else np.any([np.char.startswith(name.astype(str), x) for x in k], 0)
-    if of("facing").any():                                           # it only lies on the front: welded to it, it would hold the front's edge back
-        key = np.unique(key + of("facing") * (key.max() + 1), return_inverse=True)[1].ravel()
     shell, sleeve, ring = of("front", "back", "sleeve"), of("sleeve"), of("shirt_collar", "stand")
     under, cuff = of("shirt", "stand", "tie", "trousers"), of("cuff")
     lapels, on = of("lapel", "collar"), of("lapel", "collar", "flap", "welt", "square", "button", "facing")
-    A = smoother(key, tri)
+    A, (turned_in, its_edge) = smoother(key, tri), turned_edges(G, pieces)
     N0 = vertex_normals(q, tri, key)
     room = above(q, G["n"], skin())                                  # hems turned inwards look at the skin: leave them out
     hips = step((106 - G["stand"][:, 1]) / 8) * (shell & ~sleeve)
@@ -508,8 +684,9 @@ def shapes(G, pieces):
     F, U = follow(q, share, src), follow(q, share, src, 3.2, 0.2)
     G["shapes"] = {}
     for s in F:
-        d = np.zeros_like(q)
-        d[shell] = smooth(np.where(shell[:, None], F[s], 0), A, key, 6)[shell]
+        d, soft = np.zeros_like(q), smooth(np.where(shell[:, None], F[s], 0), A, key, 6)
+        soft[turned_in] = soft[its_edge]                             # smoothed by themselves, as narrow as they are, they stayed behind the wide cloth beside them: a strip
+        d[shell] = soft[shell]
         d[under] = U[s][under]
         t = np.clip(step((np.abs(q[:, 0]) - 1.5) / 5.0) + step((139 - q[:, 1]) / 6) + step((q[:, 2] + 12.5) / 4), 0, 1)[under, None]
         knot = d[name == "tie_knot"].mean(0)                         # the collar stays closed over the knot, the knot off the throat
@@ -544,8 +721,8 @@ def shapes(G, pieces):
             if p.kind == "button":
                 m = G["piece"] == k
                 d[m] = d[m].mean(0)
-        P = q + d
-        G["shapes"][s] = (P, unit(G["n"] + vertex_normals(P, tri, key) - N0))
+        G["shapes"][s] = (q + d, None)
+    seated(G, pieces)
 
 
 def report(G, pieces):

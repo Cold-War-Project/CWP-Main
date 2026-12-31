@@ -26,6 +26,14 @@ K = 3                                                                # fine rows
 DART = (8.6, 123.5), (9.0, 108.5), (9.4, 93.5)                       # waist dart: from under the breast pocket, over the waist, into the flap
 LAPEL_HOLE = (11.0, 133.2), (9.05, 133.9)                            # the buttonhole in the lapel
 CUFF_BUTTONS = 4
+# The folds of the sleeves in the paint. fine: the light line on a ridge and the crease beside it; relief: light and shade of its slopes; close: only what
+# bends more sharply than the cloth within so many cm; held: so much less in the crook of a hanging arm; deepest: about what a hollow takes away at most.
+# None: painted in full, as the trousers' folds are.
+DRAWN = dict(fine=2.2, relief=1.6, close=0.8, held=0.65, deepest=0.24)
+# The shade of the sky on the sleeves. kept: this share of it is left, below: from so many to so many cm down the arm on; least: the light left in the
+# armpit, from afar and close by.
+ARMPIT = dict(kept=0.25, below=(11.5, 15.0), least=(0.60, 0.66))
+INSIDE = 0.45, 0.60                                                  # and on the facing, from afar and close by
 # A plain body for the shading: thighs, hips, trunk, neck, head, each from one ball to another (centres, radii). It has to
 # stay inside the clothes: rays that start where it cuts through the cloth hit it at once and leave a dotted dark line.
 PLAIN = [((9, 79, -0.5), (10.6, 46, 1.2), 6.0, 5.0), ((-9, 79, -0.5), (-10.6, 46, 1.2), 6.0, 5.0), ((-4.5, 91, -1), (4.5, 91, -1), 7.5, 7.5),
@@ -384,21 +392,80 @@ def bends(P, N, n=30):
 
 def limbs(tx):
     """The folds of sleeves and trousers for each of their texels, and which texels those are. Taken from the grids: there a
-    leg is whole, while on the texture its parts have borders and scales of their own."""
+    leg is whole, while on the texture its parts have borders and scales of their own. The cuffs count as limbs without folds. They are
+    rings: shaded by their place on the texture they were light on one side of the ring's seam and dark on the other, a hard edge that only
+    a white shirt had hidden. They keep their creases and what the sky and the sleeve do to them."""
     out, on, n = np.zeros((len(tx.t), 5), np.float32), np.zeros(len(tx.t), bool), 30
-    by = {p.name: p for p in tx.pieces}
+    by, F = {p.name: p for p in tx.pieces}, {}
     for tag, o in ("lr", "rl"):
-        s, a, b = by["sleeve_" + tag], by["trousers_front_" + tag], by["trousers_front_" + o]
-        F = dict(sleeve=bends(*(np.concatenate([x[:, -n - 1:-1], x, x[:, 1:n + 1]], 1) for x in (s.P, s.n))),
-                 trousers=bends(*(trousers.around(x, trousers.FINE, y, n) for x, y in ((a.P, b.P), (a.n, b.n)))))
-        for i, p in enumerate(tx.pieces):
-            for limb, f in F.items():
-                if p.name.startswith(limb) and p.name.endswith("_" + tag):
-                    m = tx.piece == i
-                    at = [np.clip(x, 0, k - 1) for x, k in zip(tx.rc[m].T, f.shape)]
-                    out[m] = np.stack([map_coordinates(f[..., c], at, order=1) for c in range(5)], 1)
-                    on |= m
+        a, b = by["trousers_front_" + tag], by["trousers_front_" + o]
+        F[tag] = bends(*(trousers.around(x, trousers.FINE, y, n) for x, y in ((a.P, b.P), (a.n, b.n))))
+    for i, p in enumerate(tx.pieces):
+        m = tx.piece == i
+        if p.name.startswith("trousers"):
+            out[m] = on_grid(F[p.name[-1]], tx.rc[m])
+        elif p.name.startswith("sleeve"):
+            out[m] = drawn(p, tx.P[m], tx.rc[m], n)
+        elif not p.name.startswith("cuff"):
+            continue
+        on |= m
     return out, on
+
+
+def on_grid(F, rc):
+    """What stands on a piece's fine grid, at the places (row, column) rc."""
+    at = [np.clip(x, 0, k - 1) for x, k in zip(rc.T, F.shape)]
+    return np.stack([map_coordinates(F[..., c], at, order=1) for c in range(F.shape[-1])], 1)
+
+
+def drawn(p, P, rc, n):
+    """The folds of a sleeve as they are painted, at its points P, places rc (DRAWN has the numbers). The light draws low folds well by
+    itself. Painted as the trousers' are, every shallow hollow got dark, whether it had an edge or not, and the whole round of the arm light but
+    for the crook and the armpit: soft dark patches, like stains. So the paint keeps to what bends more sharply than the cloth close by, the
+    thin light line on a ridge and the crease beside it, and else only strengthens the light from above on the form. In the crook of a hanging
+    arm every fold lies across the light, and painted in full it was a black bar. And no hollow takes away more than about a quarter: the few
+    deepest stood out as dark spots."""
+    F = bends(*(np.concatenate([a[:, -n - 1:-1], a, a[:, 1:n + 1]], 1) for a in (p.P, p.n)))
+    if not DRAWN:
+        return on_grid(F, rc)
+    from sleeves import place                                        # here, because a garment may make its sleeves in another way
+    fine, relief, close, held, deepest = (DRAWN[k] for k in ("fine", "relief", "close", "held", "deepest"))
+    to_a_cm = [1 / np.median(np.linalg.norm(np.diff(p.P, axis=k), axis=-1)) for k in (0, 1)]      # rows and columns
+    F[..., 1] = gaussian_filter(F[..., 0], [close * k for k in to_a_cm], mode=("nearest", "wrap"))
+    f = on_grid(F, rc)
+    cm, angle, _, _ = place(P, p.side)
+    hem = smooth(42.5, 45.5, cm)                                     # the turned hem bends and leans more than any fold: it would get a dark band above it
+    f[:, 0] -= f[:, 1] * (1 - hem)
+    crook = smooth(14, 19, cm) * smooth(33, 27, cm) * smooth(5, 50, angle) * smooth(180, 150, angle)
+    f = f * [fine, 0, relief, relief, relief] * (1 - held * crook)[:, None] * np.c_[np.ones((len(f), 2)), np.tile(1 - 0.75 * hem, (3, 1)).T]
+    low = f[:, 2:] @ unit(np.array([0, 0.80, -0.60]))
+    dark = 0.243 * np.clip(-f[:, 0] / 0.8, 0, 1) + 0.42 * np.clip(-1.26 * low, 0, 0.8)      # what write() will take away for bend and slope
+    less = deepest * np.tanh(dark / deepest) / np.maximum(dark, 1e-6)
+    f[:, 0] = np.where(f[:, 0] < 0, np.maximum(f[:, 0], -0.8) * less, f[:, 0])
+    f[:, 2:] *= np.where(low < 0, less, 1)[:, None]
+    return f
+
+
+def sky(tx, ao):
+    """Below the armpit the light that the sky cannot reach is painted by a share only (ARMPIT has the numbers): in the sleeves' own shallow
+    hollows it made a soft dark patch each. And in the armpit itself never quite black: sleeve and trunk touch there on a hanging arm, whose own
+    shadow is dark enough, and with a lifted hat the painted black was a hole. So was what one sees of the facing, past the far lapel."""
+    from sleeves import place
+    kept, armpit, least = (ARMPIT[k] for k in ("kept", "below", "least"))
+    far, near = (a.copy() for a in ao)
+    for i, p in enumerate(tx.pieces):
+        m = tx.piece == i
+        if p.name.startswith("sleeve"):
+            much = 1 - (1 - kept) * smooth(*armpit, place(tx.P[m], p.side)[0])
+            far[m], near[m] = 1 - (1 - far[m]) * much, 1 - (1 - near[m]) * much
+        if p.name.startswith("facing"):
+            far[m], near[m] = np.maximum(far[m], INSIDE[0]), np.maximum(near[m], INSIDE[1])
+        if p.name.startswith(("sleeve", "front", "back")):
+            x, y, _ = np.abs(tx.P[m]).T
+            top = (150, 140) if p.name.startswith("sleeve") else (133, 128)      # on the trunk only beside the armpit: further up lies the lapel's point with its shadow
+            under = smooth(12, 15, x) * smooth(112, 118, y) * smooth(*top, y)
+            far[m], near[m] = np.maximum(far[m], least[0] * under), np.maximum(near[m], least[1] * under)
+    return far, near
 
 
 def srgb(a):
@@ -439,7 +506,7 @@ def main(out, size, again=False):
     ao = np.load(store) if again else shading(tx, pieces)
     np.save(store, ao)
     ao = np.stack([tx.blur(ao[0], 2.0 * px), tx.blur(ao[1], 0.8 * px)])
-    write(out, tx, P, N, n, ao, kind)
+    write(out, tx, P, N, n, sky(tx, ao), kind)
 
 
 def write(out, tx, P, N, n, ao, kind):

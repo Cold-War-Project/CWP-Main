@@ -116,8 +116,9 @@ SPINE_Y = np.array([90.0, 98, 104, 109, 113, 118, 124])
 SPINE = np.array([(1, 0, 0), (0.84, 0.15, 0.01), (0.58, 0.37, 0.05), (0.32, 0.52, 0.16), (0.14, 0.44, 0.42), (0.03, 0.16, 0.81), (0, 0.02, 0.98)])
 
 
-def torso_weights(p, clavicle=0.85, legs=1.0):
-    """Smooth weights for cloth on the trunk (standing or bind pose: the trunk is the same)."""
+def torso_weights(p, clavicle=0.85, legs=1.0, neck=None):
+    """Smooth weights for cloth on the trunk (standing or bind pose: the trunk is the same). neck: more of the collarbone beside it, as
+    (from which height on, how far out, how much more there)."""
     p = np.asarray(p, float)
     x, y, z = p.T
     W = np.zeros((len(p), NB))
@@ -133,6 +134,12 @@ def torso_weights(p, clavicle=0.85, legs=1.0):
     for s, f in (("l", left), ("r", 1 - left)):
         W[:, BONES.index("bn_%s_clavicle" % s)] = t / k * c * f
         W[:, BONES.index("bn_%s_hip" % s)] = r / k * g * f
+    if neck:
+        (low, high), out, much = neck
+        sides = [BONES.index("bn_%s_clavicle" % s) for s in "lr"]
+        more = W[:, sides] * (step((y - low) / (high - low)) * np.interp(np.abs(x), out, much))[:, None]
+        W[:, sides] += more
+        W[:, BONES.index("bn_sp_thoracic")] -= more.sum(1)
     return W
 
 

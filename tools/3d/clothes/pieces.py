@@ -20,6 +20,7 @@ import trousers
 from body import WORK
 from form import BREAK_Y, HEM_Y
 from occlusion import cast
+from stand import step
 from suit_parts import BAND_DEEP, LOW_BUTTON_Y, SQUARE
 from surface import grid_normals, refine, unit
 
@@ -211,10 +212,15 @@ HEMS = np.interp([71.4, 72.4, 73.7, 75.5, 78.1, 81.4, 85.0, 88.8, 92.2, 95.4, 98
 
 # The facing, the fronts' inner side: its grid lines from the edge inwards. From the side one looks past one front at the inside
 # of the other, and the game draws no cloth from behind. (): left out.
-FACING = ()
-SLEEVE_TRIANGLES = 2000
+FACING = 0, 5, 9, 13
+LAP = 0.15                                                  # the lining's edge lies in between front and facing: so many cm further out than the facing
+FLAP_LINES = 0.0, 0.36, 0.72, 0.93                          # the flaps' own lines, as shares of their height. The second lies where the front below has one, rather higher than lower:
+                                                            # with a raised leg both bend there, and where the front bent first it came through the flap
+SINK = 0.75, 0.4, 1.6                                       # under lapels, collar and flaps the cloth lies so deep; it starts so many cm inside their border and is all there from so many on
+ASIDE = 0.40                                                # the lower button is open: it lies clear of the left front, whose edge covered part of it
+SLEEVE_TRIANGLES = 1900
 SLEEVE_RELIEF = 0.55                                        # how much of a fold's height the mesh has; its light comes from the normal map
-TROUSER_TRIANGLES = 2400                                    # both legs
+TROUSER_TRIANGLES = 2260                                    # both legs
 TROUSER_DENSITY = dict(front=0.80, back=0.50, top=0.22, low=0.22)     # of the texture; no camera comes near the last two
 
 
@@ -240,6 +246,8 @@ def build(d, parts):
     J, X = d["jacket"], d["laid"]
     h = J.h
     out = []
+    if "button_1" in parts:
+        parts = dict(parts, button_1=parts["button_1"] - np.array([ASIDE, 0, 0]))
     Nb = cloth_normals(J, X, ("low", "front", "back"))
     K = 3
     S = folds.round_the_body(J, X)
@@ -358,7 +366,7 @@ def build(d, parts):
             a, b, _ = SQUARE                                     # columns where the welt has them, so that both bend alike
             R, C = lines([0], r0 - 1, row([0.07, 0.55, 1])), lines([0], c0 - 1, col([0.03, (0.35 - a) / (b - a), (0.65 - a) / (b - a), 0.97]), col(1) + 1, col(1) + 5)
         else:
-            R, C = lines([0], r0 - 1, row([0.0, 0.55, 0.72, 0.93]), row(1) + 1, row(1) + 5), lines([0], c0 - 1, col([0.0, 0.10, 0.30, 0.5, 0.7, 0.90, 1.0]), col(1) + 1, col(1) + 5)
+            R, C = lines([0], r0 - 1, row(FLAP_LINES), row(1) + 1, row(1) + 5), lines([0], c0 - 1, col([0.0, 0.10, 0.30, 0.5, 0.7, 0.90, 1.0]), col(1) + 1, col(1) + 5)
         linen = name == "square"
         out.append(Piece(name, "square" if linen else "wool", Q, m, use, R, C, side=-1 if name[-1] == "r" else 1, r0=r0, c0=c0, K=3, flip=flip, core=(nr, nw), dense=1.4 if linen else 1.0))
     for i in (0, 1):
@@ -424,45 +432,126 @@ def build(d, parts):
     out.append(Piece("tie_knot", "tie", P, n, None, np.r_[0, 4, 8, 8 + np.array([0.08, 0.22, 0.40, 0.58, 0.75, 0.90, 1]) * 80, 92, 96], np.array([0, 0.1, 0.2, 0.32, 0.44, 0.5, 0.56, 0.68, 0.8, 0.9, 1]) * (nw - 1), side=0, K=2, flip=flip, dense=1.6))
     out.append(lining(out, d))
     cover(out)
+    sunken(out)
     if FACING:                                                       # only now: the right front has just been pushed back under the left one
         out += [facing(p) for p in out if p.name.startswith("front")]
     return out
 
 
-def lining(pieces, d, high=81.0, deep=0.42):
-    """The inside of the skirt from side to side, up to where the legs hide it: seen between them, the back would else
-    be only the thin line of its hem, because the game draws no cloth from behind."""
-    by = {p.name: p for p in pieces}
-    J = d["jacket"]
-    K, side = by["back"].K, J.h.nf * by["back"].K
-    grid, cols, n0 = [], [], 0
-    for name, way in (("front_l", 1), ("back", 1), ("front_r", -1)):
+def lining(pieces, d, high=90.0, low=81.0, deep=0.42, under=1.7):
+    """The inside of the skirt from side to side, up to where the legs hide it: seen between them, the back would else be only the
+    thin line of its hem, because the game draws no cloth from behind. It runs from the facing of one front to that of the other: with
+    crossed arms one looks in between the left front and the leg. Over `under` grid lines it lies below the facing's edge, and there nearer
+    to the cloth. Over the back it ends at `low`: nobody looks in higher up there, and where the legs part its few large triangles
+    came out through the back."""
+    by, grid, cols, n0 = {p.name: p for p in pieces}, [], [], 0
+    for name in ("front_l", "back", "front_r"):
         p = by[name]
-        Q, n = p.mesh
-        first_ = p.c0 + (side - 6 * K if name != "back" else 0)
-        rows = np.arange(p.r0, p.r0 + int(np.argmax(np.nanmean(Q[p.r0:p.up, first_:, 1], 1) > high)) + 1)
-        a = (Q[rows] - n[rows] * deep)[:, first_:]
-        a[0] = Q[0, first_:]                                         # the turned hem ends here
-        c = p.c[p.c >= first_] - first_
-        if way < 0:
+        (Q, n), c, start, off = p.mesh, p.c, 0, np.full(p.P.shape[1], deep)
+        if name != "back":
+            start = p.c0 + int((FACING[-1] - under if FACING else d["jacket"].h.nf - 6) * p.K)
+            c = np.r_[start, c[c > start + 6]]
+            off -= LAP * np.clip(1 - (np.arange(len(off)) - start) / 17, 0, 1)
+        rows = np.arange(p.r0, p.r0 + int(np.argmax(np.nanmean(Q[p.r0:p.up, start:, 1], 1) > high)) + 1)
+        a, c = (Q[rows] - n[rows] * off[:, None])[:, start:], c - start
+        a[0] = Q[0, start:]                                          # the turned hem ends here
+        if name == "front_r":
             a, c = a[:, ::-1], (a.shape[1] - 1 - c)[::-1]
         grid.append(a[:, 1:] if grid else a)
         cols.append(c + n0)
         n0 += a.shape[1] - 1
     least = min(len(a) for a in grid)
-    P = np.concatenate([a[:least] for a in grid], 1)
+    P, j = np.concatenate([a[:least] for a in grid], 1), np.arange(n0 + 1)
+    hem, k = np.nanmean(P[0, :, 1]), step((np.minimum(j, n0 - j) - grid[0].shape[1] + 1) / 45)      # 0 on the fronts, 1 over the middle of the back
+    i = np.arange(least)[:, None] * (1 - k * (high - low) / (high - hem))
+    m = np.minimum(i.astype(int), least - 2)
+    P = P[m, j] + (P[m + 1, j] - P[m, j]) * (i - m)[..., None]
     flip = -sign_out(P, spine(P))
-    return Piece("lining", "lining", P, grid_normals(P, flip), None, [0, 0.45 * (least - 1), least - 1], lines(*cols), side=0, K=K, flip=flip, dense=0.35)
+    return Piece("lining", "lining", P, grid_normals(P, flip), None, np.array([0, 0.30, 0.62, 1]) * (least - 1), lines(*cols), side=0,
+                 K=by["back"].K, flip=flip, dense=0.28)
 
 
 def facing(p, deep=0.42):
-    """The inner side of a front, from the hem to the gorge."""
+    """The inner side of a front. Up to where the lapel starts it has all of the front's own grid lines: whatever body or pose bends
+    the two, they stay side by side. Coarser ones cut through the front on a round belly."""
     (Q, n), wide = p.mesh, FACING[-1] * p.K + 1
     a = (Q - n * deep)[p.r0:, p.c0:p.c0 + wide]
     a[0], turned = Q[0, p.c0:p.c0 + wide], p.use[p.r0:, 0]           # here the turned hem ends, and there the turned edge
     a[turned, 0] = Q[p.r0:, 0][turned]
-    return Piece("facing" + p.name[-2:], "wool", a, grid_normals(a, -p.flip), None, np.r_[0, p.r[4::3] - p.r0], np.array(FACING) * p.K, side=p.side, K=p.K,
-                 flip=-p.flip, dense=0.30)
+    r = p.r[p.r >= p.r0] - p.r0
+    low = r <= np.where(turned)[0][-1] + 4
+    return Piece("facing" + p.name[-2:], "wool", a, grid_normals(a, -p.flip), None, np.r_[0, r[low][1:], r[~low][1::2]], np.array(FACING) * p.K,
+                 side=p.side, K=p.K, flip=-p.flip, dense=0.30, turned=turned)
+
+
+def rolled(facing, lapel, past=0.25):
+    """Along the lapel the facing's edge goes out to the end of what the lapel has rolled in, and `past` of the way on below it. It lay
+    up to 1.7 cm further in: from the side one looked in between the two and saw the background behind the far lapel."""
+    a, c = facing.P, int(facing.c[1])
+    inner = lapel.P[:, 0] + past * (lapel.P[:, lapel.c0] - lapel.P[:, 0])
+    inner = inner[np.isfinite(inner).all(1)]
+    inner = inner[np.argsort(inner[:, 1])]
+    i = np.where(~facing.turned & (a[:, 0, 1] > inner[0, 1]) & (a[:, 0, 1] < inner[-1, 1]))[0]
+    edge = np.stack([np.interp(a[i, 0, 1], inner[:, 1], inner[:, k]) for k in range(3)], 1)[:, None]
+    k = (np.arange(c + 1) / c)[None, :, None]
+    a[i, :c + 1] = edge * (1 - k) + a[i, c][:, None] * k
+    facing.n = grid_normals(a, facing.flip)
+    facing.on_lapel = i[[0, -1]]
+
+
+def sleeve_end(sleeve, cuff):
+    """The last ring of the sleeve's hem goes in to the cuff, that of the cuff into the wrist. From the front one looks into the sleeve
+    of a raised or bent arm, and saw the background past the ends of both."""
+    from body import ROOT
+    from gamefiles import read_mesh
+    from stand import BODY, BODY_W, matrices, posed
+    from suit_drape import FLEX
+    arm = posed(read_mesh(ROOT + "male_body/blendshapes/male_body_bs_shrink_arms.mesh")[0].p, BODY_W, matrices(**FLEX)), BODY.tri
+    end = cuff.P[:-len(STEPS) - 2].mean(1)
+    ax = unit(end[-1] - end[0])
+    for p, to, deep in ((sleeve, triangles_of(cuff), 0.2), (cuff, arm, 0.3)):
+        q = p.P[-1]
+        e = q - end[-1] - ((q - end[-1]) @ ax)[:, None] * ax
+        e /= np.linalg.norm(e, axis=1, keepdims=True)
+        far = cast(q, -e, *to, 3.0)
+        move = -e * np.where(far < 2.9, far + deep, 0)[:, None]
+        for P, n in ((p.P, p.n), p.mesh) if hasattr(p, "mesh") else ((p.P, p.n),):
+            P[-1] += move
+            m = unit(np.cross(P[-1] - P[-2], np.gradient(P[-1], axis=0)) * p.flip)
+            n[-1] = np.where(np.isfinite(m), m, n[-1])
+
+
+def foot(p, jacket, deep=0.30):
+    """The turned edge of a flap runs on down into the jacket, as far as `deep` under it. It ended up to 0.4 cm above it, and at the
+    outline of the hips one saw the background between the two."""
+    V, T, n = [], [], 0
+    for q in jacket:
+        v, t = triangles_of(q)
+        V, T, n = V + [v], T + [t + n], n + len(v)
+    (nr, nc), i, j = p.core, *(np.arange(k) for k in p.P.shape[:2])
+    past = lambda k, a, b: np.clip(np.maximum(a - 1 - k, k - b), 0, 4) / 4      # 0 at the edge itself, 1 at the end of what is turned in
+    f = np.maximum(past(i, p.r0, p.r0 + nr)[:, None], past(j, p.c0, p.c0 + nc)[None])
+    e = p.use & (f > 0)
+    m = p.n[np.clip(i, p.r0, p.r0 + nr - 1)[:, None], np.clip(j, p.c0, p.c0 + nc - 1)[None]][e]      # downwards as the cloth inside the edge has it
+    high = cast(p.P[e] + m, -m, np.concatenate(V), np.concatenate(T), 4.0) - 1
+    p.P[e] -= m * np.where(high < 2.9, np.maximum(high + deep, 0) * f[e], 0)[:, None]
+
+
+def closed(pieces):
+    """Closes what one could look into, now that every piece has its form: the edges of flaps and breast pocket, the facing along the
+    lapel, the ends of the sleeves."""
+    by = {p.name: p for p in pieces}
+    for p in pieces:
+        if p.name.startswith(("flap", "welt")):
+            foot(p, [by["front_l" if p.side > 0 else "front_r"], by["back"]])
+    for s in "lr":
+        if "facing_" + s in by:
+            rolled(by["facing_" + s], by["lapel_" + s])
+        if "cuff_" + s in by:
+            sleeve_end(by["sleeve_" + s], by["cuff_" + s])
+    if "stand" in by:                                                # on a thin neck one sees its inner side: turned upwards it is grey, as white cloth in shade is, not black
+        by["stand"].n = unit(by["stand"].n + [0, 3, 0])
+    return pieces
 
 
 def line_up(left, right, collar, parts, deep=0.95, reach=26):
@@ -541,8 +630,8 @@ def cover(pieces):
             for q in (p.P, *getattr(p, "mesh", ())[:1]):
                 q[..., 2] += 1.0 * t * t * (3 - 2 * t)
     left = [by[k] for k in ("front_l", "lapel_l")]
-    low = by["front_r"].P[..., 1] > 88                               # the skirts part when he walks
-    by["front_r"].hide |= under(by["front_r"], left, 0.9) & low
+    y = by["front_r"].P[..., 1]                                       # below 88 the skirts part when he walks; beside the break one saw the tie
+    by["front_r"].hide |= under(by["front_r"], left, np.where(y < BREAK_Y - 4, 0.9, 1.6)) & (y > 88)
     by["lapel_r"].hide |= under(by["lapel_r"], left, 1.5)
     for s in "lr":
         by["front_" + s].hide |= under(by["front_" + s], [by["lapel_" + s], by["collar"]], 1.7)
@@ -550,12 +639,34 @@ def cover(pieces):
     by["welt"].hide |= under(by["welt"], [by["lapel_l"]], 0.6)
     if "square" in by:
         by["square"].hide |= under(by["square"], [by["welt"]], 0.5)
+    for p in (by[k] for k in ("front_l", "front_r", "back")):       # nobody looks in between the two collars: on a thick neck this edge stood out there
+        k = under(p, [by["collar"]], 0)
+        cm = [np.nanmedian(np.linalg.norm(np.diff(p.P, axis=a), axis=-1)) for a in (0, 1)]
+        p.hide |= k & (distance_transform_edt(k | ~p.use, sampling=cm) > 1.7) & (p.P[..., 1] > 139)
+
+
+def sunken(pieces):
+    """Where a lapel, the collar or a flap lies on it, the jacket sinks by SINK. What lies there has few large triangles under it: on a
+    round chest, with the arms on the back or under a flap with a raised leg, those came through."""
+    from scipy.spatial import cKDTree
+    (deep, start, full), by = SINK, {p.name: p for p in pieces}
+    shell, on_top = [by[k] for k in ("front_l", "front_r", "back")], [p for p in pieces if p.name.startswith(("lapel", "collar", "flap", "welt"))]
+    hidden, narrow = [under(p, on_top, 0) for p in shell], [p for p in on_top if p.name == "welt"]
+    seen = cKDTree(np.concatenate([p.P[p.use & ~h] for p, h in zip(shell, hidden)]))      # one for all: they must not part at a seam
+    for p, h in zip(shell, hidden):
+        q = p.P[h]
+        chest = np.maximum(step((-q[:, 2] - 6) / 4), q[:, 1] < 100)  # not on the shoulders: there one looks in under the collar
+        welt = under(p, narrow, 0)[h] if narrow else np.zeros(len(q), bool)      # so narrow that it needs a rule of its own
+        near, far = (np.where(welt, a, b) for a, b in ((0.1, start), (1.2, full)))
+        k = deep * (chest * step((seen.query(q)[0] - near) / (far - near)))[:, None]
+        p.P[h] -= p.n[h] * k
+        p.mesh[0][h] -= p.mesh[1][h] * k
 
 
 def main():
     d = pickle.load(open(WORK + "/jacket.pkl", "rb"))
     parts = pickle.load(open(WORK + "/parts.pkl", "rb"))
-    out = build(d, parts)
+    out = closed(build(d, parts))
     pickle.dump(out, open(WORK + "/pieces.pkl", "wb"))
     print("%d pieces" % len(out))
     for p in out:
