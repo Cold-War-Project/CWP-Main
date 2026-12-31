@@ -30,7 +30,12 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 | Corvettes; submarines | 3500 / 1200 / 350; 2500 / 900 / 300 |
 | Gun and missile mounts | 350, turrets 700 (one level) |
 | Ports, airport; factories, offices, city centres | 5000 / 1800 / 600; 4500 / 1600 / 500 |
-| Flats, houses, old-town blocks | 1600 / 600 / 200 |
+| Flats, houses, old-town blocks, city homes by region | 1600 / 600 / 200 |
+| Village houses; manors | 900 / 320 / 100; 2800 / 900 / 250 |
+| Harbour fronts, large and small; treaty port | 4500 / 1600 / 500, 2200 / 800 / 250 |
+| Lighthouses, buoy, coastal battery | limits in `MODELS` of `waterfront.py` |
+| Front-line objects; tanks; guns; aircraft | limits in `field.py`; 3800 / 1400 / 400; 3500 / 1300 / 380; 2800 / 1000 / 300 |
+| Map table objects | about 3500, one level as in vanilla |
 | Farms, mines, wells, logging camp | 2800 / 900 / 250, because they stand by the hundred |
 | Barracks, naval base, trade centre, company offices, construction yard, mine town | 4500 / 1600 / 500 |
 | Freight wagons; bridges | 2200 / 900 / 300; 1800 / 700 / 250 (largest 2500 / 900 / 300) |
@@ -50,6 +55,8 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 - Every culture uses the same mines, wells and civic buildings. Grain farms are `cwp_farm_grain_01` in the default and Wild West lists and `cwp_farm_grain_02` (flat roofs, canal, paddies) in the others, both mixed with the collective farm; rice is always `grain_02`. A building only shows in the list whose `city_type` matches its own in `common/buildings`: naval administration is a `city` building, so its line in the port lists does nothing, and before 2026-12-29 ferroalloy and lithium mines, oil platforms, vineyards and most American mines had no line at all. `farms.txt`, `mines.txt` and `wood.txt` in `city_centerpiece` overwrite vanilla's files of the same name.
 - Port pieces do not use the terrain define, like vanilla's quays, because the sea bed would pull them down. `ports.txt` is a same-name overwrite: container berths replace cargo docks once the owner has `containerization`.
 - `cwp_town_block_01` and `_02` are old-town blocks with shops, used in `city_types` in place of vanilla's bright turquoise town houses.
+- `villages.py` builds village houses, manors and city homes by region and wealth (`poor`, `mid`, `rich`); every region's `city_types` list has its own. The five power plants had no `city_type` before 2026-12-31 and never showed; they are `city` now.
+- `waterfront.py` builds the harbour fronts, which join the piers of `docks.py` in `ports.txt` (the Asian quay is raised to its locators at 0.07), and the lighthouses, buoy and coastal battery. These last stand alone on the map, so they must not carry `HUB_BUILDING`; `.asset` files of vanilla's name keep the entities and point at our meshes. A lighthouse's beam needs a `loc_light` locator; ours stands still, because vanilla's turned on a skeleton.
 - `cwp_flats_tower_01` is finished but not used yet: it needs a city type for later decades, and nobody has checked whether the game picks a new city type during a campaign.
 
 ## Ships and vehicles
@@ -76,6 +83,12 @@ Fields and yards have to be darker than they look right in Blender: the game's o
 - A launch cell's locator sits on the middle of a hatch drawn on the deck, minus 0.026 in y, so the mount covers the drawing.
 - Left out on purpose: torn plating on damaged hulls (vanilla's `DYNAMIC_SHIP_SHADER` needs a second uv set and its own hull mesh; smoke and fire still show) and signal flags, which would not fit the new masts. Funnel smoke is only on the three gun ships (`SMOKE` in the script).
 
+## Front lines and map table
+
+- `field.py` builds what stands at a front: barricades, base camp, field hospital, first aid post, ammunition dump. `army.py` builds armour, guns, aircraft and the helicopter, one model per unit type, with idle, attack, defend and defeat states that fire vanilla's gun particles.
+- `gfx/map/front_entities/cwp_*` ties an entity to unit types and a group; `gfx/map/army_dioramas` has the places and says which `combat_unit_group` and which group of entities fill each. Until 2026-12-31 the armour group was attached nowhere and aviation had places but no entities, so neither showed. Armour now uses the old cavalry places, spread out because a tank is 3 units long; aircraft and helicopters have places in the air.
+- `desk_*.py` build the objects on the map table. Vanilla draws them with `FLATLIGHT`: no sun, gloss or relief, so light and shadow are baked into the diffuse with Cycles, lamp at the upper left. `look.py` does not show them as the game does.
+
 ## Rules
 
 - A Paradox mesh or texture may go in the repo only when we have materially changed it, as is usual in modding (Jack, 2026-12-31); list it in the table below as "based on vanilla's" with the file's name. An unchanged one never does: reuse it by entity or file name.
@@ -91,23 +104,23 @@ Fields and yards have to be darker than they look right in Blender: the game's o
 | `gfx/models/military/cwp_navy/` | Original, `tools/3d/warships.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_housing/`, `cwp_airport/`, `cwp_industry/`, `cwp_offices/`, `cwp_port/` | Original, `tools/3d/flats.py`, `houses.py`, `airport.py`, `factories.py`, `offices.py`, `docks.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_rural/`, `cwp_extraction/`, `cwp_civic/` | Original, `tools/3d/rural.py`, `extraction.py`, `civic.py` | Cold War Project | the mod's own |
+| `gfx/models/buildings/cwp_village/`, `gfx/models/military/cwp_field/`, `cwp_army/`, `gfx/models/papermap/cwp_desk/` | Original, `tools/3d/villages.py`, `waterfront.py` (in `cwp_port/`), `field.py`, `army.py`, `desk_*.py` | Cold War Project | the mod's own |
 | `gfx/models/infrastructure/rolling_stock/`, `gfx/models/infrastructure/bridges/` | Original, `tools/3d/rolling_stock.py`, `bridges.py` | Cold War Project | the mod's own |
 
 The airliners replace `commercial_plane_white`: a propeller one, joined and mostly replaced by a jet once the country has `jetliners`, in three liveries each. That mesh named `PolyPackPlanes.png` as its texture, which points to a third-party model pack, and the repo recorded no source or licence for it. It also had no levels of detail.
 
 ## What to replace next
 
-Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines, coaches and warships were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Farms, mines, wells, logging camps, barracks, naval bases, trade centres, company offices, construction yards, freight wagons, steam and army trains and bridges followed on 2026-12-29. Tractors, army lorry and horse cart followed on 2026-12-31. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
+Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines, coaches and warships were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Farms, mines, wells, logging camps, barracks, naval bases, trade centres, company offices, construction yards, freight wagons, steam and army trains and bridges followed on 2026-12-29. Tractors, army lorry and horse cart, then village and city homes, power plants, harbour fronts, lighthouses, front-line objects and the map table followed on 2026-12-31. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
 
 | # | Seen as | Now | Replace with | Where to swap | Work |
 |---|---|---|---|---|---|
 | 8 | Front infantry | First World War soldiers | Soldiers with M1, AKM, M16 | `front_entities`, `army_dioramas` | Skeleton, hard |
-| 11 | Artillery, camps, generals | First World War | Towed howitzer, tents | `front_entities`, `army_dioramas` | Skeleton |
+| 11 | Generals at the front, machine gunners, flamethrowers | First World War | Figures of the 1950s | `front_entities`, `army_dioramas` | Skeleton |
 
 Leads from reading the files, not confirmed in game:
 
-- `combat_unit_group_armor` and `_marines` seem to be attached in no diorama, so tanks may never appear, and aviation seems to show nothing.
-- Nuclear, combustion, solar, wind and hydro power plants have no `city_type`, so their mesh lines may do nothing.
+- `combat_unit_group_marines` seems to be attached in no diorama, so marines may never appear.
 - Planes only fly between regions that hold a building with `enable_air_connection = yes`. No mod building had it, so the old plane probably never appeared; `building_airport` has it since 2026-12-23. The planes need `military_aviation` in both countries, and airports need `civilian_airlines`.
 - The airliners still use a zeppelin's engine sound (`event:/SFX/Vehicles/zeppelin_2`): vanilla has no looping aeroplane sound for a route.
 
