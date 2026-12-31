@@ -6,6 +6,7 @@ which is all the texture bake needs to know.
 """
 import heapq
 
+import threads  # before numba
 import numpy as np
 from numba import njit
 

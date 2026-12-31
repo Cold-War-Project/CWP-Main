@@ -1,4 +1,5 @@
 """Every texel of the garment's textures as a place on the fine surface: position, normal, tangents, distances."""
+import threads  # before numba
 import numpy as np
 from numba import njit, prange
 from scipy.ndimage import distance_transform_edt, gaussian_filter
