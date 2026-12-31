@@ -6,7 +6,7 @@
 Heads: those of heads.py which seat.py has not seen: every slider alone at both ends, ageing, fat and gaunt, and 260 people drawn from
 vanilla's ethnicities, each in a frame of an idle or an emotion clip.
   skin     how far skin comes out through the hat, and on how many heads more than 1 mm
-  hair     the same for the haircuts that the tag cap1 leaves of vanilla's european_hairstyles, each as often as that gene draws it
+  hair     the same for the haircuts that the tag of the hat (cap1, pope_cap1) leaves of vanilla's european_hairstyles, each as often as that gene draws it
            (men: share of them with more than 1 mm). On a hat without a brim hair that hangs out over its lower edge counts too
   gap      from the forehead to the nearest part of the hat; a hat that touches has 0
   eyes     how much higher over the eyes it sits than on the plain head (minus: lower)
@@ -22,12 +22,13 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from build import COLOURS
-from hatview import SUIT, Head, beside, chosen, dds, every, find, first, picture, read_mesh
+from hatview import SUIT, Head, accessories, beside, chosen, dds, every, find, first, picture, read_mesh
 from heads import Heads
 from seat import borne
 
 VANILLA = ("male_headgear_european_common_01", "male_headgear_european_common_02", "male_headgear_balkan_fur_01")      # bowler, executive hat, fur hat
-CUTS = {"male_hair_european_05": 5, "male_hair_european_03": 3, "male_hair_european_04": 1, "male_hair_european_10": 1, "male_hair_european_12": 1}
+CUTS = {"cap1": {"male_hair_european_05": 5, "male_hair_european_03": 3, "male_hair_european_04": 1, "male_hair_european_10": 1, "male_hair_european_12": 1},
+        "pope_cap1": {"male_hair_european_05": 7, "male_hair_european_08": 3, "male_hair_european_13": 1}}
 # what all Africans get, half of the East Asians, all Indians; the last two have no flattened version, so every hat of the game has them in full
 OTHERS = ("male_hair_african_01", "male_hair_chinese_01", "male_hair_indian_02")
 MIDDLE = np.array([0.0, 48.5, 0.3])                                  # all of hat, skull and hair can be seen from here
@@ -88,6 +89,10 @@ def ways(p):
     """Azimuth and elevation (degrees) and distance from the middle."""
     q = np.asarray(p) - MIDDLE
     return np.degrees(np.arctan2(q[..., 0], -q[..., 2])) % 360, np.degrees(np.arctan2(q[..., 1], np.hypot(q[..., 0], q[..., 2]))), np.linalg.norm(q, axis=-1)
+
+
+def tag(hat):
+    return next((t for t in accessories()[hat][0] if t in CUTS), "cap1")
 
 
 class Worn:
@@ -191,9 +196,9 @@ class Worn:
 INNER = np.array([[1, 1, 1], [1.8, 0.6, 0.6], [0.6, 1.8, 0.6], [0.6, 0.6, 1.8]]) / 3      # places within a triangle
 
 
-def cut(name):
+def cut(name, worn):
     """A haircut under a low hat: its corners, their bones, and places within its triangles where strands are painted, not the empty rim of a card."""
-    folder, tree, ent = find(chosen(name, {"cap1"}))
+    folder, tree, ent = find(chosen(name, {worn}))
     px = next(p for p in tree if p[0] == "pdxmesh" and first(p[1], "name") == first(ent, "pdxmesh"))[1]
     looks, out = every(px, "meshsettings"), []
     for i, q in enumerate(read_mesh(str(folder / first(px, "file")))):
@@ -208,7 +213,9 @@ def cut(name):
 
 def measure(name, h):
     """{measure: a number for every head} in millimetres and degrees."""
-    cuts = [*CUTS, *OTHERS]
+    worn = tag(name)
+    mine = CUTS[worn]
+    cuts = [*mine, *OTHERS]
     q = Worn(name, h)
     covered = np.nonzero(q.room(h.rest) < 6)[0]
     skin = q.back(h.p[:, covered], h.rest[covered])
@@ -217,7 +224,7 @@ def measure(name, h):
     out["where"] = h.rest[covered][stand.argmax(1)]
     through = np.zeros((len(cuts), len(h.names)))
     for i, k in enumerate(cuts):
-        for p, ix, w, bones, tri, share in cut(k):
+        for p, ix, w, bones, tri, share in cut(k, worn):
             spots = np.einsum("nc,ncd->nd", share, p[tri])
             near = q.room(spots) < 3
             if near.any():
@@ -225,9 +232,9 @@ def measure(name, h):
                 x = borne(h, p[used], ix[used], w[used], bones)
                 x = np.einsum("nc,hncd->hnd", share[near], x[:, t.reshape(-1, 3)])
                 through[i] = np.maximum(through[i], q.out(q.back(x, spots[near])).max(1) * 10)
-    out["cuts"], own = through, through[: len(CUTS)]
+    out["cuts"], own = through, through[: len(mine)]
     out["hair"], out["cut"] = own.max(0), np.array(cuts)[own.argmax(0)]
-    out["men"] = np.array([*CUTS.values()]) @ (own > 1) / sum(CUTS.values()) * 100
+    out["men"] = np.array([*mine.values()]) @ (own > 1) / sum(mine.values()) * 100
     # ---- the hat itself
     P, rest = q.moved(), q.p
     s = h.rest
@@ -261,8 +268,9 @@ def table(names, h):
             print("%-34s %-8s %6.1f %5.0f%% %7.1f %6.0f%% %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %9.1f" % (
                 (n if kind == "sliders" else "", kind, r["skin"][k].max(), 100 * (r["skin"][k] > 1).mean(), r["hair"][k].max(), r["men"][k].mean()) + q(r["gap"], 50, 95)
                 + q(r["eyes"], 5, 50, 95) + (np.percentile(np.abs(r["tilt"][k]), 95), np.abs(r["tilt"][k]).max(), r["bend"][k].max())), flush=True)
-    print("\n%-34s %s" % ("hair by cut: heads, most", " ".join("%12s" % k.replace("male_hair_", "") for k in (*CUTS, *OTHERS))))
+    print("\nhair by cut: heads, most")
     for n, r in got.items():
+        print("%-34s %s" % (tag(n), " ".join("%12s" % k.replace("male_hair_", "") for k in (*CUTS[tag(n)], *OTHERS))))
         t = r["cuts"][:, h.kind == 2]
         print("%-34s %s" % (n, " ".join("%6.0f%% %4.1f" % x for x in zip(100 * (t > 1).mean(1), t.max(1)))))
     print()
@@ -298,7 +306,7 @@ def pictures(got, h, folder):
             _, s, clip, frame = rows[k]
             for j, turn in enumerate((20, 80)):
                 c = Head(s, clip, frame)
-                c.hair(chosen(r["cut"][k], {"cap1"}), (0.12, 0.93))
+                c.hair(chosen(r["cut"][k], {tag(n)}), (0.12, 0.93))
                 c.wear(SUIT + "_entity", row=0.1)
                 c.wear(chosen(n, {"cap1"}), tags=(), row=0.1)
                 im = picture([c], CROWN, (360, 360), ss=2, turn=turn)

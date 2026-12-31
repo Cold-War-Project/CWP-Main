@@ -199,15 +199,18 @@ GROUPS = {"felt": ("Statesmen and officials about 1946 to 1965, before men went 
           "sober": ("Dark ones only: ministers, funerals, state visits", {"homburg_black": 3, "homburg_dark_grey": 1, "fedora_charcoal": 2})}
 WEIGHTS = {"homburg": (3, 2), "ushanka": (3, 2, 2), "fedora": (3, 2, 3, 2)}
 
+TAGS = {"songkok": "pope_cap1"}
+
 
 def scripts():
-    """The accessories and their gene. The tag cap1 swaps his hair for the flattened cut vanilla keeps for low hats."""
+    """The accessories and their gene. The tag swaps his hair: cap1 for the flattened cut vanilla keeps for low hats,
+    pope_cap1 for a short one, for a cap without a brim."""
     text = "# Hats of the Cold War. Models: gfx/models/portraits/cwp_hats. Written by tools/3d/clothes/hats/build.py\n"
     for hat, colours in COLOURS.items():
         for c in colours:
             text += f'''
 cwp_hat_{hat}_{c} = {{
-	set_tags = "cap1"
+	set_tags = "{TAGS.get(hat, "cap1")}"
 	entity = {{ required_tags = "" shared_pose_entity = head entity = "cwp_hat_{hat}_{c}_entity" }}
 }}
 '''

@@ -174,7 +174,12 @@ For glasses and hats alike; compared with vanilla's files on disk; the glasses a
 
 ## Glasses
 
-Five pairs of the period, each in a man's and a woman's size, made in `tools/3d/clothes/glasses`. **Untested in game, and nobody wears them yet.** In `portrait_modifiers/cwp_accessories.txt` the entries `cwp_female_glasses` and `cwp_male_glasses` still hand out vanilla's pairs, through the gene `props` (men only with a DLC). Point those two at `cwp_eyewear`, with `mode = add` (see above). If ours get a group of their own instead, take the two out, or one head wears both pairs. The present group picks one entry for each portrait, so whoever has medals there has no glasses.
+Five pairs of the period, each in a man's and a woman's size, made in `tools/3d/clothes/glasses`. **Untested in game.**
+
+**Who wears them:** `portrait_modifiers/cwp_eyewear.txt`, a group of its own, so medals and sashes in `cwp_accessories.txt` do not take the glasses off. Vanilla's pairs are no longer handed out. People with one of the traits `erudite`, `literary`, `engineer` or `master_bureaucrat` wear them, as before (no soldiers, no monarchs among the men, nobody historical), and no DLC is needed. The mixture follows the date: `postwar` to 1965, `seventies` 1966 to 1980, `eighties` 1981 to 2000, and `postwar` again from 2001, for want of a thin modern pair. Then 20 leaders by `has_template`, only in years around dated photographs of them (Wikimedia Commons, looked at, not copied; the years stand at each entry):
+
+- horn-rimmed: Goldwater, Kissinger, Rockefeller, Allende, Kekkonen, Kreisky, Begin, Honecker, Mobutu, Tariq Aziz; browline: Malcolm X, Lumumba, Andropov, Tunku Abdul Rahman; tinted: Jaruzelski, Pinochet (September 1973 to 1974 only), Kim Jong Il (1995 to 1999); metal aviators: Kohl (1983 to 1994), Kim Jong Il from 2000; large square: Andreotti, Jiang Zemin.
+- Left out: Gaddafi (most photos without), Husák, Senghor, Hatta, Natsir and Onn Jaafar (round or metal frames we do not have), Suslov, Wehner and others whose photos nobody has looked at.
 
 | Template of the gene `cwp_eyewear` | What | Points / triangles |
 |---|---|---|
@@ -216,7 +221,20 @@ Traps:
 
 ## Hats
 
-Five men's hats of the period, made in `tools/3d/clothes/hats`. **Untested in game, and nobody wears them yet.** They hang on a gene of their own, `cwp_hats`, because vanilla's gene `headgear` is one block that a second file cannot add to. An entry in the group `headgear` of `portrait_modifiers/cwp_headgear.txt` needs two `accessory` blocks (mode as said above): vanilla's gene with `template = no_headgear`, and `cwp_hats` with the template wanted. The group picks one entry for each portrait, so nobody wears two hats.
+Five men's hats of the period, made in `tools/3d/clothes/hats`. **Untested in game.** They hang on a gene of their own, `cwp_hats`, because vanilla's gene `headgear` is one block that a second file cannot add to. An entry in the group `headgear` of `portrait_modifiers/cwp_headgear.txt` needs two `accessory` blocks (mode as said above): vanilla's gene with `template = no_headgear`, and `cwp_hats` with the template wanted. The group picks one entry for each portrait, so nobody wears two hats.
+
+**Who wears them:** the last block of that file; `no_headgear` weighs 1000 against these. Civilian men, nobody historical but by name:
+
+| Entry | Who | Weight |
+|---|---|---|
+| `cwp_homburg_headgear` | western politicians over 40, not business; aristocrats, capitalists, bureaucrats in pops; to 1964 | 125 |
+| `cwp_fedora_headgear` | western men but for the rural folk; clerks, engineers, bureaucrats, shopkeepers, capitalists, academics in pops; to 1964 | 225 |
+| `cwp_panama_headgear` | Latin America and the Caribbean | 125, characters 50 from 1970, pops none |
+| `cwp_ushanka_headgear` | Russians, Ukrainians, Byelorussians, Mongols, November to February | 175; soldiers of communist countries 21000, as the peaked cap |
+| `cwp_songkok_headgear` | Muslims of Indonesian and Malay culture (`heritage_insulindian`), not business | 2500, pops 1000 |
+| `cwp_songkok_leaders_headgear` | Sukarno, Hatta, Natsir, Habibie as President, Onn Jaafar, Tunku Abdul Rahman | 10000000 |
+
+Suharto wore one too, but his template is a general, so the mod always dresses him in uniform; he has no entry.
 
 | Template of the gene `cwp_hats` | What | Points / triangles | Texture |
 |---|---|---|---|
@@ -239,13 +257,13 @@ Template 0 is empty. Vanilla's bowler and boater have 650 and 587 points, its fu
 | vanilla's executive hat | 0 | 2 % | 100 % | -7 to +6 mm | 3° | 28 mm |
 | vanilla's `balkan_fur_01` | 0 | 93 % | 94 % | -13 to +8 mm | 7° | 20 mm |
 | homburg, panama, fedora | 0.6 mm (homburg), 0 | 0 | 1, 4 and 9 % | -5 to +5 mm | 4° | 7 to 8 mm |
-| songkok | 0 | 37 %, it has no brim to hide them | 13 % | -6 to +5 mm | 4° | 6 mm |
+| songkok | 0 | 1 %, by up to 5 mm | 12 % | -6 to +5 mm | 4° | 6 mm |
 | ushanka | 0 | 9 %, all of them the bushy `european_12`, which swells out below the fur | 0 | -1 to +3 mm | 0 | 0 |
 
 What it rests on:
 
 - A hat has to stay one stiff piece, so all its points share one set of weights: half on the two bones at the sides of the skull, spread evenly from left to right (a wider head gets a wider hat), the rest on `head_mid` and `skull`. Vanilla's bowler hangs on `forehead_main`, which turns by up to 24 degrees with the slope of the forehead. The ushanka hangs on `head_mid` alone.
-- All five set the tag `cap1`: the game then takes the flattened version of a haircut. Of vanilla's eleven European styles that leaves `european_05` for five, the winged `european_03` for three, and one each of 04, 10 and 12. `indian_02`, `chinese_01`, `european_15` and the `historical` ones have no such version; the first comes through every hat but the ushanka, the second through all but ushanka and songkok, vanilla's included. **An entry with a hat should therefore set the hairstyle too**, best to one of 05, 04 or 10 or to one of our own: under the songkok the winged cut sticks out 27 mm.
+- The hats choose the hair through a tag, so no entry sets a haircut; a second one would be worn over the first, or over one of the mod's own. Homburg, fedora, panama and ushanka set `cap1`: of vanilla's eleven European styles that leaves `european_05` for five, the winged `european_03` for three (hidden by the brims), and one each of 04, 10 and 12. The songkok sets `pope_cap1`, as vanilla's fur caps and mitres do: `european_05` for seven, a short `european_08` for three, 13 as it is. With `cap1` the winged cut stuck out 27 mm below it. The mod's own cuts have a flat version for both tags. `indian_02`, `chinese_01`, `european_15` and the `historical` ones have none: `indian_02` comes through every hat but the ushanka and hangs out below the songkok. One in eleven East and South-East Asians draws it from the ethnicity; invented people and pops do not, because the mod's hairstyles replace it, but historical people without DNA may, the songkok's leaders among them, and one in eleven has no hair at all. An entry for them in `cwp_hairstyles.txt` with a short cut would settle that.
 - The songkok has one blend shape, on `head_bs_forehead_brow_forward_max`: without a brim nothing hides a strong brow. If the game does not pass that name on to an attachment, 0.8 mm of brow shows at that slider's end and nowhere else.
 - With our glasses: no temple comes through a hat; rims touch the homburg's brim on 1 % of heads, fedora and panama never. On 1 to 6 % they reach up in front of the songkok's edge, and on 2 to 9 % the ushanka's fur covers up to 3 mm of the upper rim.
 
