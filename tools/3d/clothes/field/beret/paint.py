@@ -34,7 +34,8 @@ gam = lambda c: np.clip(c, 0, 1) ** (1 / 2.2)
 DYES = dict(black=((0.082, 0.082, 0.090), (0.130, 0.124, 0.122)), maroon=((0.315, 0.088, 0.125), (0.390, 0.150, 0.180)),
             green=((0.082, 0.182, 0.132), (0.140, 0.240, 0.180)), olive=((0.200, 0.195, 0.138), (0.262, 0.250, 0.182)),
             red=((0.480, 0.066, 0.076), (0.540, 0.135, 0.125)))
-METALS = (0.80, 0.62, 0.33), (0.74, 0.74, 0.73), (0.71, 0.53, 0.27), (0.60, 0.60, 0.60), (0.80, 0.62, 0.33), (0.36, 0.33, 0.28)      # gilt, silver, brass, dull, gilt, blackened
+# gilt, silver, brass, dull, gilt, blackened; the gold is a deep one, or it turns white where the light falls on it from the side
+METALS = (0.79, 0.60, 0.285), (0.74, 0.74, 0.73), (0.70, 0.52, 0.235), (0.60, 0.60, 0.60), (0.79, 0.60, 0.285), (0.36, 0.33, 0.28)
 
 
 class Cap(Texels):
@@ -176,10 +177,10 @@ def main(root, size, again=False):
     hide = hide * (1 - 0.5 * lip)                                    # inside there is only shadow
     col = np.where(leather[:, None], hide[:, None] * np.array([1.02, 0.98, 0.95]), col)
     deep = np.clip((tx.blur(face, 5 * px) - face) / 0.030 / small, 0, 1)
-    brass = METAL * (1 - 0.72 * deep) * (0.35 + 0.65 * near) * (1 - 0.25 * np.clip(-c1 / 6, 0, 1)) + 0.16 * np.clip(c1 / 6, 0, 1)
+    brass = METAL * (1 - 0.72 * deep) * (0.35 + 0.65 * near) * (1 - 0.25 * np.clip(-c1 / 6, 0, 1)) + 0.08 * np.clip(c1 / 6, 0, 1)
     col = np.where(metal[:, None], brass[:, None] * (1 + deep[:, None] * np.array([0.0, -0.05, -0.12])), col)
     save("diffuse", col, "DXT1")
-    rough = np.select([wool, leather], [0.90, 0.54 + 0.05 * n_(4) + 0.08 * (1 - near)], 0.48)
+    rough = np.select([wool, leather], [0.90, 0.54 + 0.05 * n_(4) + 0.08 * (1 - near)], 0.64)      # the metal: smoother, its face is a white mirror from the side
     save("properties", np.c_[np.zeros(len(n)), np.select([wool, leather], [0.0, 0.05 * (1 - lip)], 0.42), np.where(metal, 1.0, 0.0), rough])
     save("masks", np.c_[wool, metal, 0 * wool, 0 * wool].astype(float))
 
@@ -224,7 +225,7 @@ def cloths(root):
     one = np.ones((N, N, 4))                                         # one colour, but as large as all the others: the game puts its patterns into one array
     save("cwp_one_colour_masks.dds", one * [1, 0, 0, 0])
     save("cwp_badge_metal_normal.dds", one * [0.5, 0.5, 1, 0.5])
-    save("cwp_badge_metal_properties.dds", one * [1.0, 0.42, 1.0, 0.48])
+    save("cwp_badge_metal_properties.dds", one * [1.0, 0.42, 1.0, 0.64])
     for c in COLOURS:
         rows = []
         for i, m in enumerate(METALS):
