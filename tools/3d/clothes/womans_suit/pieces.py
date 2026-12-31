@@ -3,6 +3,7 @@ The helpers are the common ones; the list of pieces is hers: three buttons, a bl
 import pickle
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 from hers import hers
 
@@ -12,7 +13,7 @@ from form import BUTTONS, LINE_Y                                     # noqa: E40
 
 # Heights of the rows below the armhole line, close together where the front edge turns at the hem and over the bust.
 HEMS = np.array([79.4, 79.8, 80.5, 81.5, 82.9, 84.7, 86.9, 89.4, 91.8, 94.0, 96.0, 97.9, 99.8, 101.8, 103.7, 105.6, 107.6, 109.6, 111.7, 113.7, 115.6])
-FACING = (0, 9)                                                      # the fronts' inner side, from the hem up to the lowest button
+FACING = (0, 9, 17)                                                  # the fronts' inner side, from the hem up to the collar
 SKIRT_ROWS = np.array([0, 5, 10, 15, 20, 25, 31, 38, 47, 58, 72, 90, 108, 120])
 SKIRT_COLUMNS = 36                                                   # game columns round the skirt
 
@@ -155,8 +156,9 @@ def build(d, parts):
         R, C = lines([0], r0 - 1, row([0.0, 0.55, 0.72, 0.93]), row(1) + 1, row(1) + 5), lines([0], c0 - 1, col([0.0, 0.10, 0.30, 0.5, 0.7, 0.90, 1.0]), col(1) + 1, col(1) + 5)
         out.append(Piece(name, "wool", Q, m, use, R, C, side=-1 if name[-1] == "r" else 1, r0=r0, c0=c0, K=3, flip=flip, core=(nr, nw)))
     for i in range(len(BUTTONS)):
-        P = parts["button_%d" % i]
+        P = parts["button_%d" % i].copy()
         n0 = unit(P[0, 0] - P[-1].mean(0))
+        P[-1] -= 0.3 * n0                                            # down into the cloth, or from the side one sees through under it
         flip = 1 if np.nanmean((grid_normals(P)[1:4] * n0).sum(-1)) > 0 else -1
         n = grid_normals(np.concatenate([P[:, -4:-1], P, P[:, 1:4]], 1), flip)[:, 3:-3]      # its columns run round
         n[0] = n0
@@ -171,10 +173,13 @@ def build(d, parts):
         R = lines([0], r0 - 1, row([0.0, 0.025, 0.06, 0.11, 0.18, 0.27, 0.38, 0.50, 0.65, 0.82, 1]))
         C = lines(col([0, 0.12, 0.35, 0.65, 0.92, 1]), col(1) + 1, col(1) + 5)
         out.append(Piece("shirt_collar_" + tag, "shirt", Q, m, use, R, C, side=s, r0=r0, c0=c0, K=3, flip=flip, dense=1.1, core=(nr, nw)))
-    P = refine(parts["stand"], 2)
+    P = closed(refine(parts["stand"], 2), np.concatenate([p.P[p.use[:, 0], 0] for p in out[-2:]]))
     nr, nw = P.shape[:2]
     flip = -sign_out(P, spine(P))                                        # its inside is what one sees
-    out.append(Piece("stand", "shirt", P, grid_normals(P, flip), None, lines([0, 0.5 * (nr - 1), nr - 1]), np.linspace(0, nw - 1, 19), side=0, K=2, flip=flip, dense=0.45, inside=True))
+    ends = np.array([0, (nw - 1) // 2, nw - 1])
+    at = np.array([np.argmin(np.linalg.norm(P[-1] - p.P[int(round(r)), 0], axis=1)) for p in out[-2:] for r in p.r if r - p.r0 > 0.1 * p.core[0]])
+    at = np.union1d(ends, at[np.abs(at[:, None] - ends).min(1) > 3])     # points where the collar has them, or their chords gape
+    out.append(Piece("stand", "shirt", P, grid_normals(P, flip), None, lines([0, 0.5 * (nr - 1), nr - 1]), at, side=0, K=2, flip=flip, dense=0.45, inside=True))
     P = refine(parts["shirt_front"], 2)
     flip = sign_out(P, spine(P))
     nr, nw = P.shape[:2]
@@ -192,7 +197,51 @@ def build(d, parts):
     out.append(lining(out, d, high=86.0))
     cover(out)
     out += [facing(p) for p in out if p.name.startswith("front")]
+    out.append(collar_stand(out))
+    for p in out:
+        if p.name.startswith("flap"):
+            foot(p, out)
     return out
+
+
+def foot(p, pieces, deep=0.30):
+    """Runs the turned edge of a pocket flap down into the jacket: else one sees the background under it at the outline of the hip."""
+    V, T = zip(*[triangles_of(q) for q in pieces if q.name in ("front_l", "front_r", "back")])
+    T = [t + k for t, k in zip(T, np.cumsum([0] + [len(v) for v in V]))]
+    (nr, nc), edge = p.core, np.zeros(p.P.shape[:2], bool)
+    edge[[0, -1]] = edge[:, [0, -1]] = True
+    edge &= p.use
+    m = p.n[np.clip(np.arange(len(p.P)), p.r0, p.r0 + nr - 1)[:, None], np.clip(np.arange(p.P.shape[1]), p.c0, p.c0 + nc - 1)][edge]      # down as the cloth inside the edge lies
+    far = cast(p.P[edge] + m, -m, np.concatenate(V), np.concatenate(T), 4.0)
+    p.P[edge] -= m * np.where(far < 4, np.maximum(far - 1 + deep, 0), 0)[:, None]
+
+
+def collar_stand(pieces, part=(0.10, 0.90), columns=17):
+    """The strip that joins the jacket's neck seam to the fold of its collar, as on a sewn one. The collar lies a little off the
+    shoulder: from the side one looks in under its edge, and past the seam saw the blouse and the skin."""
+    from scipy.spatial import cKDTree
+    by = {p.name: p for p in pieces}
+    c = by["collar"]
+    nr, nw = c.core
+    rows = slice(c.r0 + int(part[0] * nr), c.r0 + int(part[1] * nr) + 1)
+    on = lambda a, share: a[rows, c.c0 + int(round(share * (nw - 1)))]
+    ok = {k: by[k].use & np.isfinite(by[k].P).all(-1) & np.isfinite(by[k].n).all(-1) for k in ("front_l", "front_r", "back")}
+    P, n = (np.concatenate([getattr(by[k], a)[m] for k, m in ok.items()]) for a in "Pn")
+    at = cKDTree(P).query(on(c.P, 0.5))[1]
+    foot, head = P[at] - 0.15 * n[at], on(c.P, 0.08) - 0.15 * on(c.n, 0.08)      # from under the jacket's cloth up between the collar's two layers
+    foot = gaussian_filter1d(foot, 4, axis=0, mode="nearest")
+    Q = foot[None] + np.linspace(0, 1, 9)[:, None, None] * (head - foot)[None]
+    flip = sign_out(Q, spine(Q))
+    return Piece("collar_stand", "wool", Q, grid_normals(Q, flip), None, [0, 8], np.linspace(0, Q.shape[1] - 1, columns), side=0, K=3, flip=flip, dense=0.30)
+
+
+def closed(P, fold, past=0.10):
+    """The neck band with its upper edge on the fold of the blouse's collar and a little past it: only the inside of the one and the
+    outside of the other are drawn, so where they do not meet one looks through between them on the far side of the neck."""
+    at = fold[np.argmin(np.linalg.norm(P[-1][:, None] - fold[None], axis=2), 1)]
+    at = np.where(np.abs(P[-1][:, :1]) < 0.4, np.c_[P[-1][:, 0], at[:, 1:]], at)      # the two halves leave a gap at the throat and meet at the back
+    move = gaussian_filter1d(at - P[-1], 2, axis=0, mode="nearest") + [0, past, 0]
+    return P + move[None] * (np.linspace(0, 1, len(P)) ** 2)[:, None, None]
 
 
 def placed(first, n):
@@ -216,9 +265,10 @@ def cuff_piece(P, tag, s):
 
 
 def facing(p, deep=0.42):
-    """The inner side of a front from the hem to the lowest button: below that the fronts part, and one looks past one at the other."""
+    """The inner side of a front from the hem to the collar. Below the lowest button the fronts part and one looks past one at the
+    other; further up, from the side, one looks in behind the edge and behind the lapel's fold."""
     (Q, n), wide = p.mesh, FACING[-1] * p.K + 1
-    top = p.r0 + int(np.argmax(Q[p.r0:p.up, p.c0, 1] > BUTTONS[-1]))
+    top = p.r0 + int(np.argmax(Q[p.r0:, p.c0, 1] > 129.0))
     a = (Q - n * deep)[p.r0:top + 1, p.c0:p.c0 + wide]
     turned = p.use[p.r0:top + 1, 0]
     a[0] = Q[0, p.c0:p.c0 + wide]                                    # here the turned hem ends, and there the turned edge
@@ -253,9 +303,10 @@ def cover(pieces):
         sink = np.nan_to_num(0.40 * t * t * (3 - 2 * t))[..., None] * np.nan_to_num(p.n)
         for q in (p.P, p.mesh[0]):
             q -= sink
+    # Under the collar the cloth stays: one looks in under its edge as far as the neck seam.
     for s in "lr":
-        by["front_" + s].hide |= under(by["front_" + s], [by["lapel_" + s], by["collar"]], 1.7)
-    by["back"].hide |= under(by["back"], [by["collar"]], 1.7)
+        p = by["front_" + s]
+        p.hide |= under(p, [by["lapel_" + s], by["collar"]], 1.7) & (p.P[..., 1] < 130.0)
 
 
 def main():

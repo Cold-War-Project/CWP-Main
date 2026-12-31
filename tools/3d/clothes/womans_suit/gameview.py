@@ -11,11 +11,11 @@ BUST = {"bustsizemin": "bust_size_min", "bustsizemax": "bust_lift"}
 
 @lru_cache(maxsize=None)
 def _textures():
-    return {p.name.lower(): p for p in Path(ROOT).rglob("*.dds")}
+    return {p.name.lower(): p for place in (*GARMENTS, ROOT) for p in Path(place).rglob("*.dds")}
 
 
 def texture_file(folder, name):
-    """A texture of an .asset; the game finds it by its name alone (her eyes use the man's)."""
+    """A texture of an .asset; the game finds it by its name alone (her eyes and her greatcoat use the man's)."""
     return folder / name if (folder / name).exists() else _textures()[name.lower()]
 
 

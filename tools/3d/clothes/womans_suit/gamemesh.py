@@ -179,8 +179,10 @@ def shapes(G, pieces):
     lid_t = step((y[covered] - HEM) / 4.0)[:, None]
     throat = ring & (np.abs(q[:, 0]) < 2.2) & (q[:, 2] < -7)         # where the two halves of the blouse's collar meet
     F, U = follow(q, share, src), follow(q, share, src, 3.2, 0.2)
-    armpit = lambda x, y, z, w: np.exp(-((np.abs(G["stand"][:, 0]) - x) ** 2 + (y - G["stand"][:, 1]) ** 2 / 1.7 + (z - G["stand"][:, 2]) ** 2) / w) * keep
-    stout = dict(fat=1.3 * armpit(16.0, 117.0, 3.0, 12), infant=1.3 * armpit(14.5, 118.0, -6.0, 22))      # a thick arm needs more room behind and before it
+    near = lambda x, y, z, w: np.exp(-((np.abs(G["stand"][:, 0]) - x) ** 2 + (y - G["stand"][:, 1]) ** 2 / 1.7 + (z - G["stand"][:, 2]) ** 2) / w) * keep
+    # a thick arm needs more room behind and before it, a thick neck more where the collar's edge lies on the shoulder
+    stout = dict(fat=2.6 * near(16.0, 117.3, 4.4, 13) + 0.6 * near(10.0, 135.5, 1.5, 14) + 0.5 * near(12.0, 132.5, -3.5, 14), thick=1.2 * near(16.0, 117.0, 4.4, 13),
+                 infant=1.3 * near(14.5, 118.0, -6.0, 22))
     neckband = part(of("shirt_collar"))
     room = above(q, G["n"], (q, neckband))
     clear = np.where(lapels & (room > 0) & (room < 2.4), np.minimum(room, 0.45), -9)      # the jacket's collar over the blouse's
