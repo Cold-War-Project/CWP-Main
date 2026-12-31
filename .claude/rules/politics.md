@@ -74,6 +74,8 @@ law_cwp_example = {
 - Some laws drive engine behaviour through boolean modifier types (`country_..._bool`), not through their key. Copy the modifier block of the vanilla law that has the behaviour you want.
 - Some law keys are referenced in defines and vanilla scripted triggers (`country_has_voting_franchise`, monarchy checks, slavery checks). The mod's same-name overwrites `scripted_triggers/00_scripted_triggers.txt` (`country_has_voting_franchise`) and `00_ep2_victoria_scripted_triggers.txt` (`country_has_monarchy_law`) remap those (grep `common/scripted_triggers` for others); update them when a governing law is renamed.
 
+- **Subjecthood needs a sovereign** (`unlocking_laws`: monarchy, theocracy, chiefdom, colonial administration, as vanilla). A republic or corporate state has its variant `law_cwp_formal_citizenship` (same modifiers, no institution). Script that gives a republic `law_subjecthood` calls `cwp_citizenship_fit_republic` afterwards, and a test for either law uses `has_law_or_variant = law_type:law_subjecthood`.
+
 ## Institutions
 
 `institution_x = { icon = "..." background_texture = "..." modifier = { } dynamic_name = { } }`. An institution only gains levels through a law that names it (`institution = `). Mod set: `voting citizenship church_and_state home_affairs economic_system land_reform police corporate_affairs free_speech workplace_safety social_security border_control health_system schools administration judiciary` (prefix `institution_`).
