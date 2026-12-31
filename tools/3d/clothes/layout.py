@@ -1,7 +1,7 @@
 """Texture layout: lays each piece flat with as little stretching as possible and packs the pieces on a square."""
-import os
 from multiprocessing import Pool
 
+from threads import THREADS
 import numpy as np
 import scipy.sparse as sp
 from numba import njit
@@ -99,7 +99,7 @@ def fill(mask, tris):
 
 def pack(charts, tris, seeds=range(8)):
     """The best of several searches, side by side: each gets stuck somewhere else."""
-    with Pool(min(len(seeds), os.cpu_count() or 1)) as pool:              # no more than there is work for: on Windows each loads everything anew
+    with Pool(min(len(seeds), THREADS)) as pool:              # no more than there is work for: on Windows each loads everything anew
         return max(pool.starmap(packed, [(charts, tris, s) for s in seeds], 1), key=lambda a: a[0])
 
 

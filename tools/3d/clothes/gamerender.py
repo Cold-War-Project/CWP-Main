@@ -6,6 +6,7 @@ y up, z away from the viewer (the character looks at -z), left-handed, centimetr
 """
 import math
 
+import threads  # before numba
 import numba as nb
 import numpy as np
 

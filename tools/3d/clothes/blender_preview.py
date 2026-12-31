@@ -9,6 +9,7 @@ Files, pose, body shapes, camera, lights and tone curve come from gameview.py. W
 of the game's lights are taken as distant, and the relief of the weave's own pattern texture is left out. So it is for shape and
 folds; gameview.py stays the measure for the game's own look.
 CWP_BLENDER names the program, if it is neither on the PATH nor in its usual folder.
+CWP_CLOTHES_THREADS: at most so many processor threads (default: all).
 """
 import json
 import math
@@ -94,7 +95,17 @@ def inside(folder):
             link(dif.outputs["Alpha"], hole.inputs[0])
             link(hole.outputs[0], mix.inputs[0])
         else:
-            link(geo.outputs["Backfacing"], mix.inputs[0])
+            # nor does it cast a shadow, as seen from the light: a shadow ray comes from the other side
+            ray, side = new("ShaderNodeLightPath"), new("ShaderNodeMath")
+            side.operation = "COMPARE"                                   # a - b within c: 1 where both are the same
+            side.inputs[2].default_value = 0.5
+            turned = new("ShaderNodeMath")
+            turned.operation = "SUBTRACT"
+            turned.inputs[0].default_value = 1
+            link(geo.outputs["Backfacing"], side.inputs[0])
+            link(ray.outputs["Is Shadow Ray"], side.inputs[1])
+            link(side.outputs[0], turned.inputs[1])
+            link(turned.outputs[0], mix.inputs[0])
         link(mix.outputs[0], out.inputs[0])
         return m
 
@@ -315,7 +326,7 @@ def preview(figures, views=VIEWS, cam="camera_body", size=(500, 625), zoom=1.0, 
         tmp = Path(tmp)
         np.savez(tmp / "scene.npz", **arrays)
         (tmp / "scene.json").write_text(json.dumps(info), encoding="utf-8")
-        run = subprocess.run([blender(), "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(Path(__file__).resolve()), "--", "inside", str(tmp)],
+        run = subprocess.run([blender(), "--background", "--threads", os.environ.get("CWP_CLOTHES_THREADS", "0"), "--factory-startup", "--python-exit-code", "1", "--python", str(Path(__file__).resolve()), "--", "inside", str(tmp)],
                              capture_output=True, text=True, encoding="utf-8", errors="replace")
         if run.returncode:
             raise SystemExit("Blender stopped:\n" + (run.stdout + run.stderr)[-4000:])

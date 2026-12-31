@@ -5,6 +5,7 @@ suit has it; every point may move only a set distance off the design, so the cut
 """
 import math
 
+import threads  # before numba
 import numba as nb
 import numpy as np
 
