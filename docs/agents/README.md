@@ -19,6 +19,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | [rebuild-crash-fix.md](rebuild-crash-fix.md) | Before changing override structure (`replace_paths`, `zz_vanilla_*.txt`, same-name overwrites): what the rebuild changed to stop the crash, and what must not be undone |
 | `areas/<area>.md` | The area or feature you are changing: its rules, decisions and open calls. Read only the ones your task touches |
 | `areas/clothes.md` | Clothes for characters: what vanilla lacks, how a garment is built, the scripts in `tools/3d/clothes` |
+| `areas/hair.md` | Haircuts, moustaches and eyebrows of our own: pieces, genes, the scripts in `tools/3d/hair` |
 | `areas/event-art.md` | Event pictures: the no-photographs rule, still format and sizes, which events still need a painting (`event-art-needed.tsv`) |
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/je-neglect.md` | Any journal entry: what it costs to ignore it, the shared `cwp_neglect` effect, and which entries cost nothing on purpose |
