@@ -1,5 +1,7 @@
 """The woman's suit as fine surfaces, one for each piece, and the grid lines of the game mesh. Step 3: writes pieces.pkl.
-The helpers are the common ones; the list of pieces is hers: three buttons, a blouse that shows its front, a skirt."""
+The helpers are the common ones; the list of pieces is hers: four buttons, a blouse that shows its front, a skirt. There are two
+blouses, one with a collar and one with a bow. What only one of them has carries its name in `only`; export.py makes two meshes.
+"""
 import pickle
 
 import numpy as np
@@ -34,18 +36,35 @@ def grid_normals(P, flip=1):
     return n
 
 
-def rounded(P, r=1.1, rows=12):
-    """A blouse collar's half with its point rounded off: rows from the front edge, the last column is the outer edge."""
-    nr, nw = P.shape[:2]
-    Q, w = P.copy(), np.linspace(0, 1, nw)
-    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, -1], axis=0), axis=1))]
-    for i in range(nr):
-        k = np.clip(1 - along[i] / r, 0, 1)
-        long = np.linalg.norm(P[i, -1] - P[i, 0])
-        end = 1 - r / long * (1 - np.sqrt(1 - k * k)) if k > 0 else 1.0
-        for c in range(3):
-            Q[i, :, c] = np.interp(w * end, w, P[i, :, c])
+def doubled(P, half=0.065, tip=False):
+    """A strip of doubled cloth as a flat tube, its columns running round it: over one side, round the folded edge, back over the
+    other side, round the other edge. tip: its last row is an end, sewn shut."""
+    n = grid_normals(P)
+    (o1, m1), (o0, m0) = (edge_out(P, n, s) for s in ("c1", "c0"))
+    a = np.radians([45, 90, 135])[None, :, None]
+    turn = lambda q, o, m: q[:, None] + half * (np.cos(a) * m[:, None] + np.sin(a) * o[:, None])
+    Q = np.concatenate([P + half * n, turn(P[:, -1], o1, m1), (P - half * n)[:, ::-1], turn(P[:, 0], o0, -m0), (P + half * n)[:, :1]], 1)
+    if tip:
+        c = P.shape[1]
+        mid = P[:, np.r_[np.arange(c), [c - 1] * 3, np.arange(c)[::-1], [0] * 3, 0]]
+        down = unit(mid[-1] - mid[-3])
+        Q = np.concatenate([Q[:-1], [mid[-1] + np.cos(b) * (Q[-1] - mid[-1]) + np.sin(b) * half * down for b in np.radians([0, 40, 70, 90])]])
     return Q
+
+
+def strip_piece(P, name, triangles, side, tip=False):
+    """A loop or an end of the bow, thinned out along its folds: most triangles where one sees it from the front."""
+    Q = doubled(P, tip=tip)
+    n = grid_normals(np.concatenate([Q[:, -4:-1], Q, Q[:, 1:4]], 1))[:, 3:-3]
+    if tip:
+        n[-1] = n[-2]
+    c = P.shape[1]
+    seen = 0.30 + 0.70 * np.clip(0.6 - 1.4 * n[..., 2], 0, 1)
+    seen[:, c + 3:2 * c + 3] *= 0.6                                  # the side that lies inwards
+    few = np.round(np.linspace(0, c - 1, 5)).astype(int)
+    ring = np.r_[few, 2 * c + 2 - few[::-1]]                         # both sides have their points at the same places, so that an end closes
+    rc, tri = thin.tube(Q, triangles, ring, ring, weight=seen, slim=2e-3)
+    return Piece(name, "shirt", Q, n, None, side=side, r0=0, c0=0, K=1, flip=1, wrap=True, free=(rc, tri), only="bow", dense=1.0, across=c)
 
 
 def build(d, parts):
@@ -55,7 +74,7 @@ def build(d, parts):
     Nb = cloth_normals(J, X, ("low", "front", "back"))
     K = 3
     S = folds.round_the_body(J, X, 90.0)
-    on_top = [parts[k] for k in ("lapel_l", "lapel_r", "collar_l", "collar_r", "flap_l", "flap_r", "button_0", "button_1", "button_2")]
+    on_top = [parts[k] for k in ("lapel_l", "lapel_r", "collar_l", "collar_r", "flap_l", "flap_r", *("button_%d" % i for i in range(len(BUTTONS))))]
     nf, ns, nl, nu, nn, na = h.nf, h.ns, h.nl, h.nu, h.nn, h.na
     # ------------------------------------------------ jacket fronts
     for s, tag in ((1, "l"), (-1, "r")):
@@ -74,7 +93,7 @@ def build(d, parts):
         big, small = folds.trunk(at, s, waist=0.7) * quiet, folds.creases(at, use, quiet, s)
         Q, m, use2, r0, c0, mesh = folded(P, n, big, small, flip, ("r0", "c0"), 0.42 if s > 0 else 0.36, use)
         y = X[J.g[1]["low"][:, 0], 1]
-        rb = int(np.round(np.interp(BREAK_Y - 0.5, y, np.arange(nl + 1)))) * K      # above the break the edge is the lapel's fold
+        rb = int(np.abs(P[:, 0, 1] - (BREAK_Y - 0.5)).argmin())      # above the break the edge is the lapel's fold
         use2[r0 + rb + 1:, :c0] = False
         up = r0 + nl * K
         hems = np.round(np.interp(HEMS, y, np.arange(nl + 1)) * K) / K
@@ -128,6 +147,11 @@ def build(d, parts):
         Q, m, use, r0, c0 = extended(L, flip, ("c0", "c1", "r1"), 0.17, dict(c0=0.42 + 0.75 * np.clip(np.arange(len(L)) / (0.16 * len(L)), 0, 1), c1=0.42, r1=0.42))
         nr, nw = L.shape[:2]
         kw = int(round(parts["marks"][1] * (nw - 1)))
+        deep = 0.42 + 0.95 * np.clip(np.arange(nr) / (0.16 * nr), 0, 1)[:, None]
+        for col_, share in ((1, 0.5), (0, 1.0)):                     # behind its fold it runs straight back to the blouse: along the cloth's normal it would show in front
+            Q[r0:r0 + nr, col_] = Q[r0:r0 + nr, 2] + unit([0.12 * s, 0.05, 1.0]) * deep * share
+        wall = grid_normals(Q[r0:r0 + nr, :3], flip)
+        m[r0:r0 + nr, :2] = wall[:, :2]
         use[r0 + nr:, :c0 + kw] = False                              # gorge seam: collar joins here
         row, col = placed(r0, nr), placed(c0, nw)
         R = lines(row([0, 0.045, 0.10, 0.17, 0.25, 0.34, 0.43, 0.52, 0.61, 0.70, 0.79, 0.88, 0.95, 1]), row(1) + 1.0, row(1) + 5)
@@ -165,26 +189,33 @@ def build(d, parts):
         out.append(Piece("button_%d" % i, "button", P, n, None, [0, 5, 8], np.linspace(0, 32, 15), side=1, disc=n0, K=1, flip=flip, dense=1.6))
     # ------------------------------------------------ blouse
     for s, tag in ((1, "l"), (-1, "r")):
-        L = rounded(refine(parts["shirt_collar_" + tag], 3))
+        L = refine(parts["shirt_collar_" + tag], 3)
         flip = sign_out(L, spine(L))
-        Q, m, use, r0, c0 = extended(L, flip, ("r0", "c1"), 0.09, dict(r0=0.24, c1=0.24))
+        Q, m, use, r0, c0 = extended(L, flip, ("c1",), 0.09, dict(c1=0.24))
         nr, nw = L.shape[:2]
         row, col = placed(r0, nr), placed(c0, nw)
-        R = lines([0], r0 - 1, row([0.0, 0.025, 0.06, 0.11, 0.18, 0.27, 0.38, 0.50, 0.65, 0.82, 1]))
+        R = lines(row([0.0, 0.035, 0.07, 0.095, 0.115, 0.13, 0.145, 0.16, 0.175, 0.19, 0.205, 0.225, 0.25, 0.29, 0.36, 0.46, 0.57, 0.70, 0.85, 1]))      # close together round the point
         C = lines(col([0, 0.12, 0.35, 0.65, 0.92, 1]), col(1) + 1, col(1) + 5)
-        out.append(Piece("shirt_collar_" + tag, "shirt", Q, m, use, R, C, side=s, r0=r0, c0=c0, K=3, flip=flip, dense=1.1, core=(nr, nw)))
+        out.append(Piece("shirt_collar_" + tag, "shirt", Q, m, use, R, C, side=s, r0=r0, c0=c0, K=3, flip=flip, dense=1.1, core=(nr, nw), only="collar"))
     P = closed(refine(parts["stand"], 2), np.concatenate([p.P[p.use[:, 0], 0] for p in out[-2:]]))
     nr, nw = P.shape[:2]
     flip = -sign_out(P, spine(P))                                        # its inside is what one sees
     ends = np.array([0, (nw - 1) // 2, nw - 1])
-    at = np.array([np.argmin(np.linalg.norm(P[-1] - p.P[int(round(r)), 0], axis=1)) for p in out[-2:] for r in p.r if r - p.r0 > 0.1 * p.core[0]])
+    at = np.array([np.argmin(np.linalg.norm(P[-1] - p.P[int(round(r)), 0], axis=1)) for p in out[-2:] for r in p.r if r - p.r0 > 0.2 * p.core[0]])
     at = np.union1d(ends, at[np.abs(at[:, None] - ends).min(1) > 3])     # points where the collar has them, or their chords gape
-    out.append(Piece("stand", "shirt", P, grid_normals(P, flip), None, lines([0, 0.5 * (nr - 1), nr - 1]), at, side=0, K=2, flip=flip, dense=0.45, inside=True))
+    out.append(Piece("stand", "shirt", P, grid_normals(P, flip), None, lines([0, 4, 4 + 0.5 * (nr - 5), nr - 1]), at, side=0, K=2, flip=flip, dense=0.45, inside=True, only="collar"))
     P = refine(parts["shirt_front"], 2)
     flip = sign_out(P, spine(P))
     nr, nw = P.shape[:2]
     Q, m = folds.press(P, grid_normals(P, flip), folds.blouse_folds(P), flip)
-    out.append(Piece("shirt_front", "shirt", Q, m, None, np.linspace(0, nr - 1, 13), np.array([0, 0.12, 0.23, 0.33, 0.42, 0.5, 0.58, 0.67, 0.77, 0.88, 1]) * (nw - 1), side=0, K=2, flip=flip, dense=1.0, mesh=(P, grid_normals(P, flip))))
+    for name, only in (("shirt_front", "collar"), ("shirt_front_bow", "bow")):      # the same cloth twice: on one lies the shadow of the bow
+        out.append(Piece(name, "shirt", Q, m, None, np.linspace(0, nr - 1, 12), np.array([0, 0.07, 0.15, 0.24, 0.33, 0.42, 0.5, 0.58, 0.67, 0.76, 0.85, 0.93, 1]) * (nw - 1), side=0, K=2, flip=flip, dense=1.0, mesh=(P, grid_normals(P, flip)), only=only))
+    for s, tag in ((1, "l"), (-1, "r")):
+        P = parts["shirt_yoke_" + tag]
+        flip = sign_out(P, P - [0, 1.0, 0])
+        nr, nw = P.shape[:2]
+        out.append(Piece("shirt_yoke_" + tag, "shirt", P, grid_normals(P, flip), None, np.linspace(0, nr - 1, 9), np.array([0, 0.25, 0.5, 1]) * (nw - 1), side=s, K=1, flip=flip, dense=0.6))
+    out += tied(parts)
     for s, tag in ((1, "l"), (-1, "r")):
         out.append(cuff_piece(parts["cuff_" + tag], tag, s))
     # ------------------------------------------------ skirt
@@ -201,6 +232,23 @@ def build(d, parts):
     for p in out:
         if p.name.startswith("flap"):
             foot(p, out)
+    return out
+
+
+def tied(parts):
+    """Band and bow of the other blouse."""
+    out = []
+    P = parts["bow_band"]
+    flip = sign_out(P[:15], spine(P[:15]))
+    Q, m, use, r0, c0 = extended(P, flip, ("r0",), 0.09, 0.30)
+    half = np.array([0, 4, 9, 15, 21, 27, 33, 39, 45, 51, 56])
+    out.append(Piece("bow_band", "shirt", Q, m, use, lines([0], r0 - 1, r0 + np.array([0, 3, 5.5, 8, 10.5, 14, 16, 18, 21, 23])), lines(half, 112 - half), side=0, r0=r0, c0=c0, K=1, flip=flip, dense=1.0, only="bow"))
+    P = parts["bow_knot"]
+    flip = sign_out(P, np.broadcast_to(P.mean((0, 1)), P.shape))
+    out.append(Piece("bow_knot", "shirt", P, grid_normals(P, flip), None, np.linspace(0, len(P) - 1, 13), np.linspace(0, P.shape[1] - 1, 12), side=0, K=1, flip=flip, dense=1.15, only="bow"))
+    for s, tag in ((1, "l"), (-1, "r")):
+        out.append(strip_piece(parts["bow_loop_" + tag], "bow_loop_" + tag, 620, s))
+        out.append(strip_piece(parts["bow_end_" + tag], "bow_end_" + tag, 230, s, tip=True))
     return out
 
 

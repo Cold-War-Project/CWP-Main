@@ -6,7 +6,6 @@ A line for each kind: what shows, between which pieces, how often, how many pixe
 pose | look | direction (a camera, or degrees round her from camera_body). First the pixels by direction: the game's cameras should
 have next to none. What one may well see there is left out (`fair`). The names come from the last build, as in poke.py.
 """
-import pickle
 import sys
 from collections import Counter, defaultdict
 from multiprocessing import Pool
@@ -34,16 +33,16 @@ def islands(i, inside):
 
 
 def fair(what, around):
-    """Hands, cuffs and the inner side of the fronts; the lining at the hem; the gap between arm and body; the blouse between the lapels."""
+    """Hands, cuffs and the inner side of the fronts; the lining at the hem; the gap between arm and body; the blouse and the bow's ends between the lapels."""
     return what in ("hand", "cuff", "facing") or what == "lining" and "collar" not in around or what == "background" and "sleeve" in around \
-        or what == "shirt_front" and "lapel" in around
+        or what in ("shirt_front", "shirt_front_bow", "shirt_yoke", "bow_end") and "lapel" in around
 
 
 def look(job):
     import poke
     entity, name, some = job
     d = poke.Dressed(entity)
-    G = pickle.load(open(poke.WORK + "/game.pkl", "rb"))
+    G = poke.inner(entity)
     own = np.array(G["names"])[G["piece"][G["tri"][:, 0]]]
     own = np.array([n[:-2] if n.endswith(("_l", "_r")) else n for n in own])      # both sides alike
     piece = np.r_[np.where(d.skin[:-len(own)], "skin", "hand"), own]     # what no cloth should cover counts as hand
