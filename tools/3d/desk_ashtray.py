@@ -580,9 +580,9 @@ pdxmesh = {{
 	meshsettings = {{
 		name = "{name}Shape"
 		index = 0
-		texture_diffuse = "cwp_desk/{name}_diffuse.dds"
-		texture_normal = "cwp_desk/{name}_normal.dds"
-		texture_specular = "cwp_desk/{name}_properties.dds"
+		texture_diffuse = "{name}_diffuse.dds"
+		texture_normal = "{name}_normal.dds"
+		texture_specular = "{name}_properties.dds"
 		shader = "standard"
 		additional_shader_defines = {{ "FLATLIGHT" }}
 	}}
@@ -590,9 +590,9 @@ pdxmesh = {{
 	meshsettings = {{
 		name = "{name}_shadowShape"
 		index = 0
-		texture_diffuse = "cwp_desk/{name}_shadow_diffuse.dds"
-		texture_normal = "cwp_desk/{name}_normal.dds"
-		texture_specular = "cwp_desk/{name}_properties.dds"
+		texture_diffuse = "{name}_shadow_diffuse.dds"
+		texture_normal = "{name}_normal.dds"
+		texture_specular = "{name}_properties.dds"
 		shader = "standard_alpha_blend"
 		additional_shader_defines = {{ "FLATLIGHT" }}
 	}}
