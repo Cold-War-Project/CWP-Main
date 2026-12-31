@@ -258,7 +258,8 @@ class Fit:
     def solve(self, shapes=SHAPES, sides=0.0):
         """The first row of K is what all heads want: it becomes part of the seat."""
         V = np.stack([np.ones(len(self.weight))] + [self.h.value[:, self.h.attr.index(a)] for a in shapes], -1)
-        w, K, c = solve(self.res, np.array([0.5, 0.45, 0.05]), np.zeros((V.shape[1], 3)), V, (0.1, 0.1, 1.0), self.weight, least=np.array([0.0, sides, 0.0]))
+        w0 = np.maximum([0.5, 0.45, 0.05], [0.0, sides, 0.0])
+        w, K, c = solve(self.res, w0 / w0.sum(), np.zeros((V.shape[1], 3)), V, (0.1, 0.1, 1.0), self.weight, least=np.array([0.0, sides, 0.0]))
         self.w, self.K, self.V, self.cost, self.shapes = w, K, V, c, shapes
         return self
 
@@ -275,10 +276,16 @@ class Fit:
 def fitted(name, heads, fourth="head_mid", shapes=(), sides=0.5):
     """Settles one hat; build.WISH holds where it should sit by its looks, and the solver stays near that. sides: least share of the two
     side bones. Left alone the solver takes about 0.3, and then hair shows above the ears of the widest heads."""
-    H, wish = build.BLOCKED[name]["shape"], build.WISH[name]
-    q = {p.name: p for p in build.blocked.pieces(H)}
-    shell = Shell(q["crown"], wish, q["under"])
-    f = Fit(heads, shell, build.seated(q["under"].P[0, 0], wish), thick=H.thick, fourth=fourth).solve(shapes, sides)
+    wish = build.WISH[name]
+    if name in build.BLOCKED:
+        H = build.BLOCKED[name]["shape"]
+        q = {p.name: p for p in build.blocked.pieces(H)}
+        crown, under, walls = q["crown"], q["under"], dict(thick=H.thick)
+    else:                                                            # fur on a padded crown: the lining is what touches the head
+        crown, under = build.ushanka.shell()
+        walls = dict(thick=0.5, band=0.95)
+    shell = Shell(crown, wish, under)
+    f = Fit(heads, shell, build.seated(crown.P[0, 0], wish), fourth=fourth, **walls).solve(shapes, sides if name in build.BLOCKED else 0.0)      # under thick fur no hair shows
     r = lambda a: np.round(np.asarray(a, float), 3).tolist()
     side = round(float(f.w[1]), 3)
     carry = {"skull": round(1 - side - round(float(f.w[2]), 3), 3), "sides": side, fourth: round(float(f.w[2]), 3)}

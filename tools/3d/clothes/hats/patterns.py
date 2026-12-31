@@ -82,25 +82,41 @@ def grosgrain(out):
     return tile(out, "cwp_hat_grosgrain", 0.25 * thread, h, 5.4, (shade, 0.14, 0.06, 0.66 + 0.02 * uneven))
 
 
-TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93)}       # and their mean shading
+def fur(out):
+    """Shorn sheepskin seen from very near: fine hairs that lie down the skin, some of them lighter. Locks and clouds are the hat's own."""
+    rng = np.random.default_rng(13)
+    way = np.pi / 2 + 0.60 * fuzz(rng, 24, 24) + 0.25 * fuzz(rng, 8, 8)
+    hair, lock = strokes(rng, way, 4.5, 0.7), strokes(rng, way, 6, 1.8)
+    fleck = strokes(rng, way + 0.15, 4.5, 0.8)
+    h = 0.0020 * hair + 0.0045 * lock
+    figure = 0.30 + 0.15 * fleck + 0.06 * lock
+    return tile(out, "cwp_hat_fur", figure, h, 13.5, (0.92 + 0.030 * hair + 0.018 * lock, 0.06, 0.0, 0.90 + 0.012 * lock))
+
+
+TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93), "fur": (fur, 0.92)}       # and their mean shading
+
+LINING = (0.105, 0.098, 0.098)                                       # quilted satin in the ushanka, dark in all of them
 
 # colours as they shall look (sRGB): felt, its lighter hairs, ribbon, its threads; all 8 rows of a palette vary them a little
 HATS = {"homburg_black": ("felt", (0.048, 0.048, 0.051), (0.072, 0.072, 0.077), (0.056, 0.056, 0.061), (0.080, 0.080, 0.087)),
-        "homburg_dark_grey": ("felt", (0.188, 0.191, 0.200), (0.262, 0.266, 0.276), (0.098, 0.099, 0.106), (0.135, 0.136, 0.144))}
+        "homburg_dark_grey": ("felt", (0.188, 0.191, 0.200), (0.262, 0.266, 0.276), (0.098, 0.099, 0.106), (0.135, 0.136, 0.144)),
+        "ushanka_dark_grey": ("fur", (0.195, 0.196, 0.202), (0.305, 0.305, 0.312), (0.265, 0.262, 0.260), (0.340, 0.336, 0.332)),
+        "ushanka_black": ("fur", (0.062, 0.061, 0.063), (0.115, 0.113, 0.116), (0.150, 0.148, 0.150), (0.200, 0.198, 0.200)),
+        "ushanka_brown": ("fur", (0.215, 0.143, 0.095), (0.345, 0.245, 0.170), (0.300, 0.235, 0.175), (0.390, 0.315, 0.245))}
 
 
 def palette(path, name):
     """16 colours wide, one row for each shade a character may get, plain 32-bit like the game's."""
-    _, ground, figure, ribbon, thread = HATS[name]
+    stuff, ground, figure, ribbon, thread = HATS[name]
     i = np.arange(8)
     seed = sum(map(ord, name))
     light = 1 + 0.13 * np.sin(2.4 * i + seed)                        # no two felts are dyed quite alike
     warm = 0.05 * np.sin(1.7 * i + 0.5 * seed)
     tint = np.stack([1 + warm, np.ones(8), 1 - warm], -1)
     c = np.ones((8, 16, 3))
-    for k, (rgb, much) in enumerate(((ground, 1.0), (figure, 1.0), (ribbon, 0.5), (thread, 0.5))):
-        base = (FELT, TILES["felt"][1]) if k < 2 else (RIBBON, TILES["grosgrain"][1])
-        c[:, (0, 1, 4, 5)[k]] = gam(lin(rgb) * (1 + (light[:, None] - 1) * much) * (1 + (tint - 1) * much) / (lin(base[0]) * base[1]))
+    for k, (rgb, much) in enumerate(((ground, 1.0), (figure, 1.0), (ribbon, 0.5), (thread, 0.5), (LINING, 0.0), (LINING, 0.0))):
+        base = (FELT, TILES[stuff][1]) if k < 2 else (RIBBON, TILES["grosgrain"][1])
+        c[:, (0, 1, 4, 5, 8, 9)[k]] = gam(lin(rgb) * (1 + (light[:, None] - 1) * much) * (1 + (tint - 1) * much) / (lin(base[0]) * base[1]))
     a = (np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8)
     h, w = a.shape[:2]
     head = struct.pack("<4s7I44x", b"DDS ", 124, 0x100F, h, w, w * 4, 1, 1) + struct.pack("<8I", 32, 0x41, 0, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
@@ -110,7 +126,7 @@ def palette(path, name):
 
 def text():
     t = "# Felt, straw, fur and ribbon of the hats in gfx/models/portraits/cwp_hats. Written by tools/3d/clothes/hats/patterns.py.\n"
-    t += "# r = the hat's own stuff, g = its ribbon.\n"
+    t += "# r = the hat's own stuff, g = its ribbon or tape, b = a lining.\n"
     for n in TILES:
         t += f'\npattern_textures = {{\n\tname = "cwp_hat_{n}"\n\tcolormask = "{FOLDER}/cwp_hat_{n}_masks.dds"\n\tnormal = "{FOLDER}/cwp_hat_{n}_normal.dds"\n\tproperties = "{FOLDER}/cwp_hat_{n}_properties.dds"\n}}\n'
     for name, scale in LAYOUTS.items():

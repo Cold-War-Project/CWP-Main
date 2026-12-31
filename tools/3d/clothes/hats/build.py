@@ -16,8 +16,10 @@ import numpy as np
 
 import blocked
 import felt
+import fur
 import lowpoly
 import patterns
+import ushanka
 from blocked import unit
 from hatview import MOD, read_mesh, sex_root
 from export import tangents                                          # hatview has made the common tools importable
@@ -28,6 +30,7 @@ SEATS = Path(__file__).with_name("seats.json")
 SIDE = 9.0                                                           # beyond this from the middle the brim keeps its width on a wider head
 S = 1.07                                                             # cm of the game's head for a real one: 64 mm between his pupils
 SHADER = "portrait_attachment_pattern"
+STRANDS = SHADER + "_alpha_to_coverage"                              # for hair that stands off: its alpha is the share of a pixel it covers
 HEADER = "# Original model of the Cold War Project (tools/3d/clothes/hats).\n"
 
 
@@ -60,7 +63,7 @@ def moved(p, n, shape, seat):
 
 
 # ---------------------------------------------------------------- files
-def mesh_node(name, stem, p, n, uv, uv1, tri, shader=SHADER, skin=None):
+def mesh_node(name, stem, p, n, uv, uv1, tri, shader, skin=None):
     root = pdxdata.Node("").set("pdxasset", "i", [1, 0])
     m = root.add("object").add(name + "Shape")
     g = m.add("mesh")
@@ -100,22 +103,22 @@ def weights(p, carry, number):
     return w / w.sum(1, keepdims=True), ix
 
 
-def meshes(m, seat, stem, out):
+def meshes(m, seat, stem, out, shader=SHADER):
     """The mesh and its blend shapes; returns the names of the shapes."""
     bones = read_mesh(sex_root("male")[0] + ".mesh")[0].skeleton.c
     number = {b.name.split(":")[-1]: i for i, b in enumerate(bones)}
     p, n, uv1 = seated(m.p, seat["seat"]), seated(m.n, seat["seat"], True), m.grain / 54
     w, ix = weights(p, seat["carry"], number)
-    size = (out / (stem + ".mesh")).write_bytes(mesh_node(stem, stem, p, n, m.uv, uv1, m.tri, skin=(ix, w, bones)))
+    size = (out / (stem + ".mesh")).write_bytes(mesh_node(stem, stem, p, n, m.uv, uv1, m.tri, shader, (ix, w, bones)))
     shapes = {}
     for a, k in sorted(seat["shapes"].items()):
         shapes[a] = stem + "_bs_" + a[8:]
-        size += (out / (shapes[a] + ".mesh")).write_bytes(mesh_node(shapes[a], stem, *moved(p, n, k, seat["seat"]), m.uv, uv1, m.tri))
+        size += (out / (shapes[a] + ".mesh")).write_bytes(mesh_node(shapes[a], stem, *moved(p, n, k, seat["seat"]), m.uv, uv1, m.tri, shader))
     print("%s: %d points, %d triangles, %d blend shapes, %.0f KB" % (stem, len(p), len(m.tri), len(shapes), size / 1024))
     return shapes
 
 
-def asset(stem, colours, shapes, out):
+def asset(stem, colours, shapes, out, shader=SHADER):
     """One mesh and entity for each colour; they differ only in the accessory variation, which holds the colours."""
     text = HEADER
     for colour in colours:
@@ -132,7 +135,7 @@ pdxmesh = {{
 		texture_diffuse = "{stem}_diffuse.dds"
 		texture_normal = "{stem}_normal.dds"
 		texture_specular = "{stem}_properties.dds"
-		shader = "{SHADER}"
+		shader = "{shader}"
 		shader_file = "gfx/FX/jomini/portrait.shader"
 	}}
 }}
@@ -157,8 +160,8 @@ entity = {{
 
 # ---------------------------------------------------------------- the hats
 BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6)}
-COLOURS = {"homburg": ("black", "dark_grey")}
-WISH = {"homburg": (49.25, 0.05, -4.0)}                              # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
+COLOURS = {"homburg": ("black", "dark_grey"), "ushanka": ("dark_grey", "black", "brown")}
+WISH = {"homburg": (49.25, 0.05, -4.0), "ushanka": (48.2, -0.2, -8.0)}                              # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
 
 
 def head_in(seat):
@@ -172,6 +175,8 @@ def make(name, seat, textures=True, out=None, size=1024):
     out = Path(out or MOD / FOLDER / name)
     out.mkdir(parents=True, exist_ok=True)
     t = time.time()
+    if name == "ushanka":
+        return furred(name, seat, stem, out, size)
     how = dict(BLOCKED[name])
     h = how.pop("shape")
     pieces, parts = felt.low(h)
@@ -233,6 +238,27 @@ special_genes = {
         text += "\n" + (f"\t\t\t# {when}\n" if when else "") + f"\t\t\tcwp_hat_{key} = {{\n\t\t\t\tindex = {i}\n\t\t\t\tmale = {{\n"
         text += "".join(f"\t\t\t\t\t{k} = cwp_hat_{n}\n" for n, k in w.items()) + "\t\t\t\t}\n\t\t\t\tfemale = {\n\t\t\t\t\t1 = empty\n\t\t\t\t}\n\t\t\t\tboy = female\n\t\t\t\tgirl = female\n\t\t\t}\n"
     (MOD / "common/genes/cwp_genes_hats.txt").write_text(text + "\t\t}\n\t}\n}\n", encoding="utf-8-sig", newline="\n")
+
+
+def furred(name, seat, stem, out, size):
+    """The ushanka: a painted body and cards of strands on it, in one mesh."""
+    t = time.time()
+    pieces = ushanka.pieces()
+    parts = fur.low(pieces)
+    uvs, k = lowpoly.pack(parts)
+    uvs = fur.places(uvs)
+    m, tx, _, look = fur.paint_hat(pieces, parts, uvs, stem, head_in(seat), S=size)
+    fur.save(tx, str(out / stem), look, size)
+    near, texel = fur.cKDTree(m.p), fur.cKDTree(tx.P[::5])
+    tone = look["shade"][::5] / fur.FELT
+    p, n, uv, grain, tri = fur.cards(pieces, lambda P: m.grain[near.query(P)[1]], lambda P: tone[texel.query(P, 40)[1]].mean(1))
+    print("  body %d points, %d triangles; hair %d points, %d triangles" % (len(m.p), len(m.tri), len(p), len(tri)))
+    m.tri = np.r_[m.tri, tri + len(m.p)]
+    m.p, m.n, m.uv, m.grain = np.r_[m.p, p], np.r_[m.n, n], np.r_[m.uv, uv], np.r_[m.grain, grain]
+    shapes = meshes(m, seat, stem, out, STRANDS)
+    asset(stem, COLOURS[name], shapes, out, STRANDS)
+    print("  %.1f texels to a real centimetre at %d; %.0f s" % (k * (1 - fur.TOP - fur.RIM) * size, size, time.time() - t))
+    return m, parts, uvs
 
 
 def main(args):

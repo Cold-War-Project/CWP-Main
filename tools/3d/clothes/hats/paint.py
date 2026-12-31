@@ -89,6 +89,8 @@ class Texels:
             if f.closed:                                             # triangles over the place where a ring closes
                 col = np.where((np.ptp(col, axis=1) > C / 2)[:, None] & (col < C / 2), col + C, col)
             r, c = (rc[T][..., 0] * self.w[k]).sum(1), (col * self.w[k]).sum(1)
+            if hasattr(f, "place"):                                  # a disc: its middle has no column of its own
+                r, c = f.place(self.grain[k])
             pick = lambda A: np.stack([map_coordinates(A[:, :C] if f.closed else A, [r, c], order=1, mode="grid-wrap" if f.closed else "nearest") for A in np.moveaxis(A, -1, 0)], -1)
             self.r[k], self.c[k] = np.clip(r, 0, len(f.P) - 1), c
             rows = np.clip(r, 0, len(f.P) - 1)
