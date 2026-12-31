@@ -98,12 +98,14 @@ def years(a, b):
     return (["age >= %d" % a] if a else []) + (["age < %d" % b] if b else [])
 
 
-def man(k):
-    """The conditions of one weight modifier: an invented man."""
+def man(k, clergy=True):
+    """The conditions of one weight modifier: an invented man. Clergy have beards of their own or none."""
     culture, groups, dates, ages, soldiers = k
     r = when(*dates) + ["cwp_portrait_character_adult_male = yes"]
     if len(soldiers) == 1:
         r += ["cwp_portrait_character_military = " + ("yes" if True in soldiers else "no")]
+    if not clergy:
+        r += ["cwp_portrait_character_clergy = no"]
     r += countries(groups) + ["scope:character ?= {", "\tis_historical = no"] + ["\t" + a for a in years(*ages)]
     return r + ["\tculture = {"] + ["\t\t" + c for c in culture] + ["\t}", "}"]
 
@@ -161,7 +163,7 @@ class Mixes:
                             break
                     if again:
                         break
-        return [("%s_%02d" % (self.prefix, i + 1), mix, w, [(label(k), man(k)) for k in kinds]) for i, (mix, w, kinds) in enumerate(self.found)]
+        return [("%s_%02d" % (self.prefix, i + 1), mix, w, [(label(k), man(k, self.prefix != "cwp_face_mix")) for k in kinds]) for i, (mix, w, kinds) in enumerate(self.found)]
 
 
 def men_hair():
