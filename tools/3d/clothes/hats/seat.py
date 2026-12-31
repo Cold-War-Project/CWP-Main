@@ -1,6 +1,7 @@
 """How a hat follows the head: where it sits, which bones carry it, and what its blend shapes have to do.
 
     python3 seat.py [hat ...]               solves anew and writes seats.json (about a minute for each hat, after the heads of heads.py)
+    python3 seat.py --without-own-hair      the same where the mod's own haircuts are missing; without that word it stops there
 
 A hat must stay one stiff piece, so all its points share one set of weights; only the two bones at the sides of the skull take more
 of the side they stand on, evenly from left to right, which makes the hat a wider size on a wider head and bends nothing. Vanilla's
@@ -25,7 +26,7 @@ from heads import Heads
 STEP = 0.25
 LO, HI = np.array([-13.0, 42.0, -14.5]), np.array([13.0, 68.0, 14.5])
 SHAPES = ("head_bs_old_forehead_01", "head_bs_old_forehead_02", "head_bs_old_forehead_03", "head_bs_old_1", "head_bs_fat_head", "head_bs_gaunt_head", "head_bs_forehead_brow_forward_max")
-# what a low hat leaves of the styles that lie close: vanilla's, and the mod's own (skipped where they are not installed)
+# what a low hat leaves of the styles that lie close: vanilla's, and the mod's own
 HAIR = ("male_hair_european_05", "male_hair_european_04", "male_hair_european_10", "cwp_male_hair_side_part_ivy_01", "cwp_male_hair_side_part_medium_01",
         "cwp_male_hair_swept_back_peak_01", "cwp_male_hair_wavy_short_01")
 
@@ -127,7 +128,7 @@ def borne(h, p, ix, w, bones):
 def hair(h, shell, tags=("cap1",), n=300, low=0.0):
     """Points of the common haircuts that lie inside the hat or near its edge, on every head."""
     out = []
-    for name in (n for n in HAIR if n in accessories()):
+    for name in (n for n in HAIR if n in accessories()):             # main() has told which are missing
         folder, tree, ent = find(chosen(name, set(tags)))
         px = next(p for p in tree if p[0] == "pdxmesh" and first(p[1], "name") == first(ent, "pdxmesh"))[1]
         for m in read_mesh(str(folder / first(px, "file"))):
@@ -302,6 +303,12 @@ def fitted(name, heads, fourth="head_mid", shapes=None, sides=0.5):
 
 
 def main(args):
+    missing = [n for n in HAIR if n not in accessories()]
+    if missing:
+        print("Not found: %s. The hats would sit a little differently than in seats.json. CWP_MORE can name other checkouts of the mod that have them." % ", ".join(missing))
+        if "--without-own-hair" not in args:
+            sys.exit(1)
+    args = [a for a in args if a != "--without-own-hair"]
     store = json.loads(build.SEATS.read_text()) if build.SEATS.exists() else {}
     heads = Heads("train")
     for name in args or build.WISH:

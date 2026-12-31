@@ -5,6 +5,7 @@ Real centimetres in the hat's own frame, as in blocked.py: x to the wearer's lef
 """
 import numpy as np
 from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 from scipy.spatial import cKDTree
 
 from blocked import TURN, Piece, around, soft, unit
@@ -184,22 +185,49 @@ def lining(cols=288):
     return Piece("lining", "lining", P, inwards=True)
 
 
-def tape():
-    """The flat tape that holds the ear flaps together: a knot in the groove between them and two ends that lie over their edges."""
-    x0, z0 = TAPE
+def fur_top(tris, step=0.05):
+    """How high the fur stands at a place of the top (x, z), as a soft tape feels it: it hangs over the groove between the flaps."""
+    lo, size = np.array([-4.6, -6.6]), (184, 150)
+    H = np.full(size, -9.0)
+    for T in tris:
+        q = (T[:, [0, 2]] - lo) / step
+        a, b = np.maximum(np.floor(q.min(0)).astype(int), 0), np.minimum(np.ceil(q.max(0)).astype(int) + 1, size)
+        D = np.stack([q[1] - q[0], q[2] - q[0]], -1)
+        if (a >= b).any() or abs(np.linalg.det(D)) < 1e-9:
+            continue
+        g = np.stack(np.meshgrid(np.arange(a[0], b[0]), np.arange(a[1], b[1]), indexing="ij"), -1)
+        k = (g - q[0]) @ np.linalg.inv(D).T
+        y = np.where((k.min(-1) > -1e-6) & (k.sum(-1) < 1 + 1e-6), T[0, 1] + k @ (T[1:, 1] - T[0, 1]), -9.0)
+        H[a[0] : b[0], a[1] : b[1]] = np.maximum(H[a[0] : b[0], a[1] : b[1]], y)
+    r = np.arange(-4, 5)
+    H = np.maximum(H, gaussian_filter(grey_closing(H, footprint=np.add.outer(r * r, r * r) <= 16), 4))
+    return lambda x, z: map_coordinates(H, [(x - lo[0]) / step, (z - lo[1]) / step], order=1, mode="nearest")
+
+
+def tape(under):
+    """The flat tape that holds the ear flaps together: a knot in the groove between them and two ends that lie on their edges.
+    under: the pieces it lies on."""
+    tris = []
+    for q in under:                                                  # only what is up there and looks up
+        P, ok = q.P[::2, ::2], (q.P[..., 1] > 9)[::2, ::2]
+        for T in ((P[:-1, :-1], P[1:, :-1], P[1:, 1:]), (P[:-1, :-1], P[1:, 1:], P[:-1, 1:])):
+            tris.append(np.stack(T, -2)[ok[:-1, :-1] & ok[1:, 1:]])
+    top, (x0, z0) = fur_top(np.concatenate(tris)), TAPE
     u, out = np.linspace(0, 1, 13), []
     for way, long, turned in ((1, 2.5, -0.45), (-1, 2.1, 0.30)):
         d = np.array([way * np.cos(turned), 0, np.sin(turned)])
         across = np.array([-d[2], 0, d[0]]) * way
         half = 0.40 * (0.55 + 0.45 * soft(0, 0.35, u))
-        P = np.array([x0, HIGH, z0]) + d * (u * long)[:, None] + across * (half * np.linspace(-1, 1, 7)[:, None])[..., None]
-        base, n = body(P)
-        up = 0.30 + pillow(np.abs(P[..., 0]), 1.5, THICK) + 0.15 * np.sin(u * np.pi)
-        out.append(base + n * np.maximum(up, 1.35)[..., None])
+        P = np.array([x0, 0, z0]) + d * (u * long)[:, None] + across * (half * np.linspace(-1, 1, 7)[:, None])[..., None]
+        out.append((P, 0.07 + 0.10 * soft(0.45, 0.1, u) + 0 * P[..., 1]))
     a, b = np.meshgrid(np.linspace(-1, 1, 13), np.linspace(-1, 1, 13), indexing="ij")
-    base, n = body(np.stack([x0 + 0.50 * b, np.full(a.shape, HIGH), z0 + 0.46 * a], -1))
-    out.append(base + n * (1.25 + 0.50 * np.sqrt(np.clip((1 - np.abs(a) ** 4) * (1 - np.abs(b) ** 4), 0, 1)))[..., None])
-    return [Piece(name, "tape", P, closed=False, up=1) for name, P in zip(("end1", "end2", "tie"), out)]
+    P = np.stack([x0 + 0.50 * b, 0 * a, z0 + 0.46 * a], -1)
+    out.append((P, 1.28 * np.sqrt(np.clip((1 - np.abs(a) ** 4) * (1 - np.abs(b) ** 4), 0, 1)) - 0.90))      # its sides fill the groove
+    for name, (P, over) in zip(("end1", "end2", "tie"), out):
+        P[..., 1] = top(P[..., 0], P[..., 2]) + over
+        q = Piece(name, "tape", P, closed=False, up=1)
+        q.over = over                                                # fur.settled() needs it
+        yield q
 
 
 def pieces(seed=6):
@@ -208,7 +236,8 @@ def pieces(seed=6):
     f, f_flat = front(noise)
     e, e_flat = flaps(noise)
     f.flat, e.flat = f_flat, e_flat
-    return [f, e, top(noise), lining(), *tape()]
+    t = top(noise)
+    return [f, e, t, lining(), *tape((e, t))]
 
 
 def shell(cols=288, rows=120):

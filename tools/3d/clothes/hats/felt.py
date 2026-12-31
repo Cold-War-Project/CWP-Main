@@ -9,7 +9,7 @@ import numpy as np
 
 import lowpoly as L
 import paint
-from blocked import pieces, soft
+from blocked import bound_from, pieces, soft
 from paint import FELT, LEATHER, RIBBON, STRAW, bump
 
 
@@ -36,7 +36,7 @@ def low(h, crown=560, step=8, fine=6, folds=False):
     hollows = [(k * (h.pinch[1] - h.pinch[0]), h.pinch[2], h.pinch[3], 3.0) for k in (1, -1)] if h.pinch else []
     parts = [L.dome(q["crown"], start, step, crown, counts=L.seen(C, hollows) if folds else None)]
     w = L.lengths(U).mean(1)
-    end = int(np.searchsorted(w, w[-1] - h.bound + 0.15)) if h.bound else len(U) - 1
+    end = bound_from(h, U) if h.bound else len(U) - 1                # felt and binding share this line: if they overlapped, one would cut through the other
     parts.append(L.ring(q["brim"], L.pick(U[: end + 1], 4), fine))  # as many corners as the edge has: else slits open beside it
     parts.append(L.ring(q["under"], L.pick(q["under"].P[: end + 1], 6 if h.bound else 4), fine, size=0.8))   # a rolled brim shows its lower side
     if h.bound:

@@ -4,6 +4,8 @@ Vanilla's fur-lined hat (male_headgear_central_asian_01_low) is the model: a pai
 coverage. Its hair is long and lies in locks; this fur is shorn, so the cards here stand up from the skin, in rows that face the front, and
 only their thin tips show, where the outline runs. They are lit like the fur they grow from.
 """
+from copy import copy
+
 import numba as nb
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter
@@ -12,6 +14,7 @@ from scipy.spatial import cKDTree
 import lowpoly as L
 import paint
 from blocked import soft, unit
+from ushanka import fur_top
 from felt import named
 from paint import FELT, RIBBON
 import dds
@@ -51,6 +54,19 @@ def covered(P, n, over, gap=0.15):
     return out
 
 
+def split(piece, rows, cols):
+    """Triangles of a grid like lowpoly.cells, each square cut along the diagonal that lies nearer to the fine piece: at the front edge of an
+    ear flap, where it turns to the top, the other one leaves a triangle that looks into the hat, and in the game a hole."""
+    P = piece.P[rows][:, cols]
+    r, c = (rows[:-1] + rows[1:]) // 2, (cols[:-1] + cols[1:]) // 2
+    M, N = piece.P[r][:, c], piece.n[r][:, c]
+    one, two = (np.abs(((x + y) / 2 - M) * N).sum(-1) for x, y in ((P[:-1, :-1], P[1:, 1:]), (P[1:, :-1], P[:-1, 1:])))
+    g = np.arange(len(rows) * len(cols)).reshape(len(rows), len(cols))
+    a, b, c, d = (q[..., None] for q in (g[:-1, :-1], g[1:, :-1], g[1:, 1:], g[:-1, 1:]))
+    k = (one < two)[..., None]
+    return np.concatenate([np.where(k, np.concatenate(t, -1), np.concatenate(s, -1)).reshape(-1, 3) for t, s in (((a, b, c), (a, b, d)), ((a, c, d), (b, c, d)))])
+
+
 def low(pieces):
     q = {p.name: p for p in pieces}
     f, e = q["front"], q["flaps"]
@@ -61,7 +77,7 @@ def low(pieces):
     r, c = np.meshgrid(rows, cols, indexing="ij")
     rc = np.stack([r, c], -1).reshape(-1, 2)
     flat = e.flat[rc[:, 0], rc[:, 1]]
-    parts.append(L.Part(e, rc, L.cells(len(rows), len(cols)), flat, flat))
+    parts.append(L.Part(e, rc, split(e, rows, cols), flat, flat))
     t = q["top"]
     t.base = (1.0, 1.0)
     top = L.ring(t, np.array([0, 10, 22, 34, 45, 54, 60]), 12, size=0.75)
@@ -78,7 +94,7 @@ def low(pieces):
         parts.append(named(L.strip(q["lining"], np.array([0, 5, 9, 14, 20, 32]), np.arange(144 * i, 144 * (i + 1) + 1, 8), size=0.5), name))
     for name in ("end1", "end2"):
         a = L.strip(q[name], np.array([0, 3, 6]), np.array([0, 3, 6, 9, 12]), size=0.8)
-        k = len(a.p)                                                 # seen from both sides
+        k, a.front = len(a.p), len(a.tri)                            # seen from both sides
         a.p, a.n, a.flat, a.grain, a.rc = np.r_[a.p, a.p], np.r_[a.n, -a.n], np.r_[a.flat, a.flat], np.r_[a.grain, a.grain], np.r_[a.rc, a.rc]
         a.tri = np.r_[a.tri, a.tri[:, ::-1] + k]
         parts.append(a)
@@ -86,8 +102,37 @@ def low(pieces):
     return parts
 
 
+INSIDE = np.array([(i, j, 8 - i - j) for i in range(9) for j in range(9 - i)]) / 8      # places all over a triangle
+
+
+def settled(m, clear=0.04):
+    """Lets the tape down onto the mesh. It is painted where it lies on the full shape, but the mesh cuts the round edges of the flaps off, and
+    there it would hang 6 mm over the fur. Where an edge of the mesh would come through it, it goes up again."""
+    T = m.p[m.tri[np.isin(m.of, [i for i, q in enumerate(m.parts) if q.name in ("flaps", "top")])]]
+    top = fur_top(T[(T[..., 1] > 9).all(1)])
+    for q, a in zip(m.parts, m.first):
+        if q.kind != "tape":
+            continue
+        k, tri = a + np.arange(len(q.p)), a + q.tri
+        m.p[k, 1] = top(m.p[k, 0], m.p[k, 2]) + q.piece.over[q.rc[:, 0], q.rc[:, 1]]
+        if not hasattr(q, "front"):                                  # the knot keeps its shape
+            continue
+        for _ in range(12):
+            P = INSIDE @ m.p[tri]
+            low = np.maximum(top(P[..., 0], P[..., 2]) + clear - P[..., 1], 0)
+            up = np.zeros(len(m.p))
+            np.maximum.at(up, tri, (low[..., None] * INSIDE).max(1))
+            half = len(k) // 2                                       # both sides stay together
+            m.p[k, 1] += np.tile(np.maximum(up[k[:half]], up[k[half:]]), 2)
+        n = np.zeros_like(m.p)
+        P = m.p[tri]
+        for i in range(3):
+            np.add.at(n, tri[:, i], np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]))
+        m.n[k] = unit(n[k])
+
+
 # ---------------------------------------------------------------- cards of strands
-def cards(pieces, grain, tone, seed=4, apart=1.62, wide=1.65):
+def cards(pieces, grain, tone, seed=40, apart=1.62, wide=1.65):    # this seed leaves the outlines least bare
     """Small upright cards all over the places where the outline can run while he turns his head up to 40 degrees: points, normals, uv,
     grain and triangles. They stand at random, for in rows they show as stripes. grain(P): the flat place of the fur they grow from;
     tone(P): how light it is (1 = as it is dyed), for a tuft lighter than its surroundings shows as a line. None grow in the dark creases."""
@@ -100,8 +145,10 @@ def cards(pieces, grain, tone, seed=4, apart=1.62, wide=1.65):
     views = np.array([[np.sin(a) * np.cos(b), np.sin(b), -np.cos(a) * np.cos(b)] for a in np.radians((-42, -21, 0, 21, 42)) for b in np.radians((-6, 10))])
     out &= (np.abs(N @ views.T).min(1) < 0.20) & ~((of == 0) & (N[:, 2] > 0.20))      # none behind the front flap, where it is dark,
     out &= ~((N[:, 1] < -0.25) & (P[:, 2] > -4.0))                   # nor under the edge behind, where they would hang in the air for him who looks from the front
-    ix = np.nonzero(out)[0]
-    ix = ix[rng.permutation(len(ix))[:60000]]
+    out &= of != 2                                                   # nor on the crown between the flaps: no outline runs there, and from above they look like combs
+    out &= cKDTree(np.concatenate([q[k].P.reshape(-1, 3) for k in ("end1", "end2", "tie")])).query(P)[0] > 0.9      # they would stand on the tape
+    ix = rng.permutation(len(P))                                     # the order first: then a small change of the shape changes few cards
+    ix = ix[out[ix]]
     light = tone(P[ix])
     ix, light = ix[light > 0.50], light[light > 0.50]
     # as many as fit with this distance between them
@@ -145,6 +192,40 @@ def cards(pieces, grain, tone, seed=4, apart=1.62, wide=1.65):
         o += 4
     p = np.concatenate(pts)
     return p, np.concatenate(nrm), np.concatenate(uv), grain(p), np.concatenate(tri)
+
+
+def rooted(p, n, m):
+    """The cards too are placed on the full shape: every root goes along its normal onto the mesh, and its tip with it. Otherwise tufts hang in
+    the air at the round edges beside the groove. A card right across the groove keeps the half that stands on something.
+    p, n: root, root, tip, tip of each card; both are changed."""
+    T = m.p[m.tri[: len(m.of)][np.isin(m.of, [i for i, q in enumerate(m.parts) if q.name in ("front", "flaps", "top")])]]
+    a, e, f = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    near = cKDTree((INSIDE @ T).reshape(-1, 3))
+
+    def over(P, N, most=0.9):
+        """How far a point lies over the mesh, along its normal; nan where there is no mesh under it or it lies deep in the fur."""
+        o, h = P + 0.4 * N, np.cross(-N, f)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            det = (e * h).sum(1)
+            k = np.cross(o - a, e)
+            u, v, t = ((o - a) * h).sum(1) / det, (k @ -N) / det, (f * k).sum(1) / det
+        t = t[(u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < 0.4 + most)]
+        return t.min() - 0.4 if len(t) else np.nan
+
+    def put(j):
+        x = over(p[j], n[j])
+        if x == x:
+            p[[j, j + 2]] -= n[j] * (x + 0.10)                       # 1 mm into the fur, as cards() sets them
+
+    for i in range(0, len(p), 4):
+        put(i), put(i + 1)
+        N = unit(n[i] + n[i + 1])
+        hang = [min(np.nan_to_num(over(q, N)), near.query(q)[0]) for q in (p[i] * (1 - x) + p[i + 1] * x for x in (0.25, 0.75))]
+        if max(hang) > 0.3:
+            j = i + int(np.argmax(hang))                             # this end comes to the middle
+            p[[j, j + 2]] = (p[[i, i + 2]] + p[[i + 1, i + 3]]) / 2
+            n[[j, j + 2]] = N
+            put(j)
 
 
 def strands(S, height, seed=7, over=4):
@@ -215,7 +296,10 @@ def lie(tx, noise):
 def paint_hat(all_pieces, parts, uvs, stem, head=None, S=1024, seed=6):
     """The hat's own textures; the strip of strands is put in above them."""
     m = paint.Mesh(parts, uvs)
-    tx = paint.Texels(m, S)
+    one = copy(m)                                                    # both sides of the tape share their texels: they are painted as its upper side
+    up = np.concatenate([np.arange(len(q.tri)) < getattr(q, "front", len(q.tri)) for q in parts])
+    one.tri, one.of = m.tri[up], m.of[up]
+    tx = paint.Texels(one, S)
     n, name = len(tx.x), np.array([q.name.rstrip("2") for q in parts])[tx.part]
     ao = paint.shadow(tx, paint.sheet_scene(all_pieces, head), far=7.0)
     noise = paint.Noise(seed)
@@ -238,7 +322,6 @@ def paint_hat(all_pieces, parts, uvs, stem, head=None, S=1024, seed=6):
     quilt = np.minimum(np.abs(((x + y) / 2.4) % 1 - 0.5), np.abs(((x - y) / 2.4) % 1 - 0.5)) * 2.4
     relief[lined] += (0.10 * np.clip(quilt / 0.5, 0, 1) ** 0.5)[lined]
     band = np.isin(name, ("end1", "end", "tie"))
-    relief[band] += (0.006 * np.cos(x * 2 * np.pi / 0.11))[band]
     light = np.where(fur, FELT, RIBBON)
     shade = np.clip(light * dark * (1 + tone), 0, 1)
     return m, tx, ao, dict(shade=shade, relief=relief, fur=fur.astype(float), tape=band.astype(float), lining=lined.astype(float), dark=dark)

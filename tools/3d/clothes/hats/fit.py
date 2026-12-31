@@ -1,15 +1,18 @@
 """How well the finished hats sit, measured from their files, and the same for three of vanilla's.
 
-    python3 fit.py [accessory ...]                          a table, in millimetres
-    python3 fit.py --worst FOLDER [accessory ...]           and pictures of the heads where each sits worst
+    python3 fit.py [hat ...]                                two tables, in millimetres (a hat of build.py, or any accessory)
+    python3 fit.py --worst FOLDER [hat ...]                 and pictures of the heads where each sits worst
 
 Heads: those of heads.py which seat.py has not seen: every slider alone at both ends, ageing, fat and gaunt, and 260 people drawn from
 vanilla's ethnicities, each in a frame of an idle or an emotion clip.
   skin     how far skin comes out through the hat, and on how many heads more than 1 mm
-  hair     the same for the haircuts that the tag cap1 leaves, each as often as vanilla's gene draws it
+  hair     the same for the haircuts that the tag cap1 leaves of vanilla's european_hairstyles, each as often as that gene draws it
+           (men: share of them with more than 1 mm). On a hat without a brim hair that hangs out over its lower edge counts too
   gap      from the forehead to the nearest part of the hat; a hat that touches has 0
   eyes     how much higher over the eyes it sits than on the plain head (minus: lower)
   tilt     by how much it leans forward or back against the head; bend: how far a point is from where a stiff hat would have it
+Seen counts what one can see from the front and the sides at the height of the eyes, and from all round and 35 degrees above them.
+The second table has every haircut by itself, for people: on how many heads more than 1 mm comes through, and the most.
 """
 import sys
 from pathlib import Path
@@ -18,15 +21,18 @@ import numba as nb
 import numpy as np
 from scipy.spatial import cKDTree
 
-from hatview import SUIT, Head, accessories, beside, chosen, dds, every, find, first, picture, read_mesh
+from build import COLOURS
+from hatview import SUIT, Head, beside, chosen, dds, every, find, first, picture, read_mesh
 from heads import Heads
 from seat import borne
 
 VANILLA = ("male_headgear_european_common_01", "male_headgear_european_common_02", "male_headgear_balkan_fur_01")      # bowler, executive hat, fur hat
 CUTS = {"male_hair_european_05": 5, "male_hair_european_03": 3, "male_hair_european_04": 1, "male_hair_european_10": 1, "male_hair_european_12": 1}
+# what all Africans get, half of the East Asians, all Indians; the last two have no flattened version, so every hat of the game has them in full
+OTHERS = ("male_hair_african_01", "male_hair_chinese_01", "male_hair_indian_02")
 MIDDLE = np.array([0.0, 48.5, 0.3])                                  # all of hat, skull and hair can be seen from here
 LOW, FINE = -25, 1.0                                                 # the map of a hat: lowest elevation, degrees to a step
-VIEWS = np.array([[np.sin(a), 0.10, -np.cos(a)] for a in np.radians((-90, -60, -35, 0, 35, 60, 90))])
+VIEWS = np.array([[np.sin(a), up, -np.cos(a)] for up, turns in ((0.10, (-90, -60, -35, 0, 35, 60, 90)), (0.70, range(0, 360, 45))) for a in np.radians(turns)])
 CELL, WIDE = 0.3, 120                                                # and seen from above: cm to a cell, cells to a side
 
 
@@ -140,8 +146,8 @@ class Worn:
         return T[t, 0] * (1 - a - b) + T[t, 1] * a + T[t, 2] * b
 
     def out(self, q):
-        """How far points stand out of the hat, 0 for those inside, under its brim, below its edge, or hidden behind the brim from where the game
-        looks: from the front or the side, a little above the eyes. Through the brim counts what is above it."""
+        """How far points stand out of the hat, 0 for those inside, under its brim, below its edge, or hidden behind it from all VIEWS. Through
+        the brim counts what is above it."""
         r = self.room(q)
         d = np.where(r > 90, 0, np.clip(np.minimum(-r, q[..., 1] - self.high[self.cell(q)]), 0, None))
         k = d > 0.1
@@ -200,15 +206,16 @@ def cut(name):
     return out
 
 
-def measure(name, h, cuts):
+def measure(name, h):
     """{measure: a number for every head} in millimetres and degrees."""
+    cuts = [*CUTS, *OTHERS]
     q = Worn(name, h)
     covered = np.nonzero(q.room(h.rest) < 6)[0]
     skin = q.back(h.p[:, covered], h.rest[covered])
     stand = q.out(skin)
     out = {"skin": stand.max(1) * 10}
     out["where"] = h.rest[covered][stand.argmax(1)]
-    through, total = np.zeros((len(cuts), len(h.names))), sum(cuts.values())
+    through = np.zeros((len(cuts), len(h.names)))
     for i, k in enumerate(cuts):
         for p, ix, w, bones, tri, share in cut(k):
             spots = np.einsum("nc,ncd->nd", share, p[tri])
@@ -218,8 +225,9 @@ def measure(name, h, cuts):
                 x = borne(h, p[used], ix[used], w[used], bones)
                 x = np.einsum("nc,hncd->hnd", share[near], x[:, t.reshape(-1, 3)])
                 through[i] = np.maximum(through[i], q.out(q.back(x, spots[near])).max(1) * 10)
-    out["hair"], out["cut"] = through.max(0), np.array(list(cuts))[through.argmax(0)]
-    out["men"] = sum(n * (t > 1) for n, t in zip(cuts.values(), through)) / total * 100
+    out["cuts"], own = through, through[: len(CUTS)]
+    out["hair"], out["cut"] = own.max(0), np.array(cuts)[own.argmax(0)]
+    out["men"] = np.array([*CUTS.values()]) @ (own > 1) / sum(CUTS.values()) * 100
     # ---- the hat itself
     P, rest = q.moved(), q.p
     s = h.rest
@@ -247,12 +255,17 @@ def table(names, h):
     print("%-34s %-8s %6s %6s %7s %7s %5s %5s %5s %5s %5s %5s %5s %9s" % ("", "", "most", "heads", "most", "men", "50%", "95%", "5%", "50%", "95%", "95%", "most", "most"))
     got = {}
     for n in names:
-        r = got[n] = measure(n, h, CUTS)
+        r = got[n] = measure(n, h)
         for kind, k in (("sliders", h.kind == 0), ("people", h.kind == 2)):
             q = lambda a, *p: tuple(np.percentile(a[k], p))
             print("%-34s %-8s %6.1f %5.0f%% %7.1f %6.0f%% %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %9.1f" % (
                 (n if kind == "sliders" else "", kind, r["skin"][k].max(), 100 * (r["skin"][k] > 1).mean(), r["hair"][k].max(), r["men"][k].mean()) + q(r["gap"], 50, 95)
                 + q(r["eyes"], 5, 50, 95) + (np.percentile(np.abs(r["tilt"][k]), 95), np.abs(r["tilt"][k]).max(), r["bend"][k].max())), flush=True)
+    print("\n%-34s %s" % ("hair by cut: heads, most", " ".join("%12s" % k.replace("male_hair_", "") for k in (*CUTS, *OTHERS))))
+    for n, r in got.items():
+        t = r["cuts"][:, h.kind == 2]
+        print("%-34s %s" % (n, " ".join("%6.0f%% %4.1f" % x for x in zip(100 * (t > 1).mean(1), t.max(1)))))
+    print()
     return got
 
 
@@ -263,9 +276,8 @@ def main(args):
         folder = Path(args[i + 1])
         args = args[:i] + args[i + 2 :]
     h = Heads("test")
-    ours = sorted({n.rsplit("_", 1)[0] if not n.endswith("dark_grey") else n[:-10] for n in accessories() if n.startswith("cwp_hat_")})
-    one = {k: next(n for n in accessories() if n.startswith(k)) for k in ours}      # the colours of a hat share its mesh
-    got = table(args or [*VANILLA, *one.values()], h)
+    one = {k: "cwp_hat_%s_%s" % (k, colours[0]) for k, colours in COLOURS.items()}      # the colours of a hat share its mesh
+    got = table([one.get(k, k) for k in args] or [*VANILLA, *one.values()], h)
     for n, r in got.items():
         worst = np.argsort(-(r["skin"] * 3 + r["hair"]))[:3]
         print("%-34s worst: %s" % (n, "; ".join("%s: skin %.1f at (%.0f, %.0f, %.0f), hair %.1f %s, eyes %.0f, tilt %.1f" % (h.names[i], r["skin"][i], *r["where"][i], r["hair"][i], r["cut"][i][10:], r["eyes"][i], r["tilt"][i]) for i in worst)))

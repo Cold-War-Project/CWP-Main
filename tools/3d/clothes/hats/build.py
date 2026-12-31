@@ -161,7 +161,7 @@ entity = {{
 
 # ---------------------------------------------------------------- the hats
 BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6), "panama": dict(shape=blocked.PANAMA, soft_felt=0.5, rings=straw.RINGS),
-           "fedora": dict(shape=blocked.FEDORA, soft_felt=1.0, outline=0.45, stitched=((0.45, "both"),), mesh=dict(crown=780, folds=True), packing=dict(seed=13, tries=200))}
+           "fedora": dict(shape=blocked.FEDORA, soft_felt=1.0, outline=0.45, stitched=((0.45, "both"),), mesh=dict(crown=780, folds=True), packing=dict(seed=17, tries=200))}
 COLOURS = {"homburg": ("black", "dark_grey"), "ushanka": ("dark_grey", "black", "brown"), "songkok": ("black",), "panama": ("natural",), "fedora": ("grey", "brown", "charcoal", "navy")}
 # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
 WISH = {"homburg": (49.25, 0.05, -4.0), "ushanka": (48.2, -0.2, -8.0), "songkok": (48.7, -0.10, -2.5), "panama": (49.25, 0.05, -4.5), "fedora": (49.25, 0.05, -4.5)}
@@ -256,6 +256,8 @@ def furred(name, seat, stem, out, size=1024):
     near, texel = fur.cKDTree(m.p), fur.cKDTree(tx.P[::5])
     tone = look["shade"][::5] / fur.FELT
     p, n, uv, grain, tri = fur.cards(pieces, lambda P: m.grain[near.query(P)[1]], lambda P: tone[texel.query(P, 40)[1]].mean(1))
+    fur.settled(m)
+    fur.rooted(p, n, m)
     lowpoly.tucked(m, "flaps", 0.50, 0.06)
     print("  body %d points, %d triangles; hair %d points, %d triangles" % (len(m.p), len(m.tri), len(p), len(tri)))
     m.tri = np.r_[m.tri, tri + len(m.p)]

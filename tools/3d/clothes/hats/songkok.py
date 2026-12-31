@@ -8,7 +8,7 @@ from scipy.interpolate import PchipInterpolator
 
 import lowpoly as L
 import paint
-from blocked import FINE, TURN, Piece, around, soft, unit
+from blocked import FINE, TURN, Piece, around, leaning, soft, unit
 from felt import named
 from paint import VELVET, bump
 
@@ -100,7 +100,7 @@ class Even:
 def pieces(seed=4):
     W = profile(110, Even(seed))
     out = [Piece("wall", "velvet", W, axis=4.0), Piece("crown", "velvet", lid(W[-1]), up=1), Piece("sweatband", "leather", inside(), inwards=True)]
-    out[0].n = turned_out(out[0])
+    out[0].n = leaning(turned_out(out[0]))
     return out
 
 
@@ -141,7 +141,8 @@ def paint_hat(all_pieces, parts, uvs, head=None, S=512, seed=4):
     velvet = np.isin(name, ("wall", "crown"))
     # the pile lies this way here and that way there, as hands have left it
     brushed = noise(P * [1, 0.55, 1], 3.2) + 0.55 * noise(P * [1, 0.7, 1], 1.4)
-    relief = np.where(velvet, 0.007 * noise(P * [1, 0.6, 1], 3.6), 0)
+    # card is never quite even, least where he takes hold of it, and the velvet over it draws small folds under the upper edge
+    relief = np.where(velvet, 0.026 * noise(P * [1, 0.55, 1], 4.6) + 0.010 * noise(P * [1, 0.7, 1], 2.0), 0)
     # velvet is darkest where one looks straight into its pile, and shines where one looks along it: for somebody who stands in front that is
     # towards the sides and over the edges. The game's light does only a part of that by itself
     aside = np.degrees(np.arccos(np.clip(-tx.N[:, 2] / np.maximum(np.hypot(tx.N[:, 0], tx.N[:, 2]), 1e-6), -1, 1)))
@@ -150,6 +151,9 @@ def paint_hat(all_pieces, parts, uvs, head=None, S=512, seed=4):
     top = high(P[:, 2]) - FOLD[0] * crease(P[:, 0])
     down = top - P[:, 1]
     relief[wall] += (0.006 * bump(P[:, 1] - 0.30, 0.25) + 0.006 * bump(down - 0.45, 0.30))[wall]    # turned in at both edges
+    middle = np.exp(-((P[:, 0] / 1.9) ** 2))                         # in front and behind, where it is folded
+    relief[wall] += ((0.007 + 0.010 * middle) * soft(0.25, 0.7, down) * (1 - soft(1.0, 3.2, down)) * noise(P * [1, 0.16, 1], 0.62))[wall]
+    relief[wall] += (0.022 * np.exp(-((np.abs(P[:, 0]) / 0.16) ** 1.3)) * soft(0.6, 3.0, P[:, 1]))[wall]
     tone[wall] += (1.0 * bump(down, 0.24) + 0.45 * bump(P[:, 1], 0.20))[wall]
     x, y = tx.grain.T
     band = name == "sweatband"

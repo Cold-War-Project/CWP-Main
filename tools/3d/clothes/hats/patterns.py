@@ -148,7 +148,7 @@ HATS = {"homburg_black": ("felt", (0.048, 0.048, 0.051), (0.072, 0.072, 0.077), 
         "fedora_brown": ("felt", (0.255, 0.178, 0.125), (0.315, 0.230, 0.168), (0.140, 0.088, 0.058), (0.190, 0.126, 0.088)),
         "fedora_charcoal": ("felt", (0.124, 0.127, 0.126), (0.166, 0.170, 0.168), (0.055, 0.055, 0.060), (0.080, 0.080, 0.087)),
         "fedora_navy": ("felt", (0.066, 0.078, 0.126), (0.094, 0.109, 0.168), (0.045, 0.052, 0.086), (0.066, 0.075, 0.118))}
-DULL = {h for h in HATS if h.startswith("fedora")}                   # a soft hat has a plain ribbon: silk would shine lighter than dark felt
+DULL = {h for h in HATS if h.startswith(("fedora", "ushanka"))}      # a soft hat has a plain ribbon: silk would shine lighter than dark felt; the tape is cotton
 TAN = (0.560, 0.450, 0.310)                                          # the few darker strands in straw
 
 

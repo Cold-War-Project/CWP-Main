@@ -8,7 +8,7 @@ weaver begins with it; the seam between the two is a closed line of edges within
 import numpy as np
 
 import lowpoly as L
-from blocked import pieces
+from blocked import bound_from, pieces
 from felt import named, rolled
 
 TILE = 13.5                                                          # cm of one repeat of the pattern
@@ -65,8 +65,7 @@ def low(h, target=740, step=8, fine=6):
     C, U = q["crown"].P, q["brim"].P
     start = int(np.nonzero((C[..., 1] - C[:1, :, 1]).max(1) > h.band - 0.30)[0][0])      # the band hides what is lower
     parts = crown(q["crown"], start, step, target)
-    w = L.lengths(U).mean(1)
-    end = int(np.searchsorted(w, w[-1] - h.bound + 0.15))
+    end = bound_from(h, U)                                           # as in felt.low()
     parts += halves(q["brim"], L.pick(U[: end + 1], 4), fine, ROUND["brim"])
     parts += halves(q["under"], L.pick(q["under"].P[: end + 1], 4), fine, ROUND["under"], 0.7)
     edge = rolled(q["binding"], 144)

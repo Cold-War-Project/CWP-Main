@@ -214,6 +214,49 @@ Traps:
 - Black is 16 of 255, which the format holds exactly; other values show blocks under gloss.
 - Both sides share one texture, so no pattern near the middle. Each lens has a chart of its own: mirrored reflections look wrong.
 
+## Hats
+
+Five men's hats of the period, made in `tools/3d/clothes/hats`. **Untested in game, and nobody wears them yet.** They hang on a gene of their own, `cwp_hats`, because vanilla's gene `headgear` is one block that a second file cannot add to. An entry in the group `headgear` of `portrait_modifiers/cwp_headgear.txt` needs two `accessory` blocks (mode as said above): vanilla's gene with `template = no_headgear`, and `cwp_hats` with the template wanted. The group picks one entry for each portrait, so nobody wears two hats.
+
+| Template of the gene `cwp_hats` | What | Points / triangles | Texture |
+|---|---|---|---|
+| 1 `cwp_hat_homburg`, 2 and 3 its colours | stiff felt, one dent, rolled bound brim; black, dark grey | 1,537 / 2,512 | 1024 |
+| 4 `cwp_hat_ushanka`, 5 to 7 | shorn fur, ear flaps tied up; dark grey, black, brown | 1,970 / 2,305, of them 856 / 428 cards of hair | 1024 |
+| 8 `cwp_hat_songkok` | black velvet | 885 / 1,508, one blend shape | 512 |
+| 9 `cwp_hat_panama` | natural straw, folded cloth band | 1,603 / 2,514 | 1024 |
+| 10 `cwp_hat_fedora`, 11 to 14 | soft felt, brim snapped down in front; grey, brown, charcoal, navy | 1,404 / 2,252 | 1024 |
+| 15 `cwp_hat_felt`, 16 `cwp_hat_sober` | mixtures: all homburgs and fedoras; the dark ones only | | |
+
+Template 0 is empty. Vanilla's bowler and boater have 650 and 587 points, its fur-lined `central_asian_01_low` 2,081. Ours spend the rest on thick edges, bow and bound brim, and the ushanka on its outline. The colours of a hat share mesh and textures; colour, felt, ribbon, fur and straw are patterns (`accessory_variations/cwp_hats.txt`), so another colour costs one small palette.
+
+**Building.** Needs the installed game (`CWP_PORTRAITS`), Python as for the suits, no Blender. `python3 build.py [hat]` writes everything, script files included (a minute). After a change of shape in `blocked.py`, `ushanka.py` or `songkok.py` run `seat.py` first: it finds anew how the head carries the hat and writes `seats.json` (some minutes the first time, then ten seconds a hat). It reckons with the mod's own haircuts and stops where they are missing; `CWP_MORE` names another checkout that has them. `hatview.py` draws a man with hat, hair, beard and glasses.
+
+**Fit** (`fit.py`), 260 random people in idle and emotion clips, seen from the front and the sides and from 35 degrees above all round:
+
+| | Skin through, most | Hair through by over 1 mm (European cuts) | The same, African cut | Height over the eyes, 5 to 95 % | Tilt, most | Bend, most |
+|---|---|---|---|---|---|---|
+| vanilla's bowler | 4.2 mm | 40 % of men | 99 % | -12 to +8 mm | 21° | 0 |
+| vanilla's executive hat | 0 | 2 % | 100 % | -7 to +6 mm | 3° | 28 mm |
+| vanilla's `balkan_fur_01` | 0 | 93 % | 94 % | -13 to +8 mm | 7° | 20 mm |
+| homburg, panama, fedora | 0.6 mm (homburg), 0 | 0 | 1, 4 and 9 % | -5 to +5 mm | 4° | 7 to 8 mm |
+| songkok | 0 | 37 %, it has no brim to hide them | 13 % | -6 to +5 mm | 4° | 6 mm |
+| ushanka | 0 | 9 %, all of them the bushy `european_12`, which swells out below the fur | 0 | -1 to +3 mm | 0 | 0 |
+
+What it rests on:
+
+- A hat has to stay one stiff piece, so all its points share one set of weights: half on the two bones at the sides of the skull, spread evenly from left to right (a wider head gets a wider hat), the rest on `head_mid` and `skull`. Vanilla's bowler hangs on `forehead_main`, which turns by up to 24 degrees with the slope of the forehead. The ushanka hangs on `head_mid` alone.
+- All five set the tag `cap1`: the game then takes the flattened version of a haircut. Of vanilla's eleven European styles that leaves `european_05` for five, the winged `european_03` for three, and one each of 04, 10 and 12. `indian_02`, `chinese_01`, `european_15` and the `historical` ones have no such version; the first comes through every hat but the ushanka, the second through all but ushanka and songkok, vanilla's included. **An entry with a hat should therefore set the hairstyle too**, best to one of 05, 04 or 10 or to one of our own: under the songkok the winged cut sticks out 27 mm.
+- The songkok has one blend shape, on `head_bs_forehead_brow_forward_max`: without a brim nothing hides a strong brow. If the game does not pass that name on to an attachment, 0.8 mm of brow shows at that slider's end and nowhere else.
+- With our glasses: no temple comes through a hat; rims touch the homburg's brim on 1 % of heads, fedora and panama never. On 1 to 6 % they reach up in front of the songkok's edge, and on 2 to 9 % the ushanka's fur covers up to 3 mm of the upper rim.
+
+Traps:
+
+- The game's second light stands behind the wearer's left shoulder. From his right it makes a white, broken line of every thin edge whose normals look up: they lean outwards (`leaning` in `blocked.py`).
+- A dent in the side of the crown whose walls are steeper than about 30 degrees goes black away from the light and looks like a hole at portrait size.
+- Next to the crown the three brims stand 6 to 8 mm higher at his right than at his left, to make room for a tuft of `european_03` (`lift`). Look at a changed brim from above, not only from eye level.
+- Two coarse meshes that overlap cut through each other. Felt and bound edge therefore end on one shared line of points.
+- A coarse mesh cuts round edges off, by up to 7 mm on the ushanka's flaps. What lies or stands on it has to be set onto the mesh, not onto the fine shape, or it hangs in the air (`settled` and `rooted` in `fur.py`).
+
 ## What is open
 
 - Untested in game: the calmer sleeves, everything about the narrow suit (its own weaves and ties included), and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
