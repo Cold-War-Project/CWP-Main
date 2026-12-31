@@ -297,9 +297,15 @@ def fill(batch, c):
             entity(batch, c, arg[0], 0, row=arg[1], palette=arg[2], folder=arg[3], pattern=arg[4])
 
 
+def beside(folder, name):
+    """A texture of an .asset. The game finds it by its name alone: the woman's eyes use the man's, which lie in another folder."""
+    here = folder / name
+    return here if here.exists() else next(Path(ROOT).glob("*_head/*/" + os.path.basename(name)), here)
+
+
 def entity(batch, c, name, kind, pal=None, row=0.0, palette=0, folder=None, pattern=0):
     for m, moved, s, e, where in pieces(c, name, folder):
-        p = lambda key: where / first(s, key)
+        p = lambda key: beside(where, first(s, key))
         shader = first(s, "shader")
         mat = dict(kind=kind, tex=[batch.texture(p("texture_diffuse"), True), batch.texture(p("texture_normal"), False),
                                    batch.texture(p("texture_specular"), False), -1, -1], shader=shader, cut=kind == 2 or "alpha" in shader)
