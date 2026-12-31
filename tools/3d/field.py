@@ -114,7 +114,21 @@ MODELS.update({
     "cwp_first_aid_01": ("first_aid", AID, (0.0, 10.0, 4.0), ((0, 0, 1),)),
     "cwp_siege_howitzer_01": ("siege_howitzer", GUN, (0.0, 14.0, 5.0), ((0, 0, 1),)),
 })
+# The ground under a battle, one for each of the six battle dioramas; it takes the place of vanilla's mound, trench and wreck.
+BATTLE = (7000, 2800, 700)
+FIGHTS = ("irregular", "line", "skirmish", "squad", "trench", "mechanized")
+MODELS.update({"cwp_battle_%s_01" % kind: ("battle_" + kind, BATTLE, (0.0, 14.0, 5.0), ((0, 0, 2.05), (-3, -5, 1.5), (3, -5, 1.5))) for kind in FIGHTS})
 SOUND = {"cwp_basecamp_01": "event:/SFX/Ambience/3D/Hub/War/basecamp_diorama"}
+SOUND.update({"cwp_battle_%s_01" % kind: "event:/SFX/Ambience/3D/Hub/War/battle_diorama" for kind in FIGHTS})
+
+
+def standing(name):
+    """Who stands on a battle's ground, from the diorama file, in this space: [(kind, x, y)]."""
+    import re
+    text = (HERE.parent.parent / "gfx/map/army_dioramas/military_diorama_battle.txt").read_text("utf-8-sig")
+    block = text.split("diorama_battle_%s_01 = {" % name.split("_")[2])[1].split("\n}")[0]
+    found = re.findall(r'name = "(\w+?)_\d+_loc"\s*position = \{\s*(\S+)\s+(\S+)\s+(\S+)', block)
+    return [(kind, -float(x), -float(z)) for kind, x, _, z in found if kind in ("infantry", "cavalry", "artillery", "general", "flag")]
 
 
 # ---------------------------------------------------------------- textures
@@ -1222,7 +1236,11 @@ def look(args):
         for obj in objects:
             if "_cutShape" in obj.name:
                 obj.data.materials.append(holed)
-        for x, y in SOLDIERS if dummies else ():
+        for kind, x, y in standing(name) if "battle" in name else ():
+            if kind in ("cavalry", "artillery"):
+                bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, 0.45), scale=(1.6, 3.0, 0.7))
+                bpy.context.object.data.materials.append(grey)
+        for x, y in SOLDIERS if dummies else [q[1:] for q in standing(name) if q[0] in ("infantry", "general")] if "battle" in name else ():
             for r, z0, z1 in ((0.10, 0.0, 0.52), (0.13, 0.52, 0.86), (0.075, 0.88, 1.05)):
                 bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=r, depth=z1 - z0, location=(x, y, (z0 + z1) / 2))
                 bpy.context.object.data.materials.append(grey)

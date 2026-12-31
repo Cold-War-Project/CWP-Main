@@ -32,7 +32,7 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 | Ports, airport; factories, offices, city centres | 5000 / 1800 / 600; 4500 / 1600 / 500 |
 | Flats, houses, old-town blocks, city homes by region | 1600 / 600 / 200 |
 | Village houses; manors | 900 / 320 / 90; 4000 / 1400 / 400 |
-| Harbour fronts, large and small; treaty port | 4500 / 1600 / 500, 2200 / 800 / 250 |
+| Harbour fronts, large and small; treaty port | 4500 / 1600 / 500, 2200 / 800 / 260 |
 | Lighthouses, buoy, coastal battery | limits in `MODELS` of `waterfront.py` |
 | Front-line objects; tanks; guns; aircraft | limits in `field.py`; 3800 / 1400 / 400; 3500 / 1300 / 380; 2800 / 1000 / 300 |
 | Map table objects | about 3500, one level as in vanilla |
@@ -86,7 +86,7 @@ Fields and yards have to be darker than they look right in Blender: the game's o
 
 ## Front lines and map table
 
-- `field.py` builds what stands at a front: barricades, base camp, field hospital, first aid post, ammunition dump. `army.py` builds armour, guns, aircraft and the helicopter, one model per unit type, with idle, attack, defend and defeat states that fire vanilla's gun particles.
+- `field.py` builds what stands at a front: barricades, base camp, field hospital, first aid post, ammunition dump. `army.py` builds armour, guns, aircraft and the helicopter, one model per unit type, with idle, attack, defend and defeat states that fire vanilla's gun particles. `field.py` also builds the six battle grounds (`cwp_battle_*`), attached in `military_diorama_battle.txt`; soldiers, tanks and guns there all stand at height 0, because the ground is flat with banks in front of them.
 - `gfx/map/front_entities/cwp_*` ties an entity to unit types and a group; `gfx/map/army_dioramas` has the places and says which `combat_unit_group` and which group of entities fill each. Until 2026-12-31 the armour group was attached nowhere and aviation had places but no entities, so neither showed. Armour now uses the old cavalry places, spread out because a tank is 3 units long; aircraft and helicopters have places in the air.
 - `desk_*.py` build the objects on the map table. Vanilla draws them with `FLATLIGHT`: no sun, gloss or relief, so light and shadow are baked into the diffuse with Cycles, lamp at the upper left. `look.py` does not show them as the game does.
 

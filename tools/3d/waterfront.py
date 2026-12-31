@@ -19,7 +19,7 @@ import kit
 import pdxdata
 
 # mesh: (file in models/, argument of its build() or None, triangles)
-CENTRE, SMALL = (4500, 1600, 500), (2200, 800, 250)
+CENTRE, SMALL = (4500, 1600, 500), (2200, 800, 260)
 MODELS = {"cwp_port_centre_%s_%02d" % (region, i): ("port_centre_" + region, i, CENTRE if i == 1 else SMALL)
           for region in ("europe", "latin", "asia", "arab", "africa") for i in (1, 2)}
 MODELS.update({
