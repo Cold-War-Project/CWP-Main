@@ -1,4 +1,6 @@
-# Landing work on CWP2
+# Landing work
+
+**Read this first (2026-12-31).** Nothing lands until Jack has seen it and says so, and in-game tests wait until Jack says a release is coming ([maintainers.md](maintainers.md), "Decisions"). The base is `dev` (0.3.3), and work is collected on the next update's branch. Where the steps below name `CWP2` or `next-patch` as the target, read the update's branch.
 
 **One Forge session, cloud threads** (Jack, 2026-12-14; replaces the 2026-11-17 local-only rule). Only the staging session runs on Forge: it owns the game, the queue and landing. Every other thread works in the cloud and pushes its feature branch to the GitHub remote (`git push -u origin <area>/<topic>`). Pushing a branch emails nobody; **opening a pull request does, so PRs, PR comments and PR edits are only for changes to `dev` or `main`/`master`**. Tested commits reach `CWP2` only through the staging session. Branches that already live in local Forge worktrees stay there until they land.
 
@@ -6,18 +8,18 @@ Older PRs that are still open stay untouched; when their tested commits land on 
 
 ## 1. Work on a feature branch
 
-In the cloud: branch from `origin/next-patch` (the next Workshop patch; `CWP2` is kept equal to it, see [maintainers.md](maintainers.md)), commit as you go, and push the branch to `origin` (never to `CWP2`, `dev` or `main`). Push again after every fix: the staging session tests whatever the remote branch head is when its batch is built.
+In the cloud: branch from `origin/dev` (or the update branch the work belongs to, see [maintainers.md](maintainers.md)), commit as you go, and push the branch to `origin` (never to `CWP2`, `dev` or `main`). Push again after every fix: the staging session tests whatever the remote branch head is when its batch is built.
 
 ```bash
-git fetch origin next-patch
-git switch -c <area>/<topic> origin/next-patch
+git fetch origin dev
+git switch -c <area>/<topic> origin/dev
 # ... commits ...
 git push -u origin <area>/<topic>
 ```
 
 ## 2. Before you queue it
 
-1. Rebased on the latest `origin/next-patch`.
+1. Up to date with the branch it started from.
 2. `python3 .claude/tools/check_mod.py <every path you touched>` is clean.
 3. `python3 .claude/tools/check_bar_tooltips.py` passes (a choice that moves a journal entry's bar says by how much), `python3 .claude/tools/check_tooltip_voice.py` passes (tooltips in the active voice), and `python3 .claude/tools/check_loc.py` passes (every key has English text; the same check runs on every pull request), and every key you reference exists in the mod (grep).
 4. On Forge only (the staging session): a quick launch with `cwp-vic` if needed: main menu reached, no new lines in `cwp-vic errors`, canary clean ([forge-testing.md](forge-testing.md)).
@@ -48,7 +50,7 @@ cwp-integrate land <branch|PR#> ...   # merges each item's TESTED commit into CW
 cwp-integrate dequeue <branch> ...
 ```
 
-No approval needed for this (Jack, 2026-11-17). Commits made after the build wait for the next round. The integration owner lands; threads do not push to `CWP2` themselves. After a landing that touched shared files, the coordinator tells the other threads to rebase.
+Only what Jack has said goes in. Commits made after the build wait for the next round. The integration owner lands; threads do not push to `CWP2` themselves. After a landing that touched shared files, the coordinator tells the other threads to rebase.
 
 **Then clean up your worktree.** Once your branch is on `CWP2` and no queued run or `cwp-runs` request still uses it, remove it: `git -C ~/forge/CWP-Main worktree remove ~/forge/worktrees/<area>` (it refuses a tree with uncommitted changes, so commit or discard first). Never remove `integration`, `land` or `runs-<sha>` trees (staging and the `cwp-runs` dispatcher own them). The branch stays. Each worktree is about 2 GB on a shared disk that the test runs need.
 

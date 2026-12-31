@@ -16,4 +16,4 @@ Journal entry icons (`event_icons/cwp_*.dds`) are the cut-outs at 152x152 (150 p
 
 `controlled_access_highway` is `own/motorway_sign.svg` rendered at 1000 px and given `photo_icon.icon()`'s shadow; `autonomous_swarms` is one cut-out placed three times.
 
-Needs `numpy`, `opencv-python-headless`, `pillow`, `resvg-py`, and for photos `onnxruntime`. Every icon made from someone else's picture gets a row in `gfx/interface/icons/icon_sources.csv` and, unless it is public domain or CC0, its author in `credits.txt`. Accepted licences: public domain, CC0, CC BY and plain attribution. Not share-alike, non-commercial or no-derivatives.
+Needs `numpy`, `opencv-python-headless`, `pillow`, `resvg-py`, and for photos `onnxruntime`. Every icon made from someone else's picture gets a row in `gfx/interface/icons/icon_sources.csv` and, unless it is public domain or CC0, its author in `credits.txt`. Accepted licences: public domain, CC0, CC BY, CC BY-SA and plain attribution (the one rule for all outside art, `.claude/rules/gui-gfx.md`). Not non-commercial or no-derivatives.
