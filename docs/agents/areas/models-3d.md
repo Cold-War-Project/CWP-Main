@@ -78,7 +78,7 @@ Fields and yards have to be darker than they look right in Blender: the game's o
 
 ## Rules
 
-- Paradox's meshes and textures, changed or not, never go in the repo. Reuse them by entity name.
+- A Paradox mesh or texture may go in the repo only when we have materially changed it, as is usual in modding (Jack, 2026-12-31); list it in the table below as "based on vanilla's" with the file's name. An unchanged one never does: reuse it by entity or file name.
 - An outside model or texture needs a licence that allows changes and redistribution (CC0, CC BY, CC BY-SA), confirmed on the model's own page. Record it in the table below in the same commit. No NC, ND, "editorial" or "personal use" licences, and nothing ripped from another game.
 - No real airline, company or maker's marks.
 
