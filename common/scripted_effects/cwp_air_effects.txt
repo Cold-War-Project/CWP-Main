@@ -7,7 +7,9 @@
 # cwp_air_n_S battalions, _up_S aircraft points of the armies, _need_S air battalions, _rw_S runways in reach,
 # _wg_S points that need no runway (interceptors, drones, carriers), _ad_S air defense, _sup_S technologies that suppress the
 # enemy's air defense (0 to 3), _air_S points that really fly, _gr_S air defense after suppression, _opp_S what the other
-# side has to beat, _lv_S 0 to 2, _deny_S 1 if this side denies.
+# side has to beat, _lv_S 0 to 2, _deny_S 1 if this side denies, _step_S 1 to 6: the technology of the country that brings most
+# of the side's aircraft (cwp_air_technology_step).
+# On a country, only while a front is counted: cwp_air_flown, its aircraft points there.
 
 # No scope
 cwp_air_world_update = {
@@ -80,6 +82,8 @@ cwp_air_front_update = {
 	clear_global_variable_list = cwp_air_near
 	clear_global_variable_list = cwp_air_home
 	clear_global_variable_list = cwp_air_owners
+	clear_global_variable_list = cwp_air_flyers_a
+	clear_global_variable_list = cwp_air_flyers_d
 
 	every_scope_state = {
 		region = {
@@ -150,6 +154,8 @@ cwp_air_front_update = {
 			every_scope_general = { cwp_air_clear_general = yes }
 		}
 	}
+	cwp_air_forget_flyers = { S = a }
+	cwp_air_forget_flyers = { S = d }
 }
 
 cwp_air_reset_side = {
@@ -162,10 +168,15 @@ cwp_air_reset_side = {
 	set_local_variable = { name = cwp_air_sup_$S$ value = 0 }
 	set_local_variable = { name = cwp_air_lv_$S$ value = 0 }
 	set_local_variable = { name = cwp_air_deny_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_step_$S$ value = 1 }
 }
 
 # Military formation scope, needs scope:cwp_air_owner. S = side
 cwp_air_count_army = {
+	set_local_variable = {
+		name = cwp_air_before
+		value = { value = local_var:cwp_air_up_$S$ add = local_var:cwp_air_wg_$S$ }
+	}
 	change_local_variable = { name = cwp_air_n_$S$ add = num_units }
 	if = {
 		limit = {
@@ -247,6 +258,34 @@ cwp_air_count_army = {
 		limit = { has_mobilization_option = mobilization_option:mobilization_option_drone_swarms }
 		change_local_variable = { name = cwp_air_wg_$S$ add = { value = num_units multiply = 0.2 } }
 	}
+	set_local_variable = {
+		name = cwp_air_gain
+		value = { value = local_var:cwp_air_up_$S$ add = local_var:cwp_air_wg_$S$ subtract = local_var:cwp_air_before }
+	}
+	cwp_air_note_flyer = { S = $S$ }
+}
+
+# Needs scope:cwp_air_owner and cwp_air_gain: aircraft points this country brings to the side
+cwp_air_note_flyer = {
+	if = {
+		limit = { local_var:cwp_air_gain > 0 }
+		if = {
+			limit = {
+				NOT = { is_target_in_global_variable_list = { name = cwp_air_flyers_$S$ target = scope:cwp_air_owner } }
+			}
+			add_to_global_variable_list = { name = cwp_air_flyers_$S$ target = scope:cwp_air_owner }
+			scope:cwp_air_owner = { set_variable = { name = cwp_air_flown value = 0 } }
+		}
+		scope:cwp_air_owner = { change_variable = { name = cwp_air_flown add = local_var:cwp_air_gain } }
+	}
+}
+
+cwp_air_forget_flyers = {
+	every_in_global_list = {
+		variable = cwp_air_flyers_$S$
+		remove_variable = cwp_air_flown
+	}
+	clear_global_variable_list = cwp_air_flyers_$S$
 }
 
 # Country scope: the side has the suppression of its best member
@@ -346,6 +385,8 @@ cwp_air_add_base = {
 	if = {
 		limit = { var:cwp_air_wg > 0 }
 		scope:cwp_air_owner = { cwp_air_count_suppression = { S = $S$ } }
+		set_local_variable = { name = cwp_air_gain value = var:cwp_air_wg }
+		cwp_air_note_flyer = { S = $S$ }
 	}
 }
 
@@ -362,12 +403,15 @@ cwp_air_count_carriers = {
 				divide = { value = local_var:cwp_air_coasts min = 1 }
 			}
 		}
+		set_local_variable = { name = cwp_air_gain value = local_var:cwp_air_deck }
 		if = {
 			limit = { scope:cwp_air_war = { is_on_defending_side = scope:cwp_air_owner } }
 			change_local_variable = { name = cwp_air_wg_d add = local_var:cwp_air_deck }
+			cwp_air_note_flyer = { S = d }
 		}
 		else = {
 			change_local_variable = { name = cwp_air_wg_a add = local_var:cwp_air_deck }
+			cwp_air_note_flyer = { S = a }
 		}
 	}
 }
@@ -382,6 +426,8 @@ cwp_air_solve = {
 	cwp_air_solve_level = { S = d E = a HELD = -1 }
 	cwp_air_solve_denial = { S = a E = d }
 	cwp_air_solve_denial = { S = d E = a }
+	cwp_air_solve_step = { S = a }
+	cwp_air_solve_step = { S = d }
 	cwp_air_solve_mark = { S = a E = d }
 	cwp_air_solve_mark = { S = d E = a }
 }
@@ -488,15 +534,32 @@ cwp_air_solve_denial = {
 	}
 }
 
+# Whose technology counts: that of the country with the most aircraft points, so that one modern squadron does not lift a
+# whole coalition. Only asked for the side that holds the air
+cwp_air_solve_step = {
+	if = {
+		limit = { local_var:cwp_air_lv_$S$ >= 1 }
+		set_local_variable = { name = cwp_air_most value = 0 }
+		every_in_global_list = {
+			variable = cwp_air_flyers_$S$
+			if = {
+				limit = { var:cwp_air_flown > local_var:cwp_air_most }
+				set_local_variable = { name = cwp_air_most value = var:cwp_air_flown }
+				set_local_variable = { name = cwp_air_step_$S$ value = cwp_air_technology_step }
+			}
+		}
+	}
+}
+
 # Front scope
 cwp_air_apply = {
 	set_local_variable = { name = cwp_air_scale value = cwp_air_effect_scale }
+	set_local_variable = { name = cwp_air_soft value = 0 }
 	if = {
 		limit = { scope:cwp_air_war = { cwp_air_war_is_softened = yes } }
 		change_local_variable = { name = cwp_air_scale multiply = 0.5 }
+		set_local_variable = { name = cwp_air_soft value = 1 }
 	}
-	set_local_variable = { name = cwp_air_scale_top value = local_var:cwp_air_scale }
-	change_local_variable = { name = cwp_air_scale_top multiply = 1.5 }
 	every_military_formation = {
 		limit = { is_army = yes }
 		owner = { save_scope_as = cwp_air_owner }
@@ -527,76 +590,129 @@ cwp_air_mark_general = {
 		}
 		cwp_air_clear_general = yes
 		if = {
-			limit = { local_var:cwp_air_mark_$S$ > 0 }
+			limit = {
+				local_var:cwp_air_kind_$S$ > 0
+				local_var:cwp_air_scale > 0
+			}
 			set_variable = { name = cwp_air_mark value = local_var:cwp_air_mark_$S$ months = 3 }
-		}
-		if = {
-			limit = { local_var:cwp_air_mark_$S$ = 5 }
-			add_modifier = { name = cwp_air_supremacy months = 4 multiplier = local_var:cwp_air_scale }
-		}
-		else_if = {
-			limit = { local_var:cwp_air_mark_$S$ = 4 }
-			add_modifier = { name = cwp_air_superiority months = 4 multiplier = local_var:cwp_air_scale }
-		}
-		else_if = {
-			limit = { local_var:cwp_air_mark_$S$ = 3 }
-			add_modifier = { name = cwp_air_enemy_control months = 4 multiplier = local_var:cwp_air_scale_top }
-		}
-		else_if = {
-			limit = { local_var:cwp_air_mark_$S$ = 2 }
-			add_modifier = { name = cwp_air_enemy_control months = 4 multiplier = local_var:cwp_air_scale }
-		}
-		else_if = {
-			limit = { local_var:cwp_air_mark_$S$ = 1 }
-			add_modifier = { name = cwp_air_denial months = 4 multiplier = local_var:cwp_air_scale }
+			# Read by the battle conditions, the alert and the AI, for as long as the modifier lasts
+			set_variable = { name = cwp_air_kind value = local_var:cwp_air_kind_$S$ months = 4 }
+			if = {
+				limit = { local_var:cwp_air_kind_$S$ = 1 }
+				add_modifier = { name = cwp_air_denial months = 4 multiplier = local_var:cwp_air_scale }
+			}
+			else = {
+				cwp_air_add_step = { S = $S$ N = 1 }
+				cwp_air_add_step = { S = $S$ N = 2 }
+				cwp_air_add_step = { S = $S$ N = 3 }
+				cwp_air_add_step = { S = $S$ N = 4 }
+				cwp_air_add_step = { S = $S$ N = 5 }
+				cwp_air_add_step = { S = $S$ N = 6 }
+				if = {
+					limit = {
+						local_var:cwp_air_soft = 0
+						local_var:cwp_air_kind_$S$ <= 3
+						local_var:cwp_air_bonus_step_$S$ >= 3
+					}
+					set_variable = { name = cwp_air_command_hit value = yes months = 4 }
+				}
+			}
 		}
 	}
 }
 
-# What the generals of a side get: 5 supremacy, 4 superiority, 3 and 2 the enemy's, 1 denial, 0 nothing
+# N = step of technology
+cwp_air_add_step = {
+	if = {
+		limit = { local_var:cwp_air_bonus_step_$S$ = $N$ }
+		if = {
+			limit = { local_var:cwp_air_kind_$S$ = 5 }
+			add_modifier = { name = cwp_air_supremacy_$N$ months = 4 multiplier = local_var:cwp_air_scale }
+		}
+		else_if = {
+			limit = { local_var:cwp_air_kind_$S$ = 4 }
+			add_modifier = { name = cwp_air_superiority_$N$ months = 4 multiplier = local_var:cwp_air_scale }
+		}
+		else_if = {
+			limit = { local_var:cwp_air_kind_$S$ = 3 }
+			add_modifier = { name = cwp_air_enemy_supremacy_$N$ months = 4 multiplier = local_var:cwp_air_scale }
+		}
+		else_if = {
+			limit = { local_var:cwp_air_kind_$S$ = 2 }
+			add_modifier = { name = cwp_air_enemy_superiority_$N$ months = 4 multiplier = local_var:cwp_air_scale }
+		}
+	}
+}
+
+# What the generals of a side get: 5 supremacy, 4 superiority, 3 and 2 the enemy's, 1 denial, 0 nothing. The mark holds that and
+# the step of the side that holds the air, in tens
 cwp_air_solve_mark = {
+	set_local_variable = { name = cwp_air_kind_$S$ value = 0 }
+	set_local_variable = { name = cwp_air_bonus_step_$S$ value = 0 }
+	if = {
+		limit = { local_var:cwp_air_lv_$S$ >= 1 }
+		set_local_variable = { name = cwp_air_kind_$S$ value = { value = local_var:cwp_air_lv_$S$ add = 3 } }
+		set_local_variable = { name = cwp_air_bonus_step_$S$ value = local_var:cwp_air_step_$S$ }
+	}
+	else_if = {
+		limit = { local_var:cwp_air_lv_$E$ >= 1 }
+		set_local_variable = { name = cwp_air_kind_$S$ value = { value = local_var:cwp_air_lv_$E$ add = 1 } }
+		set_local_variable = { name = cwp_air_bonus_step_$S$ value = local_var:cwp_air_step_$E$ }
+	}
+	else_if = {
+		limit = { local_var:cwp_air_deny_$S$ = 1 }
+		set_local_variable = { name = cwp_air_kind_$S$ value = 1 }
+	}
 	set_local_variable = {
 		name = cwp_air_mark_$S$
-		value = {
-			value = 0
-			if = {
-				limit = { local_var:cwp_air_lv_$S$ >= 1 }
-				value = local_var:cwp_air_lv_$S$
-				add = 3
-			}
-			else_if = {
-				limit = { local_var:cwp_air_lv_$E$ >= 1 }
-				value = local_var:cwp_air_lv_$E$
-				add = 1
-			}
-			else_if = {
-				limit = { local_var:cwp_air_deny_$S$ = 1 }
-				value = 1
-			}
-		}
+		value = { value = local_var:cwp_air_bonus_step_$S$ multiply = 10 add = local_var:cwp_air_kind_$S$ }
 	}
 }
 
+# Only a general who carries one of our modifiers is looked at
 cwp_air_clear_general = {
 	if = {
 		limit = { has_variable = cwp_air_mark }
 		remove_variable = cwp_air_mark
 	}
 	if = {
-		limit = { has_modifier = cwp_air_supremacy }
-		remove_modifier = cwp_air_supremacy
+		limit = { has_variable = cwp_air_kind }
+		remove_variable = cwp_air_kind
+		if = {
+			limit = { has_variable = cwp_air_command_hit }
+			remove_variable = cwp_air_command_hit
+		}
+		if = {
+			limit = { has_modifier = cwp_air_denial }
+			remove_modifier = cwp_air_denial
+		}
+		else = {
+			cwp_air_clear_step = { N = 1 }
+			cwp_air_clear_step = { N = 2 }
+			cwp_air_clear_step = { N = 3 }
+			cwp_air_clear_step = { N = 4 }
+			cwp_air_clear_step = { N = 5 }
+			cwp_air_clear_step = { N = 6 }
+		}
 	}
+}
+
+cwp_air_clear_step = {
 	if = {
-		limit = { has_modifier = cwp_air_superiority }
-		remove_modifier = cwp_air_superiority
+		limit = { has_modifier = cwp_air_supremacy_$N$ }
+		remove_modifier = cwp_air_supremacy_$N$
 	}
-	if = {
-		limit = { has_modifier = cwp_air_enemy_control }
-		remove_modifier = cwp_air_enemy_control
+	else_if = {
+		limit = { has_modifier = cwp_air_superiority_$N$ }
+		remove_modifier = cwp_air_superiority_$N$
 	}
-	if = {
-		limit = { has_modifier = cwp_air_denial }
-		remove_modifier = cwp_air_denial
+	else_if = {
+		limit = { has_modifier = cwp_air_enemy_supremacy_$N$ }
+		remove_modifier = cwp_air_enemy_supremacy_$N$
+	}
+	else_if = {
+		limit = { has_modifier = cwp_air_enemy_superiority_$N$ }
+		remove_modifier = cwp_air_enemy_superiority_$N$
 	}
 }
 
