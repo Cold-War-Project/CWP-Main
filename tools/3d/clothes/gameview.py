@@ -49,10 +49,9 @@ def find_asset(entity, roots=None):
 
 def wear_file(path, entity=None):
     tree = script(path)
-    for e in every(tree, "entity"):
+    for e in every(tree, "pdxmesh") + every(tree, "entity"):
         _assets[first(e, "name")] = (Path(path).parent, tree, e)
-        entity = entity or first(e, "name")
-    return _assets[entity]
+    return _assets[entity or first(every(tree, "entity")[0], "name")]
 
 
 _variations = None
@@ -275,6 +274,8 @@ def fill(batch, c):
 
 def entity(batch, c, name, kind, pal=None, row=0.0, palette=0, folder=None, pattern=0):
     folder, tree, e = wear_file(folder, name) if folder else find_asset(name)
+    if first(e, "pdxmesh") not in [first(p, "name") for p in every(tree, "pdxmesh")]:      # an entity of ours on a mesh of the game's
+        folder, tree, _ = find_asset(first(e, "pdxmesh"), [Path(ROOT)])
     px = next(p for p in every(tree, "pdxmesh") if first(p, "name") == first(e, "pdxmesh"))
     files = {first(b, "id"): folder / first(b, "type") for b in every(px, "blend_shape")}
     moved = [(files[first(a, "blend_shape")], c.shapes[first(a, "name")[8:]]) for a in every(e, "attribute")
