@@ -172,6 +172,8 @@ Read this before a wide 1970s suit or a woman's suit. The narrow suit was made f
 - The narrow suit's proportions come from written measurements of period garments, not from pictures.
 - How often it is worn. `cwp_modern_suit_clothes` has weight 4000 and competes with every other entry that is valid for the character. Portraits show officeholders indoors, so the winter overcoats (DLC) are only for western agitators without office, and the executives' fur-lined overcoat (DLC) only for capitalist pops:
 
+  **The table and the shares below do not hold in the game**: the highest weight always wins ([how the rules hang together](#how-the-rules-hang-together)), so whoever has 4000 beside 1000 always wears the 4000, and equal weights are even draws. They say what was meant.
+
   | Character (civilian man, no regional dress) | Share |
   |---|---|
   | Western leader or politician, business leaders included, all year | 4 in 5 |
@@ -223,7 +225,7 @@ Who, where and from when stands in `common/scripted_triggers/cwp_portrait_field_
 | Revolutionary agitators under 30 | The same regions | 1959, in communist countries as the soldiers | always; at 30 they put on a suit |
 | Radical, pacifist, green and revolutionary agitators under 30, always bareheaded | The West and Japan | 1965 to 1994 | the same |
 
-| Cloth | Who | From when | Share of the soldiers' and officers' jackets |
+| Cloth | Who | From when | Share of the soldiers' jackets (officers' within a tenth of it) |
 |---|---|---|---|
 | Plain, always exactly one | `olive_drab`: the USA until 1953, Japan, South Korea, China and Taiwan while not communist (but not Hong Kong, Singapore and Macao), Greece, Turkey, Latin America until 1960. `khaki`: the Soviet army, Arab countries, Iran, Afghanistan, Pakistan, North Korea. `grey_green`: Central, Northern and Eastern Europe, Italy. `olive`: all others | 1950 | the rest |
 | `leaf` | USA | 1967 to 1981 | 1 in 4 |
@@ -249,7 +251,7 @@ On the head, with the field jacket:
 | | USA: green from September 1961, maroon from 1973, black from 1975 | 1 in 12; no commanders |
 | | USA, black for the whole army, June 2001 to June 2011 | 1 in 2 |
 | | Pops of communist countries from 1963: black, maroon; in Latin America and the Caribbean, after Cuba's militia, olive as well; China olive from May 2000. Generals only the olive one | 1 in 12; Latin America 1 in 4; China 1 in 2; generals 1 in 2 |
-| Beret with the jacket | Invented guerrilla leaders from 1956 (black, olive, from 1970 red), not Iranians, Afghans and Kurds | 1 in 2; none where a hat of their people weighs more, such as the keffiyeh |
+| Beret with the jacket | Invented guerrilla leaders from 1956 (black, olive, from 1970 red), not Iranians, Afghans and Kurds | 1 in 2; 1 in 3 where a hat of their people weighs the same, none where it weighs more, such as the keffiyeh |
 | Their own beret | Guevara and Saddam Hussein (as ruler) black, Sankara maroon, Chávez red | always |
 | | Montgomery black **with every uniform, the officers' khaki tunic included**. A deliberate exception to "no beret with a dress tunic": it is how he was known | always |
 
@@ -257,12 +259,12 @@ Western soldiers have no helmet, because vanilla has none that fits them: the nu
 
 ### How the rules hang together
 
-- **The highest weight wins.** `selection_behavior = weighted_random` does not draw in proportion to the weights: the game puts on the entry with the highest weight, and only entries of the same weight are drawn by lot. Seen in the game in December 2026. A suit with 4,000 beside 1,000: 13 of 13 leaders in it. Lizard with 8,000 beside 10,000 and berets with 1,000 to 2,500 beside 18,000: none on any of nine French soldiers, at a twentieth of the weights either. Haircuts with 1,000,000 each: both, about half and half. (No source says so; it is what every picture so far fits.) So an entry that weighs less than another of the same man **never shows**. Three ways to unequal shares, all in use here, and all right even if the game should draw in proportion after all:
+- **The highest weight wins.** `selection_behavior = weighted_random` does not draw in proportion to the weights: the game puts on the entry with the highest weight, and only entries of the same weight are drawn by lot. Seen in the game in December 2026. A suit with 4,000 beside 1,000: 13 of 13 leaders in it. Lizard with 8,000 beside 10,000 and berets with 1,000 to 2,500 beside 18,000: none on any of nine French soldiers, at a twentieth of the weights either. Haircuts with 1,000,000 each: both, about half and half. Vanilla's files are written for it: `japanese_common_clothes` weighs 90 beside the usual 100 and "should be overwritten by all other cases", and hats of which "it is extremely important that this hat is worn" lie just above the rest. So an entry that weighs less than another of the same man **never shows**. Three ways to unequal shares, all in use here (for soldiers', officers' and commanders' field dress they are right even if the game should draw in proportion after all):
   - Pops: the number of the portrait (below) leaves only one kind of thing, in bands of numbers (`cwp_portrait_field_number_*`).
   - Characters: one entry with `range = { 0 1 }` on a template of our gene, whose own numbers are the shares, `empty` for none. The five cloths of the first suit show that this draw does work.
   - Equal weights for an even draw.
 - **One trigger settles it: `cwp_portrait_field_dress`**, for soldiers' and officers' pops, commanders in the field and the leaders known in olive. The game draws clothes, headgear and hair from three groups that know nothing of each other; all three ask it. Every weight of ours is multiplied by 1,000 for these men, so a settled one weighs about 10,000,000 (hair a flat 1,000,000); that lifts it above the other uniforms, 20,000 to 22,000 each. Another uniform that must not meet field dress asks for `cwp_portrait_field_dress = no`, as `cwp_portrait_officer_own` does.
-- For a pop the trigger reads the number from 0 to 100 that the game keeps for its portrait, `pop_weight_modifier_scale` (vanilla makes it fat or thin with it): 30 to 45 are in field dress, soldiers up to 65, and from 1992 officers up to 55 and soldiers up to 80. The overweight and the thinnest therefore never are. The same number settles who of them wears a helmet (`cwp_portrait_field_pop_helmet`), a beret (`cwp_portrait_field_pop_beret`) or camouflage (`cwp_portrait_field_pop_camouflaged`). The bands of the cloth cut across those of the hats, so that every pair occurs.
+- For a pop the trigger reads the number from 0 to 100 that the game keeps for its portrait, `pop_weight_modifier_scale` (vanilla makes it fat or thin with it): 30 to 45 are in field dress, soldiers up to 65, and from 1992 officers up to 55 and soldiers up to 80. The overweight and the thinnest therefore never are. The same number settles who of them wears a helmet (`cwp_portrait_field_pop_helmet`), a beret (`cwp_portrait_field_pop_beret`) or camouflage (`cwp_portrait_field_pop_camouflaged`). The bands of the cloth cut across those of the hats, so that among soldiers every pair of cloth and hat occurs.
 - Guerrilla leaders and agitators are not in it. Their jacket has a weight above civilian clothes and below a uniform tunic, and a tag decides about the hat: the jackets set `cwp_field_jacket`, a `_with_jacket` beret asks for it in `required_tags` and shows nothing without it. **To be seen in the game:** vanilla passes tags from hats to hair and beards, never from clothes to a hat. If the engine does not do it, these men simply go bareheaded.
 - Berets and helmets have a gene of their own (`common/genes/cwp_genes_field_headgear.txt`), because vanilla's `headgear` cannot be added to without overwriting its file. An entry that puts one on also sets `headgear` to `no_headgear`. All of it is `mode = add`: with `replace` a garment of ours stays invisible (only hair is `replace`, as in vanilla).
 - The jacket's entries set `medals` to `no_medals`: pinned to a uniform's chest, they would hang over the open collar.
