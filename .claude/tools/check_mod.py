@@ -52,6 +52,8 @@ Checks
      week or month (running_cost.py ranks them all; docs/agents/areas/performance.md has the cheaper forms).
  17. Modifier type colours: `color` is good, bad or neutral. The game shows any other word as bad (a bonus turns
      red)
+ 18. Portrait modifiers name genes, templates and accessories that exist (check_portraits.py), when the targets include
+     gfx/portraits, common/genes, or the whole mod
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -787,6 +789,11 @@ def main():
         check_log_faults()
         import running_cost
         warnings.extend(f'{f}:1: warning: {m}' for f, m in running_cost.faults())
+    looks = ('gfx/portraits', 'common/genes')
+    if not sys.argv[1:] or any(rel(t) in ('.', 'gfx', 'common') or rel(t).startswith(looks) for t in targets):
+        import check_portraits
+        for p, line, msg in check_portraits.check():
+            report(p, line, msg)
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)

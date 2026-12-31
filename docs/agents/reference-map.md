@@ -117,5 +117,5 @@ The third column names the chapters that go deeper than the area guide: **M** = 
 | `gui-gfx.md` | `gui/`, `gfx/`, icons, map graphics, themes, music and sound | M 13 |
 | `defines-and-misc.md` | defines, messages, alerts, named colors, labels, map mode defaults, scripted tests | M 06 (defines), 14 |
 
-On-demand references in `.claude/reference/`: `debugging.md` (log triage, console, validation), `vanilla-fields.md` (every field vanilla uses per folder), `vanilla-script-tokens.md` (prefixes, iterators, trigger/effect names seen in vanilla), `vanilla-on-actions.md` (every code-fired on_action with its scopes).
+On-demand references in `.claude/reference/`: `debugging.md` (log triage, console, validation), `vanilla-fields.md` (every field vanilla uses per folder), `vanilla-script-tokens.md` (prefixes, iterators, trigger/effect names seen in vanilla), `vanilla-on-actions.md` (every code-fired on_action with its scopes), `vanilla-gene-templates.txt` (portrait gene templates and their men's pieces, read by `check_portraits.py`).
 
