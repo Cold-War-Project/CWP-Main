@@ -49,10 +49,11 @@ How a war ended is read from four hooks (`on_won_war`, `on_lost_war`, `on_capitu
 
 ## The AI, the dial, and the tuned wars
 
-`cwp_exp_ai_dial` (`common/script_values/cwp_exp_values.txt`): 0 = never, 1 = normal, 2 = twice as often and also in tuned wars. It does not bind players.
+`cwp_exp_ai_dial` (`common/script_values/cwp_exp_values.txt`): 0 = never, 1 = normal, 2 = twice as often and without the limits on tuned wars. It does not bind players.
 
 - **Closed to everybody** (`cwp_exp_war_has_own_content`): the Chinese Civil War, and every war led by a colony fighting its overlord, by a country with `cwp_guerrilla_war`, or by one with its own decolonization entry (`cwp_has_own_decolonization_path`). That covers Indochina, Indonesia and Algeria.
-- **Closed to the AI below dial 2** (`cwp_exp_leader_is_tuned`): divided nations (Korea, later Vietnam), Katanga, the Arab-Israeli wars. A player may send an army there, and an AI may then send arms, but volunteers only at dial 2. For a Korea like 1950 with both armies set the dial to 2 and read `tmpl_divided_nation` in the ledger.
+- **Open to the AI only when the client is losing badly** (Jack, 2026-12-31; `cwp_exp_ai_may_enter_war_of`): Katanga and the Arab-Israeli wars, at 15% of the client's land occupied or war support under 20 (5% and 40 elsewhere). Untested. A run must show that outside armies stay the exception and that `katanga` still ends inside its target shares; Arab-Israeli wars have no target shares of their own, so read their endings in the war list. Both numbers are the dial for how often.
+- **Closed to the AI below dial 2**: divided nations (Korea, later Vietnam), which have intervention events of their own. A player may send an army there, and an AI may then send arms, but volunteers only at dial 2. For a Korea like 1950 with both armies set the dial to 2 and read `tmpl_divided_nation` in the ledger.
 - **Sends** only to its own camp, bloc or pact partner of lower rank that has 5% of its land occupied or war support under 40; at peace itself, 30 battalions and more than the client, debt at most 30% of its limit, positive income, legitimacy 35, and able to reach the client. Not where a nuclear power or a camp leader fights on the other side, unless it borders the client; as a neighbor of the war it prefers volunteers there. At most one new AI commitment in the world every 12 months (`cwp_exp_ai_recent`). That limits the offers only: volunteers sent in answer to an expedition (`cwp_exp.5`) come on top and start the 12 months anew.
 - **Leaves**: always when the aims are reached; when war support falls under 25, or under 45 after three years; when debt passes 60% or it defaults. Usually by handover.
 
@@ -73,7 +74,7 @@ Levers: too many expeditions, dial or `cwp_exp_ai_recent`; `withdrawn` too high,
 | X5 | Does a war between a client and its enemy end with the right ending? (winner, loser, settlement, civil war lost by the government) | Check the scopes of the four hooks |
 | X6 | Is a rebel country offered in the diplomacy panel? | Only `cwp_exp.5` then helps rebels |
 | X7 | Do the subjects of a sender follow it into the war? | Accept, or close it for overlords |
-| X8 | Does `has_journal_entry = je_cwp_katanga` hold for the countries involved (the entry has no owner)? | Test a variable instead |
+| X8 | Does `has_journal_entry = je_cwp_katanga` hold for the countries involved (the entry has no owner)? | No longer matters: `cwp_exp_leader_is_tuned` reads `cwp_katanga_active` and the tags CNG and KTA (2026-12-31) |
 | X9 | Screens: both actions in the diplomacy panel, both entries with status line and outcomes, five events | Shorten the text |
 
 When the proxy war branch lands: a sender that leaves could also set `cwp_px_patron_left` on the client (in `cwp_exp_client_is_left`), and `cwp_px.3` then asks the client about a new patron. Not set now, because nothing would read it.
