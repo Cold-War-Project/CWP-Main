@@ -30,6 +30,8 @@ Checks
      when the targets include common/ or events/: such an entry already exists inactive in every country, so the
      effect fails with "already has a journal entry". Vanilla entries switched off (possible = { always = no }) are
      exempt, and so are entries that declare only possible (vanilla adds those by script).
+  11. Portrait modifiers name genes, templates and accessories that exist (check_portraits.py), when the targets include
+     gfx/portraits, common/genes, or the whole mod
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -482,6 +484,11 @@ def main():
         check_build_tabs()
     if script_seen:
         check_je_openers()
+    looks = ('gfx/portraits', 'common/genes')
+    if not sys.argv[1:] or any(rel(t) in ('.', 'gfx', 'common') or rel(t).startswith(looks) for t in targets):
+        import check_portraits
+        for p, line, msg in check_portraits.check():
+            report(p, line, msg)
     for f in findings + warnings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)
