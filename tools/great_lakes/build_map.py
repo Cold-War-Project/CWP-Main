@@ -137,12 +137,8 @@ def edit_adjacencies():
         for a, b, name, start, stop, comment in CROSSINGS
         if ";%s;" % name not in text
     ]
-    if rows:
-        end = re.search(r"^-1;-1.*\Z", text, re.M | re.S)  # the closing row, if the file has one
-        at = end.start() if end else len(text)
-        head = text[:at]
-        text = head + ("" if head.endswith("\n") else "\n") + "".join(rows) + text[at:]
-        path.write_bytes(text.encode("ascii"))
+    # no newline after the last row, as in vanilla: the game reads an empty line as a broken row
+    path.write_bytes((text.rstrip("\n") + "\n" + "".join(rows)).rstrip("\n").encode("ascii"))
 
 
 def edit_ports():
