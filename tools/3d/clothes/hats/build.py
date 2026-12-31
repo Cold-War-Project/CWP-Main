@@ -79,8 +79,8 @@ def mesh_node(name, stem, p, n, uv, uv1, tri, shader, skin=None):
         ix, w, bones = skin
         g.add("skin").set("bones", "i", [4]).set("ix", "i", ix.ravel().tolist()).set("w", "f", w.ravel().tolist())
         sk = m.add("skeleton")
-        for i, b in enumerate(bones):                                # names and rest places of the game's head, which the format asks for
-            q = sk.add(b.name).set("ix", "i", [i])
+        for i, b in enumerate(bones):                                # names and rest places of the game's head, with the prefix that nearly all of vanilla's attachments have
+            q = sk.add("male_head_rig_01:" + b.name.split(":")[-1]).set("ix", "i", [i])
             if "pa" in b.p:
                 q.set("pa", "i", [int(b.p["pa"][0])])
             q.set("tx", "f", np.asarray(b.p["tx"]).ravel().tolist())
@@ -160,9 +160,9 @@ entity = {{
 
 
 # ---------------------------------------------------------------- the hats
-BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6)}
-COLOURS = {"homburg": ("black", "dark_grey"), "ushanka": ("dark_grey", "black", "brown"), "songkok": ("black",)}
-WISH = {"homburg": (49.25, 0.05, -4.0), "ushanka": (48.2, -0.2, -8.0), "songkok": (48.7, -0.10, -2.5)}      # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
+BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6), "panama": dict(shape=blocked.PANAMA, soft_felt=0.6)}
+COLOURS = {"homburg": ("black", "dark_grey"), "ushanka": ("dark_grey", "black", "brown"), "songkok": ("black",), "panama": ("natural",)}
+WISH = {"homburg": (49.25, 0.05, -4.0), "ushanka": (48.2, -0.2, -8.0), "songkok": (48.7, -0.10, -2.5), "panama": (49.25, 0.05, -4.5)}      # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
 
 
 def head_in(seat):

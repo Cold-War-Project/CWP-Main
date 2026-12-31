@@ -103,7 +103,32 @@ def velvet(out):
     return tile(out, "cwp_hat_velvet", figure, h, 13.5, (0.90 + 0.02 * lie + 0.015 * tuft, 0.02, 0.0, 0.67 + 0.02 * tuft))
 
 
-TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93), "fur": (fur, 0.92), "velvet": (velvet, 0.90)}      # and their mean shading
+def straw(out):
+    """Toquilla straw as panamas are woven: two sets of flat strands across each other, over two and under two, so that rows of them lean
+    left and right by turns. 36 rows of 3.75 mm. Every strand has its own tone, and a little of it changes from one float to the next."""
+    rng, n = np.random.default_rng(15), 36
+    y, x = np.meshgrid(*[(np.arange(N) + 0.5) / N * n] * 2, indexing="ij")
+    x, y = x + 0.07 * fuzz(rng, 40, 40) + 0.03 * fuzz(rng, 12, 12), y + 0.07 * fuzz(rng, 40, 40) + 0.03 * fuzz(rng, 12, 12)
+    i, j = x + y, y - x                                              # strands of the first set lie along i = whole, of the second along j
+    a, b = np.floor(i).astype(int), np.floor(j).astype(int)
+    first = (a + b) % 4 < 2                                          # whose turn it is to lie on top
+    across = np.where(first, i - a, j - b)
+    along = np.where(first, (j + a) % 4, (i + b) % 4 - 2) / 2        # 0..1 from where it comes up to where it goes under
+    turn = np.where(first, np.floor((j + a) / 4), np.floor((i + b) / 4)).astype(int)
+    pick = lambda T: np.where(first, T[0][a % n, turn % (n // 2)], T[1][b % n, turn % (n // 2)])
+    tone = pick(0.65 * rng.standard_normal((2, n, 1)) + 0.65 * rng.standard_normal((2, n, n // 2)))
+    tan = pick(np.minimum(0.5 * np.maximum(rng.standard_normal((2, n, 1)) - 0.8, 0), 0.35) + 0.6 * np.maximum(rng.standard_normal((2, n, n // 2)) - 1.2, 0))
+    wide = pick(1 + 0.06 * rng.standard_normal((2, n, n // 2)))
+    fibre = np.where(first, strokes(rng, -np.pi / 4, 9, 0.7), strokes(rng, np.pi / 4, 9, 0.7))
+    cross = np.clip(1 - np.abs((2 * across - 1) * wide) ** 3.0, 0, 1)
+    rise = np.sin(np.pi * np.clip(along, 0, 1)) ** 0.7
+    h = 0.030 * cross ** 0.8 * (0.35 + 0.65 * rise) + 0.0009 * fibre
+    shade = 0.40 + 0.60 * np.clip(cross * 1.4, 0, 1) ** 0.8 * (0.42 + 0.58 * np.clip(rise * 1.2, 0, 1)) + 0.018 * fibre
+    figure = np.stack([0.38 + 0.20 * tone + 0.07 * fibre, 0.55 * tan], -1)
+    return tile(out, "cwp_hat_straw", figure, gaussian_filter(h, 0.7, mode="wrap"), 13.5, (gaussian_filter(shade, 0.5, mode="wrap"), 0.20, 0.0, 0.60 - 0.02 * fibre))
+
+
+TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93), "fur": (fur, 0.92), "velvet": (velvet, 0.90), "straw": (straw, 0.84)}      # and their mean shading
 
 LINING = (0.105, 0.098, 0.098)                                       # quilted satin in the ushanka, dark in all of them
 

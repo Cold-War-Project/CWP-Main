@@ -289,9 +289,11 @@ def pieces(h):
 HOMBURG = Hat(wide=8.76, high=(12.4, 12.4, 12.1), lean=(0.45, 0.75, 0.9), box=8.0, dent=(3.1, 4.0), dent_z=(-8.0, -1.5, 4.5, 9.2), dent_ends=(0.36, 0.34),
               brim=(5.4, 5.7, 6.0, 5.7, 5.6), foot=(-0.45, 0.45, -0.45), start=(-6, 8, 18, 8, -6), end=(100, 124, 150, 124, 100), curl=0.40, curve=1.0, thick=0.26,
               bound=1.1, band=4.9, bow=(97.0, 3.6, 3.6, "bow"), seed=3)
+# In front the brim of the next two first rises a little and turns down only towards its edge: snapped down, and yet the eyes keep more light
+# than under vanilla's bowler.
 FEDORA = Hat(high=(11.6, 12.4, 11.6), lean=(1.9, 1.35, 1.9), box=3.6, taper=0.16, dent=(2.5, 4.0), dent_z=(-6.6, 0.5, 4.0, 8.0), dent_ends=(0.18, 0.0),
-             pinch=(1.8, 6.9, 8.7, -6.0, 3.1, 3.3), brim=(5.5, 5.6, 5.4, 5.5, 5.6), foot=(-0.15, 0.10, -0.05), start=(13, 12, 13, 14, 13), end=(-24, 4, 36, 58, 64),
+             pinch=(1.8, 6.9, 8.7, -6.0, 3.1, 3.3), brim=(5.0, 5.3, 5.4, 5.5, 5.6), foot=(-0.15, 0.10, -0.05), start=(18, 14, 13, 14, 13), end=(-30, 2, 36, 58, 64),
              curl=0.12, curve=1.3, band=3.5, bow=(97.0, 3.3, 3.4, "tail"), seed=5)
-PANAMA = Hat(high=(11.8, 12.2, 11.2), lean=(1.9, 1.35, 2.2), box=3.2, taper=0.10, dent=(2.6, 4.6), dent_z=(-6.4, -0.5, 3.0, 7.6), dent_ends=(0.25, 0.0),
-             pinch=(2.0, 6.8, 8.3, -5.4, 3.5, 3.3), brim=(6.0, 6.0, 6.0, 6.0, 6.1), foot=(-0.10, 0.10, -0.10), start=(8, 8, 9, 9, 8), end=(-6, 6, 20, 26, 26),
+PANAMA = Hat(high=(11.8, 12.2, 11.2), lean=(1.9, 1.35, 2.2), box=3.2, taper=0.10, dent=(3.0, 4.2), dent_z=(-7.0, -1.5, 3.0, 7.6), dent_ends=(0.35, 0.10),
+             pinch=(2.4, 7.0, 8.6, -4.6, 4.6, 3.2), brim=(5.4, 5.7, 6.0, 6.0, 6.1), foot=(-0.10, 0.10, -0.10), start=(17, 13, 10, 10, 9), end=(-16, 4, 20, 26, 26),
              curl=0.10, curve=1.2, thick=0.17, bound=0.75, band=4.0, pleats=3, bow=(100.0, 1.2, 1.2, "bow"), wave=0.10, seed=8)
