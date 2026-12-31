@@ -230,7 +230,7 @@ def patterns(out):
     pattern(out, "cwp_silk_knit", None, (0.016 * loops, 5.4), matt)
     pattern(out, "cwp_wool_glen", glen(), None, None)
     shiny = props.copy()                                             # hard-twisted yarns with mohair in them: hardly any nap, a faint sheen
-    shiny[..., 1], shiny[..., 2], shiny[..., 3] = 0.10, 0.20, 0.60 + (props[..., 3] - 0.80)
+    shiny[..., 1], shiny[..., 2], shiny[..., 3] = 0.10, 0.12, 0.70 + (props[..., 3] - 0.80)
     pattern(out, "cwp_wool_sharkskin", sharkskin(), (0.4 * h, size), shiny)
     weave = 0.0016 * (wave(64 * x) + wave(64 * y))
     pattern(out, "cwp_cotton_poplin", np.zeros((N, N)), (weave, 5.4), cotton)
