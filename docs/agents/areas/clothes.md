@@ -166,11 +166,11 @@ Read this before a wide 1970s suit or a woman's suit. The narrow suit was made f
 
 ## Pieces worn on the head
 
-For glasses and hats alike; compared with vanilla's files on disk, not yet seen in the game.
+For glasses and hats alike; compared with vanilla's files on disk; the glasses and hats themselves are not yet seen in the game.
 
-- The accessory has `shared_pose_entity = head`; the mesh carries all 61 bones of the head in the head's order. Name them with the prefix `male_head_rig_01:` or `female_head_rig_01:`, as about nine in ten of vanilla's head pieces do. The boater, the pith helmets and other hats of vanilla have bare names and are attached the same way, so a missing prefix alone probably hides nothing.
+- The accessory has `shared_pose_entity = head`; the mesh carries all 61 bones of the head in the head's order. Name them with the prefix `male_head_rig_01:` or `female_head_rig_01:`, as about nine in ten of vanilla's head pieces do. The boater, the pith helmets and other hats of vanilla have bare names and are attached the same way, so a missing prefix alone hides nothing; adding it did not make the hair visible either.
 - `python3 tools/3d/clothes/check_head_bones.py` compares names, order, parents and rest places with vanilla's, letter by letter. Run it after every build: the preview finds bones by the bare name and cannot show a wrong one.
-- In `portrait_modifiers` hand out a gene of our own with `mode = add`. Vanilla has `replace` only for hairstyles, beards and moustaches, which are in the DNA of every ethnicity. With `replace` a gene that is not in the DNA is likely never put on; this is not proven by a launch.
+- In `portrait_modifiers` hand out a gene of our own with `mode = add`. Vanilla has `replace` only for hairstyles, beards and moustaches, which are in the DNA of every ethnicity. With `replace` a gene of our own shows nothing, not even with a model of vanilla's; with `add` it shows (seen in the game on 31 December 2026, hair branch).
 
 ## Glasses
 
