@@ -1,5 +1,4 @@
 """Portraits of the woman as the game draws them: the common gameview.py with her body, head, eyes and poses."""
-import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -20,7 +19,6 @@ def texture_file(folder, name):
 
 
 hers(globals(), swap=[
-    ('"CWP_GARMENTS", "").split(":")', '"CWP_GARMENTS", "").split(os.pathsep)'),          # a drive letter has a colon
     ("% clip)", "% clip.lower())"),                                                       # her animation files have small letters
     ('"thick", "thin")', '"thick", "thin", "bustsizemin", "bustsizemax")'),
     ("[(bs % k, w) for k, w in c.shapes.items()]", "[(bs % BUST.get(k, k), w) for k, w in c.shapes.items()]"),
