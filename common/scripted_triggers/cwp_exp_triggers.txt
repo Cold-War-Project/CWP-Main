@@ -52,11 +52,18 @@ cwp_exp_war_has_own_content = {
 }
 
 # Country scope, a side leader of a war: a journal entry with target shares follows this war (divided nations such as
-# Korea, Katanga), or it is an Arab-Israeli war. Players may join; the AI only when cwp_exp_ai_dial is 2 or more.
+# Korea, Katanga), or it is an Arab-Israeli war. Players may join; what the AI does: cwp_exp_ai_may_enter_war_of.
 cwp_exp_leader_is_tuned = {
 	OR = {
 		has_journal_entry = je_cwp_tmpl_divided_nation
-		has_journal_entry = je_cwp_katanga
+		# The Katanga entry has no owner, so ask for the two countries it is about.
+		AND = {
+			has_global_variable = cwp_katanga_active
+			OR = {
+				c:CNG ?= this
+				c:KTA ?= this
+			}
+		}
 		cwp_isr_is_jewish_state = yes
 	}
 }
@@ -171,10 +178,25 @@ cwp_exp_foe_was_beaten = {
 
 ### AI
 
-# Root = the AI, $CLIENT$ = a country: its war is one the AI keeps out of unless the dial is at 2 or more.
+# Root = the AI, $CLIENT$ = a country: the AI may enter its war. Most wars are open. Katanga's and the Arab-Israeli wars
+# open only when the client is losing badly, so outside armies come now and then. Divided nations such as Korea have
+# intervention events of their own and stay closed. A dial of 2 or more opens everything.
 cwp_exp_ai_may_enter_war_of = {
 	OR = {
 		cwp_exp_ai_dial >= 2
+		AND = {
+			cwp_exp_ai_dial >= 1
+			$CLIENT$ = {
+				NOR = {
+					has_journal_entry = je_cwp_tmpl_divided_nation
+					any_enemy_in_war = { has_journal_entry = je_cwp_tmpl_divided_nation }
+				}
+				OR = {
+					enemy_occupation >= 0.15
+					any_scope_war = { has_war_support = { target = $CLIENT$ value < 20 } }
+				}
+			}
+		}
 		NOT = {
 			$CLIENT$ = {
 				OR = {
