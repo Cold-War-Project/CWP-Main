@@ -1,4 +1,4 @@
-"""The folds of the woman's jacket. A fitted jacket has few: the three buttons pull a little, the waist creases at the sides and in
+"""The folds of the woman's jacket. A fitted jacket has few: the four buttons pull a little, the waist creases at the sides and in
 the small of the back, the cloth drapes round the armholes, and below the waist it falls in soft flutes over the hips.
 Positions as in the common folds.py: cm from the front edge round the body (side seam to the back at 25 in the waist and at 30 to 32
 elsewhere, centre back at 38 and 47 to 52), height above the ground."""
@@ -13,6 +13,7 @@ QUIET = 0.72                                                         # how high 
 hers(globals(),
      FRONT=[dict(f, height=f["height"] * QUIET) for f in [
          # the buttons pull
+         dict(path=[(3.2, 116.9), (6.0, 117.9), (9.2, 118.5), (12.0, 117.8)], height=0.12, steep=0.7, soft=1.6, grow=0.3, die=0.7),
          dict(path=[(3.2, 111.0), (6.0, 111.9), (9.0, 113.0), (12.6, 113.2)], height=0.15, steep=0.7, soft=1.6, grow=0.3, die=0.7),
          dict(path=[(3.4, 104.7), (7.5, 105.6), (12.0, 107.0), (16.5, 109.2)], height=0.20, steep=0.7, soft=1.7, grow=0.26, die=0.7),
          dict(path=[(3.4, 103.4), (7.0, 101.9), (11.5, 100.8), (16.8, 100.7)], height=0.20, steep=1.6, soft=0.7, grow=0.28, die=0.7),
@@ -40,7 +41,7 @@ hers(globals(),
 
 def creases(q, use, quiet, side, reach=0.12, much=0.85, back=False, cell=0.25, **how):
     """Heights of the finer creases of one front (side 1 or -1) or of the back (side 0), as in the common file, with the places of
-    this cut: under the arms, in the waist, round the three buttons."""
+    this cut: under the arms, in the waist, round the buttons."""
     from scipy.ndimage import map_coordinates
     from scipy.spatial import cKDTree
     p = q[use]

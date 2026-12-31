@@ -11,12 +11,13 @@ hers(globals(), main=False,
            ('if p.name.startswith("trousers")])', 'if p.name.startswith("skirt")])'),
            ("v = tx.rc[:, 1] / (trousers.PANEL * trousers.FINE)", "v = np.full(len(tx.t), 2.0)"),
            # the hollows of the sleeves less dark: with crossed arms they looked like stains. The cloth less uneven, for the same reason on
-           # light colours. The blouse less white, so that its folds show in full light
+           # light colours. The blouse less white, with more painted light and shade on its folds: white cloth burns out in the game's
+           # light, and only what is well below white still shows a form
            ("k = np.where(legs, 0.48, 1.05)", "k = np.where(legs, 0.48, 0.80)"),
            ("(0.010 * noise(tx, rng, 9 * px) + 0.012 * noise(tx, rng, 22 * px))", "(0.007 * noise(tx, rng, 9 * px) + 0.004 * noise(tx, rng, 22 * px))"),
            ("np.clip(-c3 / 0.35, 0, 1) * 0.30", "np.clip(-c3 / 0.35, 0, 1) * 0.20"), ("(0.16 * ridge + P.lit)", "(0.19 * ridge + P.lit)"),
-           ("(1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)", "(1 - 0.62 * valley) * (1 + 0.85 * lit) * dark, 0, 1.05)"),
-           ("white = LINEN * w", "white = 0.93 * LINEN * w"),
+           ("(1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)", "(1 - 0.62 * valley) * (1 + 0.85 * lit + 0.10 * ridge) * dark, 0, 2.0)"),
+           ("white = LINEN * w", "white = LINEN * soft(w)"), ("N = tx.bend(tx.N, P.h)", "N = facing(tx, tx.bend(tx.N, P.h))"),
            ('dds.save(str(out / (NAME + "_masks.dds")), tx.spread(tx.image(mask)) * 255, "DXT5")', 'save_mask(out / (NAME + "_masks.dds"), tx.spread(tx.image(mask)))'),
            ("(np.array([1.0, 0.99, 0.965])", "(np.array([1.0, 0.976, 0.957])"), ("np.array([0.0, 0.05, 0.13])", "np.array([0.0, 0.065, 0.075])")],
      DART=[(7.6, 113.6), (7.8, 103.6), (8.3, 93.4)],                 # from under the bust over the waist into the pocket flap
@@ -25,11 +26,14 @@ hers(globals(), main=False,
      PLAIN=[((8.6, 76, -0.6), (8.4, 38, 0.6), 7.4, 5.6), ((-8.6, 76, -0.6), (-8.4, 38, 0.6), 7.4, 5.6), ((-6.0, 84, -1.4), (6.0, 84, -1.4), 8.6, 8.6),
             ((-3.0, 97, -4.6), (-3.6, 119, -5.0), 7.4, 7.8), ((3.0, 97, -4.6), (3.6, 119, -5.0), 7.4, 7.8), ((0, 131, -3.2), (0, 146, -5.2), 4.4, 4.4),
             ((0, 154, -6.2), (0, 161, -5.0), 7.6, 7.6)])
+from scipy.ndimage import label                                      # noqa: E402
+
 from folds import blouse_folds                                       # noqa: E402
 from form import BREAK_Y, BUTTONS, swing                             # noqa: E402
 
 HOLE = 2.1                                                           # length of a buttonhole
-PEARLS = 6.1                                                         # from one button of the blouse to the next
+PEARLS = 131.0, 3.3                                                  # the blouse's highest button, from one to the next
+shading_common = shading
 
 
 def save_mask(path, img, coarse=4):
@@ -49,6 +53,86 @@ def save_mask(path, img, coarse=4):
         img = (img[::2, ::2] + img[1::2, ::2] + img[::2, 1::2] + img[1::2, 1::2]) / 4
     assert at == len(raw)
     path.write_bytes(raw)
+
+
+def soft(w):
+    """How light white cloth is painted: rises ever more slowly, so that a fold in full light still has its lighter and darker side."""
+    return np.minimum(0.84 * w / (1 + w / 4), 1.0)
+
+
+def facing(tx, N, free=50, most=75):
+    """N, but on the loops of the bow no direction is more than `most` degrees off that of the triangle one sees it on. The few
+    triangles cut across tight folds, and there a strip of the far side lay on the near one, black and jagged like a tear."""
+    A = tx.G["stand"][tx.T]
+    F = unit(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]))
+    on = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if hasattr(p, "edges")])
+    F *= np.sign((F * N)[on].sum())
+    c = np.clip((F * N).sum(1), -1, 1)
+    a = np.degrees(np.arccos(c))
+    b = np.radians(free + (most - free) * np.tanh((a - free) / (most - free)))
+    m = on & (a > free)
+    N[m] = np.cos(b)[m, None] * F[m] + np.sin(b)[m, None] * unit(N - c[:, None] * F)[m]
+    return N
+
+
+def shading(tx, pieces):
+    """The common one, once with each blouse: what only the bow has takes no light from the collar, and nothing that both share
+    has the shadow of the bow. The band inside the collar cannot shade its outside: where it touches the fold it left a dark rim."""
+    import copy
+    has, name = (np.array([getattr(p, k, "") for p in pieces])[tx.piece] for k in ("only", "name"))
+    leaf = np.char.startswith(name, "shirt_collar")
+    out = np.ones((2, len(tx.t)))
+    for hidden, within, m in (("bow", "", (has != "bow") & ~leaf), ("bow", "stand", leaf), ("collar", "", has == "bow")):
+        some = copy.copy(tx)
+        some.t, some.P, some.N, some.x, some.y, some.piece = (a[m] for a in (tx.t, tx.P, tx.N, tx.x, tx.y, tx.piece))
+        there = []
+        for p in pieces:
+            p = copy.copy(p)
+            p.use = p.use & (getattr(p, "only", "") != hidden) & (p.name != within)
+            there.append(p)
+        out[:, m] = shading_common(some, there)
+    # the inside of a white collar is lit by the white cloth opposite; without that it was nearly black. The round collar's lies
+    # deeper in the shade than the band's, and the game darkens it once more: at the fold it is painted as light as the outside, and
+    # it goes without the close shadow of the leaf that it touches
+    row = tx.rc[:, 0] - np.array([getattr(p, "r0", 0) for p in pieces])[tx.piece]
+    within, stand = (name == "bow_band") & (row > 15), name == "stand"
+    out[:, within] = 0.5 + 0.5 * out[:, within]
+    out[0, stand], out[1, stand] = 0.65 + 0.5 * out[0, stand], 0.9
+    # its front edge turns in at the throat: when she bends forward, that shows over the fold of the other half as a black speck
+    edge = np.where(leaf, smooth(9, 1, row), 0)
+    out[0], out[1] = out[0] + edge * (0.65 - 0.5 * out[0]), out[1] + edge * (0.9 - out[1])
+    # the front lies flat and deep between the lapels: painted with its plain share of the light it looked like grey cloth under a white collar
+    front = np.char.startswith(name, "shirt_front") | np.char.startswith(name, "shirt_yoke")
+    out[:, front] = 1.27 * np.clip(out[:, front], 0, 1) ** 0.42
+    return out
+
+
+class Texels(Texels):
+    """Blurs every patch of the texture by itself. The common one takes in whatever lies near in the layout; at the width of the
+    painted light that made whole pieces up to a tenth lighter or darker with every new layout, one half of a collar unlike the other."""
+
+    def blur(self, a, sigma):
+        a, extra = np.asarray(a, np.float32), (1,) * (np.ndim(a) - 1)
+        out = np.empty_like(a)
+        for k, x, y in self.patches():
+            im, on = np.zeros((y.max() + 1, x.max() + 1) + a.shape[1:], np.float32), np.zeros((y.max() + 1, x.max() + 1), np.float32)
+            im[y, x], on[y, x] = a[k], 1
+            im, on = gaussian_filter(im, (sigma, sigma) + (0,) * len(extra), mode="constant"), gaussian_filter(on, sigma, mode="constant")
+            out[k] = im[y, x] / np.maximum(on[y, x], 1e-4).reshape((-1,) + extra)
+        return out
+
+    def patches(self):
+        """For each patch: its texels, and where they lie in its own small picture."""
+        if not hasattr(self, "_patches"):
+            self._patches = []
+            for i in np.unique(self.piece):
+                k = np.nonzero(self.piece == i)[0]
+                x, y = self.x[k] - self.x[k].min(), self.y[k] - self.y[k].min()
+                on = np.zeros((y.max() + 1, x.max() + 1), bool)
+                on[y, x] = True
+                part = label(on, np.ones((3, 3)))[0][y, x]
+                self._patches += [(k[m], x[m] - x[m].min(), y[m] - y[m].min()) for m in (part == j for j in np.unique(part))]
+        return self._patches
 
 
 class Paint(Paint):
@@ -181,30 +265,30 @@ def cuff_buttons(P, v, W, na, s):
 
 
 def blouse(P, na):
-    """The band with its small buttons, the stitching of collar and cuffs."""
+    """Its opening in front, a plain edge with small covered buttons; the stitching of collar and cuffs. Under a bow it has none."""
+    for name in ("shirt_front", "shirt_front_bow"):
+        s = P.sheet[name]
+        P.h[s.m] += 0.8 * blouse_folds(s.P)                          # its thin cloth folds more sharply than the mesh can show
+        off = -0.85 - s.P[:, 0]                                      # her left half lies on top, its edge a little past the buttons
+        P.h[s.m] += 0.035 * smooth(0.06, -0.06, off) * smooth(-3.5, -0.5, off)
+        P.dark[s.m] += 0.20 * bump(np.clip(off, 0, None), 0.10) * smooth(-0.11, 0.03, off)      # over two texels: a hard start showed as a staircase
     s = P.sheet["shirt_front"]
-    band = np.abs(s.P[:, 0])
-    P.h[s.m] += 0.8 * blouse_folds(s.P)                              # its thin cloth folds more sharply than the mesh can show
-    P.h[s.m] += 0.05 * smooth(1.32, 1.25, band) - 0.010 * bump(band - 0.92, 0.07) * (0.6 + 0.4 * np.cos(s.P[:, 1] * 2 * np.pi / 0.25))
-    P.dark[s.m] += 0.22 * bump(np.clip(band - 1.28, 0, None), 0.10) * (band > 1.25)
-    for y in np.arange(131.4, 108, -PEARLS):
-        pearl(P, s, s.at_xyz(0, y))
+    for y in np.arange(PEARLS[0], 119, -PEARLS[1]):
+        covered(P, s, s.at_xyz(0, y))
     for tag in "lr":
         s = P.sheet["shirt_collar_" + tag]
-        e = edges(s)
-        P.stitches(s, np.r_[e["top"], e["last"]], 0.45, 0.22, 0.012)
+        P.stitches(s, edges(s)["last"], 0.40, 0.22, 0.012)
         c = P.sheet["cuff_" + tag]
         nr, nw = c.p.P.shape[0] - 5, c.p.P.shape[1] - 1
         P.stitches(c, path([nr - 1], [0, nw]), 0.5, 0.22, 0.012)
 
 
-def pearl(P, s, at, r=0.50):
-    """A button of mother-of-pearl, as light as the blouse: a rim, two holes, its shadow."""
-    q = s.q - s.place(at)[0]
-    d = np.hypot(*q.T)
-    P.h[s.m] += 0.11 * smooth(r + 0.03, r - 0.12, d) - 0.04 * smooth(0.6 * r, 0.45 * r, d)
-    eye = sum(bump(np.hypot(q[:, 0] - x, q[:, 1]), 0.055) for x in (-0.10, 0.10))
-    P.dark[s.m] += 0.30 * bump(np.clip(d - r, 0, None), 0.10) * (d > r - 0.03) + 0.45 * eye + 0.05 * smooth(r, r - 0.05, d)
+def covered(P, s, at, r=0.44):
+    """A small button covered with the blouse's own cloth: a dome, its shadow, a slight pull of the cloth round it."""
+    d = np.hypot(*(s.q - s.place(at)[0]).T)
+    P.h[s.m] += 0.20 * np.sqrt(np.clip(1 - (d / (r + 0.03)) ** 2, 0, 1)) - 0.012 * bump(d - r - 0.20, 0.16)
+    P.dark[s.m] += 0.32 * bump(np.clip(d - r, 0, None), 0.11) * smooth(r - 0.10, r + 0.04, d)
+    P.lit[s.m] += 0.05 * smooth(r, 0.4 * r, d)
 
 
 def skirt_seams(P):

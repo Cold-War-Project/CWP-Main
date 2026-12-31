@@ -1,6 +1,7 @@
 """The cut of the woman's suit jacket, about 1946 to 1960: natural shoulders with a light pad, the chest shaped by darts over the bust,
-a close waist, a peplum that flares softly over the hip, three buttons. The common form.py with her numbers; new are the bust and
-the front edge, which stays closed down to the lowest of the three buttons.
+a close waist, a peplum that flares softly over the hip, four buttons. It closes high, over the bust, and leaves an opening that a
+blouse's collar or a bow fills: with a man's deep one the neck looked as if a tie were missing. The common form.py with her numbers;
+new are the bust and the front edge, which stays closed down to the lowest of the four buttons.
 
 A woman's jacket closes right over left. Everything here is cut the other way round, as the man's, and export.py turns the finished
 suit over: `front_l`, the front that lies on top, is on her right.
@@ -14,7 +15,7 @@ TIP = np.array([17.9, 132.6, -1.2])
 FRONT = np.array([(15.0, 117.7, -6.2), (14.75, 121.0, -8.2), (15.0, 124.6, -8.0), (15.9, 128.1, -6.3), (17.2, 131.0, -3.8), TIP])
 BACK = np.array([(15.9, 117.1, 3.5), (15.75, 120.4, 5.9), (16.15, 124.2, 6.4), (16.9, 128.1, 5.2), (17.75, 131.0, 2.2), TIP])
 NAPE = [(6.3, 136.75, 1.6), (4.9, 136.4, 3.4), (2.6, 136.0, 4.5), (0, 135.8, 4.9)]        # the neck seam from the neck point round to the centre back
-BUTTONS = 110.6, 104.4, 98.2
+BUTTONS = 116.4, 110.4, 104.3, 98.2
 hers(globals(),
      swap=[("(5.2, 146.9, 3.7), (0, 146.1, 5.3)\n        ctl[0", "NAPE[1], NAPE[3]\n        ctl[0"),
            ("curve([NECK, (7.1, 147.25, 1.7), (5.2, 146.9, 3.7), (2.7, 146.35, 4.9), (0, 146.1, 5.3)], nn + 1)", "curve([NECK, *NAPE], nn + 1)"),
@@ -34,7 +35,7 @@ hers(globals(),
                        (112.0, 14.1, -4.4, -15.7, 5.3, 2.25, 2.45),
                        (117.0, 15.0, -3.6, -16.7, 6.5, 2.40, 2.65),
                        (122.0, 15.4, -2.4, -15.4, 7.0, 2.50, 2.80)]),
-     NECK=np.array([7.0, 136.9, -0.5]), TIP=TIP, EDGE_X=-1.8, BREAK_Y=112.2, BUTTON_Y=BUTTONS[0], HEM_Y=79.0, SWING=(0.150, 0.0045), CORNER=8.0,
+     NECK=np.array([7.0, 136.9, -0.5]), TIP=TIP, EDGE_X=-1.8, BREAK_Y=118.0, BUTTON_Y=BUTTONS[0], HEM_Y=79.0, SWING=(0.150, 0.0045), CORNER=8.0,
      ARMHOLE_FRONT=FRONT, ARMHOLE_BACK=BACK,
      ARMHOLE_LOW=np.array([FRONT[0], (15.3, 116.4, -3.6), (15.6, 116.0, -1.0), (15.8, 116.1, 1.5), BACK[0]]),
      CHEST_X=np.array([1.5, 4.0, 7.5, 11.0, 13.5, 15.5, 17.5]), CHEST_Y=np.array([117.5, 121.0, 125.0, 129.0, 132.5]),
@@ -72,5 +73,5 @@ def section(y, q):
 
 def swing(y):
     """How far the fronts part below the lowest button."""
-    d = np.clip(BUTTONS[2] - 0.8 - np.asarray(y, float), 0, None)
+    d = np.clip(BUTTONS[-1] - 0.8 - np.asarray(y, float), 0, None)
     return SWING[0] * d * d / (d + 1.2) + SWING[1] * np.clip(d - 10, 0, None) ** 2

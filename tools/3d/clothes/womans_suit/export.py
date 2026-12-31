@@ -1,8 +1,10 @@
 """Writes the files the game loads. Women's jackets close right over left: the suit is cut and sewn like the man's, and turned over
-here, so what the other steps call left ends up on her right. The texture layout stays, so nothing is baked twice.
+here, so what the other steps call left ends up on her right. The texture layout stays, so nothing is baked twice. There are two
+meshes, one with each blouse; they share the textures, and every cloth has an entity for both.
 Step 5:  python3 export.py OUT_DIR
 """
 import pickle
+import re
 import sys
 from pathlib import Path
 
@@ -24,12 +26,29 @@ def turned_over(G):
     return dict(G, p=flip(G["p"]), n=flip(G["n"]), tri=G["tri"][:, ::-1], ix=other[G["ix"]], shapes={s: (flip(p), flip(n)) for s, (p, n) in G["shapes"].items()})
 
 
+BOTH = dict(collar=NAME, bow=NAME + "_bow")                          # blouse: name of its mesh
+
+
+def renamed(text, name):
+    """The common .asset for another mesh with the same textures."""
+    return re.sub(NAME + r"(?!_(?:diffuse|normal|properties|masks)\.dds)", name, text)
+
+
 if __name__ == "__main__":
+    from gamemesh import only
+
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    G = turned_over(pickle.load(open(WORK + "/game.pkl", "rb")))
-    write_mesh(out / (NAME + ".mesh"), NAME + "Shape", G, G["p"], G["n"], True)
-    for s, (p, n) in G["shapes"].items():
-        write_mesh(out / ("%s_bs_%s.mesh" % (NAME, s)), "%s_bs_%sShape" % (NAME, s), G, p, n, False)
-    (out / (NAME + ".asset")).write_text(asset(G["shapes"]), encoding="utf-8-sig", newline="\n")
-    print("%d points, %d triangles, %d body shapes, %d cloths" % (len(G["p"]), len(G["tri"]), len(G["shapes"]), len(CLOTHS)))
+    whole, pieces = (pickle.load(open(WORK + "/%s.pkl" % k, "rb")) for k in ("game", "pieces"))
+    text = ""
+    for which, name in BOTH.items():
+        G = only(whole, pieces, which)
+        pickle.dump(G, open(WORK + "/game_%s.pkl" % which, "wb"))      # for poke.py and flecks.py: which piece a point belongs to
+        G = turned_over(G)
+        write_mesh(out / (name + ".mesh"), name + "Shape", G, G["p"], G["n"], True)
+        for s, (p, n) in G["shapes"].items():
+            write_mesh(out / ("%s_bs_%s.mesh" % (name, s)), "%s_bs_%sShape" % (name, s), G, p, n, False)
+        head, body = asset(G["shapes"]).split("\n", 1)
+        text += (head.replace("One mesh, one entity for each cloth.", "Two meshes that share their textures, each with an entity for every cloth.") + "\n" if not text else "") + renamed(body, name)
+        print("%s: %d points, %d triangles, %d body shapes, %d cloths" % (name, len(G["p"]), len(G["tri"]), len(G["shapes"]), len(CLOTHS)))
+    (out / (NAME + ".asset")).write_text(text, encoding="utf-8-sig", newline="\n")

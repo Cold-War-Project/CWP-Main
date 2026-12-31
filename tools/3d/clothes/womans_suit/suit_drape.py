@@ -4,7 +4,7 @@ import pickle
 
 import numpy as np
 
-from form import BUTTONS, LINE_Y
+from form import BREAK_Y, LINE_Y
 from hers import hers
 
 hers(globals(), swap=[("step((X[:, 1] - 134) / 6)", "step((X[:, 1] - 124) / 6)")], main=False, PAD=0.5)
@@ -40,15 +40,14 @@ def bent(J):
 
 
 def overlap(J, p):
-    """One front lies on the other as far down as the buttons go: part them where they cross."""
+    """One front lies on the other from where their lapels cross down to the last button: part them there."""
     p = p.copy()
     n = normals(p, triangles(J.quads()))
     for s, a in ((1, 0.20), (-1, -0.42)):
-        for k in ("low", "front"):
-            i = np.unique(J.g[s][k])
-            x, y, z = p[i, 0] * s, p[i, 1], p[i, 2]
-            f = step((6.0 - x) / 4.0) * step((LINE_Y + 1 - y) / 5) * (z < 0)
-            p[i] += n[i] * (a * f)[:, None]
+        i = np.unique(np.r_[J.g[s]["low"].ravel(), J.g[s]["front"].ravel()])      # both at once: they share a row
+        x, y, z = p[i, 0] * s, p[i, 1], p[i, 2]
+        f = step((6.0 - x) / 4.0) * step((BREAK_Y + 6.3 - y) / 5) * (z < 0)
+        p[i] += n[i] * (a * f)[:, None]
     return p
 
 
