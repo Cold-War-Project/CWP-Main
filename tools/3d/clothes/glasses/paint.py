@@ -227,10 +227,15 @@ def clear(s, f, edge=0.0):
 
 
 def tinted(s, f):
-    """Grey-green glass, dark above and lighter below. Three quarters of what one sees is the glass."""
+    """Grey-green glass, nearly black above and lighter below. Three quarters of what one sees is the glass. All that changes over a
+    lens does so in its colour, softly, and never in its alpha. The quarter of skin that shows through is red, so the glass is bluer than it
+    looks. One light along the upper outer edge, larger on the side the light comes from, makes it glass and not a painted film."""
     m, x, y, rim, side = lens_place(s, f)
-    t = soft(0.55, -0.95, y) ** 1.3 + np.random.default_rng(4).uniform(-0.05, 0.05, y.shape)   # the grain hides the steps of the compressed colours
-    s.put(m, mix(np.array([0.0060, 0.0085, 0.0066]), np.array([0.050, 0.053, 0.023]), np.clip(t, 0, 1)), 0.26 + 0.6 * soft(-0.05, 0.4, sky(x, y, side)), 0, 0.055, 0.75)
+    t = soft(0.50, -1.0, y) ** 1.2 + np.random.default_rng(4).uniform(-0.04, 0.04, y.shape) * soft(0.45, -0.2, y)   # the grain hides the steps of the compressed colours
+    s.put(m, mix(np.array([0.0027, 0.0130, 0.0120]), np.array([0.076, 0.080, 0.040]), np.clip(t, 0, 1)), 0.18, 0, 0.055, 0.75)
+    a = np.degrees(np.arctan2(y, side * x))                           # 0 at the temple, 90 above
+    light = np.where(side > 0, np.exp(-(((a - 44) / 15) ** 2) - ((rim - 5.2) / 2.3) ** 2), 0.62 * np.exp(-(((a - 57) / 10) ** 2) - ((rim - 4.4) / 1.8) ** 2))
+    s.put(m, s.col + light[..., None] * np.array([0.25, 0.27, 0.26]), s.spec + 0.4 * light)
 
 
 # ---------------------------------------------------------------- the pairs
