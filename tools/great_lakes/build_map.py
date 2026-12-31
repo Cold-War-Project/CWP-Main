@@ -198,12 +198,13 @@ def edit_ports():
 
 # ---------- route points: common/travel_network/naval_network.txt ----------
 
-def lanes(world, text):
+def lanes(world, text, port_points=True):
     """Route points and links for the lakes, added at the end of both lists. Returns (text, hub points)."""
     old = re.findall(r"province=x(\w+)\s+x=\d+\s+y=\d+\s+type=(\w+)", text)
     harbours = {int(p, 16) for p, kind in old if kind == "harbor"}
     assert not {int(p, 16) for p, _ in old} & set(LAKES), "the lakes already have route points"
     nodes, links, hubs = [], [], {}
+    skip = set() if port_points else {province for province, _ in PORTS.values()}
     for water in LAKES:
         x0, y0, c = world.crop([water])
         mask = c == water
@@ -260,7 +261,7 @@ def lanes(world, text):
         links += [(i, len(nodes)) for i in nearest(hub, 2)]
         nodes.append((water, *hubs[water], "sea_from_spline"))
         for land, px in sorted(world.shore(water).items()):
-            if land in harbours or land in LAKES or land not in world.state:
+            if land in harbours or land in LAKES or land not in world.state or land in skip:
                 continue
             mid = (sum(p[0] for p in px) / len(px), sum(p[1] for p in px) / len(px))
             x, y = min(sorted(px), key=lambda p: math.dist(p, mid))
@@ -385,7 +386,10 @@ def splines(world, net, hubs, spots):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--vanilla", type=Path, required=True)
-    van = ap.parse_args().vanilla
+    ap.add_argument("--no-port-points", action="store_true",
+                    help="give the seven new port provinces no harbor point, as vanilla's ports have none (untested)")
+    args = ap.parse_args()
+    van = args.vanilla
     raw = (van / "spline_network.splnet").read_bytes()
     net = Splnet(raw)
     assert net.dump() == raw, "splnet.py does not reproduce this file"
@@ -400,7 +404,7 @@ def main():
         assert world.state[province] == key and world.exits[key] == LAKES[lake][1], key
 
     print("Route points")
-    text, hubs = lanes(world, read(van / "naval_network.txt"))
+    text, hubs = lanes(world, read(van / "naval_network.txt"), not args.no_port_points)
     write(MOD / "common/travel_network/naval_network.txt", text)
     text, spots = port_pictures(world, read(van / "generated_map_object_locators_port.txt"))
     write(MOD / "gfx/map/map_object_data/generated_map_object_locators_port.txt", text)
