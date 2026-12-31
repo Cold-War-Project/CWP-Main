@@ -12,8 +12,13 @@ Original men's haircuts, moustaches and eyebrows of the Cold War, made by code i
 | `cwp_male_hair_receding_low_01` | slicked back flat, bare corners | 1930s to 1970s |
 | `cwp_male_hair_bald_fringe_short_01` | bald crown, very short thin sides | any |
 | `cwp_male_hair_crew_01` | short, brushed up in front, round corners, sides fading to the skin | 1940s to 1960s |
-| `cwp_male_hair_flattop_01` | standing hair cut to a level plane, square corners | 1950s |
+| `cwp_male_hair_flattop_01` | standing hair, about 2 cm in front, cut to a level plane | 1950s |
 | `cwp_male_hair_butch_01` | a few millimetres everywhere | 1940s to 1960s |
+| `cwp_male_hair_flattop_boogie_01` | level standing top, long glossy sides combed back to meet behind | 1950s |
+| `cwp_male_hair_forward_boogie_01` | top swept forwards and across to the brow, sides combed back | 1950s |
+| `cwp_male_hair_college_contour_01` | parting, short waved top, sides cut to the skin well above the ear | 1945 to 1965 |
+| `cwp_male_hair_professional_contour_01` | high front combed back from a parting, full sides | 1945 to 1965 |
+| `cwp_male_hair_hollywood_01` | broad waves combed back all over, no parting, full nape | 1940s to 1950s |
 | `cwp_male_mustache_pyramid_01`, `_pencil_01`, `_thick_01`, `_late_stalin_01` | moustaches | see the names |
 | `cwp_male_eyebrows_bushy_01` | thick dark brows, a decal on the skin | any |
 
@@ -41,6 +46,7 @@ Women on tall skulls: vanilla's `female_hair_portuguese_01` lets the crown poke 
 Python with numpy, scipy, numba and pillow; `CWP_PORTRAITS` points to the game's `gfx/models/portraits` (read only). In `tools/3d/hair`:
 
 - `python build.py CUT` builds a haircut from `cuts/CUT.py`: outline, height, combing direction and length as lists of (angle round the head, elevation, value). `cuts/common.py` holds what the cuts share, `kinds.py` the kinds of locks.
+- `cuts/duck.py`: long sides combed back that meet behind the head, for the boogies, the professional contour and the Hollywood. The ninth cut of the 1950s chart, the executive contour, was tried and left out: at portrait size it is `receding_low_01`.
 - Short standing hair (`cuts/standing.py`, used by crew, flattop and butch): `PLANE` cuts the hair level, `STUB` paints stubble instead of combed hair, `FRINGE` as a list says where the sides thin out and how far, and locks with `stand=1` stand up like brushes (`upright()` in `locks.py`). `heads.py` counts 50 to 80 per mille of scalp on them, on every head alike: that is the fade.
 - `python tash.py all` builds the moustaches (`cuts/moustaches.py`), `python brows.py` the eyebrows.
 - Looking: `view.py` (sides, colours, beside vanilla), `heads.py` (13 heads and expressions, counts scalp that shows through), `faces.py` (mouths), `hats.py` (low hats; give it the `_cap1` names), `measure.py` (contrast and brightness in numbers), `look.sh` (several views side by side), `stage_a.py` and `sheetview.py` (bare form with combing lines, a texture sheet).
@@ -50,6 +56,6 @@ Python with numpy, scipy, numba and pillow; `CWP_PORTRAITS` points to the game's
 - On the fattest heads the neck roll covers the lowest hair at the nape: scalp in front of the hair goes from about 1 to about 20 per mille of the hair's pixels (vanilla's 05: 10 to 12).
 - On old faces and with the fullest cheeks up to a tenth of a moustache's points lie more than 0.05 cm in the skin (`late_stalin_01` at worst 0.5 cm, the others 0.2 cm; vanilla's `european_01` 5 % and 0.2 cm). Vanilla has no shape for age either.
 - `bald_fringe_short_01` was painted lighter after the game showed Eisenhower's grey hair dark brown; the lighter one has not been seen in the game, and in brown it is a little lighter than the other cuts. Its strands over the crown are hardly visible from the front.
-- Crew, flattop and butch have not been seen in the game, and nobody wears them yet. They are duller than vanilla's combed hair, as stubble is.
+- None of the eight 1950s cuts (crew to Hollywood) has been seen in the game, and nobody wears them yet. Crew, flattop and butch are duller than vanilla's combed hair, as stubble is.
 - `wavy_short_01` looks coarse close up.
 - Grey temples alone are not possible: greying comes from the hair colour as a whole.

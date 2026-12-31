@@ -73,12 +73,16 @@ def write_mesh(path, shape, G, base=None, textures=None):
     Path(path).write_bytes(pdxdata.serialise(root))
 
 
-def under_hat(G, first):
+# height above the skull that a low hat leaves: (elevation, cm)
+HAT = [(-20, 9), (-8, 0.8), (0, 0.42), (10, 0.26), (22, 0.17), (90, 0.10)]
+
+
+def under_hat(G, first, room=HAT):
     """The same hair pressed flat above the ears, for low hats (tag cap1). Locks right under the crown go; triangles before
     `first` are the closed cap and stay. Textures and bones as before."""
     d = unit(G["p"] - C)
     el = angles(d)[1]
-    most = np.interp(el, [-20, -8, 0, 10, 22, 90], [9, 0.8, 0.42, 0.26, 0.17, 0.10])
+    most = np.interp(el, *zip(*room))
     lock = np.arange(len(el)) >= G["tri"][:first].max() + 1
     most = most + 0.04 * lock                                 # locks stay above the cap
     h = np.linalg.norm(G["p"] - C, axis=1) - radius(d)
@@ -209,7 +213,7 @@ def build(cut, mod=MOD):
     write_mesh(out / (f.name + ".mesh"), f.name + "Shape", G)
     for key, im in (("diffuse", dif), ("normal", nor), ("properties", pro)):
         ddsfile.save(out / ("%s_%s.dds" % (f.name, key)), im, "DXT5")
-    H = under_hat(G, len(tri))
+    H = under_hat(G, len(tri), getattr(k, "HAT", HAT))
     write_mesh(out / (f.name + "_cap1.mesh"), f.name + "_cap1Shape", H, textures=f.name)
     low = (ASSET % dict(n=f.name + "_cap1")).split("\n", 1)[1]
     for key in ("diffuse", "normal", "properties"):
