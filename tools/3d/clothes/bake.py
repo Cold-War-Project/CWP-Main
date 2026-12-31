@@ -34,6 +34,9 @@ DRAWN = dict(fine=2.2, relief=1.6, close=0.8, held=0.65, deepest=0.24)
 # armpit, from afar and close by.
 ARMPIT = dict(kept=0.25, below=(11.5, 15.0), least=(0.60, 0.66))
 INSIDE = 0.45, 0.60                                                  # and on the facing, from afar and close by
+# What a hollow or a slope without a crease may take away at most of the paint on fronts and back. The light shades such a fold by itself: painted
+# in full as well, the one above a pocket flap was a dark patch, like a stain. None: no limit.
+SOFT = 0.06
 # A plain body for the shading: thighs, hips, trunk, neck, head, each from one ball to another (centres, radii). It has to
 # stay inside the clothes: rays that start where it cuts through the cloth hit it at once and leave a dotted dark line.
 PLAIN = [((9, 79, -0.5), (10.6, 46, 1.2), 6.0, 5.0), ((-9, 79, -0.5), (-10.6, 46, 1.2), 6.0, 5.0), ((-4.5, 91, -1), (4.5, 91, -1), 7.5, 7.5),
@@ -460,6 +463,8 @@ def sky(tx, ao):
             far[m], near[m] = 1 - (1 - far[m]) * much, 1 - (1 - near[m]) * much
         if p.name.startswith("facing"):
             far[m], near[m] = np.maximum(far[m], INSIDE[0]), np.maximum(near[m], INSIDE[1])
+        if SOFT and p.name.startswith(("front", "back")):              # nor what little sky a shallow fold loses; the shadows under lapel and flap stay
+            far[m] = 1 - (1 - far[m]) * (1 - 0.7 * smooth(0.55, 0.85, far[m]))
         if p.name.startswith(("sleeve", "front", "back")):
             x, y, _ = np.abs(tx.P[m]).T
             top = (150, 140) if p.name.startswith("sleeve") else (133, 128)      # on the trunk only beside the armpit: further up lies the lapel's point with its shadow
@@ -544,6 +549,12 @@ def write(out, tx, P, N, n, ao, kind):
     valley = np.where(limb, 0.40 * np.clip(-c1 / 3.0, 0, 1) + 0.55 * k * up(-0.8) + 0.50 * k * np.clip(-f[:, 1] / 0.30, 0, 1), valley)
     crown = np.where(limb, np.clip(f[:, 1] / 0.35, 0, 1), crown)
     lit = np.where(limb, np.clip(1.2 * k * (f[:, 2:] @ unit(np.array([0, 0.80, -0.60]))), -0.8, 0.8), lit)
+    if SOFT:
+        trunk = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith(("front", "back"))])
+        broad = 0.30 * np.clip(-c3 / 0.35, 0, 1)
+        soft = 0.42 * (broad + np.clip(-lit, 0, 1))
+        less = np.where(trunk, SOFT * np.tanh(soft / SOFT) / np.maximum(soft, 1e-6), 1)
+        valley, lit = valley - np.where(trunk, broad * (1 - less), 0), np.where(lit < 0, lit * less, lit)
     # the inside of the legs: dark towards the seam, from the pressed crease on
     v = tx.rc[:, 1] / (trousers.PANEL * trousers.FINE)
     v = np.minimum(v, 4 - v)

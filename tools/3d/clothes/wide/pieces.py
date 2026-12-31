@@ -1,4 +1,4 @@
-"""The wide suit's mesh. Its lapels rise out of the front edge in a short clean line, and its tie lies deeper behind the buttoned front."""
+"""The wide suit's pieces. Its lapels rise out of the front edge in a short clean line."""
 import numpy as np
 
 from run import like
@@ -6,7 +6,7 @@ from stand import step
 from suit_parts import jacket_skin
 
 like(globals(), LAP=0.30, FLAP_LINES=(0.0, 0.55, 0.70, 0.86, 0.96))       # flaps this large show their round corners: one line more there
-_build, _sunken = build, sunken
+_build = build
 
 
 def build(d, parts):
@@ -50,31 +50,3 @@ def settled(P, skin, rows=14):
         h, n = high(P[:k])
         P[:k] += n.reshape(k, -1, 3) * (want - h.reshape(k, -1))[..., None]
     return P
-
-
-def sunken(pieces):
-    """The common file's; and behind the fronts that are closed over it, the tie goes back."""
-    _sunken(pieces)
-    by = {p.name: p for p in pieces}
-    behind(by["tie_blade"], [by[k] for k in ("front_l", "front_r", "lapel_l", "lapel_r")])
-
-
-def behind(tie, fronts, room=0.35, deep=3.0):
-    """Where the fronts are closed over it, the tie goes back until it lies `room` behind their innermost cloth, whole rows alike."""
-    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
-    V, T, n = [], [], 0
-    for p in fronts:
-        v, t = triangles_of(p)
-        if p.name.startswith("lapel"):                               # its lower end dives behind the other front, where nobody looks
-            t = t[v[t][..., 1].min(1) > BREAK_Y + 4]
-        V.append(v)
-        T.append(t + n)
-        n += len(v)
-    P, ok = tie.P, tie.use
-    far = np.full(ok.shape, 9.0)
-    far[ok] = cast(P[ok] + [0, 0, deep], np.tile([0, 0, -1.0], (ok.sum(), 1)), np.concatenate(V), np.concatenate(T), 2 * deep) - deep
-    low = np.nanmean(np.where(ok, P[..., 1], np.nan), 1) < BREAK_Y + 7.5
-    back = np.where(low, np.where(far < 2.9, np.clip(room - far, 0, 2), 0).max(1), 0)
-    back = gaussian_filter1d(maximum_filter1d(back, 13, mode="nearest"), 6, mode="nearest")
-    P[..., 2] += back[:, None]
-    print("the tie goes back by up to %.2f cm behind the fronts" % back.max())

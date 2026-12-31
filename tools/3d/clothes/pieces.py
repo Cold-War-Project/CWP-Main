@@ -217,6 +217,7 @@ LAP = 0.15                                                  # the lining's edge 
 FLAP_LINES = 0.0, 0.36, 0.72, 0.93                          # the flaps' own lines, as shares of their height. The second lies where the front below has one, rather higher than lower:
                                                             # with a raised leg both bend there, and where the front bent first it came through the flap
 SINK = 0.75, 0.4, 1.6                                       # under lapels, collar and flaps the cloth lies so deep; it starts so many cm inside their border and is all there from so many on
+TIE_ROOM = 0.35                                             # where the fronts are closed over the tie it lies at least so far behind them, on every build (gamemesh.py)
 ASIDE = 0.40                                                # the lower button is open: it lies clear of the left front, whose edge covered part of it
 SLEEVE_TRIANGLES = 1900
 SLEEVE_RELIEF = 0.55                                        # how much of a fold's height the mesh has; its light comes from the normal map
@@ -661,6 +662,29 @@ def sunken(pieces):
         k = deep * (chest * step((seen.query(q)[0] - near) / (far - near)))[:, None]
         p.P[h] -= p.n[h] * k
         p.mesh[0][h] -= p.mesh[1][h] * k
+    if "tie_blade" in by:                                            # the sunken fronts must not come down on it
+        behind(by["tie_blade"], [by[k] for k in ("front_l", "front_r", "lapel_l", "lapel_r") if k in by])
+
+
+def behind(tie, fronts, room=TIE_ROOM, deep=3.0):
+    """Where the fronts are closed over it, the tie goes back until it lies `room` behind their innermost cloth, whole rows alike."""
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+    V, T, n = [], [], 0
+    for p in fronts:
+        v, t = triangles_of(p)
+        if p.name.startswith("lapel"):                               # its lower end dives behind the other front, where nobody looks
+            t = t[v[t][..., 1].min(1) > BREAK_Y + 4]
+        V.append(v)
+        T.append(t + n)
+        n += len(v)
+    P, ok = tie.P, tie.use
+    far = np.full(ok.shape, 9.0)
+    far[ok] = cast(P[ok] + [0, 0, deep], np.tile([0, 0, -1.0], (ok.sum(), 1)), np.concatenate(V), np.concatenate(T), 2 * deep) - deep
+    low = np.nanmean(np.where(ok, P[..., 1], np.nan), 1) < BREAK_Y + 7.5
+    back = np.where(low, np.where(far < 2.9, np.clip(room - far, 0, 2), 0).max(1), 0)
+    back = gaussian_filter1d(maximum_filter1d(back, 13, mode="nearest"), 6, mode="nearest")
+    P[..., 2] += back[:, None]
+    print("the tie goes back by up to %.2f cm behind the fronts" % back.max())
 
 
 def main():

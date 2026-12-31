@@ -46,6 +46,7 @@ SUNK = 0.15                              # and how much deeper there lies what t
 # above the jacket then, but LIFT cm at most: in a deep fold under a belly they go in with the cloth, as real ones do.
 LEG = (17, 15, 8), (25, 5, 5)
 CLEAR, LIFT = 0.25, 0.5
+TIE_ROOM = 0.35                          # where the fronts are closed over the tie it stays as far behind them on every build as on the plain one, or so far
 
 
 # ---------------------------------------------------------------- points and triangles
@@ -637,6 +638,33 @@ def seated(G, pieces):
         G["shapes"][s] = (P, unit(G["n"] + vertex_normals(P, tri, key) - N0))
 
 
+def tie_back(G):
+    """Where the tie would come out through the fronts that are closed over it, it goes back behind them, whole rows alike."""
+    part, q, tri, key = np.array(G["names"])[G["piece"]].astype(str), G["p"], G["tri"], seams(G)
+    N0, blade = vertex_normals(q, tri, key), np.where(part == "tie_blade")[0]
+    if not len(blade):
+        return
+    row = np.unique(G["rc"][blade, 0], return_inverse=True)[1].ravel()
+    fronts = tri[(np.char.startswith(part, "front") | np.char.startswith(part, "lapel"))[tri[:, 0]]]
+
+    def before(P, deep=3.0):
+        """How far the innermost cloth of the fronts lies before each point of the tie; below 0: behind it."""
+        return cast(P[blade] + [0, 0, deep], np.tile([0, 0, -1.0], (len(blade), 1)), P, fronts, 2 * deep) - deep
+
+    plain = before(q)
+    under = (plain > 0) & (plain < 2.9)
+    for s, (P, _) in G["shapes"].items():
+        now = before(P)
+        lack = np.where(under & (now < 2.9), np.clip(np.minimum(plain, TIE_ROOM) - now, 0, 2), 0)
+        back = np.zeros(row.max() + 1)
+        np.maximum.at(back, row, lack)
+        for _ in range(2):                                           # whole rows, and the next ones with them: a tie does not bend sharply
+            back = np.maximum(back, np.convolve(np.pad(back, 1, mode="edge"), (0.3, 0.4, 0.3), "valid"))
+        P[blade, 2] += back[row]
+        G["shapes"][s] = (P, unit(G["n"] + vertex_normals(P, tri, key) - N0))
+        print("  %s: the tie goes back by up to %.2f cm" % (s, back.max()))
+
+
 def shapes(G, pieces):
     """The suit on every body shape. The jacket follows the body, shirt and tie follow chest and neck as one, and
     what lies on something moves exactly as the triangle under it, so that no layer comes through another."""
@@ -723,6 +751,7 @@ def shapes(G, pieces):
                 d[m] = d[m].mean(0)
         G["shapes"][s] = (q + d, None)
     seated(G, pieces)
+    tie_back(G)
 
 
 def report(G, pieces):
