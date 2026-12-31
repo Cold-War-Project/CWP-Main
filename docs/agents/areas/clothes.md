@@ -221,7 +221,7 @@ Who, where and from when stands in `common/scripted_triggers/cwp_portrait_field_
 | Generals who have arrived at a front; in a country that fights a liberation war or a revolution all generals and the politicians of the Armed Forces | As the soldiers | as the soldiers, Soviet ones 1980 | always |
 | Rulers, admirals, all other generals | | | never, they have [dress uniforms](clothes-officers.md) |
 | Fidel and Raúl Castro, Guevara, Sankara, Chávez; Saddam Hussein as ruler; Ortega while his country is communist or in a revolution or liberation war | | | always, as rulers too |
-| Guerrilla leaders under 60: agitators of the Armed Forces; agitators of the countryside with a revolutionary ideology; during a liberation war or a revolution every revolutionary | The Armed Forces' everywhere, the countryside's in Latin America, Africa, the Middle East, South and Southeast Asia | as the soldiers | always, unless a uniform tunic weighs more: Viet Minh leaders keep theirs |
+| Guerrilla leaders under 60: agitators of the Armed Forces; agitators of the countryside with a revolutionary ideology; during a liberation war or a revolution every revolutionary | The Armed Forces' everywhere, the countryside's in Latin America, Africa, the Middle East, South and Southeast Asia | as the soldiers | always, unless other clothes weigh more: Chinese, Korean and Vietnamese ones in communist countries keep the Zhongshan suit (20,000) on purpose |
 | Revolutionary agitators under 30 | The same regions | 1959, in communist countries as the soldiers | always; at 30 they put on a suit |
 | Radical, pacifist, green and revolutionary agitators under 30, always bareheaded | The West and Japan | 1965 to 1994 | the same |
 
