@@ -20,4 +20,4 @@ GLOSS = dict(spec=0.27, rough=0.42)
 DEPTH, GROUND = 0.15, 0.46         # the ground between the locks is nearly as light as they are
 SEED = 36
 TONES, HAT = duck.TONES, duck.HAT
-LOCKS, STRANDS = recipe(part=None, strands=duck.STRANDS, short=None, under=None, over=dict(row="long", wide=1.6, cols=1, seg=8, calm=1, level=(0.9, 1.05), roots=[lambda f, r: scatter(f, 1.75, top, r)]), front=dict(seg=8, roots=[edge(0.48, -40, 40, 22, (0.0, 0.3))]), loose=dict(level=(1.0, 1.1), free=0.25, stray=0.7, roots=[crown(2.6, -35, 35)]), sides=duck.sleek(1.8, wide=1.6, seg=7, calm=1, long=1.2))
+LOCKS, STRANDS = recipe(part=None, strands=duck.STRANDS, short=None, under=None, over=dict(row="long", wide=1.6, cols=1, seg=8, calm=1, thin=0.75, tuck=0.45, level=(0.9, 1.03), roots=[lambda f, r: scatter(f, 1.75, top, r)]), front=dict(seg=8, roots=[edge(0.48, -40, 40, 22, (0.0, 0.3))]), loose=dict(level=(1.0, 1.1), free=0.25, stray=0.7, roots=[crown(2.6, -35, 35)]), sides=duck.sleek(1.8, wide=1.6, seg=7, calm=1, long=1.2, thin=0.8, tuck=0.45))

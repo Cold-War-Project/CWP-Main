@@ -16,6 +16,6 @@ def sleek(gap=1.6, where=sides, **change):
     return {**dict(row="long", wide=1.30, long=1.25, seg=5, round=0.18, tilt=0.03, thin=0.6, tuck=0.25, level=(0.93, 1.03), roots=[lambda f, r: scatter(f, gap, where, r)]), **change}
 
 
-STRANDS = dict(long=dict(gap=0.08, tail=0.10, root=0.10, clump=0.35, bend=0.03), big=dict(root=0.55, open=0.10))
+STRANDS = dict(long=dict(gap=0.08, tail=0.10, root=0.10, clump=0.35, bend=0.03, ends=0.6, point=0.85), big=dict(root=0.28, open=0.06))
 TONES = (1.03, 0.96, 1.0)
 HAT = [(-36, 0.9), (-22, 0.5), (-10, 0.36), (0, 0.28), (10, 0.22), (22, 0.16), (90, 0.10)]      # the full nape too goes flat under a low hat

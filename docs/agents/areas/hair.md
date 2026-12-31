@@ -24,7 +24,7 @@ Original men's haircuts, moustaches and eyebrows of the Cold War, made by code i
 
 ## How it works in the game
 
-- Models: `gfx/models/portraits/cwp_hair/`, one folder each. A haircut is a closed cap on the skull and loose locks over it, 970 to 4,750 triangles, one 512 texture set, shader `portrait_hair`, skinned to the head's 61 bones with the weights of the skin below. The diffuse is painted light and nearly colourless, because the game multiplies it with the character's hair colour.
+- Models: `gfx/models/portraits/cwp_hair/`, one folder each. A haircut is a closed cap on the skull and loose locks over it, 970 to 4,780 triangles, one 512 texture set, shader `portrait_hair`, skinned to the head's 61 bones with the weights of the skin below. The diffuse is painted light and nearly colourless, because the game multiplies it with the character's hair colour.
 - Every haircut has a second mesh `_cap1`, pressed flat above the ears, for hats that set the tag `cap1` or `pope_cap1`. It uses the same textures. `no_hair` removes the hair, `no_beard` the moustache.
 - **Bones in a head attachment are named with the rig prefix, `male_head_rig_01:head_root` and so on**, as in vanilla's attachments, although the head's own mesh has plain names. Some vanilla hats lack it, so it may not matter; `gameview.py` shows no difference. `build.py` writes the prefix.
 - Moustaches have a shape file `_bs_fat` for the head's fat slider.
@@ -47,7 +47,7 @@ Python with numpy, scipy, numba and pillow; `CWP_PORTRAITS` points to the game's
 
 - `python build.py CUT` builds a haircut from `cuts/CUT.py`: outline, height, combing direction and length as lists of (angle round the head, elevation, value). `cuts/common.py` holds what the cuts share, `kinds.py` the kinds of locks.
 - `cuts/duck.py`: long sides combed back that meet behind the head, for the boogies, the professional contour and the Hollywood. The ninth cut of the 1950s chart, the executive contour, was tried and left out: at portrait size it is `receding_low_01`.
-- Short standing hair (`cuts/standing.py`, used by crew, flattop and butch): `PLANE` cuts the hair level, `STUB` paints stubble instead of combed hair, `FRINGE` as a list says where the sides thin out and how far, and locks with `stand=1` stand up like brushes (`upright()` in `locks.py`). `heads.py` counts 50 to 80 per mille of scalp on them, on every head alike: that is the fade.
+- Short standing hair (`cuts/standing.py`, used by crew, flattop and butch): `PLANE` cuts the hair level, `STUB` paints stubble instead of combed hair, `FRINGE` as a list says where the sides thin out and how far, and locks with `stand=1` stand up like brushes (`upright()` in `locks.py`). `heads.py` counts 55 to 85 per mille of scalp on them, and 60 to 80 on the college contour, on every head alike: that is the fade.
 - `python tash.py all` builds the moustaches (`cuts/moustaches.py`), `python brows.py` the eyebrows.
 - Looking: `view.py` (sides, colours, beside vanilla), `heads.py` (13 heads and expressions, counts scalp that shows through), `faces.py` (mouths), `hats.py` (low hats; give it the `_cap1` names), `measure.py` (contrast and brightness in numbers), `look.sh` (several views side by side), `stage_a.py` and `sheetview.py` (bare form with combing lines, a texture sheet).
 
@@ -57,5 +57,7 @@ Python with numpy, scipy, numba and pillow; `CWP_PORTRAITS` points to the game's
 - On old faces and with the fullest cheeks up to a tenth of a moustache's points lie more than 0.05 cm in the skin (`late_stalin_01` at worst 0.5 cm, the others 0.2 cm; vanilla's `european_01` 5 % and 0.2 cm). Vanilla has no shape for age either.
 - `bald_fringe_short_01` was painted lighter after the game showed Eisenhower's grey hair dark brown; the lighter one has not been seen in the game, and in brown it is a little lighter than the other cuts. Its strands over the crown are hardly visible from the front.
 - None of the eight 1950s cuts (crew to Hollywood) has been seen in the game, and nobody wears them yet. Crew, flattop and butch are duller than vanilla's combed hair, as stubble is.
+- `hollywood_01` looks a little blocky from behind, where the ends of the locks show; straight from the front it is close to `professional_contour_01`, whose parting hardly shows. `forward_boogie_01` looks like a short fringe straight from the front.
+- Close up, the faded sides break into small flakes, because the hair's mask is cut hard at one half.
 - `wavy_short_01` looks coarse close up.
 - Grey temples alone are not possible: greying comes from the hair colour as a whole.

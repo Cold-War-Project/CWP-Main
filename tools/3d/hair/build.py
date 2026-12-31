@@ -183,7 +183,7 @@ def build(cut, mod=MOD):
     assert wrong < 0.02, "%.1f %% of the triangles are wound against their normals" % (100 * wrong)
     # ---- textures
     s = Sheet()
-    for row in {a["row"] for a in k.LOCKS} if own else ROWS:
+    for row in dict.fromkeys(a["row"] for a in k.LOCKS) if own else ROWS:
         cells = own.get(row) or ROWS[row]
         for i, c in enumerate(cells):                        # light and dark locks lie side by side
             s.lock(c, k.STRANDS[row], rng, 1 if row == "wisp" else getattr(k, "TONES", (1.10, 0.84, 1.0))[i % 3])

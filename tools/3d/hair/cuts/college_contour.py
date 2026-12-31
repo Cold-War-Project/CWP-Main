@@ -1,6 +1,5 @@
 """College contour: parting and a short, waved, glossy top; sides and nape cut to the skin well above the ears."""
 from cuts import common as c
-from cuts import standing as s
 from cuts.side_part_ivy import OVER as ACROSS
 from kinds import edge, recipe
 
@@ -21,6 +20,6 @@ DOWN = [(42, 36, .15, -.35, .92), (60, 44, .20, -.55, .80), (100, 46, .05, -.65,
 LONG = [(0, 40, 7.0), (-30, 40, 6.5), (30, 42, 7.0), (0, 80, 6.5), (-60, 50, 5.0), (180, 65, 4.5), (50, 36, 3.0), (90, 44, 3.0)] + c.both([(60, 20, 1.8), (90, 15, 1.8), (180, 10, 1.8), (130, 0, 1.8)])
 STUB = [(0, 45, 3.5), (-40, 50, 3.0), (0, 88, 3.0), (180, 65, 2.6), (60, 50, 2.0)] + c.both([(60, 15, 0.5), (90, 20, 0.6), (90, 0, 0.45), (130, 15, 0.6), (180, 15, 0.6), (180, -20, 0.45)])
 STRAY, HAIRS, FINE, MESH = 7, 34000, 0.60, 0.18
-GLOSS = dict(spec=0.25, rough=0.44)
+GLOSS = dict(spec=0.21, rough=0.47)
 SEED = 33
 LOCKS, STRANDS = recipe(short=None, wisps=None, front=dict(roots=[edge(0.52, -44, 32, 20)]), loose=dict(level=(1.0, 1.08), free=0.12, stray=0.4), temples=None, sides=dict(long=1.1, wide=1.4))
