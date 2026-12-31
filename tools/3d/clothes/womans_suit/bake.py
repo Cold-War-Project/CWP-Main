@@ -9,17 +9,62 @@ from hers import hers
 hers(globals(), main=False,
      swap=[('legs = np.char.startswith(names, "trousers")', 'legs = np.char.startswith(names, "skirt")'),
            ('if p.name.startswith("trousers")])', 'if p.name.startswith("skirt")])'),
-           ("v = tx.rc[:, 1] / (trousers.PANEL * trousers.FINE)", "v = np.full(len(tx.t), 2.0)")],
+           ("v = tx.rc[:, 1] / (trousers.PANEL * trousers.FINE)", "v = np.full(len(tx.t), 2.0)"),
+           # the hollows of the sleeves less dark: with crossed arms they looked like stains. The cloth less uneven, for the same reason on
+           # light colours. The blouse less white, so that its folds show in full light
+           ("k = np.where(legs, 0.48, 1.05)", "k = np.where(legs, 0.48, 0.80)"),
+           ("(0.010 * noise(tx, rng, 9 * px) + 0.012 * noise(tx, rng, 22 * px))", "(0.007 * noise(tx, rng, 9 * px) + 0.004 * noise(tx, rng, 22 * px))"),
+           ("np.clip(-c3 / 0.35, 0, 1) * 0.30", "np.clip(-c3 / 0.35, 0, 1) * 0.20"), ("(0.16 * ridge + P.lit)", "(0.19 * ridge + P.lit)"),
+           ("(1 - 0.40 * valley) * (1 + 0.45 * lit) * dark, 0, 1.05)", "(1 - 0.62 * valley) * (1 + 0.85 * lit) * dark, 0, 1.05)"),
+           ("white = LINEN * w", "white = 0.93 * LINEN * w"),
+           ('dds.save(str(out / (NAME + "_masks.dds")), tx.spread(tx.image(mask)) * 255, "DXT5")', 'save_mask(out / (NAME + "_masks.dds"), tx.spread(tx.image(mask)))'),
+           ("(np.array([1.0, 0.99, 0.965])", "(np.array([1.0, 0.976, 0.957])"), ("np.array([0.0, 0.05, 0.13])", "np.array([0.0, 0.065, 0.075])")],
      DART=[(7.6, 113.6), (7.8, 103.6), (8.3, 93.4)],                 # from under the bust over the waist into the pocket flap
      CUFF_BUTTONS=3,
      # her body for the shading, inside the clothes: thighs, hips, waist to chest, neck, head
      PLAIN=[((8.6, 76, -0.6), (8.4, 38, 0.6), 7.4, 5.6), ((-8.6, 76, -0.6), (-8.4, 38, 0.6), 7.4, 5.6), ((-6.0, 84, -1.4), (6.0, 84, -1.4), 8.6, 8.6),
             ((-3.0, 97, -4.6), (-3.6, 119, -5.0), 7.4, 7.8), ((3.0, 97, -4.6), (3.6, 119, -5.0), 7.4, 7.8), ((0, 131, -3.2), (0, 146, -5.2), 4.4, 4.4),
             ((0, 154, -6.2), (0, 161, -5.0), 7.6, 7.6)])
+from folds import blouse_folds                                       # noqa: E402
 from form import BREAK_Y, BUTTONS, swing                             # noqa: E402
 
 HOLE = 2.1                                                           # length of a buttonhole
 PEARLS = 6.1                                                         # from one button of the blouse to the next
+
+
+def save_mask(path, img, coarse=4):
+    """The mask with its smaller levels. A thin edge seen from its side takes its colour from a very small one, in which wool, blouse
+    and lining are mixed: that shows as light specks on dark cloth. So from level `coarse` on, all is wool but what is wholly blouse."""
+    dds.save(str(path), img * 255, "DXT5")
+    raw, at, level = bytearray(path.read_bytes()), 128, 0
+    while True:
+        h, w = img.shape[:2]
+        size = max(h // 4, 1) * max(w // 4, 1) * 16
+        if level >= coarse:
+            blouse = np.clip(img[..., 2] / 0.4 - 1.5, 0, 1)
+            raw[at:at + size] = dds.encode(np.stack([1 - blouse, 0 * blouse, blouse, 0 * blouse], -1) * 255.0, "DXT5")
+        at, level = at + size, level + 1
+        if max(h, w) == 1:
+            break
+        img = (img[::2, ::2] + img[1::2, ::2] + img[::2, 1::2] + img[1::2, 1::2]) / 4
+    assert at == len(raw)
+    path.write_bytes(raw)
+
+
+class Paint(Paint):
+    """Edges and seams as the game's clothes have them: a light line where the cloth is pressed over an edge and beside each seam."""
+
+    def groove(self, s, line, width=0.10, depth=0.05, dark=0.35, flat=False, part=None):
+        d, a = super().groove(s, line, width, depth, dark, flat, part)
+        k = 1 if part is None else smooth(part[0], part[0] + part[2], a) * smooth(part[1], part[1] - part[2], a)
+        self.lit[s.m] += 0.055 * k * bump(d - 3.0 * width, 1.7 * width)
+        return d, a
+
+    def stitches(self, s, line, gap=0.55, spacing=0.42, depth=0.018, flat=False):
+        d, a = super().stitches(s, line, gap, spacing, depth, flat)
+        self.lit[s.m] += 0.13 * bump(d - 0.10, 0.15)
+        self.dark[s.m] += 0.07 * bump(d - gap, 0.10)
+        return d, a
 
 
 def path(r, c, n=80):
@@ -41,6 +86,7 @@ def turned_up(P, s, line, wide=3.6):
     """The hem's turned-up cloth inside shows as a faint ridge."""
     d = s.line(line)[0]
     P.h[s.m] += 0.016 * smooth(wide, wide - 1.0, d)
+    P.lit[s.m] += 0.09 * bump(d - 0.10, 0.15)
 
 
 def tailor(P, J):
@@ -138,6 +184,7 @@ def blouse(P, na):
     """The band with its small buttons, the stitching of collar and cuffs."""
     s = P.sheet["shirt_front"]
     band = np.abs(s.P[:, 0])
+    P.h[s.m] += 0.8 * blouse_folds(s.P)                              # its thin cloth folds more sharply than the mesh can show
     P.h[s.m] += 0.05 * smooth(1.32, 1.25, band) - 0.010 * bump(band - 0.92, 0.07) * (0.6 + 0.4 * np.cos(s.P[:, 1] * 2 * np.pi / 0.25))
     P.dark[s.m] += 0.22 * bump(np.clip(band - 1.28, 0, None), 0.10) * (band > 1.25)
     for y in np.arange(131.4, 108, -PEARLS):
@@ -157,7 +204,7 @@ def pearl(P, s, at, r=0.50):
     d = np.hypot(*q.T)
     P.h[s.m] += 0.11 * smooth(r + 0.03, r - 0.12, d) - 0.04 * smooth(0.6 * r, 0.45 * r, d)
     eye = sum(bump(np.hypot(q[:, 0] - x, q[:, 1]), 0.055) for x in (-0.10, 0.10))
-    P.dark[s.m] += 0.45 * bump(np.clip(d - r, 0, None), 0.10) * (d > r - 0.03) + 0.45 * eye + 0.05 * smooth(r, r - 0.05, d)
+    P.dark[s.m] += 0.30 * bump(np.clip(d - r, 0, None), 0.10) * (d > r - 0.03) + 0.45 * eye + 0.05 * smooth(r, r - 0.05, d)
 
 
 def skirt_seams(P):

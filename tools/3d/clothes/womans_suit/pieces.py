@@ -16,6 +16,22 @@ FACING = (0, 9)                                                      # the front
 SKIRT_ROWS = np.array([0, 5, 10, 15, 20, 25, 31, 38, 47, 58, 72, 90, 108, 120])
 SKIRT_COLUMNS = 36                                                   # game columns round the skirt
 
+_plain_normals = grid_normals
+
+
+def grid_normals(P, flip=1):
+    """Normals of a grid. At a rounded corner (of the fronts, of a pocket flap) two edges run into each other in one straight line,
+    so a cell there has no width to take a direction from: such cells take that of the nearest sound one."""
+    from scipy.ndimage import distance_transform_edt
+    n, a, b = _plain_normals(P, flip), np.gradient(P, axis=0), np.gradient(P, axis=1)
+    long = np.linalg.norm(a, axis=-1) * np.linalg.norm(b, axis=-1)
+    flat = np.linalg.norm(np.cross(a, b), axis=-1) < 0.25 * long
+    far = [np.minimum(np.arange(n_), np.arange(n_)[::-1]) for n_ in flat.shape]
+    flat &= (far[0][:, None] < 9) & (far[1] < 9)                     # only there: elsewhere a sharp angle is meant
+    if flat.any() and not flat.all():
+        n = n[tuple(distance_transform_edt(flat, return_distances=False, return_indices=True))]
+    return n
+
 
 def rounded(P, r=1.1, rows=12):
     """A blouse collar's half with its point rounded off: rows from the front edge, the last column is the outer edge."""

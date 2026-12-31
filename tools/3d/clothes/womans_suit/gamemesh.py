@@ -12,13 +12,34 @@ hers(globals(), main=False,
      swap=[('female_body_bs_%s.mesh" % s)', 'female_body_bs_%s.mesh" % BUST.get(s, s))'), ('female_body_bs_%s.mesh" % k)', 'female_body_bs_%s.mesh" % BUST.get(k, k))'),
            ("HEAD_AT[1] < 157)", "HEAD_AT[1] < 147)"), ("HEAD_AT[1] < 152)", "HEAD_AT[1] < 142)")])
 
-of_common, settle_common = weights, settle
+of_common, settle_common, charts_common = weights, settle, charts
+KINDS = []                                                           # of the pieces, in the order of the charts
+ROOM = 0.67                                                          # cm that blouse, buttons and lining keep from the wool in the texture
+
+
+def charts(parts, pieces):
+    KINDS[:] = [p.kind for p in pieces]
+    return charts_common(parts, pieces)
+
+
+def roomy(c, t, r):
+    """A chart with a border of width r round it. The smaller levels of the texture mix what lies side by side, and undyed or
+    white cloth in the edge of dark cloth shows as light specks."""
+    e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1)
+    e, n = np.unique(e, axis=0, return_counts=True)
+    a, b = c[e[n == 1, 0]], c[e[n == 1, 1]]
+    u = unit(b - a) * r
+    v = u[:, ::-1] * [1, -1]
+    box = np.stack([a - u - v, b + u - v, b + u + v, a - u + v], 1)
+    i = len(c) + 4 * np.arange(len(box))[:, None]
+    return np.r_[c, box.reshape(-1, 2)], np.r_[t, i + [0, 1, 2], i + [0, 2, 3]]
 
 
 def pack(charts, tris):
     """The common search for a tight texture layout with five workers, or one short search for a draft."""
     from multiprocessing import Pool
     from layout import packed
+    charts, tris = zip(*[(c, t) if k == "wool" else roomy(c, t, ROOM) for c, t, k in zip(charts, tris, KINDS)])
     if os.environ.get("CWP_DRAFT"):
         return packed(charts, tris, 0, tries=40)
     with Pool(5) as pool:
@@ -60,6 +81,50 @@ def weights(q, p):
 def grain(parts, pieces):
     """Where each point lies on the cloth, in cm."""
     return {p.name: d["flat"][:, ::-1] * [1, -1] if p.name == "collar" else d["flat"] for d, p in zip(parts, pieces)}
+
+
+def levelled(G, pieces, d, key):
+    """Moves d of the jacket's points, but a belly that sags does not drag the cloth down with it: below the waist every height
+    sinks by one measure all round, the one at the side seams, so that hem, pocket flaps and buttons stay level. The points
+    slide straight up or down on the surface that d makes, so its form stays."""
+    q, S, tri = G["p"], G["stand"], G["tri"]
+    names = [p.name for p in pieces]
+    body = np.isin(G["piece"], [names.index(k) for k in ("front_l", "front_r", "back")])
+    side = body & (np.abs(S[:, 0]) > 13) & (S[:, 1] < WAIST + 4) & (np.abs(S[:, 2] + 1.0) < 9)
+    sinks = np.polynomial.Polynomial.fit(q[side, 1], d[side, 1], 2)
+    P = q + d
+    w = step((WAIST + 2 - q[:, 1]) / 9)
+    goal = P[:, 1] * (1 - w) + (q[:, 1] + sinks(q[:, 1])) * w
+    out = P - [0, 0, AXIS_Z]
+    away = np.hypot(out[:, 0], out[:, 2])                            # distance from the body's upright axis, by angle and height
+    new, n = np.zeros((key.max() + 1, 3)), np.zeros(key.max() + 1)
+    for i, p in enumerate(pieces):
+        m = np.where((G["piece"] == i) & body)[0]
+        if not len(m):
+            continue
+        rc, back_ = G["rc"][m], p.name == "back"
+        turn = np.arctan2(out[:, 0], out[:, 2] if back_ else -out[:, 2]) * 16
+        lies = (rc >= [p.r0, p.c0]).all(1)                           # not what is turned in at hem and edge: that goes with the line beside it
+        top, as_ = m[lies], cKDTree(rc[lies]).query(rc)[1]
+        t = tri[np.isin(tri, top).all(1)]
+        flat = np.c_[turn, P[:, 1]]
+        A, B, C = (flat[t[:, k]][None] for k in range(3))
+        X = np.c_[turn[top], goal[top]][:, None]
+        cross = lambda a, b: a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
+        area = cross(B - A, C - A)
+        area = np.where(np.abs(area) < 1e-9, np.nan, area)
+        b, c = cross(X - A, C - A) / area, cross(B - A, X - A) / area
+        r = (1 - b - c) * away[t[:, 0]] + b * away[t[:, 1]] + c * away[t[:, 2]]
+        r = np.where((b >= -1e-6) & (c >= -1e-6) & (b + c <= 1 + 1e-6), r, np.nan)
+        k = np.nanargmin(np.c_[np.abs(r - away[top, None]), np.full(len(top), 1e9)], 1)      # past the end of the cloth it hangs straight down
+        more = np.c_[r, away[top]][np.arange(len(top)), k] - away[top]
+        move = d[top] + np.c_[out[top, 0] / away[top] * more, goal[top] - P[top, 1], out[top, 2] / away[top] * more]
+        np.add.at(new, key[m], move[as_])
+        np.add.at(n, key[m], 1)
+    d = d.copy()
+    done = body & (w > 0)
+    d[done] = new[key[done]] / n[key[done], None]
+    return d
 
 
 def shapes(G, pieces):
@@ -123,6 +188,7 @@ def shapes(G, pieces):
     for s in F:
         d = np.zeros_like(q)
         d[shell] = smooth(np.where(shell[:, None], F[s], 0), A, key, 6)[shell]
+        d = levelled(G, pieces, d, key)
         d[blouse] = U[s][blouse]
         d[skirt] = smooth(np.where(skirt[:, None], F[s], 0), A, key, 10)[skirt]
         t = np.clip(step((np.abs(q[:, 0]) - 1.2) / 4.0) + step((128.5 - q[:, 1]) / 6) + step((q[:, 2] + 10.0) / 4), 0, 1)[blouse, None]
@@ -159,6 +225,8 @@ def shapes(G, pieces):
 
 
 HEM = 80.5                                                           # above it the jacket covers the skirt
+WAIST = 104.0
+AXIS_Z = -2.0
 
 if __name__ == "__main__":
     pieces = pickle.load(open(WORK + "/pieces.pkl", "rb"))

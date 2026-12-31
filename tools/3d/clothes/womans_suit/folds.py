@@ -85,7 +85,7 @@ def draped(x, down, folds_):
         # `ledge` lays its steep side below a line that runs across; these run down, so its axes are exchanged
         h += ledge(down, x, line[:, ::-1], high, flat, steep, 0.45, 1.6 * steep)
     from scipy.ndimage import gaussian_filter
-    return gaussian_filter(h, 1.0, mode="nearest")
+    return gaussian_filter(h, 1.0, mode="nearest") if h.ndim > 1 else h      # on a grid; bake.py asks for single points
 
 
 # On the skirt, as (cm round from the middle of the front, cm down from its upper edge, which lies 20 cm under the jacket): two long
