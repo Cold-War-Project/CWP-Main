@@ -202,7 +202,7 @@ Read this before a double-breasted suit or a woman's suit. The narrow suit was m
   | Arab, in a country of the Arabian peninsula, Kuwait, Qatar or Bahrain | always the robe with the keffiyeh, business leaders too; not officers, clergy and communists (South Yemen) |
   | Arab elsewhere (Egypt, Syria, Lebanon, Iraq...) | suit, until 1952 half of the Muslims with the tarboosh; only invented landowners and men of the rural folk the robe with the keffiyeh |
   | Steppe, until 1979 | always regional dress |
-  | Southeast Asian | suit; invented landowners, rural folk and the devout vanilla's Siamese coat, a court dress that looked wrong on Sukarno |
+  | Southeast Asian | suit; invented non-Christian landowners, rural folk and the devout vanilla's Siamese coat, a court dress that looked wrong on Sukarno |
   | African, until 1979 | suit or regional dress, half and half |
   | South Asian until 1979 | Nehru coat (DLC) or kurta, half and half, half of the non-Muslims with the Gandhi cap; trade unionists, and Muslims of the intelligentsia, the petty bourgeoisie and business: suit or Nehru coat. From 1980 all but the devout, rural folk and landowners: suit or Nehru coat |
   | African from 1980, not in business | suit or African dress, half and half |
