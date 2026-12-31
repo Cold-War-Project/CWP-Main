@@ -64,7 +64,7 @@ def write_mesh(path, shape, G, base=None, textures=None):
     g.add("skin").set("bones", "i", [4]).set("ix", "i", G["ix"].ravel().tolist()).set("w", "f", G["w"].ravel().tolist())
     sk = m.add("skeleton")
     for i, b in enumerate(HEAD.skeleton.c):
-        # the game finds the head's bones only with this prefix; without it the piece is not drawn on the head at all
+        # the game finds the head's bones only with this prefix; without it our pieces most likely stayed invisible (docs/agents/areas/hair.md)
         q = sk.add("male_head_rig_01:" + b.name.split(":")[-1]).set("ix", "i", [i])
         if "pa" in b.p:
             q.set("pa", "i", [int(b.p["pa"][0])])

@@ -18,7 +18,7 @@ Original men's haircuts, moustaches and eyebrows of the Cold War, made by code i
 
 - Models: `gfx/models/portraits/cwp_hair/`, one folder each. A haircut is a closed cap on the skull and loose locks over it, 960 to 4,750 triangles, one 512 texture set, shader `portrait_hair`, skinned to the head's 61 bones with the weights of the skin below. The diffuse is painted light and nearly colourless, because the game multiplies it with the character's hair colour.
 - Every haircut has a second mesh `_cap1`, pressed flat above the ears, for hats that set the tag `cap1` or `pope_cap1`. It uses the same textures. `no_hair` removes the hair, `no_beard` the moustache.
-- **Bones in a head attachment are named with the rig prefix, `male_head_rig_01:head_root` and so on**, as in vanilla's attachments, although the head's own mesh has plain names. The game logs nothing when they do not match and `gameview.py` shows no difference. `build.py` writes the prefix.
+- **Bones in a head attachment are named with the rig prefix, `male_head_rig_01:head_root` and so on**, as in vanilla's attachments, although the head's own mesh has plain names. Without it our pieces most likely stayed invisible, and the game logs nothing and `gameview.py` shows no difference. `build.py` writes the prefix.
 - Moustaches have a shape file `_bs_fat` for the head's fat slider.
 - Triangles must be wound so that their cross product points along the normals: the shader turns the normal of a back face round. `build.py` checks it.
 - Eyebrows: decal in `gfx/models/portraits/decals/cwp_eyebrows/`. It multiplies the skin colour, so it stays dark under grey hair.
@@ -28,7 +28,7 @@ Original men's haircuts, moustaches and eyebrows of the Cold War, made by code i
 
 ## What a launch must check
 
-First whether the pieces show at all, on the nine leaders named above. Then whether error.log names any of the new files; whether an own morph gene with a decal works under `special_genes` (vanilla does the same for `decals`); whether the empty vanilla template really leaves the head bare; the `cap1` versions under the mod's caps; the moustaches' fat shape.
+First whether the pieces show at all, on the leaders named above (Brezhnev has only the brows, a decal, so he proves nothing about the models). Then whether error.log names any of the new files; whether an own morph gene with a decal works under `special_genes` (vanilla does the same for `decals`); whether the empty vanilla template really leaves the head bare; the `cap1` versions under the mod's caps; the moustaches' fat shape.
 
 ## Making and changing
 
