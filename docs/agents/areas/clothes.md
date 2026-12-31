@@ -1,15 +1,16 @@
 # Clothes for characters
 
-How to give characters Cold War clothes. Two garments so far, both men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character:
+How to give characters Cold War clothes. So far: two men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, and what soldiers wear in the field:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Its sleeves have been made calmer since: **untested in game**.
 - `cwp_male_suit_narrow_01`, about 1958 to 1968, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. **Untested in game**.
+- `cwp_male_field_jacket_01` in nine cloths and `cwp_male_beret_01` in five colours: [their own section](#field-jacket-camouflage-and-berets). **Untested in game**.
 
-Both were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
+All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
 
 ## Where the clothes come from now
 
-`gfx/portraits/portrait_modifiers/cwp_clothes.txt` already picks the most modern of vanilla's garments (three-piece suits, khaki service uniforms, greatcoats, the Zhongshan-style tunic). Recombining is used up as a source, apart from small finds. What vanilla has no model for: the two-piece suit with a long tie, the woman's suit, open-collar shirts, battledress and field jackets, camouflage, peaked caps of the period, berets.
+`gfx/portraits/portrait_modifiers/cwp_clothes.txt` already picks the most modern of vanilla's garments (three-piece suits, khaki service uniforms, greatcoats, the Zhongshan-style tunic). Recombining is used up as a source, apart from small finds. What vanilla has no model for: the two-piece suit with a long tie, the woman's suit, open-collar shirts, battledress, peaked caps of the period, and what is ours by now (field jackets, camouflage, berets).
 
 ## How a garment works in the game
 
@@ -37,7 +38,7 @@ Both were compared with vanilla's own outfits in `gameview.py`, same body, poses
 - Cloth variety: shader `portrait_attachment_pattern`. Each channel of the masks texture is one of four slots; the second texture layout (one repeat is 54 cm) carries the slot's pattern, and an accessory variation (`gfx/portraits/accessory_variations`) gives weave and dye, multiplied with the painted diffuse. A pattern's properties and shading replace the garment's own. A character draws **one** random number, which picks the row of the colour palette for all four slots, so a row is a combination that goes together.
 - Every pattern texture of the game is 512 x 512, DXT5, ten mip levels, and all share one texture array: ours have to be the same. Palettes are 16 wide, plain 32-bit.
 - Our suits are painted undyed: red is wool, green the tie, blue the shirt, alpha the handkerchief (always white). `cwp_suit_<cloth>` in `accessory_variations/cwp_clothes.txt` has eight palette rows and six pattern sets (plain, club stripe, bands, dots; plain or striped shirt), `cwp_suit_narrow_<cloth>` four quieter ones (plain, knitted, fine stripes, small squares). The plain worsted (coat 01's nap was the measure), the sharkskin and the glen check are our own; stripe and herringbone are vanilla's textures, named by path. Patterns that share a colormask, normal or properties texture name the same file (`OWN` in `dyes.py`), so there are no copies.
-- A garment needs an accessory, a gene template that lists it, and an entry in `portrait_modifiers`. Our gene is in a file of its own (`common/genes/cwp_genes_clothes.txt`); vanilla spreads its accessory genes over several files in the same way. Template 0 of the gene is empty, because characters without a modifier get it; `cwp_male_suits` is 1, `cwp_male_suits_narrow` 2.
+- A garment needs an accessory, a gene template that lists it, and an entry in `portrait_modifiers`. Our gene is in a file of its own (`common/genes/cwp_genes_clothes.txt`); vanilla spreads its accessory genes over several files in the same way. Template 0 of the gene is empty, because characters without a modifier get it; `cwp_male_suits` is 1, `cwp_male_suits_narrow` 2, `cwp_male_field_jackets` 10. Gaps between the numbers do no harm (vanilla's `props` gene has two); 3 to 9, 11 and 12 are set aside for garments in work.
 
 ## Making one
 
@@ -191,6 +192,104 @@ Read this before a wide 1970s suit or a woman's suit. The narrow suit was made f
 - The narrow suit's pocket square bends with the chest when the arms are crossed (`idle8_1`): it follows the skin weights of the cloth under it.
 - On the heaviest build a patch of skin shows at the armpit when an arm lies on the back (`general_vs_*_caneback`), seen from the side, a little more on the narrow suit. Vanilla's coats open there too, and wider, but mostly show a shirt; coat 01 also shows skin from behind.
 - With the wrist bent far back (`emotions_idleScheming`) the upper side of the cuff slips under the sleeve, and on the `infant` build the wrist touches it.
+
+## Field jacket, camouflage and berets
+
+All **untested in game**. Scripts: `tools/3d/clothes/field/`. Numbers beside vanilla's under "Checks".
+
+| Piece | Accessories | Points / triangles | Texture, px/cm |
+|---|---|---|---|
+| Field jacket with trousers and undershirt: four pockets, covered fastening, open collar, a cut between the American M-1951 and M-65 | `cwp_male_field_jacket_01_` + `olive`, `olive_drab`, `khaki`, `grey_green`, and in camouflage `leaf` (American, 1967), `tiger` (Southeast Asia), `lizard` (France, Portugal), `birch` (Soviet), `woodland` (American, 1981) | 6,409 / 11,193 | 2048; jacket 14.5, sleeves 13, back 9, trousers 9 in front, 6 behind |
+| Beret | `cwp_male_beret_01_` + `black`, `maroon`, `green`, `olive`, `red`; each once more with `_with_jacket` at the end | 2,194 / 4,057 | 1024; 28 |
+
+One jacket stands for all armies, and `woodland` for every four-colour print since the 1970s, the British one included. The prints are drawn by rule (`camo.py`), not from scans; the badge on the beret is invented. There is no woman's version: women among soldiers and officers wear vanilla's dress, as with vanilla's uniforms.
+
+### Who wears them
+
+Who, where and from when stands in `common/scripted_triggers/cwp_portrait_field_triggers.txt`, the weights in the last sections of `cwp_clothes.txt` and `cwp_headgear.txt`. A date only says from when to when a thing was in use.
+
+| Who (men) | Where | From when | In the field jacket |
+|---|---|---|---|
+| Soldiers (pops) | Countries that are not communist; communist ones too in a liberation war (`cwp_guerrilla_war`) | 1950 | 1 in 3, from 1992 1 in 2 |
+| | Communist countries | 1960 | the same |
+| | The Soviet Union, Russia, and countries of its peoples | 1968 only camouflage suits; 1980 | 1 in 14; 1 in 3, from 1992 1 in 2 |
+| Officers (pops) | As the soldiers | as the soldiers | 1 in 7, from 1992 1 in 4; early Soviet ones 1 in 14 |
+| Generals at a front, or of a country in a liberation war or a revolution | As the soldiers | as the soldiers, Soviet ones 1980 | 2 in 5 to 1 in 2 |
+| All other generals, admirals, politicians and rulers of the Armed Forces | | | never, they keep the dress uniform |
+| Guerrilla leaders under 60: agitators of the Armed Forces; agitators of the countryside with a revolutionary ideology; during a liberation war or a revolution everyone of the Armed Forces and every revolutionary | The Armed Forces' everywhere, the countryside's in Latin America, Africa, the Middle East, South and Southeast Asia | 1950 | 1 in 2 to 4 in 5, Viet Minh leaders 3 in 10 |
+| Revolutionary agitators under 45 | The same regions | 1959 | 1 in 6 |
+| Radical, pacifist, green and revolutionary agitators under 45 | The West and Japan | 1965 to 1994 | 1 in 6, of the trade unions and the countryside 1 in 9 |
+| Fidel and Raúl Castro, Guevara, Saddam Hussein, Sankara, Chávez, and Ortega until April 1990 | | | 9 in 10 |
+
+| Cloth | Who | From when | Share of the jackets |
+|---|---|---|---|
+| Plain, always exactly one | `olive_drab`: the USA until 1953, Japan, Korea, Taiwan, Greece, Turkey, Latin America until 1960. `khaki`: the Soviet Union, Arab countries, Iran, Afghanistan, North Korea. `grey_green`: Central, Northern and Eastern Europe, Italy. `olive`: all others | 1950 | the rest |
+| `leaf` | USA | 1967 to 1981 | 2 in 7 |
+| `tiger` | Southeast Asia, not communist | 1962; 1976 | 3 in 8; 1 in 4 |
+| `lizard` | France 1951 to 1962, Portugal 1961 to 1974 | | 4 in 9 |
+| | Portugal otherwise 1955 to 1994, Israel 1963 to 1968, Arab countries 1970 to 2004, Africa 1975 to 2004, guerrillas there 1961 to 2004 | | 1 in 4 |
+| `birch` | The Soviet Union as above, no generals | 1968; 1980 | all; 1 in 5 |
+| `woodland` | Britain 1968, all others 1985 | | 1 in 4 |
+| | Britain 1975, the USA October 1981, all others 1992 | | 4 in 5 |
+
+On the head, with the field jacket:
+
+| What | Who | How often |
+|---|---|---|
+| Nothing | Soldiers and officers (pops) everywhere | 1 in 3 to 1 in 2 |
+| Round steel helmet (vanilla's Japanese one of 1930, no DLC needed) | The same, but not Britain | 3 in 10 to 4 in 10 |
+| Flat British helmet (vanilla's) | Britain and the other British peoples until 1959, India and Pakistan until 1984 | 3 in 10 |
+| Green sun helmet (vanilla's), turban | Communist Vietnamese; Sikhs | 1 in 2; nearly all |
+| Black, maroon or green beret | Not communist and not the USA, from 1950. Red ones too in France from 1957 and in the Third World from 1960; olive ones in Britain (for its khaki one) and from 1962 in France | 1 in 5; with red 1 in 4; France 1 in 3; Britain 1 in 3, from 1960 1 in 2 |
+| | USA: green from 1961, maroon from 1973, black from 1975 | 1 in 25 to 1 in 11 |
+| | USA, black for the whole army, June 2001 to June 2011 | 1 in 3 |
+| | Communist countries from 1963: black, maroon; Cuba olive as well; China olive from May 2000 | 1 in 9; Cuba 1 in 5; China 1 in 3 |
+| Beret instead of the cap, with or without the jacket | Generals at a front | about as often as soldiers in field dress, communists only in China and Cuba |
+| Beret with the jacket | Guerrilla leaders from 1956 (black, olive, from 1970 red), not Iranians, Afghans and Kurds; protest generation from 1966 (black) | half of the jackets; 1 in 4 |
+| Their own | Guevara and Saddam Hussein black, Sankara maroon, Chávez red; Montgomery black with his uniform | 9 in 10; 4 in 5 |
+
+### How the rules hang together
+
+- **One number decides for a pop.** The game draws clothes and headgear from two groups that know nothing of each other, so a camouflage suit would mostly meet the parade cap with the red band. Every pop has a number from 0 to 100 for its portrait, `pop_weight_modifier_scale` (vanilla makes it fat or thin with it). `cwp_portrait_field_pop` lets that number say who is in field dress, both groups ask it, and a factor of 40 drowns the uniforms' 20,000 there. The overweight and the thinnest quarter therefore never are.
+- **A tag decides for a character**, who has no such number. The jackets set the tag `cwp_field_jacket`; a `_with_jacket` beret asks for it in `required_tags` and shows nothing without it.
+- A general at a front has 15,000 for the jacket beside 21,000 for his dress uniform. If the officers' uniforms get other weights, this one has to follow.
+- The berets have a gene of their own (`common/genes/cwp_genes_berets.txt`), because vanilla's `headgear` cannot be added to without overwriting its file. An entry that puts one on also sets `headgear` to `no_headgear`. All of it is `mode = add`: with `replace` a garment of ours stays invisible.
+- The jacket's entries set `medals` to `no_medals`: pinned to a uniform's chest, they would hang over the open collar.
+- They set no hair. The mod's own hair rules already give soldiers the short cut, and the beret's tag `pope_cap1` makes nearly every cut a short one.
+
+### Making them
+
+Jacket: `run.py field STEP` in the usual order, `dyes MOD_ROOT` included (it has a `dyes.py` of its own, which writes `cwp_field_clothing.txt`). Beret, in `field/beret`: `drape.py`, `mesh.py MOD_ROOT`, `paint.py MOD_ROOT 1024`. What was learnt for soft cloth and hats:
+
+- The suits' solver keeps cloth near its design; on washed cotton that gives a balloon. `cloth.py` lets a fine net hang from the collar, pulls the cord at the waist, and then gives the cloth more length than room, most where a worn jacket is pushed together (`CREASED` in `suit_drape.py`).
+- Judge sleeves in `khaki`. Olive and camouflage hide dents that the light cloth shows.
+- The folds that crossed arms need look like a ladder of dents on a hanging arm. They are few, long and slanting, and painted only where crossed arms show them (`hanging` in `bake.py`).
+- Pockets, collar and the band over the fastening lie on the jacket in thin layers. Whatever is hidden below is cut away or sunk (`sunk` in `gamemesh.py`), or it comes through on heavy builds; the skirt of a heavy man falls from the belly (`fallen`) and does not follow the body under it.
+- A print uses all four channels of the pattern's masks: the ground, then three colours laid over it. A row of the palette is the same print, fresh or washed out, with trousers and undershirt to match.
+- The game's genes for the skull move bones, and a hat follows only as far as its bones do. `beret/heads.py` makes head shapes to fit it on.
+
+### Checks
+
+`poke.py ENTITY all`, skin pixels over 78 poses and six views:
+
+| | plain | fat | thin | old | thick |
+|---|---|---|---|---|---|
+| Field jacket | 759 | 1,185 | 1,716 | 1,458 | 787 |
+| Narrow suit | 480 | 1,544 | | | |
+| First suit | 1,019 | 1,301 | | | |
+| Vanilla's coat 02 | 313 | 808 | | | |
+| Vanilla's coat 01 | 1,445 | 3,718 | | | |
+
+The undershirt comes through the jacket nowhere, on 13 builds. The beret on 80 heads: never more than 1.6 cm off, the felt at most 0.6 cm under the skin. The rules were worked out for one culture of every heritage in nine kinds of country from 1946 to 2040: a man in field dress always has exactly one plain cloth and something fitting on his head, and nobody else has a piece of it.
+
+### What is weaker than vanilla, and what a launch must show
+
+- The round helmet is Japanese, with a small star in front. A helmet of the American kind and a field cap are the pieces that field dress lacks most. Vanilla ships six winter caps (`male_headgear/winter_cap`, with and without a peak, two with a star) that no entity uses.
+- Thick haircuts (`male_hair_european_08`, `12`, `16`) stick out over the beret's band at the back left on narrow heads: up to 4,430 pixels of hair at 520 x 560, under vanilla's beret and cap up to 3,460.
+- Close by: light dashes inside the jacket's collar at the back of the neck, a dark line at the far side of the shoulder strap's button.
+- To look at in the game: `error.log`; jacket and beret show at all; about one soldiers' portrait in three is in field dress (the number of the pop is not documented beyond its range), and its headgear belongs to it: try the USA, Britain, France and the Soviet Union in the 1950s, 1968 and 1985; no medals and no sash on the jacket; women among the soldiers are dressed; a Latin American guerrilla leader in a suit has no beret; his hair is whole; camouflage does not shimmer when the portrait moves.
+
+Dates and patterns: camopedia.org (USSR, USA, United Kingdom, France, Portugal, Israel, Tiger stripe, Lizard, Woodland, Cuba, Angola, Syria, Thailand, Philippines) and Wikipedia (Military beret and its colours, Berets of the United States Army, Disruptive Pattern Material, Brodie and Mk IV helmet). From memory only: the communist naval infantry's black beret of 1963, and how long India and Pakistan kept the flat helmet.
 
 ## Source and licence
 
