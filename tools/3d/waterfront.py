@@ -54,6 +54,9 @@ def main():
         if variant:
             build = build(variant)
         docks.publish(out, name, [build(sheet, i) for i in range(3)])
+        if file in ("lighthouse", "buoy", "strait_battery"):  # stand alone on the map, with no building behind them to ask
+            asset = out / (name + ".asset")
+            asset.write_text(asset.read_text("utf-8").replace(' "EMISSIVE_NIGHT_RANDOM" "SOL_VISUALS" "HUB_BUILDING"', ""), "utf-8", newline="\n")
         count, spots = [0, 0, 0], []
         for path, node in walk(pdxdata.parse((out / (name + ".mesh")).read_bytes())):
             if node.get("tri") is not None and "_LOD_" in path:
