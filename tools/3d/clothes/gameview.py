@@ -2,7 +2,7 @@
 
 Used to judge our garments and to draw vanilla's beside them with the same light and camera.
     CWP_PORTRAITS   unpacked game/gfx/models/portraits (reference only)
-    CWP_GARMENTS    more folders with .asset files, if the garments are unpacked elsewhere (reference only)
+    CWP_GARMENTS    more folders with .asset files, if the garments are unpacked elsewhere (reference only); ':' between them, on Windows ';'
     from gameview import *;  c = Character("idle1_1", 60, {"old": .4}); c.wear(asset, entity)
     picture([c], "camera_body", (700, 875)).save("x.png")
 """
@@ -24,7 +24,7 @@ from gamefiles import dds, every, first, numbers, read_mesh, script
 GAME = Path(ROOT).parents[2]                      # .../game
 MOD = Path(__file__).resolve().parents[3]
 PORTRAITS = GAME / "gfx/portraits"
-GARMENTS = [Path(p) for p in os.environ.get("CWP_GARMENTS", "").split(":") if p]
+GARMENTS = [Path(p) for p in os.environ.get("CWP_GARMENTS", "").split(os.pathsep) if p]
 
 
 def lin(c):

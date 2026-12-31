@@ -1,4 +1,5 @@
 """How much light reaches a point: rays over the hemisphere against a box tree of triangles (numba, four cores)."""
+import threads  # before numba
 import numpy as np
 from numba import njit, prange
 

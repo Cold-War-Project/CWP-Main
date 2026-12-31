@@ -1,19 +1,20 @@
 """Reads the game's own body, poses and body shapes (never copied into the repo).
 
-CWP_PORTRAITS points at the unpacked game/gfx/models/portraits folder.
+CWP_PORTRAITS points at the unpacked game/gfx/models/portraits folder, or at that folder of the installed game.
 """
 import os
 import struct
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
 
 sys.path += [p for p in (str(Path(__file__).parent), str(Path(__file__).parent.parent)) if p not in sys.path]      # behind a garment's own folder (run.py)
-WORK = os.environ.get("CWP_CLOTHES_WORK", "/tmp/cwp_clothes")
+WORK = os.environ.get("CWP_CLOTHES_WORK") or ("/tmp/cwp_clothes" if os.name == "posix" else os.path.join(tempfile.gettempdir(), "cwp_clothes"))
 os.makedirs(WORK, exist_ok=True)
 
-ROOT = os.environ.get("CWP_PORTRAITS", "game/gfx/models/portraits").rstrip("/") + "/"
+ROOT = Path(os.environ.get("CWP_PORTRAITS") or "game/gfx/models/portraits").as_posix() + "/"      # forward slashes on Windows too
 
 
 class N:

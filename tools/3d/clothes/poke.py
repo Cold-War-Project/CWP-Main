@@ -2,7 +2,8 @@
 and many body shapes, and counts
   - pixels of skin that cloth should cover (some of it is a fair look into a neck opening or a sleeve),
   - pixels where a lower layer lies in front of the one that belongs over it,
-from afar, and from close by at both wrists and the fork (three directions each); and it lists edges of the trousers and
+  - pixels of shirt that come through the jacket at neck and shoulders, of those parts alone that it hides when he stands,
+from afar, and from close by at both wrists, the fork and (shirt only) the neck (three directions each); and it lists edges of the trousers and
 cuffs that are open where they should be sewn together.
     python3 poke.py ENTITY [look ...]        looks: names from LOOKS, or "all"; default: plain
 The layers' names come from the last build (game.pkl), so run it on the garment that was built last.
@@ -18,6 +19,7 @@ import gamerender as gr
 from body import ROOT, WORK
 from gamefiles import every, first, read_mesh
 from gameview import BODY, HEAD, camera, cylindrical, find_asset, inverse_bind, look, nodes, pose_matrices
+from occlusion import cast
 from stand import BODY_W, BONES, HEAD_AT, JOINT
 
 SHRUNK = ("shrink_arms", "shrink_chest", "shrink_belly", "shrink_legs")
@@ -30,7 +32,7 @@ LAYERS = [("skin", "shirt stand tie front back sleeve lapel collar cuff trousers
           ("front_l", "lapel_l collar flap_l welt button_0"), ("front_r", "lapel_r collar flap_r button_1"), ("back", "collar"), ("welt", "lapel_l"), ("lapel", "collar")]
 VIEWS = (0, 40, -40, 90, -90, 180)
 SIZE = (380, 430)
-CLOSE = {"wrist l": "bn_l_wrist", "wrist r": "bn_r_wrist", "fork": (0, 77, -4)}      # looked at from close by, from 0, +30 and -30 degrees
+CLOSE = {"wrist l": "bn_l_wrist", "wrist r": "bn_r_wrist", "fork": (0, 77, -4), "neck": "bn_h_neck_1"}      # looked at from close by, from 0, +30 and -30 degrees
 
 
 def covered():
@@ -62,6 +64,18 @@ def open_edges(G):
     return out
 
 
+def hidden_shirt(G):
+    """Triangles of the shirt that lie wholly under the jacket on the standing figure, and those of the jacket; the inner wall of its
+    roll is left out, because that lies behind the shirt's collar by right."""
+    V, N, T = G["stand"], G["stand_n"], G["tri"]
+    name = np.array(G["names"])[G["piece"]].astype(str)
+    of = lambda names: np.any([np.char.startswith(name, k) for k in names.split()], 0)
+    wall = of("lapel collar") & (G["rc"][:, 1] < 5.01)
+    jacket = of("front back sleeve lapel collar")[T[:, 0]] & ~wall[T].all(1)
+    under = cast(V + N * 0.02, N, V, T[jacket], 3.0) < 3.0
+    return of("shirt")[T[:, 0]] & under[T].all(1), jacket
+
+
 class Dressed:
     """Body, head and one garment as bare geometry: fast to pose and to draw."""
 
@@ -88,6 +102,7 @@ class Dressed:
         piece = np.r_[np.full(len(b) + len(n), "skin"), piece]
         pick = lambda names: np.any([np.char.startswith(piece, k) for k in names.split()], 0)
         self.pairs = [(a + " > " + c, self.wrist if a == "wrist" else pick(a) & (self.skin if a == "skin" else True), pick(c)) for a, c in LAYERS]
+        self.pairs.append(("shirt", *(np.r_[np.zeros(len(b) + len(n), bool), m] for m in hidden_shirt(G))))
 
     def shape(self, shapes):
         out = []
@@ -134,18 +149,20 @@ class Dressed:
         P = self.pose(shaped, mats)
         counts, where, wrong, close = [], np.zeros(len(self.skin), int), {}, {}
         looks = [(t, None, {}) for t in views]
-        looks += [(t, k, dict(at=mats[a][:3, 3] if isinstance(a, str) else a, zoom=5.0, size=(200, 200))) for k, a in CLOSE.items() for t in (0, 30, -30)]
+        looks += [(t, k, dict(at=mats[a][:3, 3] if isinstance(a, str) else a, zoom=5.0, size=(400, 400) if k == "neck" else (200, 200))) for k, a in CLOSE.items() for t in (0, 30, -30)]
         for t, near, how in looks:
             i, z = self.seen(P, t, cam, **how)
             on = i >= 0
             k = i[on & self.skin[np.maximum(i, 0)]]
-            if near:
+            if near == "neck":                                       # the throat is bare by right
+                k = k[:0]
+            elif near:
                 close[near] = close.get(near, 0) + len(k)
             else:
                 counts.append(len(k))
             np.add.at(where, k, 1)
             for name, inner, outer in self.pairs:
-                if near and ("wrist" in near) != name.startswith("wrist"):
+                if (near == "neck") != (name == "shirt") or near and ("wrist" in near) != name.startswith("wrist"):
                     continue
                 m = on & inner[np.maximum(i, 0)]
                 if m.any():
@@ -182,9 +199,12 @@ if __name__ == "__main__":
             for k, v in wrong.items():
                 n, m, w = pairs.get(k, (0, 0, ""))
                 pairs[k] = n + v, max(m, v), clip if v > m else w
+        n, m, w = pairs.pop("shirt", (0, 0, ""))
+        shirt = "%d%s" % (n, " (%s %d)" % (w, m) if n else "")
         worst.sort(reverse=True)
         print("%-12s %3d poses, skin pixels in all views %6d; worst: %s" % (name, len(worst), bad, "; ".join("%s %s" % (k, "/".join(map(str, c))) for _, k, c in worst[:4])), flush=True)
         print("             close by, skin: " + "; ".join("%s %d (%s %d)" % (k, n, w, m) for k, (n, m, w) in near.items()), flush=True)
+        print("             shirt through the jacket, close by: " + shirt, flush=True)
         print("             wrong order: " + ("; ".join("%s %d (%s %d)" % (k, n, w, m) for k, (n, m, w) in sorted(pairs.items(), key=lambda x: -x[1][0]) if n > 20) or "none"), flush=True)
     nb = len(BODY.tri)
     p, h = BODY.p[BODY.tri].mean(1), (HEAD.p + HEAD_AT)[HEAD.tri].mean(1)
