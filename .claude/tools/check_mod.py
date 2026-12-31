@@ -218,7 +218,7 @@ BUILD_LENSES = {'agriculture', 'development', 'fishing', 'forestry', 'heavy_indu
 # On a lens without a tab in vanilla too: the trade center, the power bloc statue, and canals and monuments that
 # already stand in 1946
 NO_BUILD_TAB_OK = {'building_trade_center', 'building_power_bloc_statue', 'building_panama_strait',
-                   'building_suez_strait', 'building_big_ben', 'building_eiffel_tower', 'building_mosque_of_djenne',
+                   'building_suez_strait', 'building_kiel_canal', 'building_big_ben', 'building_eiffel_tower', 'building_mosque_of_djenne',
                    'building_statue_of_liberty', 'building_cristo_redentor'}
 
 
