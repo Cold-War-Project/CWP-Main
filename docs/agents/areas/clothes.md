@@ -255,6 +255,127 @@ Women in regional dress never wear it. Women's uniforms and monarchs have entrie
 - Below the skirt legs and feet are bare. No portrait camera sees that far down.
 - The proportions come from what is generally known of the period's cut, not from measured garments.
 
+## Pieces worn on the head
+
+For glasses and hats alike; compared with vanilla's files on disk; the glasses and hats themselves are not yet seen in the game.
+
+- The accessory has `shared_pose_entity = head`; the mesh carries all 61 bones of the head in the head's order. Name them with the prefix `male_head_rig_01:` or `female_head_rig_01:`, as about nine in ten of vanilla's head pieces do. The boater, the pith helmets and other hats of vanilla have bare names and are attached the same way, so a missing prefix alone hides nothing; adding it did not make the hair visible either.
+- `python3 tools/3d/clothes/check_head_bones.py` compares names, order, parents and rest places with vanilla's, letter by letter. Run it after every build: the preview finds bones by the bare name and cannot show a wrong one.
+- In `portrait_modifiers` hand out a gene of our own with `mode = add`. Vanilla has `replace` only for hairstyles, beards and moustaches, which are in the DNA of every ethnicity. With `replace` a gene of our own shows nothing, not even with a model of vanilla's; with `add` it shows (seen in the game on 31 December 2026, hair branch).
+
+## Glasses
+
+Five pairs of the period, each in a man's and a woman's size, made in `tools/3d/clothes/glasses`. **Untested in game.**
+
+**Who wears them:** `portrait_modifiers/cwp_eyewear.txt`, a group of its own, so medals and sashes in `cwp_accessories.txt` do not take the glasses off. Vanilla's pairs are no longer handed out. People with one of the traits `erudite`, `literary`, `engineer` or `master_bureaucrat` wear them, as before (no soldiers, no monarchs among the men, nobody historical), and no DLC is needed. The mixture follows the date: `postwar` to 1965, `seventies` 1966 to 1980, `eighties` 1981 to 2000, and `postwar` again from 2001, for want of a thin modern pair. (The highest weight wins here too: exactly one entry for everybody, the mixture inside the template.) Then 20 leaders by `has_template`, only in years around dated photographs of them (Wikimedia Commons, looked at, not copied; the years stand at each entry):
+
+- horn-rimmed: Goldwater, Kissinger, Rockefeller, Allende, Kekkonen, Kreisky, Begin, Honecker, Mobutu, Tariq Aziz; browline: Malcolm X, Lumumba, Andropov, Tunku Abdul Rahman; tinted: Jaruzelski, Pinochet (September 1973 to 1974 only), Kim Jong Il (1995 to 1999); metal aviators: Kohl (1983 to 1994), Kim Jong Il from 2000; large square: Andreotti, Jiang Zemin.
+- Left out: Gaddafi (most photos without), Husák, Senghor, Hatta, Natsir and Onn Jaafar (round or metal frames we do not have), Suslov, Wehner and others whose photos nobody has looked at.
+
+| Template of the gene `cwp_eyewear` | What | Points / triangles |
+|---|---|---|
+| 1 `cwp_eyewear_horn_rimmed` | thick black plastic, every fourth one tortoiseshell | 952 / 1,256 |
+| 2 `cwp_eyewear_browline` | black brow and temples, metal below | 1,347 / 1,826 |
+| 3 `cwp_eyewear_aviator_tinted` | silver wire, olive-grey lenses, cream brow bar | 1,180 / 1,708 |
+| 4 `cwp_eyewear_aviator_clear` | gold wire, straight top bar, clear lenses | 1,168 / 1,700 |
+| 5 `cwp_eyewear_large_square` | large lenses in thin black plastic | 1,010 / 1,356 |
+| 6 `cwp_eyewear_postwar`, 7 `cwp_eyewear_seventies`, 8 `cwp_eyewear_eighties` | mixtures for 1946 to about 1965, 1966 to 1980, 1981 to 2000 | |
+
+Template 0 is empty. Accessories: `gfx/portraits/accessories/cwp_glasses.txt` (women's end in `_female`). Vanilla's pairs have 750 to 1,020 points and 1,070 to 1,270 triangles; ours spend the rest on round wires, pads and hinges. Textures: three of 512 for a pair, shared by both sexes.
+
+**Building.** Needs the installed game (`CWP_PORTRAITS`), Python as for the suits, no Blender. `python3 build.py [pair]` writes everything, script files included (under a minute). After a change of shape in `frames.py` run `wear.py` first: it finds anew how the head carries the pair and writes `seats.json` (some ten minutes the first time, then seconds). `python3 fit.py ENTITY ...` measures the finished files on 240 random moving heads, on every slider alone and on the narrowest and widest heads. `headview.py` draws heads with sliders, ageing, hair and see-through lenses.
+
+**Fit**, share of 240 random heads with a cut deeper than 0.5 mm:
+
+| | Nose | Brow | Cheek | Temple in the side of the head | Ear |
+|---|---|---|---|---|---|
+| vanilla's `props_glasses_02` | 48 % | 0 | 13 % | 88 % | 39 % |
+| our five, men | 6 to 16 % | 0 to 1 % | 0 to 2 % | 0 to 1 % | 9 to 20 % |
+| vanilla's `female_glasses`, clipped to the nose, no temples | 1 % | 0 | 0 | | |
+| our five, women | 7 to 17 % | 0 | 0 to 1 % | 0 | 3 to 14 % |
+
+The deepest cut on these heads is 3.3 mm for ours (nose and ear) and 8.7 mm for vanilla's (nose). On the narrowest and widest heads the sliders make, ears close or far out, nose and brow small or large, the temples clear the side of the head (0.2 mm at most); the ear is cut by up to 1.6 mm. Vanilla's women's pair hardly cuts because it stands off: half of the time by more than 2.6 mm from the nose, ours by 0 to 0.8. Seen under seven of the hats that `cwp_headgear.txt` hands out, with hair and with beards: only single strands of the thinnest cuts cross the wire pairs.
+
+What it rests on:
+
+- A front has to stay one stiff piece: all its points share one set of weights over `head_mid`, `nose_main` and `nose_low`. The other bones near it move when the face does (`eye_*`, brows, cheeks, lids), and lenses would bend.
+- The slider `head_top_width` widens the side of the head through `skull_l_side` and `skull_r_side`, which vanilla's glasses ignore: hence their temples in the skin. Ours take about a quarter of these bones.
+- Twelve blend shapes under the head's own attribute names (`head_bs_fat_head`, `head_bs_old_1` and ten of the nose, brow, cheek, eye corner and ear) shift and tilt the pair as a whole where a slider is not made of bones. Vanilla does this on attachments for `head_bs_fat_head`, `gaunt_head`, `infant_head`, `old_1` and `old_ears_01` only. **Whether the game passes the other ten names on to an attachment is not known.** If not, only the bones carry the pairs there: the nose is then cut on 25 to 45 % of men's heads and 18 to 38 % of women's (measured; vanilla's men's pair 48 %), the ear on 5 to 25 %, the side of the head still on 1 % at most. To see it in the game, give someone with glasses the longest and largest nose.
+- Children have no shape of their own and get no glasses from the gene.
+
+Traps:
+
+- A lens shows in four or eight steps of alpha: use 0, 0.25, 0.5 or 0.75 (under 0.5 it throws no shadow) and let a fade run in the colour. A dark fade goes through `unbanded` in `paint.py`, or the texture format makes bands of it. No metalness on a lens: it turns into a white mirror.
+- The flat side of a black temple flashes white over its whole length, and from near the front its gloss turns it olive (the shader's own Fresnel; less specular does not help). So its normals lean outwards and forwards (`round` in `frames.py`), in the mesh: in the normal map the compression makes blocks of it.
+- Black is 16 of 255, which the format holds exactly; other values show blocks under gloss.
+- Both sides share one texture, so no pattern near the middle. Each lens has a chart of its own: mirrored reflections look wrong.
+
+## Hats
+
+Five men's hats of the period, made in `tools/3d/clothes/hats`. **Untested in game.** They hang on a gene of their own, `cwp_hats`, because vanilla's gene `headgear` is one block that a second file cannot add to. An entry in the group `headgear` of `portrait_modifiers/cwp_headgear.txt` needs two `accessory` blocks (mode as said above): vanilla's gene with `template = no_headgear`, and `cwp_hats` with the template wanted. The group picks one entry for each portrait, so nobody wears two hats.
+
+**Who wears them.** Within a group of `portrait_modifiers` the game takes the entry with the **highest weight**, in spite of `selection_behavior = weighted_random`; only equal weights draw lots (found with the field clothing, from launches; its proof with these hats is still to come). A weight is therefore a rank, not a share. Each kind of man has one entry of ours at 1200, above `no_headgear` (1000) and below the Gandhi cap (1500), clergy and uniforms, and its gene template holds the whole draw in hundredths, bare heads included as `empty`. The conditions stand in `common/scripted_triggers/cwp_portrait_hat_triggers.txt` and exclude each other. Civilian men, nobody historical but by name:
+
+| Template `cwp_hat_` | Who | Until or when | Shares |
+|---|---|---|---|
+| `draw_statesman` | western politicians over 40, not business; aristocrats, capitalists, bureaucrats in pops | 1964 | fedora 17, homburg 9 |
+| `draw_man` | other western men but for the rural folk; clerks, engineers, shopkeepers, academics in pops | 1964 | fedora 17 |
+| `draw_winter_statesman`, `draw_winter_man` | the same among Russians, Ukrainians, Byelorussians | November to February, to 1964 | and ushanka 13 |
+| `draw_winter` | the rest of them, all of them from 1965, Mongols; not those with a hat of their people | November to February | ushanka 13 |
+| `draw_tropics` | Latin America and the Caribbean: characters, townspeople in pops | 1964 | panama 15, fedora 5, homburg 3 |
+| `draw_panama`, `draw_panama_late` | their other pops, and characters 1965 to 1969; characters from 1970 | 1969; no end | panama 15; 5 |
+| `draw_songkok`, `draw_songkok_half` | Muslims of Indonesian and Malay culture (`heritage_insulindian`), not business; pops | always | songkok 70; 50 |
+
+Soldiers of a communist country whose primary culture is East Slavic or Mongolian wear the ushanka in winter at the weight of their cap (21000, without that cap's DLC 20000), so the lot decides. By name (weight 10000000): Sukarno, Hatta, Natsir, Habibie as President, Onn Jaafar, Tunku Abdul Rahman.
+
+- That numbers inside a template are shares is nearly certain: vanilla cuts `japanese_top_layer` (2, 2, 1, 1) with the ranges 0 to 0.66 and 0.67 to 1, just where the first two items end. So they count in the order of the list. `asian_beards` has 10 `empty` against three beards.
+- For the same reason what two draws have in common stands first, in one order: a man keeps his fedora when he turns 40 and when winter comes, **if** his random number stays the same. Vanilla's files do not say when the number is drawn anew.
+- Whoever may be in a field jacket (`cwp_portrait_field_dress`, `cwp_portrait_field_wearer`) draws none of these hats: `cwp_portrait_hat_character` leaves them out.
+- `python3 tools/3d/clothes/hats/who_wears.py` (with `VIC3`) gives the shares for sample people, `--all` looks for people with two valid entries of ours or two pairs of glasses.
+- Old entries that weigh less than `no_headgear` and never show, not mended here: `cwp_flat_cap_headgear` (800, 300), `cwp_bowler_hat_headgear` (300), `cwp_executive_hat_headgear` (600, 500), `cwp_academic_cap_headgear` (300), `cwp_african_headgear` (500). Those at 1000 (`cwp_steppe_headgear`, `cwp_mongol_headgear`, `cwp_arab_poor_headgear`, `cwp_swahili_headgear`, `cwp_slavic_rural_headgear`, the keffiyeh in pops) draw lots with the bare head.
+
+Suharto wore one too, but his template is a general, so the mod always dresses him in uniform; he has no entry.
+
+| Template of the gene `cwp_hats` | What | Points / triangles | Texture |
+|---|---|---|---|
+| 1 `cwp_hat_homburg`, 2 and 3 its colours | stiff felt, one dent, rolled bound brim; black, dark grey | 1,537 / 2,512 | 1024 |
+| 4 `cwp_hat_ushanka`, 5 to 7 | shorn fur, ear flaps tied up; dark grey, black, brown | 1,970 / 2,305, of them 856 / 428 cards of hair | 1024 |
+| 8 `cwp_hat_songkok` | black velvet | 885 / 1,508, one blend shape | 512 |
+| 9 `cwp_hat_panama` | natural straw, folded cloth band | 1,603 / 2,514 | 1024 |
+| 10 `cwp_hat_fedora`, 11 to 14 | soft felt, brim snapped down in front; grey, brown, charcoal, navy | 1,404 / 2,252 | 1024 |
+| 15 `cwp_hat_felt`, 16 `cwp_hat_sober` | mixtures: all homburgs and fedoras; the dark ones only | | |
+| 17 to 26 `cwp_hat_draw_...` | whole draws with bare heads, see below | | |
+
+Template 0 is empty. Vanilla's bowler and boater have 650 and 587 points, its fur-lined `central_asian_01_low` 2,081. Ours spend the rest on thick edges, bow and bound brim, and the ushanka on its outline. The colours of a hat share mesh and textures; colour, felt, ribbon, fur and straw are patterns (`accessory_variations/cwp_hats.txt`), so another colour costs one small palette.
+
+**Building.** Needs the installed game (`CWP_PORTRAITS`), Python as for the suits, no Blender. `python3 build.py [hat]` writes everything, script files included (a minute). After a change of shape in `blocked.py`, `ushanka.py` or `songkok.py` run `seat.py` first: it finds anew how the head carries the hat and writes `seats.json` (some minutes the first time, then ten seconds a hat). It reckons with the mod's own haircuts and stops where they are missing; `CWP_MORE` names another checkout that has them. `hatview.py` draws a man with hat, hair, beard and glasses.
+
+**Fit** (`fit.py`), 260 random people in idle and emotion clips, seen from the front and the sides and from 35 degrees above all round:
+
+| | Skin through, most | Hair through by over 1 mm (European cuts) | The same, African cut | Height over the eyes, 5 to 95 % | Tilt, most | Bend, most |
+|---|---|---|---|---|---|---|
+| vanilla's bowler | 4.2 mm | 40 % of men | 99 % | -12 to +8 mm | 21° | 0 |
+| vanilla's executive hat | 0 | 2 % | 100 % | -7 to +6 mm | 3° | 28 mm |
+| vanilla's `balkan_fur_01` | 0 | 93 % | 94 % | -13 to +8 mm | 7° | 20 mm |
+| homburg, panama, fedora | 0.6 mm (homburg), 0 | 0 | 1, 4 and 9 % | -5 to +5 mm | 4° | 7 to 8 mm |
+| songkok | 0 | 1 %, by up to 5 mm | 12 % | -6 to +5 mm | 4° | 6 mm |
+| ushanka | 0 | 9 %, all of them the bushy `european_12`, which swells out below the fur | 0 | -1 to +3 mm | 0 | 0 |
+
+What it rests on:
+
+- A hat has to stay one stiff piece, so all its points share one set of weights: half on the two bones at the sides of the skull, spread evenly from left to right (a wider head gets a wider hat), the rest on `head_mid` and `skull`. Vanilla's bowler hangs on `forehead_main`, which turns by up to 24 degrees with the slope of the forehead. The ushanka hangs on `head_mid` alone.
+- The hats choose the hair through a tag, so no entry sets a haircut; a second one would be worn over the first, or over one of the mod's own. Homburg, fedora, panama and ushanka set `cap1`: of vanilla's eleven European styles that leaves `european_05` for five, the winged `european_03` for three (hidden by the brims), and one each of 04, 10 and 12. The songkok sets `pope_cap1`, as vanilla's fur caps and mitres do: `european_05` for seven, a short `european_08` for three, 13 as it is. With `cap1` the winged cut stuck out 27 mm below it. The mod's own cuts have a flat version for both tags. `indian_02`, `chinese_01`, `european_15` and the `historical` ones have none: `indian_02` comes through every hat but the ushanka and hangs out below the songkok. One in eleven East and South-East Asians draws it from the ethnicity; invented people and pops do not, because the mod's hairstyles replace it, but historical people without DNA may, the songkok's leaders among them, and one in eleven has no hair at all. An entry for them in `cwp_hairstyles.txt` with a short cut would settle that.
+- The songkok has one blend shape, on `head_bs_forehead_brow_forward_max`: without a brim nothing hides a strong brow. If the game does not pass that name on to an attachment, 0.8 mm of brow shows at that slider's end and nowhere else.
+- With our glasses: no temple comes through a hat; rims touch the homburg's brim on 1 % of heads, fedora and panama never. On 1 to 6 % they reach up in front of the songkok's edge, and on 2 to 9 % the ushanka's fur covers up to 3 mm of the upper rim.
+
+Traps:
+
+- The game's second light stands behind the wearer's left shoulder. From his right it makes a white, broken line of every thin edge whose normals look up: they lean outwards (`leaning` in `blocked.py`).
+- A dent in the side of the crown whose walls are steeper than about 30 degrees goes black away from the light and looks like a hole at portrait size.
+- Next to the crown the three brims stand 6 to 8 mm higher at his right than at his left, to make room for a tuft of `european_03` (`lift`). Look at a changed brim from above, not only from eye level.
+- Two coarse meshes that overlap cut through each other. Felt and bound edge therefore end on one shared line of points.
+- A coarse mesh cuts round edges off, by up to 7 mm on the ushanka's flaps. What lies or stands on it has to be set onto the mesh, not onto the fine shape, or it hangs in the air (`settled` and `rooted` in `fur.py`).
+
 ## What is open
 
 - Untested in game: the calmer sleeves, everything about the narrow suit (its own weaves and ties included), the whole wide suit, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
