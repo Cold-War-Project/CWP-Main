@@ -5,6 +5,53 @@ on_monthly_pulse = {
 	on_actions = { cwp_situations_monthly_pulse }
 }
 
+# Root = the country that surrendered. The game's "peace agreement signed" on_actions fire after a surrender as well, so a
+# surrender is noted here and a peace is whatever is left. Read by the monthly pulses when the war is over.
+on_capitulation = {
+	on_actions = { cwp_situations_surrender }
+}
+
+cwp_situations_surrender = {
+	effect = {
+		if = {
+			limit = {
+				OR = {
+					c:NRK ?= this
+					c:STK ?= this
+				}
+				has_global_variable = cwp_sit_kr_active
+				cwp_sit_in = { SIT = kr CH = war }
+			}
+			cwp_sit_happen = { KEY = kr_surrender MONTHS = 2 }
+		}
+		if = {
+			limit = {
+				OR = {
+					c:PRC ?= this
+					c:ROC ?= this
+				}
+				has_global_variable = cwp_sit_cn_active
+				cwp_sit_in_phase = { SIT = cn PHASE = crossing }
+			}
+			cwp_sit_happen = { KEY = cn_surrender MONTHS = 2 }
+		}
+		if = {
+			limit = {
+				OR = {
+					c:DAI ?= this
+					c:VNM ?= this
+				}
+				has_global_variable = cwp_sit_vn_active
+				OR = {
+					cwp_sit_in = { SIT = vn CH = war }
+					cwp_sit_in = { SIT = vn CH = talks }
+				}
+			}
+			cwp_sit_happen = { KEY = vn_surrender MONTHS = 2 }
+		}
+	}
+}
+
 cwp_situations_monthly_pulse = {
 	effect = {
 		# Korea: from the partition of 1945
@@ -23,6 +70,13 @@ cwp_situations_monthly_pulse = {
 				NOT = { has_global_variable = cwp_sit_cn_ended }
 				has_global_variable = cwp_ccw_concluded
 				cwp_sit_cn_both_exist = yes
+				# Not after a victory, even if the victor frees the loser decades later
+				OR = {
+					has_global_variable = cwp_ccw_outcome_standoff
+					has_global_variable = cwp_ccw_outcome_divided
+				}
+				cwp_ccw_roc_beaten = no
+				cwp_ccw_prc_beaten = no
 			}
 			add_contextless_journal_entry = je_cwp_sit_cn
 		}
