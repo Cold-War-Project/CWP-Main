@@ -243,11 +243,12 @@ def cloths(root):
 def text():
     t = "# Colours of the beret in gfx/models/portraits/cwp_clothes/male_beret_01. Written by tools/3d/clothes/field/beret/paint.py.\n"
     t += "# r = felt, g = the badge's metal; one row of the palette is one combination of both.\n"
+    t += "# b and a are not on the beret, but the game logs \"Could not find pattern []\" for a channel that is not named.\n"
     for n, a, b in (("wool_felt", "one_colour", "wool_felt"), ("badge_metal", "one_colour", "badge_metal")):
         t += f'\npattern_textures = {{\n\tname = "cwp_{n}"\n\tcolormask = "{CLOTH}/cwp_{a}_masks.dds"\n\tnormal = "{CLOTH}/cwp_{b}_normal.dds"\n\tproperties = "{CLOTH}/cwp_{b}_properties.dds"\n}}\n'
     t += '\npattern_layout = {\n\tname = "cwp_felt_layout"\n\tscale = { min = 0.25 max = 0.25 }\n\trotation = { min = 0 max = 0 }\n\toffset = { x = { min = 0 max = 0 } y = { min = 0 max = 0 } }\n}\n'
     for c in COLOURS:
-        t += f'\nvariation = {{\n\tname = "cwp_beret_{c}"\n\n\tpattern = {{\n\t\tweight = 1\n\n\t\tr = {{ textures = "cwp_wool_felt" layout = "cwp_felt_layout" }}\n\t\tg = {{ textures = "cwp_badge_metal" layout = "cwp_felt_layout" }}\n\t}}\n'
+        t += f'\nvariation = {{\n\tname = "cwp_beret_{c}"\n\n\tpattern = {{\n\t\tweight = 1\n\n\t\tr = {{ textures = "cwp_wool_felt" layout = "cwp_felt_layout" }}\n\t\tg = {{ textures = "cwp_badge_metal" layout = "cwp_felt_layout" }}\n\t\tb = {{ textures = "cwp_wool_felt" layout = "cwp_felt_layout" }}\n\t\ta = {{ textures = "cwp_wool_felt" layout = "cwp_felt_layout" }}\n\t}}\n'
         t += f'\n\tcolor_palette = {{ weight = 1 texture = "{CLOTH}/cwp_beret_{c}_palette.dds" }}\n}}\n'
     return t
 
