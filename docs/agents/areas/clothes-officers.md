@@ -6,17 +6,22 @@ Read [clothes.md](clothes.md) first: how a garment works in the game, the steps,
 
 | Garment | Accessories | Points / triangles | Texture |
 |---|---|---|---|
-| Western tunic, about 1946 to 1990, with shirt, tie and trousers | `cwp_male_officer_tunic_west_01_` + `army_green`, `khaki`, `tropical`, `stone`, `air_force`, `navy`, `white` | 7,236 / 12,398 | 2048 |
-| Western peaked cap | `cwp_male_cap_officer_west_01_` + `army_green`, `khaki`, `khaki_red`, `tropical`, `tropical_red`, `stone`, `air_force`, `white` | 948 / 1,505 | 512 |
+| Western tunic, about 1946 to 1990, with shirt, tie and trousers | `cwp_male_officer_tunic_west_01_` + `army_green`, `olive_drab`, `khaki`, `khaki_tabs`, `tropical`, `tropical_tabs`, `stone`, `air_force`, `navy`, `white` | 7,148 / 12,290, with collar tabs 7,300 / 12,506 | 2048 |
+| Western peaked cap | `cwp_male_cap_officer_west_01_` + `army_green`, `olive_drab`, `khaki`, `khaki_red`, `tropical`, `tropical_red`, `stone`, `air_force`, `white` | 948 / 1,505 | 512 |
 
 For comparison, vanilla: a whole US officer (coat, epaulettes, belt, legwear) 5,733 / 8,993 in several 512 textures, its peaked caps 928 to 1,125 / 1,280 to 1,530 at 512, our first suit 6,470 / 11,368.
 
-One mesh serves many armies; cloth and colour tell them apart. Meant for: `army_green` US Army, `khaki` Britain (red collar tabs, gold cord), `tropical` officers after British rule in Africa and on the Indian subcontinent, `stone` France from the 1980s, `air_force`, `navy` and `white` for air forces and admirals. No country's exact insignia: badge, buttons and medal ribbons are invented.
+One mesh serves many armies; cloth and colour tell them apart. No country's exact insignia: badge, buttons and medal ribbons are invented. Meant for:
+
+- `army_green`: US Army from the mid-1950s on. `olive_drab`: before that, a dark brown olive with khaki shirt and tie.
+- `khaki`: Britain. `tropical`: officers after British rule in Africa and on the Indian subcontinent. Scarlet collar tabs belong to colonels and generals only: `khaki_tabs`, `tropical_tabs`. They are a mesh of their own, on the same textures.
+- `stone`: France from the 1980s. `air_force`: air forces.
+- `navy`, `white`: a stand-in for admirals. Western admirals wore a double-breasted navy coat, and whites with a stand collar.
 
 ## Wearing one
 
-- Tunics are in the clothes gene: `gene = cwp_modern_clothes`, `template = cwp_male_officer_tunics_west` (index 7).
-- Caps have a gene of their own, `cwp_officer_caps` (`common/genes/cwp_genes_officer_caps.txt`), because vanilla's `headgear` gene can only be added to by overwriting its file. An entry that puts a cap on must also set `gene = headgear`, `template = no_headgear`; one entry may hold both blocks.
+- Tunics are in the clothes gene: `gene = cwp_modern_clothes`, `template = cwp_male_officer_tunics_west` (index 7). Officers have the indexes 7 to 9; 3 to 6 and 10 to 12 belong to other garments.
+- Caps have a gene of their own, `cwp_officer_caps` (`common/genes/cwp_genes_officer_caps.txt`), because vanilla's `headgear` gene can only be added to by overwriting its file. A cap's entry belongs in the headgear group (`cwp_headgear.txt`), never inside a clothes entry. It holds two blocks: the cap, and `gene = headgear`, `template = no_headgear`, or vanilla's hat stays on.
 - Name the exact item with `accessory = ...` beside `gene` and `template`; no ranges are needed.
 - The caps set the tag `cap1`, which gives vanilla's hair that fits under a cap.
 
@@ -26,11 +31,11 @@ One mesh serves many armies; cloth and colour tell them apart. Meant for: `army_
 
 - `garment.py`: `common(globals(), lines=[(old, new)], NUMBER=value)` runs the common file of the same name with other numbers and with pieces of its text exchanged. An old text that is not there exactly once stops the run, so a change of the common file cannot pass unnoticed.
 - `cloths.py`: the colours of the cloths. Tunics and caps both read them, so they match.
-- `layout.py`, `occlusion.py`: the common steps, same results, several times faster. `ride.py`: see below.
-- A tunic is built like a suit: `run.py officer_west STEP`, with `gamemesh draft` for a quick layout while the shape is not settled.
+- `layout.py`: the common step, same result, several times faster. `occlusion.py`: the common shade calculation, faster, and each texel's rays are turned by chance; turned in a fixed order they drew a herringbone on curved collars. `ride.py`, `neck.py`: see below.
+- A tunic is built like a suit: `run.py officer_west STEP`, with `gamemesh draft` for a quick layout while the shape is not settled. A finished layout is kept (`layout.pkl` in the work folder) as long as the pieces stay the same, so a change of weights or body shapes needs only `gamemesh` and `export`; the textures stay valid.
 - Caps: `officer_caps/build.py west MOD_ROOT` (mesh and textures), then `colours.py MOD_ROOT` (palettes, variations). `forms.py` has the shapes as numbers. They are written as functions, not modelled by hand: mesh, texture layout and paint then share one set of coordinates, and a new shape is a line of numbers.
 
-**Slots of the pattern masks.** Tunic: red cloth, green tie, blue shirt, alpha everything with a colour of its own. The alpha pattern repeats once in 54 cm and has four stripes: collar tab, its cord, cuff braid, metal; `gamemesh.py` shifts each trimming into its stripe. Where an army has no tabs or braid they take the cloth's colour and disappear. Cap: red crown, green band, blue piping, alpha strap. Medal ribbons, peak and badge are painted in their final colours.
+**Slots of the pattern masks.** Tunic: red cloth, green tie, blue shirt, alpha everything with a colour of its own. The alpha pattern repeats once in 54 cm and has four stripes: collar tab, a free one, cuff braid, metal; `gamemesh.py` shifts each trimming into its stripe. Where an army has no braid it takes the cloth's colour and disappears. Cap: red crown, green band, blue piping, alpha strap, badge and buttons, so that their metal follows the uniform's. Medal ribbons, peak and enamel are painted in their final colours.
 
 The game lays the slots over each other in the order red, green, blue, alpha. **Keep each one full under the next**: where a lower one stops at the border of a higher one, a light line shows.
 
@@ -38,6 +43,10 @@ The game lays the slots over each other in the order red, green, blue, alpha. **
 
 - **Things that lie on the coat (pockets, flaps, straps, ribbons).** Weights taken from the cloth below are not enough: over a raised thigh a pocket flap sank 2.5 cm into the coat of a heavy man. Two things cured it. The flap's rows and columns lie exactly where the coat's mesh has its own (`on_its_lines` in `pieces.py`), and its weights are solved for over all poses of the game (`ride.py`). Now 0.7 cm at worst, in `general_vs_left_napoleon`.
 - **Turned edges** must move exactly like the cloth beside them on every body shape (`turned_edges` in `gamemesh.py`). Moved along their own normals, the front edge stood out from under the lapel on a heavy man.
+- **The neck of a heavy man.** The head has neck bones of its own that a garment cannot use, so in some poses skin rises beside the collar. Three things together cured it: more of the collarbone's weight beside the neck (`torso_weights`), all layers there moved off the skin alike on `fat` as far as the worst pose needs (`neck.clear`), and the edge where lapels and collar roll over smoothed on every body shape (`rolled`). What the coat hides of the shirt's collar moves like the coat over it, and lies deeper on `fat`.
+- **The bend of the elbow.** A crease deeper than about 0.1 cm there is a black dash on a hanging arm, visible at portrait size on light cloth. The creases are pressed out of the bend and its shade is lightened (`crook` in `bake.py`).
+- **Colour cannot hide shape.** What only some cloths wear must leave nothing behind in the shared mesh and textures. A braid in the cloth's colour is invisible only if neither relief nor shade is painted for it: its weave is in the braid's own pattern. Raised collar tabs showed on every cloth, so they got a second mesh. (No accessory of the game puts two untagged entities on at once, so an extra little mesh for them would have been a first.)
+- **Sheen comes from the pattern.** Where a mask is full, the pattern's properties replace those of the garment. A black tie with the suits' silk pattern (metalness 0.7) looked like leather; the uniforms' tie has a matt weave and a dark grey.
 - Give pockets, flaps, pleats and straps real height in the mesh (0.3 to 0.9 cm). Drawn on, they looked painted.
 - Shoulder straps lie a little before the shoulder's crest. Where they really sit, no camera sees the stars.
 - Vanilla's uniforms get their look from three things in the diffuse: a light band along every edge, a dark stitched line inside it, a wide warm shade beside seams and pockets (`Paint.rim`, `wide` in `bake.py`).
@@ -46,6 +55,6 @@ The game lays the slots over each other in the order red, green, blue, alpha. **
 
 ## Checks
 
-`poke.py ENTITY all`, skin pixels over 78 poses and six views: plain 821, heavy 1,488, thin 959, old 801, thick 506 (first suit 1,019 and 1,301, vanilla's coat 02 313 and 808, coat 01 1,445 and 3,718). The largest group on heavy men comes from the poses with a cane behind the back.
+`poke.py ENTITY all`, skin pixels over 78 poses and six views, western tunic: plain 817, heavy 1,443, thin 939, old 771, thick 534, gaunt 756, child 1,034 (first suit 1,019 and 1,301, vanilla's coat 02 313 and 808, coat 01 1,445 and 3,718). The largest group on heavy men comes from the poses with a cane behind the back. The shirt does not come through the coat on any plain, thin, old or thick build; on heavy ones a line of a few pixels is left beside the collar (at worst 69 in a close view, old and heavy, `shackles_idle`).
 
 Only a game launch can settle: how the cloths look in the game's own light, whether hair and hats of other genes stay away while a cap is worn, and whether the caps' gene is read without error lines.

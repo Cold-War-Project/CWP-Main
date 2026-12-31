@@ -2,7 +2,7 @@
 
     python3 colours.py MOD_ROOT
 
-Columns of a palette row: 0-3 crown, 4-7 band, 8-11 piping, 15 the strap (it lies in the metal stripe of the tunics' trimmings).
+Columns of a palette row: 0-3 crown, 4-7 band, 8-11 piping, 14 the strap, 15 badge and buttons (stripes of the tunics' trimmings, build.py).
 """
 import sys
 from pathlib import Path
@@ -15,7 +15,7 @@ import struct                                                        # noqa: E40
 
 import numpy as np                                                   # noqa: E402
 
-from cloths import BLACK, BLUE, DRILL, GREEN, KHAKI, LACE, OLIVE, RED, SKY, STONE, WAVE, WHITE      # noqa: E402
+from cloths import BLACK, BLUE, BRASS, DRAB, DRILL, GREEN, KHAKI, LACE, OLIVE, RED, SILVER, SKY, STONE, WAVE, WHITE      # noqa: E402
 
 SHARED = "gfx/models/portraits/cwp_clothes/cloths"
 FOLDER = "gfx/models/portraits/cwp_clothes/officer_cloths"
@@ -24,11 +24,13 @@ WOOL, NAP = 0.80, 0.78                                               # how light
 lin = lambda c: np.asarray(c, float) ** 2.2
 gam = lambda c: np.clip(c, 0, 1) ** (1 / 2.2)
 GILT, SILVERED, LEATHER, BROWN = ("lace", LACE), ("lace", (0.78, 0.78, 0.80)), ("leather", (0.052, 0.050, 0.050)), ("leather", (0.150, 0.085, 0.050))
-# crown, band, piping, strap
-CAPS = dict(west_army_green=(GREEN, (0.170, 0.172, 0.135), GREEN, GILT), west_khaki=(KHAKI, KHAKI, KHAKI, BROWN), west_khaki_red=(KHAKI, RED, KHAKI, LEATHER),
+# crown, band, piping, strap; badge and buttons are brass but for those in SILVERY
+CAPS = dict(west_army_green=(GREEN, (0.170, 0.172, 0.135), GREEN, GILT), west_olive_drab=(DRAB, (0.170, 0.148, 0.098), DRAB, BROWN),
+            west_khaki=(KHAKI, KHAKI, KHAKI, BROWN), west_khaki_red=(KHAKI, RED, KHAKI, LEATHER),
             west_tropical=(DRILL, DRILL, DRILL, BROWN), west_tropical_red=(DRILL, RED, DRILL, LEATHER), west_stone=(STONE, STONE, STONE, LEATHER),
             west_air_force=(BLUE, (0.070, 0.078, 0.105), BLUE, SILVERED), west_white=(WHITE, BLACK, WHITE, GILT),
             soviet_army=(OLIVE, RED, RED, GILT), soviet_air_force=(OLIVE, SKY, SKY, GILT), soviet_parade=(WAVE, RED, RED, GILT), soviet_white=(WHITE, RED, RED, GILT))
+SILVERY = "west_air_force",
 
 
 def palette(path, name):
@@ -38,7 +40,7 @@ def palette(path, name):
         k = 1 + 0.07 * np.sin(2.4 * i + len(name))
         dye = lambda c: gam(lin(c) * k / (lin(WOOL) * NAP))
         c = np.ones((16, 3))
-        c[0:4], c[4:8], c[8:12], c[12:16] = dye(crown), dye(band), dye(piping), strap
+        c[0:4], c[4:8], c[8:12], c[12:15], c[15] = dye(crown), dye(band), dye(piping), strap, SILVER if name in SILVERY else BRASS
         rows.append(c)
     a = (np.clip(rows, 0, 1) * 255 + 0.5).astype(np.uint8)
     h, w = a.shape[:2]
@@ -47,12 +49,14 @@ def palette(path, name):
     path.write_bytes(head + np.concatenate([a[..., ::-1], np.full((h, w, 1), 255, np.uint8)], -1).tobytes())
 
 
-def leather(out):
-    """The trimmings' properties with leather in place of metal."""
+def straps(out):
+    """The trimmings' properties with gilt wire or leather in place of cloth; the last stripe stays metal."""
     import dds
-    p = np.zeros((512, 512, 4))
-    p[:] = 1.0, 0.22, 0.0, 0.50
-    dds.save(str(out / "cwp_officer_trim_leather_properties.dds"), p * 255, "DXT5")
+    for name, stuff in (("lace", (1.0, 0.50, 0.95, 0.42)), ("leather", (1.0, 0.22, 0.0, 0.50))):
+        p = np.zeros((512, 512, 4))
+        p[:] = stuff
+        p[384:] = 1.0, 0.55, 1.0, 0.36
+        dds.save(str(out / ("cwp_officer_cap_%s_properties.dds" % name)), p * 255, "DXT5")
 
 
 def text():
@@ -60,7 +64,8 @@ def text():
     block = lambda n, a, b, c: f'\npattern_textures = {{\n\tname = "{n}"\n\tcolormask = "{a}_masks.dds"\n\tnormal = "{b}_normal.dds"\n\tproperties = "{c}_properties.dds"\n}}\n'
     t += block("cwp_officer_cap_wool", f"{SHARED}/cwp_silk_rib", f"{SHARED}/cwp_wool_worsted", f"{SHARED}/cwp_wool_worsted")
     trim = f"{FOLDER}/cwp_officer_trim"
-    t += block("cwp_officer_cap_lace", trim, trim, trim) + block("cwp_officer_cap_leather", trim, trim, trim + "_leather")
+    for stuff in ("lace", "leather"):
+        t += block("cwp_officer_cap_" + stuff, trim, trim, f"{FOLDER}/cwp_officer_cap_{stuff}")
     for name, scale in (("cwp_officer_cap_layout", 0.25), ("cwp_officer_cap_trim_layout", 1.0)):
         t += f'\npattern_layout = {{\n\tname = "{name}"\n\tscale = {{ min = {scale} max = {scale} }}\n\trotation = {{ min = 0 max = 0 }}\n\toffset = {{ x = {{ min = 0 max = 0 }} y = {{ min = 0 max = 0 }} }}\n}}\n'
     for name, (*_, (stuff, _c)) in CAPS.items():
@@ -75,7 +80,7 @@ if __name__ == "__main__":
     root = Path(sys.argv[1])
     out = root / FOLDER
     out.mkdir(parents=True, exist_ok=True)
-    leather(out)
+    straps(out)
     for name in CAPS:
         palette(out / ("cwp_officer_cap_%s_palette.dds" % name), name)
     (root / FILE).parent.mkdir(parents=True, exist_ok=True)

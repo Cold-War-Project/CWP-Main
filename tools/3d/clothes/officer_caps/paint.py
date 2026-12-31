@@ -1,6 +1,7 @@
 """Textures of a cap: seams and stitches, light, colours, and the masks for its cloth, band, piping and strap.
 
-Masks: red = crown, green = band, blue = piping, alpha = strap or cord. Peak, buttons, badge and the inside have their own colours.
+Masks: red = crown, green = band, blue = piping, alpha = strap or cord, buttons and badge, whose metal follows the uniform's. Peak,
+enamel and the inside have their own colours.
 """
 import numpy as np
 
@@ -13,7 +14,7 @@ from occlusion import light
 from surface import unit
 from texels import Texels
 
-BRASS = np.array([0.80, 0.61, 0.29])
+BRASS = np.array([0.80, 0.61, 0.29])                                 # only between enamel
 RED, CREAM = np.array([0.50, 0.030, 0.030]), np.array([0.80, 0.77, 0.68])
 PATENT, LEATHER = np.array([0.042, 0.042, 0.046]), np.array([0.150, 0.098, 0.066])
 
@@ -173,28 +174,28 @@ def main(cap, ps, G, size, out):
     col = np.where((peak | leather)[:, None], PATENT * (0.45 + 0.55 * soft) + 0.03 * worn, col)
     inner = (P.inner * band)[:, None]
     col = col * (1 - inner) + LEATHER * soft * inner
-    col = np.where(strap[:, None], np.clip(0.86 * gilt, 0, 1), col)
-    col = np.where(metal[:, None], BRASS * gilt, col)
+    col = np.where((strap | metal)[:, None], np.clip(0.86 * gilt, 0, 1), col)
     metalness, rough, spec = (metal | badge).astype(float), np.select([crown | band, peak, leather, strap, metal | badge], [0.80, 0.13, 0.45, 0.42, 0.36]), np.select([peak, leather, strap, metal | badge], [0.24, 0.30, 0.5, 0.5])      # patent leather: black, its reflections faint but sharp, as on vanilla's
     spec = spec + 0.3 * inner[:, 0]
     rough = rough - 0.25 * inner[:, 0]
-    if badge.any():                                                  # gilt, with enamel where the badge's maker says so
+    dyed = (strap | metal).astype(float)
+    if badge.any():                                                  # metal, with enamel where the badge's maker says so
         p = next(p for p in ps if p.stuff == "badge")
         m = np.nonzero(badge)[0]
         x, y, z = (p.at(np.pad(a, ((0, 2), (0, 0)), mode="edge")[..., None], *tx.rc[m].T)[..., 0] for a in (*p.xy, p.relief))
         gilt[m] *= 0.60 + 0.40 * smooth(0.05, 0.17, z)[:, None]      # the ground between the raised parts has darkened
-        dye = np.tile(BRASS, (len(m), 1))
+        dye = np.full((len(m), 3), 0.86)
         enamel = np.zeros(len(m))
         for colour, on in ENAMEL.get(cap.key, lambda *a: ())(cap, x, y):
             dye = dye * (1 - on[:, None]) + np.array(colour) * on[:, None]
             enamel = np.maximum(enamel, on)
-        col[m] = dye * gilt[m]
+        col[m], dyed[m] = np.clip(dye * gilt[m], 0, 1), 1 - enamel
         metalness[m], rough[m], spec[m] = 1 - enamel, rough[m] + 0.06 * enamel, spec[m] - 0.20 * enamel
     save("diffuse", col, "DXT1")
     save("properties", np.c_[0 * rough, spec, metalness, rough], "DXT5")
     pipe = P.piping * (crown | band) * (1 - inner[:, 0])
     cloth = (crown | band) * (1 - inner[:, 0])                       # the shader lays the slots over each other in this order: each stays whole under the next, or the undyed cloth shows as a light line
-    save("masks", np.c_[cloth, band * cloth, pipe, strap], "DXT5")
+    save("masks", np.c_[cloth, band * cloth, pipe, dyed], "DXT5")
     print("painted at %d" % size)
 
 

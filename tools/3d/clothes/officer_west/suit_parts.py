@@ -134,25 +134,30 @@ def on_top(P, xy, s):
     return P[k], n * (-1 if n[2] > 0 else 1)
 
 
-def tab_middle(C):
-    """The line along the middle of the collar tab on one half of the collar: points, the way out, cm from the front edge."""
+def patch(C, middle, wide):
+    """One end of the collar C as a smooth surface: its points, and the ways out of the cloth, at T cm from the front edge and W cm from the
+    outer one. T is measured along the line that lies `middle` from the outer edge; wide: how far in it is wanted."""
+    from scipy.interpolate import RectBivariateSpline
     n = grid_normals(C)                                              # noqa: F821
     n = n * np.sign((n * (C - [0, 143, -4])).sum())
-    a = np.c_[np.zeros(len(C)), np.cumsum(np.linalg.norm(np.diff(C[:, ::-1], axis=1), axis=2), 1)]
-    line, out = (np.array([[np.interp(TAB[1], w, q[::-1]) for q in row.T] for w, row in zip(a, x)]) for x in (C, n))
-    return line, out / np.linalg.norm(out, axis=1, keepdims=True), np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    a = np.c_[np.zeros(len(C)), np.cumsum(np.linalg.norm(np.diff(C[:, ::-1], axis=1), axis=2), 1)]      # cm from the collar's outer edge
+    w = np.linspace(0, wide, 43)
+    S, N = (np.array([[np.interp(w, r, q[::-1]) for q in row.T] for r, row in zip(a, x)]) for x in (C, n))      # row of the collar, xyz, w
+    line = np.array([[np.interp(middle, w, q) for q in row] for row in S])
+    t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]      # cm from its front edge
+    on = lambda x: lambda T, W: np.stack([RectBivariateSpline(t, w, x[:, i], s=0.02)(T, W, grid=False) for i in range(3)], -1)      # noqa: E731
+    return on(S), on(N)
 
 
-def tab_cord(C, wide=0.20):
-    """The gold cord down the tab, from the collar's edge to the button: rows along it, columns across, their outer ones sunk in."""
-    line, out, a = tab_middle(C)
-    t = np.linspace(0.45, TAB[3], 13)
-    p, n = (np.stack([np.interp(t, a, x[:, i]) for i in range(3)], 1) for x in (line, out))
-    along = np.gradient(p, axis=0)
-    side = np.cross(n, along)
-    side /= np.linalg.norm(side, axis=1, keepdims=True)
-    w = np.array([-1.1, -1, -0.5, 0, 0.5, 1, 1.1])
-    return p[:, None] + side[:, None] * (w * wide)[:, None] + n[:, None] * np.array([-0.06, 0.05, 0.10, 0.115, 0.10, 0.05, -0.06])[:, None]
+def tab(C, rows=49, across=17):
+    """The coloured tab sewn on one end of the collar: rows from the collar's front edge to the tab's point, columns across it. Also
+    the place of its button and the way out of the cloth there."""
+    half, middle, long, at = TAB
+    S, N = patch(C, middle, middle + half + 0.4)
+    T, U = np.meshgrid(np.linspace(0.28, long, rows), np.linspace(-1, 1, across), indexing="ij")
+    W = middle + U * np.minimum(half, (long - T) * 0.93 + 0.02)
+    button = [np.array(q, float) for q in (at, middle)]
+    return S(T, W) + unit(N(T, W)) * 0.07, S(*button) + unit(N(*button)) * 0.05, unit(N(*button))      # noqa: F821
 
 
 def tie_blade(top=141.2, long=25.5):
@@ -190,9 +195,8 @@ def main():
         for i, at in enumerate(STARS):
             c, n, way = middle_of(parts["strap_" + t], at, 0.5)
             parts["star_%d_%s" % (i, t)] = star(c + 0.02 * n * np.sign(n[1]), n * np.sign(n[1]), way, 1.15, 0.30)
-        line, out, a = tab_middle(parts["collar_" + t])
-        parts["tabline_" + t] = tab_cord(parts["collar_" + t])
-        parts["button_tab_" + t] = dome(*(np.array([np.interp(TAB[3], a, x[:, i]) for i in range(3)]) for x in (line, out)), 0.62, 0.26)
+        parts["tab_" + t], c, n = tab(parts["collar_" + t])          # only the British cloths wear it (export.py)
+        parts["button_tab_" + t] = dome(c, n, 0.62, 0.26)
         parts["badge_" + t] = dome(*on_top(parts["lapel_" + t], BADGE, s), 0.95, 0.22)
         if s > 0:
             parts.update(ribbons(chest))

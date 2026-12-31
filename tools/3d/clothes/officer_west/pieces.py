@@ -4,10 +4,14 @@ import pickle
 import numpy as np
 from scipy.spatial import cKDTree
 
+import folds
 from base import common
 
 # rows of the game mesh at the front edge: where the pocket flaps have theirs, and close together where the lapel breaks
 ROWS = np.array([71.6, 74.2, 77.8, 81.4, 84.9, 88.3, 91.3, 94.4, 98.0, 101.6, 105.2, 108.8, 112.1, 115.1, 117.7, 119.8, 122.4])
+# more of the back than a suit shows: soft drags from the shoulder blades to the small of the back, where a tunic is cut close
+folds.BACK = folds.BACK + [dict(path=[(37.6, 131.5), (41.5, 125.0), (45.4, 117.6), (48.4, 110.4)], height=0.58, steep=0.9, soft=2.8, grow=0.4, die=0.5),
+                           dict(path=[(32.8, 119.5), (37.2, 115.2), (42.2, 111.2), (47.2, 108.4)], height=0.44, steep=0.8, soft=2.2, grow=0.4, die=0.45)]
 CALM = "lapel", "collar", "flap", "pocket", "pflap", "ribbons", "button", "strap"      # what lies on the cloth keeps it calm underneath
 common(globals(), HEMS=ROWS, lines=[
     ('on_top = [parts[k] for k in ("lapel_l", "lapel_r", "collar_l", "collar_r", "flap_l", "flap_r", "welt", "button_0", "button_1", "square") if k in parts]',
@@ -52,13 +56,16 @@ def sink(p, deep, by=0.40):
         q -= move
 
 
+TAB_TURN = (6.18 - 0.28) / (7.9 - 0.28)                              # share of a tab's length where it begins to narrow (suit_parts.py)
+
+
 def on_its_lines(pieces, near=0.7, wide=2.3):
-    """Flaps get their rows and columns where the mesh of the front below has its own. Both then bend at the same places; a flap that
-    bent elsewhere went through the coat over a raised thigh."""
+    """Flaps get their rows and columns where the mesh of the front below has its own, tabs where the collar's has. Both then bend at the
+    same places; a flap that bent elsewhere went through the coat over a raised thigh."""
     by = {p.name: p for p in pieces}
-    for name, rows in (("flap_", True), ("pflap_", False)):
+    for name, rows, base in (("flap_", True, "front_%s"), ("pflap_", False, "front_%s"), ("tab_", True, "collar")):
         for s in "lr":
-            p, f = by[name + s], by["front_" + s]
+            p, f = by[name + s], by[base % s if "%" in base else base]
             ok = np.argwhere(np.isfinite(f.P).all(-1))
             tree = cKDTree(f.P[tuple(ok.T)])
             (nr, nw), (r0, c0) = p.core, (p.r0, p.c0)
@@ -75,6 +82,9 @@ def on_its_lines(pieces, near=0.7, wide=2.3):
                 if name == "pflap_":                                 # its curved edge wants more
                     ends = np.r_[0, at, cm[-1]]
                     at = np.sort(np.r_[at, [(a + b) / 2 for a, b in zip(ends, ends[1:]) if b - a > wide]])
+                if name == "tab_" and not axis:                      # where it begins to narrow
+                    turn = cm[-1] * TAB_TURN
+                    at = np.sort(np.r_[at[np.abs(at - turn) > near], turn])
                 old, first = (p.c, c0) if axis else (p.r, r0)
                 n = nw if axis else nr
                 new = np.r_[old[old <= first], first + np.interp(at, cm, np.arange(n)), old[old >= first + n - 1]]
@@ -96,30 +106,26 @@ def side_of(name):
 
 
 def sewn_on(parts):
-    """Pockets, their flaps, straps, ribbons, badges and stars."""
+    """Pockets, their flaps, straps, collar tabs, ribbons, badges and stars."""
     out = []
     share = lambda r0, n: lambda v: r0 + np.asarray(v, float) * (n - 1)
     for name, r, c, deep, dense in [(k, *how) for t in "lr" for k, how in (
             ("pocket_" + t, ([0.14, 0.52, 0.89, 1.0], [0, 0.10, 0.35, 0.372, 0.628, 0.65, 0.90, 1], 0.46, 1.0)),
             ("pflap_" + t, ([0, 0.45, 0.78, 1], [0, 0.07, 0.20, 0.34, 0.5, 0.66, 0.80, 0.93, 1], 0.40, 1.15)),
-            ("strap_" + t, ([0, 0.08, 0.30, 0.55, 0.78, 0.88, 0.95, 1], [0, 0.5, 1], 0.42, 1.1)))] + [
+            ("strap_" + t, ([0, 0.08, 0.30, 0.55, 0.78, 0.88, 0.95, 1], [0, 0.5, 1], 0.42, 1.1)), ("tab_" + t, ([0, 0.5, 1], [0, 0.5, 1], 0.14, 1.3)))] + [
             (k, [0, 1], np.linspace(0, 1, 5), 0.32, 1.7) for k in parts if k.startswith("ribbons")]:
         L = refine(parts[name], 2)                                   # noqa: F821
         flip = sign_out(L, spine(L))                                 # noqa: F821
         if name.startswith("strap"):
             flip = 1 if grid_normals(L)[..., 1].mean() > 0 else -1   # noqa: F821
-        sides = ("c0", "c1", "r1") if name.startswith(("pocket", "strap")) else ("c0", "c1", "r0", "r1")
-        round_ = 0.06 if name.startswith("ribbons") else 0.10
+        sides = ("c0", "c1", "r1") if name.startswith(("pocket", "strap")) else ("c0", "c1", "r0") if name.startswith("tab") else ("c0", "c1", "r0", "r1")
+        round_ = 0.06 if name.startswith("ribbons") else 0.04 if name.startswith("tab") else 0.10
         Q, m, use, r0, c0 = extended(L, flip, sides, round_, dict.fromkeys(sides, deep))      # noqa: F821
         nr, nw = L.shape[:2]
         row, col = share(r0, nr), share(c0, nw)
         R = lines([0] if r0 else [], row(r), row(1) + 1, row(1) + 5) if name.startswith("ribbons") else lines([0, r0 - 1] if r0 else [], row(r), row(1) + 1, row(1) + 5)      # noqa: F821
         C = lines([0], c0 - 1, col(c), col(1) + 1, col(1) + 5)       # noqa: F821
-        out.append(Piece(name, "ribbon" if name.startswith("ribbons") else "wool", Q, m, use, R, C, side=side_of(name), r0=r0, c0=c0, K=2, flip=flip, core=(nr, nw), dense=dense))      # noqa: F821
-    for name in [k for k in parts if k.startswith("tabline")]:
-        L = parts[name]
-        flip = sign_out(L, spine(L))                                 # noqa: F821
-        out.append(Piece(name, "line", L, grid_normals(L, flip), None, [0, 4, 8, 12], [0, 2, 4, 6], side=side_of(name), K=1, flip=flip, dense=1.3))      # noqa: F821
+        out.append(Piece(name, "ribbon" if name.startswith("ribbons") else "tab" if name.startswith("tab") else "wool", Q, m, use, R, C, side=side_of(name), r0=r0, c0=c0, K=2, flip=flip, core=(nr, nw), dense=dense))      # noqa: F821
     for name in [k for k in parts if k.startswith(("badge", "star"))]:
         P = parts[name]
         n0 = unit(P[0, 0] - P[-1].mean(0))                           # noqa: F821

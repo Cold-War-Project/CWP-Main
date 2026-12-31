@@ -284,7 +284,7 @@ def soviet_badge(cap, sheet):
 
 
 BADGES = dict(west=west_badge, soviet=soviet_badge)
-WEST = Cap("cwp_male_cap_officer_west_01", "west", ("army_green", "khaki", "khaki_red", "tropical", "tropical_red", "stone", "air_force", "white"))
+WEST = Cap("cwp_male_cap_officer_west_01", "west", ("army_green", "olive_drab", "khaki", "khaki_red", "tropical", "tropical_red", "stone", "air_force", "white"))
 SOVIET = Cap("cwp_male_cap_officer_soviet_01", "soviet", ("army", "air_force", "parade", "white"), rim=(13.2, -14.7, 13.3), rise=(11.0, 8.9, 7.4), stand=(1.0, 0.8, 0.8), crest=(1.2, 1.3, 1.2),
              middle=10.3, dip=0.2, peak=(63.0, 4.9, 45.0, 0.45), badge=(4.9, 1.65, 2.0), piped=True, corded=True)
 CAPS = dict(west=WEST, soviet=SOVIET)

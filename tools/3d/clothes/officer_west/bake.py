@@ -1,39 +1,47 @@
 """The tunic's textures: the suit's step with a tunic's seams, pockets, braid, collar tabs, ribbons and metal. Step 6.
 
-The fourth channel of the masks holds everything with a colour of its own: tabs, their cord, cuff braid, all metal (dyes.py
-explains how they get different ones). Only the medal ribbons are painted in their final colours.
+The fourth channel of the masks holds everything with a colour of its own: tabs, cuff braid, all metal (dyes.py explains how they get
+different ones). Only the medal ribbons and the gold cord on the tabs are painted in their final colours.
 """
 import sys
 
 import numpy as np
 
 from base import common
+from cloths import LACE
 from form import BREAK_Y, BUTTONS
-from suit_parts import PFLAP, POCKET, R_FRONT, R_SMALL, TAB
+from suit_parts import POCKET, R_FRONT, R_SMALL, TAB
 
 common(globals(), lines=[
     ('    linen = shirt | square\n',
-     '    linen = shirt | square\n    ribbon, line = kind == "ribbon", kind == "line"\n    trim = np.where(button | line, 1.0, np.where(wool, P.trim, 0.0))\n'),
+     '    linen = shirt | square\n    ribbon, tab, enamel = kind == "ribbon", kind == "tab", kind == "enamel"\n    trim = np.where(button | tab, 1.0, np.where(wool, P.trim, 0.0)) * (1 - P.cord)\n'),
     ("np.select([wool, linen, tie, button, lining], [0.80 - 0.25 * sewn, 0.84, 0.52, 0.52, 0.62])",
-     "np.select([wool, linen, tie, button | line, lining, ribbon], [0.80, 0.84, 0.52, 0.40, 0.62, 0.66])"),
+     "np.select([P.cord > 0.5, wool | tab, linen, tie, button, lining, ribbon, enamel], [0.45, 0.80, 0.84, 0.80, 0.40, 0.62, 0.66, 0.26])"),
     ("np.select([wool, linen, tie, button, lining], [0.04 * sewn, 0.0, 0.10, 0.04, 0.04])",
-     "np.select([wool, linen, tie, button | line, lining, ribbon], [0.0, 0.0, 0.10, 0.5, 0.04, 0.06])"),
+     "np.select([P.cord > 0.5, wool | tab, linen, tie, button, lining, ribbon, enamel], [0.5, 0.0, 0.0, 0.04, 0.5, 0.04, 0.06, 0.55])"),
+    ("0.70 * tie, rough]))      # silk shines in its own colour, as the game's", "P.cord, rough]))"),
     ("    mask = np.c_[P.wool * (1 - P.button) * ~(shirt | tie | button), tie, shirt, square]      # the fourth slot is white in every variation\n",
-     "    mask = np.c_[P.wool, tie, shirt, trim]                           # the game lays them over each other in this order: cloth goes on under the trimmings\n"),
+     "    mask = np.c_[P.wool * (1 - P.cord), tie, shirt, trim]            # the game lays them over each other in this order: cloth goes on under the trimmings\n"),
+    ("    white = LINEN * w[:, None]", "    w = w * (0.72 + 0.28 * far) * (0.80 + 0.20 * near)              # a little more shade under tie and collar\n    white = LINEN * w[:, None]"),
     ("    col = np.where(button[:, None], horn, col)\n",
      "    metal = np.clip(0.86 * (0.30 + 0.70 * near) * (0.60 + 0.40 * far) * (1 - 0.50 * valley) * dark + 0.16 * ridge, 0.02, 0.98)\n"
-     "    col = np.where((button | line)[:, None], metal[:, None], col)\n"
+     "    col = np.where(button[:, None], metal[:, None], col)\n"
      "    w = np.clip((0.40 + 0.60 * far) * (0.50 + 0.50 * near) * (1 - 0.35 * valley) * (1 + 0.3 * lit) * dark, 0, 1.1)\n"
-     "    col = np.where(ribbon[:, None], P.paint * w[:, None] + 0.05 * ridge[:, None], col)\n"),
+     "    col = np.where((ribbon | enamel)[:, None], P.paint * w[:, None] + 0.05 * ridge[:, None], col)\n"
+     "    col = col + (P.gilt * np.clip(0.30 + 0.85 * metal, 0, 1.1)[:, None] - col) * P.cord[:, None]\n"),
     # deeper and warmer shade than on the suit, as on the game's own uniforms
     ("    shade = (0.16 + 0.84 * far ** 1.25) * (0.42 + 0.58 * near ** 1.1) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.42 * lit) * (1 - inner) * dark * hand\n",
      "    hand = hand + 0.022 * noise(tx, rng, 75 * px)\n"
      "    shade = (0.10 + 0.90 * far ** 1.45) * (0.32 + 0.68 * near ** 1.4) * (1 - 0.50 * np.clip(valley, 0, 1)) * (1 + 0.14 * crown) * (1 + 0.62 * lit) * (1 - inner) * (1 - np.clip(P.wide, 0, 0.5)) * dark * hand\n"),
     ("    k = np.where(legs, 0.48, 1.05) ", "    k = np.where(legs, 0.40, 0.80) "),      # with the deeper shade the folds need less
+    # the bend of the elbow: no black there, it shows on light cloth even at portrait size
+    ("    far = np.where(legs, 0.30 + 0.70 * far, far)\n",
+     "    crook = (limb & ~legs) * smooth(124, 118, tx.P[:, 1]) * smooth(94, 100, tx.P[:, 1])\n"
+     "    far, near = np.where(legs, 0.30 + 0.70 * far, far + 0.45 * crook * (1 - far)), near + 0.40 * crook * (1 - near)\n"),
     ("    col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))\n", "    col = v[:, None] * (1 + dusk * np.array([0.08, -0.06, 0.15]))\n"),
     # what the left front covers of the right one comes out from under it on a heavy man: no black there
     ("    # the trousers: a hard black edge under the jacket would stay where it is while both move, so its shadow is only faint\n",
-     "    out = laps(tx, names, kind, V, T, coarse, out)\n"),
+     "    out = laps(tx, names, kind, V, T, coarse, out)\n    out = laps(tx, names, kind, V, T, coarse, out, (\"collar\",), (\"tab_\", \"button_tab_\"), much=1)      # most cloths have no tabs\n"),
     # calmer grain, and pockets and flaps that are not quite flat
     ("(0.010 * noise(tx, rng, 9 * px) + 0.012 * noise(tx, rng, 22 * px)) * (1 - P.button), 0)\n",
      "0.004 * noise(tx, rng, 9 * px) + 0.007 * noise(tx, rng, 22 * px) + 0.014 * noise(tx, rng, 60 * px), 0)\n"
@@ -42,7 +50,7 @@ common(globals(), lines=[
 
 def laps(tx, names, kind, V, T, coarse, out, below=("front_r", "lapel_r"), above=("front_l", "lapel_l", "button_"), reach=5.0, much=0.85):
     """The shade on what lies close under another piece's edge: most of it calculated without that piece."""
-    over = np.array([n.startswith(above) and not n.startswith(("button_flap", "button_strap", "button_tab")) for n in names])
+    over = np.array([n.startswith(above) and not n.startswith(("button_flap", "button_strap")) for n in names])
     pts = np.isin(names, below)[tx.piece]
     use = (kind < 0) | ~over[np.maximum(kind, 0)]
     corner = V[T[~use]].reshape(-1, 3)
@@ -54,11 +62,13 @@ def laps(tx, names, kind, V, T, coarse, out, below=("front_r", "lapel_r"), above
 
 
 class Paint(Paint):                                                  # noqa: F821
-    """The suit's, with a share of the fourth slot, with final colours, and with a wide soft shade along seams."""
+    """The suit's, with a share of the fourth slot, with final colours, painted metal, and with a wide soft shade along seams."""
 
     def __init__(self, tx):
         super().__init__(tx)
-        self.trim, self.paint, self.wide = np.zeros(len(tx.t)), np.zeros((len(tx.t), 3)), np.zeros(len(tx.t))
+        self.trim, self.paint, self.wide, self.cord = np.zeros(len(tx.t)), np.zeros((len(tx.t), 3)), np.zeros(len(tx.t)), np.zeros(len(tx.t))
+        self.gilt = np.tile(np.array(LACE), (len(tx.t), 1))              # colour of painted metal, where `cord` is
+        self.wool = np.maximum(self.wool, np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.kind == "tab"]))
 
     def groove(self, s, line, width=0.10, depth=0.05, dark=0.35, flat=False, part=None):
         d, a = super().groove(s, line, width, depth, dark, flat, part)
@@ -150,21 +160,20 @@ def medals(P, s, rows):
     P.dark[s.m] += 0.60 * bump(near, 0.035)                          # noqa: F821
 
 
-def tab(P, s, side, core=TAB):
-    """The tab on one end of the collar, with its point towards the neck: cloth in a colour of its own."""
-    half, middle, long, _ = core
+def tab(P, s, wide=0.17):
+    """The tab on the collar: its edge turned in and pressed flat, a gold cord from its front edge up to the button."""
     e = edges(s)                                                     # noqa: F821
-    d_out = s.line(e["last"], big=12.0)[0]
-    d_front = s.line(e["top" if side > 0 else "bottom"], big=14.0)[0]
-    left = (s.r - s.p.r0) < (s.p.core[0] - 1) / 2
-    on = left if side > 0 else ~left
-    tip = np.maximum(long - 1.7 - d_front, -9)
-    inside = np.minimum(np.minimum(half - np.abs(d_out - middle), d_front - 0.30), (long - d_front) * 0.70 - np.abs(d_out - middle) * 0.75)
-    inside = np.where(on, inside, -9.0)
-    P.trim[s.m] = np.maximum(P.trim[s.m], smooth(-0.035, 0.035, inside))      # noqa: F821
-    P.h[s.m] += 0.035 * smooth(-0.05, 0.05, inside)                  # noqa: F821
-    P.dark[s.m] += 0.16 * bump(np.minimum(inside, 0), 0.07) * (inside < 0.02)      # noqa: F821
-    return tip
+    d = np.minimum.reduce([s.line(e[k])[0] for k in ("first", "last", "top")])
+    P.h[s.m] += 0.018 * smooth(0.30, 0.18, d)                        # noqa: F821
+    P.dark[s.m] += 0.10 * bump(d - 0.34, 0.08)                       # noqa: F821
+    p = s.p
+    mid = np.stack([np.linspace(p.r0, p.r0 + p.core[0] - 1, 80), np.full(80, p.c0 + (p.core[1] - 1) / 2)], 1)
+    d, a, side = s.line(mid)
+    on = smooth(wide + 0.02, wide - 0.03, d) * smooth(TAB[3], TAB[3] - 0.1, a)      # noqa: F821
+    twist = 0.5 + 0.5 * np.cos(2 * np.pi * (a + 0.7 * d * side) / 0.34)
+    P.h[s.m] += on * (0.09 * np.sqrt(np.clip(1 - (d / wide) ** 2, 0, 1)) + 0.022 * twist)
+    P.dark[s.m] += 0.40 * bump(d - wide - 0.05, 0.05) * smooth(TAB[3], TAB[3] - 0.1, a) + 0.25 * on * (1 - twist) ** 2      # noqa: F821
+    P.cord[s.m] = on
 
 
 def tailor(P, J):
@@ -207,13 +216,11 @@ def tailor(P, J):
         P.dark[v.m] += 0.5 * bump(d, 0.14)                           # noqa: F821
         P.groove(v, along([0, na], 0), 0.09, 0.045, 0.28)
         P.groove(v, along([0, na], W), 0.09, 0.045, 0.28)
-        # the braid round the cuff: a flat woven band
+        # the braid round the cuff: flat, for most cloths leave it out, and then nothing may be seen of it. Its weave comes with its colour
         a, z = (v.line(along(r, [0, W], 160), big=30.0)[0] for r in gamemesh.braid_rows(v.p))      # noqa: F821
         a_, z_ = gamemesh.braid_rows(v.p)                            # noqa: F821
         inside = np.where((v.r < a_) & (v.r > z_), np.minimum(a, z), -np.minimum(a, z))
         P.trim[v.m] = smooth(-0.03, 0.03, inside)                    # noqa: F821
-        P.h[v.m] += 0.055 * smooth(-0.04, 0.07, inside)              # noqa: F821
-        P.dark[v.m] += 0.22 * bump(np.minimum(inside, 0), 0.10) * (inside < 0.03)      # noqa: F821
         d, u, _ = v.line(along(na, [0, W], 100))
         P.h[v.m] += 0.018 * smooth(3.6, 2.8, d)                      # noqa: F821
     for tag in "lr":
@@ -229,8 +236,8 @@ def tailor(P, J):
     P.rim(s, np.r_[e["top"][k:], e["last"], e["bottom"][k:][::-1]], 0.6)
     for side in ("top", "bottom"):
         P.groove(s, e[side][:k + 1], 0.10, 0.07, 0.55)
-    tab(P, s, 1), tab(P, s, -1)
     for tag in "lr":
+        tab(P, P.sheet["tab_" + tag])
         s = P.sheet["flap_" + tag]
         e = edges(s)                                                 # noqa: F821
         P.rim(s, np.r_[e["first"], e["bottom"], e["last"][::-1]], 0.6)

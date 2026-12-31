@@ -27,6 +27,7 @@ from surface import grid_normals, unit                               # noqa: E40
 FOLDER = "gfx/models/portraits/cwp_clothes/%s"
 SIDE = np.radians(97)                                                # where front and back half of band and crown meet: behind the strap's buttons
 FRONT, BACK = np.linspace(0, 220, 19), np.linspace(0, 220, 16)       # columns of the game mesh in either half
+STRIPE = dict(strap=5 / 8, metal=7 / 8, badge=7 / 8)                 # where in the trimmings' pattern each lies (officer_west/dyes.py): its colour and stuff come from there
 BONE = [b.name.split(":")[-1] for b in HEAD.skeleton.c].index("bn_h_head")
 
 
@@ -141,7 +142,7 @@ def build(cap, seeds=range(3), tries=160):
     for d, p, k, (q, o) in zip(parts, ps, dens, place):
         uv.append(turned(d["flat"] * k, q) * scale + o)
         cm = d["flat"] - d["flat"].mean(0)
-        uv1.append((cm + [0, 7 / 8 * CM_PER_REPEAT if p.stuff == "strap" else 0]) / CM_PER_REPEAT)      # the strap lies in the metal stripe of the trimmings (officer_west/dyes.py)
+        uv1.append((cm + [0, STRIPE.get(p.stuff, 0) * CM_PER_REPEAT]) / CM_PER_REPEAT)
         d["px"] = scale * k * 2048
     G = dict(p=np.concatenate([d["P"] for d in parts]), n=np.concatenate([d["N"] for d in parts]), uv=np.concatenate(uv), uv1=np.concatenate(uv1),
              tri=np.concatenate([d["tri"] + o for d, o in zip(parts, n0)]), piece=np.repeat(np.arange(len(parts)), np.diff(n0)), rc=np.concatenate([d["rc"] for d in parts]),
