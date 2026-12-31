@@ -1,0 +1,1053 @@
+﻿# Cold War Project: who can wear the field jacket, its cloths and the beret (docs/agents/areas/clothes.md).
+# Used only by the last sections of cwp_clothes.txt, cwp_headgear.txt and cwp_hairstyles.txt in gfx/portraits/portrait_modifiers.
+# Culture zones, countries, characters and pops come from cwp_portrait_triggers.txt.
+#
+# The dates say from when to when a thing was in use. How often it is worn is decided by the weights there.
+#
+# cwp_portrait_field_dress is the one for other files: true for everyone whose field dress is settled.
+#
+# Naming:
+#   cwp_portrait_field_in_*        pop or character scope: what the army of his country has
+#   cwp_portrait_field_is_*        character scope
+#   cwp_portrait_field_country_*   country scope
+#   cwp_portrait_field_culture_*   culture scope
+#   all others                     no scope needed, they read scope:pop or scope:character
+
+##############
+### Armies ###
+##############
+
+# An army gives the same things to all its men, so these ask for the primary cultures of the country, never for the man's own.
+
+# Armies whose cloth does not follow from their primary cultures.
+cwp_portrait_field_country_own_issue = {
+	OR = {
+		cwp_portrait_country_usa = yes
+		cwp_portrait_country_britain = yes
+		c:FRA ?= this
+		c:POR ?= this
+		c:ISR ?= this
+	}
+}
+
+# The Soviet Union, Russia, and countries that belong to peoples of the Soviet Union alone (so not Iran and Afghanistan).
+cwp_portrait_field_in_soviet = {
+	owner ?= {
+		OR = {
+			c:RUS ?= this
+			c:RSF ?= this
+			AND = {
+				any_primary_culture = {
+					cwp_portrait_field_culture_soviet = yes
+				}
+				NOT = {
+					any_primary_culture = {
+						cwp_portrait_field_culture_soviet = no
+					}
+				}
+			}
+		}
+	}
+}
+
+cwp_portrait_field_culture_soviet = {
+	OR = {
+		cwp_portrait_culture_east_slavic = yes
+		cwp_portrait_culture_caucasian = yes
+		has_discrimination_trait = heritage_armenian
+		has_discrimination_trait = heritage_tatar
+		has_discrimination_trait = heritage_kipchak
+		has_discrimination_trait = heritage_turkmen
+		has_discrimination_trait = heritage_uzbek
+		this = cu:azerbaijani
+		this = cu:tajik
+	}
+}
+
+# When an army had field dress at all: the Soviet army only with the "Afghanka" of about 1980, other communist
+# armies from about 1960. A people's war or a revolution takes what it can get.
+cwp_portrait_field_in_issue = {
+	OR = {
+		game_date >= 1980.1.1
+		AND = {
+			cwp_portrait_field_in_soviet = no
+			OR = {
+				game_date >= 1960.1.1
+				AND = {
+					game_date >= 1950.1.1
+					owner ?= {
+						OR = {
+							cwp_portrait_country_communist = no
+							cwp_portrait_field_country_rebel = yes
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# The everyday cloth, exactly one for everyone: the first of these four that fits.
+# Khaki: the Soviet Union, the Arab countries, Iran, Afghanistan and Pakistan, North Korea.
+cwp_portrait_field_in_khaki = {
+	OR = {
+		cwp_portrait_field_in_soviet = yes
+		owner ?= {
+			cwp_portrait_field_country_own_issue = no
+			any_primary_culture = {
+				OR = {
+					cwp_portrait_culture_arab = yes
+					has_discrimination_trait = heritage_iranian
+				}
+			}
+		}
+		owner ?= {
+			cwp_portrait_country_communist = yes
+			any_primary_culture = {
+				cwp_portrait_culture_korean = yes
+			}
+		}
+	}
+}
+
+# Olive drab: the American army until olive green 107, and armies it equipped.
+cwp_portrait_field_in_olive_drab = {
+	cwp_portrait_field_in_khaki = no
+	owner ?= {
+		OR = {
+			AND = {
+				game_date < 1953.1.1
+				cwp_portrait_country_usa = yes
+			}
+			AND = {
+				cwp_portrait_field_country_own_issue = no
+				cwp_portrait_country_communist = no
+				NOT = { # Hong Kong, Singapore and Macao dress like Britain and Portugal
+					any_primary_culture = {
+						OR = {
+							this = cu:english
+							this = cu:portuguese
+						}
+					}
+				}
+				any_primary_culture = {
+					OR = {
+						cwp_portrait_culture_japanese = yes
+						cwp_portrait_culture_korean = yes
+						cwp_portrait_culture_chinese = yes
+						has_discrimination_trait = heritage_greek
+						has_discrimination_trait = heritage_anatolian
+						AND = {
+							game_date < 1960.1.1
+							OR = {
+								cwp_portrait_culture_latin_american = yes
+								cwp_portrait_culture_latin_indigenous = yes
+								has_discrimination_trait = heritage_african_diaspora
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Grey-green: Central, Northern and Eastern Europe on both sides, and Italy.
+cwp_portrait_field_in_grey_green = {
+	cwp_portrait_field_in_khaki = no
+	cwp_portrait_field_in_olive_drab = no
+	owner ?= {
+		cwp_portrait_field_country_own_issue = no
+		any_primary_culture = {
+			OR = {
+				has_discrimination_trait = heritage_germanic
+				has_discrimination_trait = heritage_nordic
+				has_discrimination_trait = heritage_italic
+				has_discrimination_trait = heritage_west_slavic
+				has_discrimination_trait = heritage_south_slavic
+				has_discrimination_trait = heritage_magyar
+				has_discrimination_trait = heritage_romanian
+				has_discrimination_trait = heritage_baltic
+				has_discrimination_trait = heritage_albanian
+			}
+		}
+	}
+}
+
+# Olive green: all the others.
+cwp_portrait_field_in_olive = {
+	cwp_portrait_field_in_olive_drab = no
+	cwp_portrait_field_in_khaki = no
+	cwp_portrait_field_in_grey_green = no
+}
+
+##############
+### People ###
+##############
+
+# Those who want a revolution rather than a reform.
+cwp_portrait_field_is_revolutionary = {
+	OR = {
+		has_ideology = ideology:ideology_cwp_marxist_leninist
+		has_ideology = ideology:ideology_cwp_maoist
+		has_ideology = ideology:ideology_communist
+		has_ideology = ideology:ideology_vanguardist
+		has_ideology = ideology:ideology_anarchist
+		has_ideology = ideology:ideology_cwp_arab_socialist
+	}
+}
+
+# The peoples of the armed struggle: Latin America, Africa, the Middle East, South and Southeast Asia.
+cwp_portrait_field_culture_third_world = {
+	OR = {
+		cwp_portrait_culture_latin_american = yes
+		cwp_portrait_culture_latin_indigenous = yes
+		cwp_portrait_culture_african = yes
+		cwp_portrait_culture_arab = yes
+		cwp_portrait_culture_turko_persian = yes
+		cwp_portrait_culture_south_asian = yes
+		cwp_portrait_culture_southeast_asian = yes
+		cwp_portrait_culture_oceanic = yes
+	}
+}
+
+# Soldiers and officers of the pops in field dress. The rules draw clothes and headgear apart from each other, so that camouflage
+# would come with a parade cap. Therefore the number that the game keeps for the portrait of every pop (0 to 100, made for the
+# pop's weight) decides, the same for both: 35 in 100 soldiers and 15 in 100 officers, from 1992 on 50 and 25.
+cwp_portrait_field_pop = {
+	cwp_portrait_pop_military = yes
+	scope:pop ?= {
+		pop_weight_modifier_scale >= 30
+		OR = {
+			AND = {
+				cwp_portrait_field_in_issue = yes
+				OR = {
+					pop_weight_modifier_scale < 45
+					AND = {
+						cwp_portrait_pop_soldier = yes
+						pop_weight_modifier_scale < 65
+					}
+					AND = {
+						game_date >= 1992.1.1
+						OR = {
+							pop_weight_modifier_scale < 55
+							AND = {
+								cwp_portrait_pop_soldier = yes
+								pop_weight_modifier_scale < 80
+							}
+						}
+					}
+				}
+			}
+			AND = { # Camouflage suits before the field jacket
+				game_date >= 1968.1.1
+				cwp_portrait_field_in_soviet = yes
+				pop_weight_modifier_scale < 38
+			}
+		}
+	}
+}
+
+# The same number settles which of them wear a helmet, if their army has one here: about 2 in 5. Only one haircut fits under
+# helmets, and it looks too civilian on a bareheaded soldier, so the rule for the hair has to know.
+cwp_portrait_field_pop_helmet = {
+	cwp_portrait_field_pop = yes
+	scope:pop ?= {
+		OR = {
+			AND = {
+				pop_weight_modifier_scale >= 36
+				pop_weight_modifier_scale < 42
+			}
+			AND = {
+				pop_weight_modifier_scale >= 45
+				pop_weight_modifier_scale < 50
+			}
+			AND = {
+				pop_weight_modifier_scale >= 60
+				pop_weight_modifier_scale < 65
+			}
+			AND = {
+				pop_weight_modifier_scale >= 72
+				pop_weight_modifier_scale < 76
+			}
+		}
+	}
+}
+
+# A country that fights a liberation war (cwp_guerrilla_war) or a revolution. Country scope.
+cwp_portrait_field_country_rebel = {
+	OR = {
+		has_modifier = cwp_guerrilla_war
+		is_revolutionary = yes
+	}
+}
+
+# Commanders in the field: generals who have arrived at a front, and in a country that fights a liberation war or a revolution
+# all its generals and the politicians of its Armed Forces. Rulers, admirals and all other generals keep their dress uniform.
+cwp_portrait_field_commander = {
+	cwp_portrait_character_adult_male = yes
+	cwp_portrait_field_known_in_olive = no
+	scope:character ?= {
+		cwp_portrait_field_in_issue = yes
+		is_ruler_of_own_country = no
+		NOT = { has_role_of_type = admiral }
+		OR = {
+			AND = {
+				has_role_of_type = general
+				is_on_front = yes
+			}
+			AND = {
+				owner ?= {
+					cwp_portrait_field_country_rebel = yes
+				}
+				OR = {
+					has_role_of_type = general
+					AND = {
+						has_role_of_type = politician
+						is_interest_group_type = ig_armed_forces
+					}
+				}
+			}
+		}
+	}
+}
+
+# Leaders the world knew in olive green: Castro and his brother, Guevara, Sankara and Chavez. Saddam Hussein put the uniform on
+# as ruler, and Ortega wore it for his revolution and not after it.
+cwp_portrait_field_known_in_olive = {
+	scope:character ?= {
+		OR = {
+			has_template = cwp_fig_CUB_fidel_castro
+			has_template = cwp_fig_CUB_raul_castro
+			has_template = cwp_fig_CUB_ernesto_guevara
+			has_template = cwp_fig_BKF_thomas_sankara
+			has_template = cwp_fig_VNZ_hugo_chavez
+			AND = {
+				has_template = cwp_fig_IRQ_saddam_hussein
+				is_ruler_of_own_country = yes
+			}
+			AND = {
+				has_template = cwp_fig_NIC_daniel_ortega
+				owner ?= {
+					OR = {
+						cwp_portrait_country_communist = yes
+						cwp_portrait_field_country_rebel = yes
+					}
+				}
+			}
+		}
+	}
+}
+
+# Everyone whose field dress is settled before the rules draw anything. The weights of jacket and headgear are a thousand times
+# as high for them, which drowns every other uniform. Dress uniforms ask for "cwp_portrait_field_dress = no".
+# Guerrilla leaders and agitators below are not in it: they draw the jacket beside their civilian clothes.
+cwp_portrait_field_dress = {
+	OR = {
+		cwp_portrait_field_pop = yes
+		cwp_portrait_field_commander = yes
+		cwp_portrait_field_known_in_olive = yes
+	}
+}
+
+# Commanders of a coup or a rebel army (agitators of the Armed Forces), revolutionaries of the countryside, and in a country
+# that fights a liberation war or a revolution its revolutionaries in politics. Old men keep their suit.
+cwp_portrait_field_guerrilla = {
+	cwp_portrait_field_dress = no
+	cwp_portrait_character_adult_male = yes
+	cwp_portrait_character_military = no
+	cwp_portrait_character_monarch = no
+	cwp_portrait_character_clergy = no
+	cwp_portrait_character_business = no
+	scope:character ?= {
+		age < 60
+		OR = {
+			AND = {
+				has_role_of_type = agitator
+				is_interest_group_type = ig_armed_forces
+			}
+			AND = {
+				has_role_of_type = agitator
+				is_interest_group_type = ig_rural_folk
+				culture = {
+					cwp_portrait_field_culture_third_world = yes
+				}
+				cwp_portrait_field_is_revolutionary = yes
+			}
+			AND = {
+				owner ?= {
+					cwp_portrait_field_country_rebel = yes
+				}
+				cwp_portrait_field_is_revolutionary = yes
+			}
+		}
+	}
+}
+
+# Young agitators in army surplus: revolutionaries of the Third World after Cuba, and the protest generation of the West
+# and Japan.
+cwp_portrait_field_agitator = {
+	cwp_portrait_field_dress = no
+	cwp_portrait_field_guerrilla = no
+	cwp_portrait_character_civilian = yes
+	cwp_portrait_character_adult_male = yes
+	cwp_portrait_character_business = no
+	scope:character ?= {
+		has_role_of_type = agitator
+		age < 45
+		OR = {
+			AND = {
+				game_date >= 1959.1.1
+				culture = {
+					cwp_portrait_field_culture_third_world = yes
+				}
+				cwp_portrait_field_is_revolutionary = yes
+			}
+			cwp_portrait_field_is_protest_generation = yes
+		}
+	}
+}
+
+cwp_portrait_field_is_protest_generation = {
+	game_date >= 1965.1.1
+	game_date < 1995.1.1
+	owner ?= {
+		cwp_portrait_country_communist = no
+	}
+	culture = {
+		OR = {
+			cwp_portrait_culture_western = yes
+			cwp_portrait_culture_japanese = yes
+		}
+	}
+	OR = {
+		cwp_portrait_field_is_revolutionary = yes
+		has_ideology = ideology:ideology_radical
+		has_ideology = ideology:ideology_pacifist
+		has_ideology = ideology:ideology_cwp_green
+	}
+}
+
+cwp_portrait_field_under_arms = {
+	OR = {
+		cwp_portrait_field_pop = yes
+		cwp_portrait_field_commander = yes
+		cwp_portrait_field_guerrilla = yes
+	}
+}
+
+# Anyone who may be in a field jacket, once his army has one. The known leaders do not ask their army.
+cwp_portrait_field_wearer = {
+	OR = {
+		cwp_portrait_field_under_arms = yes
+		cwp_portrait_field_agitator = yes
+	}
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_issue = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_issue = yes
+		}
+	}
+}
+
+####################
+### Plain cloths ###
+####################
+
+cwp_portrait_field_cloth_olive = {
+	OR = {
+		cwp_portrait_field_known_in_olive = yes
+		AND = {
+			cwp_portrait_field_wearer = yes
+			OR = {
+				scope:pop ?= {
+					cwp_portrait_field_in_olive = yes
+				}
+				scope:character ?= {
+					cwp_portrait_field_in_olive = yes
+				}
+			}
+		}
+	}
+}
+
+cwp_portrait_field_cloth_olive_drab = {
+	cwp_portrait_field_wearer = yes
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_olive_drab = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_olive_drab = yes
+		}
+	}
+}
+
+cwp_portrait_field_cloth_khaki = {
+	cwp_portrait_field_wearer = yes
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_khaki = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_khaki = yes
+		}
+	}
+}
+
+cwp_portrait_field_cloth_grey_green = {
+	cwp_portrait_field_wearer = yes
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_grey_green = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_grey_green = yes
+		}
+	}
+}
+
+##################
+### Camouflage ###
+##################
+
+# The American leaf pattern: on trial in Vietnam from 1966, issued from 1967 to reconnaissance, special forces and marines.
+cwp_portrait_field_cloth_leaf = {
+	game_date >= 1967.1.1
+	game_date < 1982.1.1
+	cwp_portrait_field_under_arms = yes
+	OR = {
+		cwp_portrait_pop_usa = yes
+		cwp_portrait_character_usa = yes
+	}
+}
+
+# Four-colour woodland as everyday cloth: Britain from the 1970s (its own pattern of 1968), the United States from October
+# 1981, all others from about 1992. It stands in for the national patterns of the same kind.
+cwp_portrait_field_cloth_woodland = {
+	cwp_portrait_field_under_arms = yes
+	OR = {
+		game_date >= 1992.1.1
+		AND = {
+			game_date >= 1981.10.1
+			OR = {
+				cwp_portrait_pop_usa = yes
+				cwp_portrait_character_usa = yes
+			}
+		}
+		AND = {
+			game_date >= 1975.1.1
+			OR = {
+				cwp_portrait_pop_britain = yes
+				cwp_portrait_character_britain = yes
+			}
+		}
+	}
+}
+
+# And before that among picked troops: Britain from 1968, all others from the mid-1980s.
+cwp_portrait_field_cloth_woodland_some = {
+	cwp_portrait_field_under_arms = yes
+	cwp_portrait_field_cloth_woodland = no
+	OR = {
+		game_date >= 1985.1.1
+		AND = {
+			game_date >= 1968.1.1
+			OR = {
+				cwp_portrait_pop_britain = yes
+				cwp_portrait_character_britain = yes
+			}
+		}
+	}
+}
+
+# Tiger stripe: South Vietnam, the Philippines, Thailand, Cambodia. Made from 1957, common from 1962, after the wars in
+# Indochina a cloth of picked troops.
+cwp_portrait_field_cloth_tiger = {
+	game_date >= 1962.1.1
+	cwp_portrait_field_under_arms = yes
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_tiger = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_tiger = yes
+		}
+	}
+}
+
+cwp_portrait_field_in_tiger = {
+	owner ?= {
+		cwp_portrait_field_country_own_issue = no
+		cwp_portrait_country_communist = no
+		any_primary_culture = {
+			cwp_portrait_culture_southeast_asian = yes
+		}
+		NOT = { # India has a few of them, and Singapore dresses like Britain
+			any_primary_culture = {
+				OR = {
+					cwp_portrait_culture_south_asian = yes
+					this = cu:english
+				}
+			}
+		}
+	}
+}
+
+# Brushstroke ("lizard") as a common sight: France until the end of the Algerian War, Portugal in its African wars.
+cwp_portrait_field_cloth_lizard = {
+	cwp_portrait_field_under_arms = yes
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_lizard = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_lizard = yes
+		}
+	}
+}
+
+cwp_portrait_field_in_lizard = {
+	OR = {
+		AND = {
+			game_date >= 1951.1.1
+			game_date < 1963.1.1
+			owner ?= {
+				c:FRA ?= this
+			}
+		}
+		AND = {
+			game_date >= 1961.1.1
+			game_date < 1975.1.1
+			owner ?= {
+				c:POR ?= this
+			}
+		}
+	}
+}
+
+# And among picked troops: Portugal's paratroopers, Israel in French surplus, Arab armies with their own copies from the
+# 1970s, African armies after Portugal left. Guerrillas had it earlier.
+cwp_portrait_field_cloth_lizard_some = {
+	cwp_portrait_field_under_arms = yes
+	cwp_portrait_field_cloth_lizard = no
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_lizard_some = yes
+		}
+		scope:character ?= {
+			OR = {
+				cwp_portrait_field_in_lizard_some = yes
+				AND = {
+					cwp_portrait_field_guerrilla = yes
+					game_date >= 1961.1.1
+					game_date < 2005.1.1
+					culture = {
+						OR = {
+							cwp_portrait_culture_african = yes
+							cwp_portrait_culture_arab = yes
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+cwp_portrait_field_in_lizard_some = {
+	OR = {
+		AND = {
+			game_date >= 1955.1.1
+			game_date < 1995.1.1
+			owner ?= {
+				c:POR ?= this
+			}
+		}
+		AND = {
+			game_date >= 1963.1.1
+			game_date < 1969.1.1
+			owner ?= {
+				c:ISR ?= this
+			}
+		}
+		AND = {
+			game_date >= 1970.1.1
+			game_date < 2005.1.1
+			owner ?= {
+				cwp_portrait_field_country_own_issue = no
+				any_primary_culture = {
+					OR = {
+						cwp_portrait_culture_arab = yes
+						AND = {
+							game_date >= 1975.1.1
+							cwp_portrait_culture_african = yes
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# The Soviet two-colour "birch" suit (KLMK, 1968): paratroopers, reconnaissance, border guards. Not their generals.
+cwp_portrait_field_cloth_birch = {
+	game_date >= 1968.1.1
+	cwp_portrait_field_under_arms = yes
+	cwp_portrait_field_commander = no
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_soviet = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_soviet = yes
+		}
+	}
+}
+
+################
+### Headgear ###
+################
+
+# They keep the turban of cwp_sikh_turban_headgear and the hair under it.
+cwp_portrait_field_sikh = {
+	OR = {
+		scope:pop ?= {
+			religion = rel:sikh
+		}
+		scope:character ?= {
+			religion = rel:sikh
+		}
+	}
+}
+
+# Vanilla's African curls come through the felt of a beret, so these men get a close crop in field dress.
+cwp_portrait_field_african_descent = {
+	OR = {
+		scope:pop ?= {
+			culture = {
+				has_discrimination_trait_group = heritage_group_african
+			}
+		}
+		scope:character ?= {
+			culture = {
+				has_discrimination_trait_group = heritage_group_african
+			}
+		}
+	}
+}
+
+# Historical figures keep the hair of their own. It does not fit under every hat, so they get none by chance.
+cwp_portrait_field_own_hair = {
+	scope:character ?= {
+		is_historical = yes
+	}
+}
+
+# Everyone who gets a haircut to suit his hat: all in field dress, and guerrilla leaders who may draw a beret.
+cwp_portrait_field_hair = {
+	OR = {
+		cwp_portrait_field_dress = yes
+		cwp_portrait_field_beret_guerrilla = yes
+	}
+	cwp_portrait_field_own_hair = no
+	cwp_portrait_field_sikh = no
+}
+
+# Leaders known by their beret: Guevara, Saddam Hussein, Sankara, Chavez, and Montgomery in every uniform.
+cwp_portrait_field_known_in_beret = {
+	OR = {
+		AND = {
+			cwp_portrait_field_known_in_olive = yes
+			scope:character ?= {
+				OR = {
+					has_template = cwp_fig_CUB_ernesto_guevara
+					has_template = cwp_fig_IRQ_saddam_hussein
+					has_template = cwp_fig_BKF_thomas_sankara
+					has_template = cwp_fig_VNZ_hugo_chavez
+				}
+			}
+		}
+		scope:character ?= {
+			has_template = BOZ_bernard_montgomery
+		}
+	}
+}
+
+# Everyone else in field dress is bareheaded or draws a helmet or a beret.
+cwp_portrait_field_headgear = {
+	cwp_portrait_field_dress = yes
+	cwp_portrait_field_sikh = no
+	cwp_portrait_field_known_in_beret = no
+}
+
+# Helmets. The game has no American or later western one: those men go bareheaded or in a beret until we have a helmet of our
+# own. For pops the number settles who wears one; of the characters only Vietnamese generals may draw one.
+# The flat British helmet: Britain and the other British peoples in the 1950s, South Asia until about 1985.
+cwp_portrait_field_helmet_british = {
+	cwp_portrait_field_headgear = yes
+	cwp_portrait_field_pop_helmet = yes
+	scope:pop ?= {
+		cwp_portrait_field_in_helmet_british = yes
+	}
+}
+
+cwp_portrait_field_in_helmet_british = {
+	owner ?= {
+		OR = {
+			AND = {
+				game_date < 1960.1.1
+				OR = {
+					cwp_portrait_country_britain = yes
+					cwp_portrait_field_country_british_peoples = yes
+				}
+			}
+			AND = {
+				game_date < 1985.1.1
+				cwp_portrait_field_country_own_issue = no
+				any_primary_culture = {
+					cwp_portrait_culture_south_asian = yes
+				}
+			}
+		}
+	}
+}
+
+# Canada, Australia, New Zealand and the like.
+cwp_portrait_field_country_british_peoples = {
+	cwp_portrait_field_country_own_issue = no
+	any_primary_culture = {
+		OR = {
+			has_discrimination_trait = heritage_british
+			this = cu:anglo_canadian
+		}
+	}
+}
+
+# The green sun helmet of the Vietnamese communists.
+cwp_portrait_field_helmet_vietnamese = {
+	cwp_portrait_field_headgear = yes
+	cwp_portrait_field_own_hair = no
+	cwp_portrait_uniform_communist = yes
+	OR = {
+		AND = {
+			cwp_portrait_field_pop_helmet = yes
+			scope:pop ?= {
+				cwp_portrait_field_in_vietnam = yes
+			}
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_vietnam = yes
+		}
+	}
+}
+
+cwp_portrait_field_in_vietnam = {
+	owner ?= {
+		any_primary_culture = {
+			has_discrimination_trait = heritage_vietnamese
+		}
+	}
+}
+
+# The round steel helmet with the star: the Soviet Union and the other communist armies, China until its beret. It is a Japanese
+# one of 1930, so nobody else wears it.
+cwp_portrait_field_helmet_round = {
+	cwp_portrait_field_headgear = yes
+	cwp_portrait_field_pop_helmet = yes
+	cwp_portrait_uniform_communist = yes
+	cwp_portrait_field_helmet_british = no
+	cwp_portrait_field_helmet_vietnamese = no
+	scope:pop ?= {
+		cwp_portrait_field_in_beret_china = no
+	}
+}
+
+# Men who wear one of these helmets, or in the case of Vietnamese generals may draw one.
+cwp_portrait_field_helmet_any = {
+	OR = {
+		cwp_portrait_field_helmet_british = yes
+		cwp_portrait_field_helmet_vietnamese = yes
+		cwp_portrait_field_helmet_round = yes
+	}
+}
+
+# Everyone in field dress whom the number has not put in a helmet: bareheaded, or in a beret.
+cwp_portrait_field_no_helmet = {
+	cwp_portrait_field_headgear = yes
+	NAND = {
+		cwp_portrait_field_pop_helmet = yes
+		cwp_portrait_field_helmet_any = yes
+	}
+}
+
+# Men whose army had a helmet that we cannot show, and no beret for everyday.
+cwp_portrait_field_helmet_missing = {
+	cwp_portrait_field_no_helmet = yes
+	cwp_portrait_uniform_communist = no
+	cwp_portrait_field_beret_everyday = no
+	NOT = {
+		scope:pop ?= {
+			cwp_portrait_field_in_helmet_british = yes
+		}
+	}
+}
+
+cwp_portrait_field_beret_regular = {
+	cwp_portrait_field_no_helmet = yes
+	cwp_portrait_field_own_hair = no
+}
+
+# All armies but the American and the communist ones.
+cwp_portrait_field_beret_west = {
+	cwp_portrait_field_beret_regular = yes
+	cwp_portrait_uniform_usa = no
+	cwp_portrait_uniform_communist = no
+	NOR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_no_beret_yet = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_no_beret_yet = yes
+		}
+	}
+}
+
+# Armies that came late to the beret: West Germany in March 1970, Japan in the 1990s.
+cwp_portrait_field_in_no_beret_yet = {
+	OR = {
+		AND = {
+			game_date < 1970.3.2
+			owner ?= {
+				c:GER ?= this
+			}
+		}
+		AND = {
+			game_date < 1992.1.1
+			owner ?= {
+				c:JAP ?= this
+			}
+		}
+	}
+}
+
+cwp_portrait_field_beret_usa = {
+	cwp_portrait_field_beret_regular = yes
+	cwp_portrait_uniform_usa = yes
+}
+
+# Naval infantry, tank crews and paratroopers, but not their generals.
+cwp_portrait_field_beret_communist = {
+	game_date >= 1963.1.1
+	cwp_portrait_field_beret_regular = yes
+	cwp_portrait_pop_military = yes
+	cwp_portrait_uniform_communist = yes
+}
+
+# The beret as everyday headgear: Britain (our olive stands in for khaki), France from 1962, and after Cuba's militia the
+# communist countries of Latin America and the Caribbean.
+cwp_portrait_field_beret_everyday = {
+	cwp_portrait_field_beret_regular = yes
+	OR = {
+		cwp_portrait_uniform_britain = yes
+		scope:pop ?= {
+			cwp_portrait_field_in_beret_everyday = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_beret_everyday = yes
+		}
+	}
+}
+
+cwp_portrait_field_in_beret_everyday = {
+	OR = {
+		AND = {
+			game_date >= 1962.1.1
+			owner ?= {
+				c:FRA ?= this
+			}
+		}
+		AND = {
+			game_date >= 1959.1.1
+			owner ?= {
+				cwp_portrait_country_communist = yes
+				any_primary_culture = {
+					OR = {
+						cwp_portrait_culture_latin_american = yes
+						has_discrimination_trait = heritage_african_diaspora
+					}
+				}
+			}
+		}
+	}
+}
+
+cwp_portrait_field_beret_china = {
+	cwp_portrait_field_beret_regular = yes
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_beret_china = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_beret_china = yes
+		}
+	}
+}
+
+# China put its whole army in berets in May 2000.
+cwp_portrait_field_in_beret_china = {
+	game_date >= 2000.5.1
+	owner ?= {
+		cwp_portrait_country_communist = yes
+		any_primary_culture = {
+			cwp_portrait_culture_chinese = yes
+		}
+	}
+}
+
+# French paratroopers, and the paratroopers, guards and military police of many younger states.
+cwp_portrait_field_beret_red = {
+	cwp_portrait_field_beret_west = yes
+	OR = {
+		scope:pop ?= {
+			cwp_portrait_field_in_beret_red = yes
+		}
+		scope:character ?= {
+			cwp_portrait_field_in_beret_red = yes
+		}
+	}
+}
+
+cwp_portrait_field_in_beret_red = {
+	OR = {
+		AND = {
+			game_date >= 1957.1.1
+			owner ?= {
+				c:FRA ?= this
+			}
+		}
+		AND = {
+			game_date >= 1960.1.1
+			owner ?= {
+				cwp_portrait_field_country_own_issue = no
+				cwp_portrait_field_country_british_peoples = no
+				any_primary_culture = {
+					cwp_portrait_field_culture_third_world = yes
+				}
+			}
+		}
+	}
+}
+
+# Guerrillas in a beret. Not in Iran, Afghanistan and Kurdistan, where they had turbans and felt caps.
+cwp_portrait_field_beret_guerrilla = {
+	game_date >= 1956.1.1
+	cwp_portrait_field_guerrilla = yes
+	cwp_portrait_field_own_hair = no
+	scope:character ?= {
+		culture = {
+			NOT = { has_discrimination_trait = heritage_iranian }
+		}
+	}
+}
