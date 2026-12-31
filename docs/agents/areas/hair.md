@@ -1,6 +1,6 @@
 # Hair for characters
 
-Original men's haircuts, moustaches and eyebrows of the Cold War, made by code in `tools/3d/hair/`. **Untested in game**: everything below was compared with vanilla's hair in `gameview.py` (`tools/3d/clothes`) only, same head, light and camera.
+Original men's haircuts, moustaches and eyebrows of the Cold War, made by code in `tools/3d/hair/`. Everything below was compared with vanilla's hair in `gameview.py` (`tools/3d/clothes`), same head, light and camera. **First look in the game, 31 December 2026: no error lines, but none of our pieces showed**: the entries took effect (vanilla's hair and moustaches were gone, so many invented western men were bald and Stalin clean-shaven), the models did not. Most likely cause: the bones in our meshes lacked the rig prefix (below). It is added since; **not yet seen in the game again**.
 
 | Piece | What it is | About when |
 |---|---|---|
@@ -18,16 +18,17 @@ Original men's haircuts, moustaches and eyebrows of the Cold War, made by code i
 
 - Models: `gfx/models/portraits/cwp_hair/`, one folder each. A haircut is a closed cap on the skull and loose locks over it, 960 to 4,750 triangles, one 512 texture set, shader `portrait_hair`, skinned to the head's 61 bones with the weights of the skin below. The diffuse is painted light and nearly colourless, because the game multiplies it with the character's hair colour.
 - Every haircut has a second mesh `_cap1`, pressed flat above the ears, for hats that set the tag `cap1` or `pope_cap1`. It uses the same textures. `no_hair` removes the hair, `no_beard` the moustache.
+- **Bones in a head attachment are named with the rig prefix, `male_head_rig_01:head_root` and so on**, as in vanilla's attachments, although the head's own mesh has plain names. The game logs nothing when they do not match and `gameview.py` shows no difference. `build.py` writes the prefix.
 - Moustaches have a shape file `_bs_fat` for the head's fat slider.
 - Triangles must be wound so that their cross product points along the normals: the shader turns the normal of a back face round. `build.py` checks it.
 - Eyebrows: decal in `gfx/models/portraits/decals/cwp_eyebrows/`. It multiplies the skin colour, so it stays dark under grey hair.
 - Accessories: `gfx/portraits/accessories/cwp_hair.txt`. Genes: `common/genes/cwp_genes_hair.txt`, three own ones (`cwp_hairstyles`, `cwp_mustaches`, `cwp_eyebrows`) with an empty template 0 each and one template for each piece.
 - Who wears them: `cwp_hairstyles.txt`, `cwp_beards.txt` and `cwp_eyebrows.txt` in `gfx/portraits/portrait_modifiers`. Every entry that picks one of ours also sets vanilla's gene to its empty template, or both would be worn: `hairstyles` to `no_hairstyles`, `mustaches` to `no_mustache` (and `beards` to `no_beard`), for the brows `gene_eyebrows_shape` and `gene_eyebrows_fullness` to `no_eyebrows`. Morphs use `mode = add`, the mode vanilla uses to switch a decal.
-- Haircuts and moustaches go to men of the fitting region, age and years who are not historical (haircuts not to soldiers, who keep the military cut), the brows to a few men over 50, and all of them, at any date, by `has_template`, to the leaders each piece was modelled on: Kennedy, Nixon, Johnson, Ford, Eisenhower, Kissinger; Stalin and Saddam Hussein (moustache); Brezhnev (brows). Other historical people keep their scripted looks. Pops never get them: script cannot tell a woman there, and a woman would be bald, because the templates are empty for women.
+- Haircuts and moustaches go to men of the fitting region, age and years who are not historical (haircuts not to soldiers, who keep the military cut), the brows to a few men over 50, and all of them, at any date, by `has_template`, to the leaders each piece was modelled on: Kennedy, Nixon, Johnson, Ford, Eisenhower, Kissinger; Stalin and Saddam Hussein (moustache); Brezhnev (brows). The clean-shaven ones among them also have `beards` and `mustaches` emptied (`cwp_clean_shaven_leaders`). Other historical people keep the looks of their DNA; where the template has no DNA (all of them until the leader faces land), the game draws hair, beard and hair colour at random from the ethnicity, which is where full beards, orange hair and white hair at 32 come from. Pops never get them: script cannot tell a woman there, and a woman would be bald, because the templates are empty for women.
 
 ## What a launch must check
 
-Whether error.log names any of the new files; whether an own morph gene with a decal works under `special_genes` (vanilla does the same for `decals`); whether the empty vanilla template really leaves the head bare; the `cap1` versions under the mod's caps; the moustaches' fat shape.
+First whether the pieces show at all, on the nine leaders named above. Then whether error.log names any of the new files; whether an own morph gene with a decal works under `special_genes` (vanilla does the same for `decals`); whether the empty vanilla template really leaves the head bare; the `cap1` versions under the mod's caps; the moustaches' fat shape.
 
 ## Making and changing
 

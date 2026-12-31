@@ -64,7 +64,8 @@ def write_mesh(path, shape, G, base=None, textures=None):
     g.add("skin").set("bones", "i", [4]).set("ix", "i", G["ix"].ravel().tolist()).set("w", "f", G["w"].ravel().tolist())
     sk = m.add("skeleton")
     for i, b in enumerate(HEAD.skeleton.c):
-        q = sk.add(b.name).set("ix", "i", [i])
+        # the game finds the head's bones only with this prefix; without it the piece is not drawn on the head at all
+        q = sk.add("male_head_rig_01:" + b.name.split(":")[-1]).set("ix", "i", [i])
         if "pa" in b.p:
             q.set("pa", "i", [int(b.p["pa"][0])])
         q.set("tx", "f", np.asarray(b.p["tx"]).ravel().tolist())
