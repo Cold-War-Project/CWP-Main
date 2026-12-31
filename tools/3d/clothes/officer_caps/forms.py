@@ -1,11 +1,12 @@
 """The shapes of the officers' caps: a western peaked cap, a Soviet one, a French general's kepi. Every part is a surface given by two
-numbers, so that the game mesh, the texture and the close-up all come from the same function.
+numbers, so that the game mesh, the texture and the close-up all come from the same function. A cap may have further versions: meshes
+of their own on the same textures, in another form or with other pieces.
 
 Positions are centimetres in the space of the game's head mesh: x to the wearer's left, y up, z to the back; `HEAD_AT` (stand.py)
 puts them on the figure. A cap is thought out in its own frame, level with the lower edge of its band: x, h (up from that edge),
 d (to the back). `Cap.out` tilts it onto the head.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -44,8 +45,10 @@ class Cap:
     strap: tuple = (81.0, 0.35, 1.30, 0.17)                          # chin strap: angle of its buttons, height of its lower edge, width, thickness
     button: float = 0.82                                             # radius of those buttons
     loose: float = 1.0                                               # how uneven the crown's cloth lies
-    rings: tuple = (6.5, 2.6, 1.15, 0.42)                            # where the game mesh of the top has its rings, cm in from the rim
+    rings: tuple = (9.6, 6.0, 2.6, 1.15, 0.42)                       # where the game mesh of the top has its rings, cm in from the rim; without the innermost it showed a whirl
     badge: tuple = (6.0, 1.95, 2.35)                                 # height of its middle, half width, half height
+    wings: tuple = ()                                                # the same of the wings on the crown, where there are any
+    versions: tuple = ()                                             # Version, ...
 
     piped: bool = False                                              # coloured piping on rim and band
     corded: bool = False                                             # a twisted cord instead of a flat strap
@@ -166,9 +169,10 @@ class Cap:
         return 0.075 * self.loose * q * np.sin(np.pi * np.clip(v, 0, 1)) ** 0.8 * (1 - 0.55 * np.cos(t))
 
     def slack_top(self, t, q):
-        """The same for its top; q: 0 at the rim, 1 in the middle. It hangs a little between the hoop and the stiff front."""
-        w = sum(a * np.sin(n * t + p + b * q) for n, a, p, b in ((2, 0.5, 0.8, 1.5), (3, 0.5, 2.6, -2.0), (5, 0.4, 4.4, 2.5), (9, 0.22, 0.9, -3.0)))
-        return 0.13 * self.loose * w * np.clip(q / 0.35, 0, 1) ** 1.5 * np.clip((1 - q) / 0.5, 0, 1)
+        """The same for its top; q: 0 at the rim, 1 in the middle. It hangs a little between the hoop and the stiff front, in waves that
+        run straight to the middle: turned with q they made a whirl."""
+        w = sum(a * np.sin(n * t + p) for n, a, p in ((2, 0.5, 0.8), (3, 0.5, 2.6), (5, 0.4, 4.4), (9, 0.16, 0.9)))
+        return 0.08 * self.loose * w * np.sin(np.pi * np.clip(q, 0, 1)) ** 2
 
     # ---- badge
     def surface(self, x, h):
@@ -281,6 +285,73 @@ def west_badge(cap, sheet):
     return [sheet("badge", "badge", P, [0, 14, 26, 37, 39, 41], np.linspace(0, 160, 21), out=[0, 0, -1], dense=2.2, disc=np.array([0, 0, -1.0]), xy=xy, relief=cap.relief)]
 
 
+def star_outline(a, inner=0.40):
+    """How far the edge of such a star lies from its middle in the direction a (from x to y), its tips at 1."""
+    k = np.pi / 5
+    f = np.abs((np.pi / 2 - a + k) % (2 * k) - k)
+    return inner * np.sin(k) / (np.sin(f) * (1 - inner * np.cos(k)) + np.cos(f) * inner * np.sin(k))
+
+
+def tools(x, y, r):
+    """Hammer and sickle, height 0..1, r: half their size."""
+    x, y = x / r, y / r
+    bar = lambda ax, ay, bx, by, w: (lambda t: np.clip(1 - np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) / w, 0, 1))(
+        np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1))
+    a = np.degrees(np.arctan2(y - 0.08, x - 0.02))
+    along = np.where(a < -135, a + 360, a)                           # from the grip, lower left, round the right to the tip, upper left
+    blade = np.clip(1 - np.abs(np.hypot(x - 0.02, y - 0.08) - 0.74) / (0.05 + 0.15 * np.clip((125 - along) / 200, 0, 1)), 0, 1) * (along < 125)
+    parts = blade, bar(-0.52, -0.46, -0.86, -0.80, 0.17), bar(0.78, -0.82, -0.36, 0.32, 0.13), bar(-0.66, 0.08, -0.12, 0.60, 0.22)
+    return np.max(parts, 0) ** 0.5
+
+
+def star_badge(cap, sheet):
+    """The plain star that all ranks wore up to 1955: red enamel between brass edges, hammer and sickle in brass."""
+    up, wide, high = cap.badge
+    def relief(x, y):
+        e, m = star_form(x, y, wide)
+        return 0.04 + 0.11 * m + 0.05 * soft(0.0, 0.05, e) * soft(0.16, 0.10, e) + 0.06 * tools(x, y + 0.05, 0.38) * (e > 0.1)
+    P, xy = cap.plate(relief, wide, high, up, star_outline)
+    return [sheet("badge", "badge", P, [0, 16, 30, 39, 41], np.linspace(0, 160, 21), out=[0, 0, -1], dense=2.1, disc=np.array([0, 0, -1.0]), xy=xy, relief=cap.relief, stripe="star")]
+
+
+# one wing: its upper edge from the star over the shoulder to the tip, its lower edge along the ends of the feathers; share of half width and height
+OVER = np.array([(0.08, 0.10), (0.18, 0.50), (0.31, 0.78), (0.46, 0.88), (0.70, 0.80), (1.00, 0.56)])
+UNDER = np.array([(0.08, -0.40), (0.22, -0.66), (0.38, -0.62), (0.55, -0.42), (0.74, -0.12), (0.90, 0.20), (1.00, 0.56)])
+
+
+def wings_badge(cap, sheet):
+    """Spread wings with a small star between them, pressed from sheet brass: the air force wears it on the crown."""
+    up, wide, high = cap.wings
+    star = 0.58                                                      # radius of the star, cm
+    edges = lambda x: (np.interp(np.abs(x) / wide, *OVER.T) * high, np.interp(np.abs(x) / wide, *UNDER.T) * high)
+    def reach(a):
+        """The outline of wings and star in the direction a of the plate's ellipse."""
+        k = np.linspace(0, 1.2, 601)[:, None]
+        x, y = k * wide * np.cos(a), k * high * np.sin(a)
+        over, under = edges(x)
+        inside = (np.abs(x) > 0.08 * wide) & (np.abs(x) < wide) & (y < over) & (y > under) | (star_form(x, y, star * 1.10)[0] > 0)
+        return np.where(inside, k, 0).max(0)
+    def feathers(x, y):
+        """(from the lower edge -1 to the upper 1, height of a feather 0..1, how dark: 1 in the gaps between them)"""
+        over, under = edges(x)
+        t = np.clip((y - (over + under) / 2) / np.maximum((over - under) / 2, 0.05), -1, 1)
+        u, v = np.abs(x) - 0.08 * wide, y - 0.80 * high              # they fan out from the shoulder: long ones, over them a row of short ones
+        f, far = np.arctan2(v, u), np.hypot(u, v * 1.2)
+        row = far < 0.46 * wide
+        s = np.abs(np.sin(f * 9 + 1.5 * row))
+        gap = np.exp(-(s / 9 * far / (0.035 + 0.06 * soft(-0.3, -1.0, t))) ** 2)
+        return t, s ** 0.6, np.maximum(gap, 0.8 * np.exp(-((far - 0.46 * wide) / 0.05) ** 2)) * (far > 0.35)
+    def relief(x, y):
+        t, s, gap = feathers(x, y)
+        wing = 0.03 + 0.20 * np.sqrt(1 - t * t) + 0.05 * s
+        e, m = star_form(x, y, star)
+        return np.where(e > 0, 0.20 + 0.16 * m, wing * (0.3 + 0.7 * soft(0.02, 0.16, -e)))
+    P, xy = cap.plate(relief, wide, high, up, reach)
+    x, y = xy
+    lines = 1 - 0.75 * feathers(x, y)[2] * (star_form(x, y, star)[0] < 0)
+    return [sheet("wings", "badge", P, [0, 21, 39, 41], np.linspace(0, 160, 29), out=[0, 0, -1], dense=1.6, disc=np.array([0, 0, -1.0]), xy=xy, relief=cap.relief, lines=lines)]
+
+
 def soviet_badge(cap, sheet):
     """Oval of gilt rays round a white field with a red star."""
     up, wide, high = cap.badge
@@ -291,13 +362,28 @@ def soviet_badge(cap, sheet):
         e, m = star_form(x, y - 0.02, 0.98 * wide * 0.62)
         return 0.08 + 0.13 * rays * (1 - 0.5 * soft(0.7, 1.0, q)) + field + np.where(e > 0, 0.03 + 0.07 * m, 0)
     P, xy = cap.plate(relief, wide, high, up)
-    return [sheet("badge", "badge", P, [0, 14, 25, 32, 39, 41], np.linspace(0, 160, 21), out=[0, 0, -1], dense=2.4, disc=np.array([0, 0, -1.0]), xy=xy, relief=cap.relief)]
+    return [sheet("badge", "badge", P, [0, 14, 25, 32, 39, 41], np.linspace(0, 160, 21), out=[0, 0, -1], dense=2.4, disc=np.array([0, 0, -1.0]), xy=xy, relief=cap.relief, enamel="cockade")] + (wings_badge(cap, sheet) if cap.wings else [])
 
 
-BADGES = dict(west=west_badge, soviet=soviet_badge)
+@dataclass
+class Version:
+    """A further mesh of a cap on the same textures: its form, the colourings that wear it, the pieces it has for itself and those of
+    the first mesh that they take the place of."""
+    tag: str
+    form: Cap
+    cloths: tuple
+    own: tuple
+    instead: tuple = ()
+
+
+BADGES = dict(west=west_badge, soviet=soviet_badge, early=star_badge)
 WEST = Cap("cwp_male_cap_officer_west_01", "west", ("army_green", "olive_drab", "khaki", "khaki_red", "tropical", "tropical_red", "stone", "air_force", "white"))
-SOVIET = Cap("cwp_male_cap_officer_soviet_01", "soviet", ("army", "air_force", "parade", "parade_air_force", "white"), rim=(13.2, -14.7, 13.3), rise=(11.0, 8.9, 7.4), stand=(1.0, 0.8, 0.8), crest=(1.2, 1.3, 1.2),
-             middle=10.3, dip=0.2, peak=(63.0, 4.9, 45.0, 0.45), badge=(4.9, 1.65, 2.0), piped=True, corded=True)
+SOVIET = Cap("cwp_male_cap_officer_soviet_01", "soviet", ("army", "parade", "white"), rim=(13.2, -14.7, 13.3), rise=(11.0, 8.9, 7.4), stand=(1.0, 0.8, 0.8), crest=(1.2, 1.3, 1.2),
+             middle=10.3, dip=0.07, peak=(63.0, 4.9, 45.0, 0.45), badge=(4.9, 1.65, 2.0), piped=True, corded=True)
+# up to 1955: a small round crown, low in front, the plain star, a black strap; the air force's caps of later years: with wings
+SOVIET.versions = (Version("early", replace(SOVIET, key="early", rim=(12.4, -13.7, 12.7), rise=(9.3, 7.8, 7.0), crest=(1.45, 1.4, 1.2), middle=10.2, badge=(3.05, 1.62, 1.62), corded=False, strap=(81.0, 0.30, 1.25, 0.15), peak=(63.0, 5.3, 46.0, 0.35)),
+                           ("army_early", "air_force_early"), ("strap", "badge"), ("strap", "badge")),
+                   Version("wings", replace(SOVIET, wings=(8.75, 3.5, 1.25)), ("air_force", "parade_air_force"), ("wings",)))
 # straight sides that lean in a little, a flat top sunk between them, a short flat peak
 KEPI = Cap("cwp_male_kepi_officer_01", "kepi", ("general",), band=4.9, lean=-0.16, rim=(8.75, -10.9, 10.7), rise=(10.3, 10.6, 11.4), stand=(0.36, 0.36, 0.36), roll=(0.25, 0.25, 0.25),
            crest=(-0.75, -0.75, -0.75), swell=0.55, middle=10.2, dip=0.0, hoop=0.18, welt=0.12, peak=(58.0, 4.1, 29.0, 0.30), strap=(62.0, 0.30, 1.05, 0.12), button=0.62, loose=0.35, rings=(4.5, 1.35, 0.95, 0.30), embroidered=True)

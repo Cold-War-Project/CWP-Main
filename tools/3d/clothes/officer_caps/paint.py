@@ -1,26 +1,29 @@
 """Textures of a cap: seams and stitches, light, colours, and the masks for its cloth, band, piping and strap.
 
-Masks: red = crown, green = band, blue = piping, alpha = strap or cord, buttons and badge, whose metal follows the uniform's. Peak,
-enamel and the inside have their own colours.
+Masks: red = crown, green = band, blue = piping, alpha = strap or cord, buttons and badge, whose metal follows the uniform's, and the
+black peak. Only enamel has colours of its own. Red is full everywhere else, under the other slots too: a texture's small levels are
+packed in blocks of 4 x 4 with colours on one line, so cloth, piping and something without red in one block took a quarter of the dye
+out of the cloth, and in the body-length cameras pale flecks lay along the piping.
 """
 import numpy as np
 
 import dds
-from bake import Paint, bump, curvature, noise, smooth
+from bake import Paint, Sheet, bump, curvature, noise, smooth
 from dyes import WOOL
 from embroidery import embroider
 from export import tangents
 from gameview import HEAD
 from occlusion import light
 from surface import unit
+from patches import Apart
 from texels import Texels
 
 BRASS = np.array([0.80, 0.61, 0.29])                                 # only between enamel
 RED, CREAM = np.array([0.50, 0.030, 0.030]), np.array([0.80, 0.77, 0.68])
-PATENT, LEATHER = np.array([0.042, 0.042, 0.046]), np.array([0.150, 0.098, 0.066])
+GILT, ENAMELLED = np.array([0.86, 0.66, 0.34]), np.array([0.66, 0.040, 0.040])      # of the plain star
 
 
-class CapTexels(Texels):
+class CapTexels(Apart, Texels):
     """The cap's texels; it is never bent, so the shader's basis is the mesh's own."""
 
     def surface(self):
@@ -108,19 +111,20 @@ def sew(P, cap):
     d = s.line(row(s.p, 45))[0]
     P.h[s.m] -= 0.03 * bump(d - 0.42, 0.06)
     P.dark[s.m] += 0.25 * bump(d - 0.42, 0.05)
-    s = P.sheet["strap"]
-    u, v = s.c / (s.p.P.shape[1] - 1) * 2 - 1, s.r / (s.p.P.shape[0] - 1) * 2 - 1
-    cm = u * cap.half * np.radians(cap.strap[0])
-    if cap.corded:                                                   # two twisted cords side by side
-        k = np.abs(v) * 2 - 1
-        P.h[s.m] += 0.10 * np.sqrt(np.clip(1 - k * k, 0, 1)) + 0.030 * np.cos(2 * np.pi * (cm / 0.36 + 0.5 * k * np.sign(v)))
-        P.dark[s.m] += 0.55 * bump(v, 0.10) + 0.22 * (0.5 - 0.5 * np.cos(2 * np.pi * (cm / 0.36 + 0.5 * k * np.sign(v)))) ** 2
-    else:                                                            # flat, its edges raised; two keepers
-        P.h[s.m] += 0.03 * bump(np.abs(v) - 0.78, 0.09)
-        for at in (-0.62, 0.62):
-            q = np.abs(u - at) * cap.half * np.radians(cap.strap[0])
-            P.h[s.m] += 0.09 * smooth(0.34, 0.26, q)
-            P.dark[s.m] += 0.45 * bump(q - 0.38, 0.06)
+    for i in (i for i, p in enumerate(P.tx.pieces) if p.stuff == "strap"):
+        s = Sheet(P.tx, i)
+        u, v = s.c / (s.p.P.shape[1] - 1) * 2 - 1, s.r / (s.p.P.shape[0] - 1) * 2 - 1
+        long = s.p.cap.half * np.radians(s.p.cap.strap[0])
+        if s.p.cap.corded:                                           # two twisted cords side by side
+            k = np.abs(v) * 2 - 1
+            P.h[s.m] += 0.10 * np.sqrt(np.clip(1 - k * k, 0, 1)) + 0.030 * np.cos(2 * np.pi * (u * long / 0.36 + 0.5 * k * np.sign(v)))
+            P.dark[s.m] += 0.55 * bump(v, 0.10) + 0.22 * (0.5 - 0.5 * np.cos(2 * np.pi * (u * long / 0.36 + 0.5 * k * np.sign(v)))) ** 2
+        else:                                                        # flat, its edges raised; two keepers
+            P.h[s.m] += 0.03 * bump(np.abs(v) - 0.78, 0.09)
+            for at in (-0.62, 0.62):
+                q = np.abs(u - at) * long
+                P.h[s.m] += 0.09 * smooth(0.34, 0.26, q)
+                P.dark[s.m] += 0.45 * bump(q - 0.38, 0.06)
     for k in "lr":
         s = P.sheet["button_" + k]
         d = np.hypot(*(s.q - s.place([[0, 0]])[0]).T) / cap.button
@@ -130,8 +134,23 @@ def sew(P, cap):
         embroider(P, cap, column, row)
 
 
-def shading(tx, ps):
-    """Light from the whole sky, from afar and from close by, with the head inside."""
+def shading(tx, ps, versions):
+    """Light from the whole sky, from afar and from close by. Pieces that a version changes for others see their own mesh about them. What
+    all versions share does not see them, but for the strap, which always lies in the same place: another badge would leave its shade."""
+    far, near = np.zeros((2, len(tx.t)))
+    changed = {n for v in versions for n in v.instead}
+    first = [p for p in ps if p.of is None]
+    for own, about in ((lambda p: p.of is None and p.name not in changed, [p for p in first if p.name not in changed or p.stuff == "strap"]),
+                       (lambda p: p.of is None and p.name in changed, first),
+                       *((lambda p, v=v: p.of is v, [p for p in ps if p.of is v or p.of is None and p.name not in v.instead]) for v in versions)):
+        m = np.isin(tx.piece, [i for i, p in enumerate(ps) if own(p)])
+        if m.any():
+            far[m], near[m] = around(tx, m, about)
+    return far, near
+
+
+def around(tx, m, ps):
+    """The same for some texels, with the head and these pieces about them."""
     V, T, n = [HEAD.p], [HEAD.tri], len(HEAD.p)
     for p in ps:
         g = p.P[::3, ::4] if min(p.P.shape[:2]) > 24 else p.P
@@ -141,8 +160,8 @@ def shading(tx, ps):
         V.append(g.reshape(-1, 3)), T.append(np.r_[q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
         n += r * c
     V, T = np.concatenate(V), np.concatenate(T)
-    at = tx.x, tx.y
-    return light(tx.P, tx.N, V, T, at=at), light(tx.P, tx.N, V, T, 80, 0.25, 2.6, 0.05, at)
+    at = tx.x[m], tx.y[m]
+    return light(tx.P[m], tx.N[m], V, T, at=at), light(tx.P[m], tx.N[m], V, T, 80, 0.25, 2.6, 0.05, at)
 
 
 def main(cap, ps, G, size, out):
@@ -153,10 +172,11 @@ def main(cap, ps, G, size, out):
     sew(P, cap)
     crown, band, peak, leather, strap, metal, badge = (stuff == k for k in ("crown", "band", "peak", "leather", "strap", "metal", "badge"))
     rng = np.random.default_rng(11)
-    P.h += np.where(crown | band, 0.005 * noise(tx, rng, 3 * px) + 0.008 * noise(tx, rng, 8 * px) + 0.016 * noise(tx, rng, 22 * px), 0)
+    nap = np.where(crown | band, np.where(np.array([p.name == "top" for p in ps])[tx.piece], 0.5, 1.0), 0)      # the top lies in raking light from behind: there it soon looks grainy
+    P.h += nap * (0.005 * noise(tx, rng, 3 * px) + 0.008 * noise(tx, rng, 8 * px) + 0.016 * noise(tx, rng, 22 * px))
     N = tx.bend(tx.N, P.h)
     t = tx.tangent(N)
-    far, near = shading(tx, ps)
+    far, near = shading(tx, ps, cap.versions)
     far, near = tx.blur(far, 1.2 * px), tx.blur(near, 0.6 * px)
     xy = np.clip(np.where(t[:, 2:] < 0.05, unit(np.c_[t[:, :2], np.zeros(len(t))])[:, :2], t[:, :2]), -0.97, 0.97)
     save = lambda name, a, kind: dds.save(str(out / (cap.name + "_%s.dds" % name)), tx.spread(tx.image(np.clip(a, 0, 1))) * 255, kind)
@@ -176,38 +196,41 @@ def main(cap, ps, G, size, out):
     soft = ((0.35 + 0.65 * far) * (0.45 + 0.55 * near) * dark)[:, None]
     gilt = np.clip((0.30 + 0.70 * near) * (0.60 + 0.40 * far) * (1 - 0.50 * valley) * dark + 0.18 * ridge, 0.02, 1.1)[:, None]
     worn = np.clip(ridge, 0, 1)[:, None]
-    col = np.where((peak | leather)[:, None], PATENT * (0.45 + 0.55 * soft) + 0.03 * worn, col)
+    col = np.where((peak | leather)[:, None], 0.55 * (0.45 + 0.55 * soft) + 0.39 * worn, col)      # its black comes from the palette
     inner = (P.inner * band)[:, None]
-    col = col * (1 - inner) + LEATHER * soft * inner
+    col = col * (1 - inner) + 0.35 * soft * inner                    # the lining: the band's colour, much darker
     col = np.where((strap | metal)[:, None], np.clip(0.86 * gilt, 0, 1), col)
     metalness, rough, spec = (metal | badge).astype(float), np.select([crown | band, peak, leather, strap, metal | badge], [0.80, 0.13, 0.45, 0.42, 0.36]), np.select([peak, leather, strap, metal | badge], [0.24, 0.30, 0.5, 0.5])      # patent leather: black, its reflections faint but sharp, as on vanilla's
-    spec = spec + 0.3 * inner[:, 0]
-    rough = rough - 0.25 * inner[:, 0]
-    dyed = (strap | metal).astype(float)
+    dyed = (strap | metal | peak | leather).astype(float)
     gold = P.gold                                                    # wire, a little rougher than metal
     col = col + (np.clip(0.86 * gilt, 0, 1) - col) * gold[:, None]
     metalness, rough, spec, dyed = metalness + (1 - metalness) * gold, rough + (0.42 - rough) * gold, spec + (0.5 - spec) * gold, np.maximum(dyed, gold)
-    if badge.any():                                                  # metal, with enamel where the badge's maker says so
-        p = next(p for p in ps if p.stuff == "badge")
-        m = np.nonzero(badge)[0]
+    cloth = np.ones(len(t))
+    for i in (i for i, q in enumerate(ps) if q.stuff == "badge"):     # metal, with enamel where the badge's maker says so
+        p, m = ps[i], np.nonzero(tx.piece == i)[0]
         x, y, z = (p.at(np.pad(a, ((0, 2), (0, 0)), mode="edge")[..., None], *tx.rc[m].T)[..., 0] for a in (*p.xy, p.relief))
         gilt[m] *= 0.60 + 0.40 * smooth(0.05, 0.17, z)[:, None]      # the ground between the raised parts has darkened
+        if hasattr(p, "lines"):                                      # so have the lines pressed into it
+            gilt[m] *= p.at(np.pad(p.lines, ((0, 2), (0, 0)), mode="edge")[..., None], *tx.rc[m].T)
+        if getattr(p, "stripe", "") == "star":                       # so small that brass and enamel have to blend: all its colours are painted, its stripe of the palette is white
+            col[m] = np.clip((GILT + (ENAMELLED - GILT) * star(p.cap, x, y)[:, None]) * gilt[m], 0, 1)
+            dyed[m] = 1
+            continue
         dye = np.full((len(m), 3), 0.86)
         enamel = np.zeros(len(m))
-        for colour, on in ENAMEL.get(cap.key, lambda *a: ())(cap, x, y):
+        for colour, on in ENAMEL.get(getattr(p, "enamel", ""), lambda *a: ())(p.cap, x, y):
             dye = dye * (1 - on[:, None]) + np.array(colour) * on[:, None]
-            enamel = np.maximum(enamel, on)
-        col[m], dyed[m] = np.clip(dye * gilt[m], 0, 1), 1 - enamel
-        metalness[m], rough[m], spec[m] = 1 - enamel, rough[m] + 0.06 * enamel, spec[m] - 0.20 * enamel
+            enamel = np.maximum(enamel, np.clip(2 * on - 1, 0, 1))      # the metal reaches a little under the colour, or a pale line runs between them
+        col[m], dyed[m], cloth[m] = np.clip(dye * gilt[m], 0, 1), 1 - enamel, 1 - enamel
+        metalness[m], rough[m], spec[m] = 1 - enamel, rough[m] - 0.12 * enamel, spec[m] - 0.34 * enamel      # glass: a small sharp gleam, the colour stays clear
     save("diffuse", col, "DXT1")
     save("properties", np.c_[0 * rough, spec, metalness, rough], "DXT5")
     pipe = P.piping * (crown | band) * (1 - inner[:, 0])
-    cloth = (crown | band) * (1 - inner[:, 0])                       # the shader lays the slots over each other in this order: each stays whole under the next, or the undyed cloth shows as a light line
-    save("masks", np.c_[cloth, band * cloth, pipe, dyed], "DXT5")
+    save("masks", np.c_[cloth, band, pipe, dyed], "DXT5")            # the shader lays the slots over each other in this order: each stays whole under the next
     print("painted at %d" % size)
 
 
-def soviet_enamel(cap, x, y):
+def cockade(cap, x, y):
     from forms import star_form
     _, wide, high = cap.badge
     q = np.hypot(x / wide, y / high)
@@ -215,4 +238,11 @@ def soviet_enamel(cap, x, y):
     return (CREAM, smooth(0.60, 0.55, q)), (BRASS, smooth(-0.09, -0.05, e)), (RED, smooth(0.0, 0.03, e))
 
 
-ENAMEL = dict(soviet=soviet_enamel)
+def star(cap, x, y):
+    """The plain star's share of enamel."""
+    from forms import star_form, tools
+    e, _ = star_form(x, y, cap.badge[1])
+    return smooth(0.07, 0.14, e) * smooth(0.35, 0.05, tools(x, y + 0.05, 0.38))
+
+
+ENAMEL = dict(cockade=cockade)
