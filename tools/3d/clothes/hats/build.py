@@ -197,6 +197,20 @@ def make(name, seat, textures=True, out=None, size=1024):
 # what a portrait modifier can ask for besides one kind (all its colours) or one colour, with the weights of what is in it
 GROUPS = {"felt": ("Statesmen and officials about 1946 to 1965, before men went bareheaded", {"homburg_black": 3, "homburg_dark_grey": 2, "fedora_grey": 3, "fedora_brown": 2, "fedora_charcoal": 3, "fedora_navy": 2}),
           "sober": ("Dark ones only: ministers, funerals, state visits", {"homburg_black": 3, "homburg_dark_grey": 1, "fedora_charcoal": 2})}
+# whole draws, bare heads included, in hundredths: a portrait_modifiers entry either wins or not, so the shares have to stand here. The game
+# goes through a template in its order (vanilla cuts japanese_top_layer, 2 2 1 1, at 0.66). What two draws have in common therefore stands
+# first and in the same order: whoever drew a fedora keeps it when he turns 40 or winter comes, if his number stays the same.
+FEDORA, HOMBURG, USHANKA = {"fedora_grey": 5, "fedora_brown": 4, "fedora_charcoal": 5, "fedora_navy": 3}, {"homburg_black": 5, "homburg_dark_grey": 4}, {"ushanka_dark_grey": 6, "ushanka_black": 4, "ushanka_brown": 3}
+DRAWS = {"draw_statesman": ("Draws: hats and bare heads in hundredths. The order matters, see build.py", FEDORA | HOMBURG),
+         "draw_man": ("", FEDORA),
+         "draw_tropics": ("", {"panama_natural": 15, "fedora_grey": 2, "fedora_brown": 3, "homburg_dark_grey": 3}),
+         "draw_panama": ("", {"panama_natural": 15}),
+         "draw_panama_late": ("", {"panama_natural": 5}),
+         "draw_winter_statesman": ("", FEDORA | HOMBURG | USHANKA),
+         "draw_winter_man": ("", FEDORA | USHANKA),
+         "draw_winter": ("", USHANKA),
+         "draw_songkok": ("", {"songkok_black": 70}),
+         "draw_songkok_half": ("", {"songkok_black": 50})}
 WEIGHTS = {"homburg": (3, 2), "ushanka": (3, 2, 2), "fedora": (3, 2, 3, 2)}
 
 TAGS = {"songkok": "pope_cap1"}
@@ -223,6 +237,7 @@ cwp_hat_{hat}_{c} = {{
         rows.append((hat, "", {f"{hat}_{c}": k for c, k in zip(colours, w)}))
         rows += [(f"{hat}_{c}", "", {f"{hat}_{c}": 1}) for c in colours if len(colours) > 1]
     rows += [(k, when, {n: w for n, w in g.items() if n in there}) for k, (when, g) in GROUPS.items()]
+    rows += [(k, when, g | {None: 100 - sum(g.values())}) for k, (when, g) in DRAWS.items()]
     text = """# Own accessory gene for hats, so that no vanilla gene file is overwritten. Written by tools/3d/clothes/hats/build.py
 # Index 0 is what every character without a modifier gets, so it must stay empty. Only men have these hats.
 # Whoever gets one must get no_headgear in the vanilla gene headgear, or he wears two.
@@ -243,7 +258,7 @@ special_genes = {
 """
     for i, (key, when, w) in enumerate(rows, 1):
         text += "\n" + (f"\t\t\t# {when}\n" if when else "") + f"\t\t\tcwp_hat_{key} = {{\n\t\t\t\tindex = {i}\n\t\t\t\tmale = {{\n"
-        text += "".join(f"\t\t\t\t\t{k} = cwp_hat_{n}\n" for n, k in w.items()) + "\t\t\t\t}\n\t\t\t\tfemale = {\n\t\t\t\t\t1 = empty\n\t\t\t\t}\n\t\t\t\tboy = female\n\t\t\t\tgirl = female\n\t\t\t}\n"
+        text += "".join(f"\t\t\t\t\t{k} = {'cwp_hat_' + n if n else 'empty'}\n" for n, k in w.items()) + "\t\t\t\t}\n\t\t\t\tfemale = {\n\t\t\t\t\t1 = empty\n\t\t\t\t}\n\t\t\t\tboy = female\n\t\t\t\tgirl = female\n\t\t\t}\n"
     (MOD / "common/genes/cwp_genes_hats.txt").write_text(text + "\t\t}\n\t}\n}\n", encoding="utf-8-sig", newline="\n")
 
 
