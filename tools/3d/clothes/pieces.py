@@ -217,6 +217,7 @@ LAP = 0.15                                                  # the lining's edge 
 FLAP_LINES = 0.0, 0.36, 0.72, 0.93                          # the flaps' own lines, as shares of their height. The second lies where the front below has one, rather higher than lower:
                                                             # with a raised leg both bend there, and where the front bent first it came through the flap
 SINK = 0.75, 0.4, 1.6                                       # under lapels, collar and flaps the cloth lies so deep; it starts so many cm inside their border and is all there from so many on
+OVER_SKIN = 1.6                                             # but beside the neck no closer to the skin than this: with arms or shoulders forward the collarbone came through the shirt; None: no limit
 TIE_ROOM = 0.35                                             # where the fronts are closed over the tie it lies at least so far behind them, on every build (gamemesh.py)
 ASIDE = 0.40                                                # the lower button is open: it lies clear of the left front, whose edge covered part of it
 SLEEVE_TRIANGLES = 1900
@@ -650,7 +651,10 @@ def sunken(pieces):
     """Where a lapel, the collar or a flap lies on it, the jacket sinks by SINK. What lies there has few large triangles under it: on a
     round chest, with the arms on the back or under a flap with a raised leg, those came through."""
     from scipy.spatial import cKDTree
-    (deep, start, full), by = SINK, {p.name: p for p in pieces}
+
+    from stand import matrices
+    from suit_drape import FLEX, body_under
+    (deep, start, full), by, body = SINK, {p.name: p for p in pieces}, body_under(matrices(**FLEX))[:2]
     shell, on_top = [by[k] for k in ("front_l", "front_r", "back")], [p for p in pieces if p.name.startswith(("lapel", "collar", "flap", "welt"))]
     hidden, narrow = [under(p, on_top, 0) for p in shell], [p for p in on_top if p.name == "welt"]
     seen = cKDTree(np.concatenate([p.P[p.use & ~h] for p, h in zip(shell, hidden)]))      # one for all: they must not part at a seam
@@ -660,6 +664,8 @@ def sunken(pieces):
         welt = under(p, narrow, 0)[h] if narrow else np.zeros(len(q), bool)      # so narrow that it needs a rule of its own
         near, far = (np.where(welt, a, b) for a, b in ((0.1, start), (1.2, full)))
         k = deep * (chest * step((seen.query(q)[0] - near) / (far - near)))[:, None]
+        if OVER_SKIN:
+            k = np.where(q[:, 1:2] > 130, np.minimum(k, np.maximum(cast(q, -p.n[h], *body, 9.0)[:, None] - OVER_SKIN, 0)), k)
         p.P[h] -= p.n[h] * k
         p.mesh[0][h] -= p.mesh[1][h] * k
     if "tie_blade" in by:                                            # the sunken fronts must not come down on it

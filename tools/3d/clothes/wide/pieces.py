@@ -5,7 +5,7 @@ from run import like
 from stand import step
 from suit_parts import jacket_skin
 
-like(globals(), LAP=0.30, FLAP_LINES=(0.0, 0.55, 0.70, 0.86, 0.96))       # flaps this large show their round corners: one line more there
+like(globals(), LAP=0.30, OVER_SKIN=None, FLAP_LINES=(0.0, 0.55, 0.70, 0.86, 0.96))       # flaps this large show their round corners: one line more there
 _build = build
 
 
