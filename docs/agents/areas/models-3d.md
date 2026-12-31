@@ -57,6 +57,7 @@ Every model was rebuilt in more detail on 2026-12-23, within these limits for le
 - `cwp_town_block_01` and `_02` are old-town blocks with shops, used in `city_types` in place of vanilla's bright turquoise town houses.
 - `villages.py` builds village houses, manors and city homes by region and wealth (`poor`, `mid`, `rich`); every region's `city_types` list has its own. The five power plants had no `city_type` before 2026-12-31 and never showed; they are `city` now.
 - `waterfront.py` builds the harbour fronts, which join the piers of `docks.py` in `ports.txt` (the Asian quay is raised to its locators at 0.07), and the lighthouses, buoy and coastal battery. These last stand alone on the map, so they must not carry `HUB_BUILDING`; `.asset` files of vanilla's name keep the entities and point at our meshes. A lighthouse's beam needs a `loc_light` locator; ours stands still, because vanilla's turned on a skeleton.
+- `construction.py` builds the scaffolds, tower crane and site yard. `gfx/models/zzz_clones/construction_entities.asset` is a same-name overwrite of vanilla's: only the attached pieces differ. Our pieces snap to the terrain; the canal sites keep vanilla's timber.
 - `cwp_flats_tower_01` is finished but not used yet: it needs a city type for later decades, and nobody has checked whether the game picks a new city type during a campaign.
 
 ## Ships and vehicles
@@ -104,7 +105,7 @@ Fields and yards have to be darker than they look right in Blender: the game's o
 | `gfx/models/military/cwp_navy/` | Original, `tools/3d/warships.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_housing/`, `cwp_airport/`, `cwp_industry/`, `cwp_offices/`, `cwp_port/` | Original, `tools/3d/flats.py`, `houses.py`, `airport.py`, `factories.py`, `offices.py`, `docks.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_rural/`, `cwp_extraction/`, `cwp_civic/` | Original, `tools/3d/rural.py`, `extraction.py`, `civic.py` | Cold War Project | the mod's own |
-| `gfx/models/buildings/cwp_village/`, `gfx/models/military/cwp_field/`, `cwp_army/`, `gfx/models/papermap/cwp_desk/` | Original, `tools/3d/villages.py`, `waterfront.py` (in `cwp_port/`), `field.py`, `army.py`, `desk_*.py` | Cold War Project | the mod's own |
+| `gfx/models/buildings/cwp_village/`, `gfx/models/military/cwp_field/`, `cwp_army/`, `gfx/models/papermap/cwp_desk/`, `gfx/models/buildings/cwp_construction/` | Original, `tools/3d/villages.py`, `waterfront.py` (in `cwp_port/`), `field.py`, `army.py`, `desk_*.py`, `construction.py` | Cold War Project | the mod's own |
 | `gfx/models/military/cwp_infantry/` | Based on vanilla's European infantryman, tier 3 (head, hands, build, skeleton, weights), changed by `tools/3d/soldiers.py`; helmet, kit, clothes and rifles are ours | Paradox; changes by Cold War Project | modding use of the base game's files |
 | `gfx/models/infrastructure/rolling_stock/`, `gfx/models/infrastructure/bridges/` | Original, `tools/3d/rolling_stock.py`, `bridges.py` | Cold War Project | the mod's own |
 
