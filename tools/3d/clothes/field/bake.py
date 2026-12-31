@@ -31,6 +31,7 @@ class Paint(suit.Paint):
     def __init__(self, tx):
         super().__init__(tx)
         self.wool = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.kind == "cotton"]).astype(float)
+        self.calm = np.zeros(len(tx.t))                              # where the wide soft shading gives way to single folds
 
     def pucker(self, s, line, seed, wide=0.75, much=0.030):
         """Beside a stitched seam the cloth has shrunk less than the thread: it lies in small ripples across the seam."""
@@ -74,18 +75,34 @@ def straight(r, c, n=100):
     return np.stack([f(r), f(c)], 1)
 
 
-def gathers(P, s, line, seed, much=0.055):
-    """The casing of the drawcord: two rows of stitches, between them and beyond them small gathers, bunched here and there."""
+def gathers(P, s, line, seed, every=1.5, much=0.080):
+    """The casing of the drawcord: two rows of stitches, and the folds the cord draws up, each for itself: narrow and sharp at the
+    stitches, wider the further it runs, some short and some a hand long. They stand in bunches, because the cord is drawn by hand."""
     d, a, side = s.line(line, big=14.0)
     d = np.where(side > 0, d, -d)
     rng = np.random.default_rng(seed)
-    wave = lambda n, lo, hi: sum(np.sin(2 * np.pi * a / L + f) for L, f in zip(rng.uniform(lo, hi, n), rng.uniform(0, 2 * np.pi, n))) / np.sqrt(n / 2)
-    tight = np.clip(0.45 + 0.55 * wave(3, 9, 26), 0.05, 1.6)
-    reach = np.clip(3.4 + 1.3 * wave(3, 2.5, 7), 1.6, 7.0)             # some run out soon, some far
-    w = 0.65 * wave(4, 0.9, 1.9) + 0.5 * wave(3, 1.9, 3.4)
-    fold = tight * w * np.exp(-(np.clip(np.abs(d) - 0.9, 0, None) / reach) ** 2)
-    P.h[s.m] += much * fold + 0.05 * bump(d, 1.1)
-    P.dark[s.m] += 0.16 * np.clip(-fold, 0, 1.2) + 0.05 * bump(np.abs(d) - 1.75, 0.5)
+    L, f = rng.uniform(9, 26, 3), rng.uniform(0, 2 * np.pi, 3)
+    tight = lambda x: np.clip(0.60 + 0.45 * sum(np.sin(2 * np.pi * x / l + g) for l, g in zip(L, f)) / 1.2, 0.12, 1.2)
+    h, dark, lit = (np.zeros(len(d)) for _ in range(3))
+    x0 = rng.uniform(0.2, 0.9)
+    while x0 < a.max():
+        for way, lo, hi in ((1, 2.4, 8.5), (-1, 1.8, 6.0)):
+            long, lean, bow, w = rng.uniform(lo, hi), rng.normal(0, 0.13), rng.normal(0, 0.010), rng.uniform(0.20, 0.32)
+            k = np.nonzero((d * way > -0.2) & (d * way < long) & (np.abs(a - x0) < 3.5))[0]
+            up = np.clip(d[k] * way, 0, None)
+            wide = w * (1 + 0.17 * up)
+            x = np.abs(a[k] - x0 - lean * up - bow * up ** 2) / wide
+            deep = tight(x0) * rng.uniform(0.55, 1.2) * smooth(0.0, 0.9, up) * smooth(long, 0.2 * long, up)
+            crest, groove = np.exp(-x ** 2), np.exp(-((x - 1.8) / 0.75) ** 2)
+            h[k] += much * deep * (crest - 0.55 * groove)
+            dark[k] += 0.15 * deep * groove
+            lit[k] += 0.035 * deep * crest
+        x0 += every * rng.uniform(0.6, 1.5) * (1.55 - 0.75 * tight(x0))
+    wave = sum(np.sin(2 * np.pi * a / l + g) for l, g in zip(rng.uniform(0.9, 1.9, 4), rng.uniform(0, 2 * np.pi, 4))) / 1.4
+    P.h[s.m] += h + 0.022 * tight(a) * wave * bump(d, 1.0) + 0.05 * bump(d, 1.1)
+    P.dark[s.m] += np.clip(dark, 0, 0.30) + 0.04 * bump(np.abs(d) - 1.75, 0.4)
+    P.lit[s.m] += np.clip(lit, 0, 0.06)
+    P.calm[s.m] = np.maximum(P.calm[s.m], np.where(d > 0, bump(np.clip(d - 3, 0, None), 5.0), bump(d, 4.5)))
     for g in (1.45, 1.65):
         e = np.abs(np.abs(d) - g)
         P.h[s.m] -= 0.026 * bump(e, 0.10) * (0.65 + 0.35 * np.cos(a * 2 * np.pi / STITCH))
@@ -213,7 +230,7 @@ def crumple(tx, rng, px):
     f = lambda s: noise(tx, rng, s * px)
     net = sum(k * (1 - np.clip(np.abs(f(s)) / 0.34, 0, 1)) ** 2 for s, k in ((17, 0.7), (26, 1.0), (44, 0.9)))
     where = np.clip(0.55 + 0.45 * f(110), 0.1, 1.5)                  # more in one place than in another
-    return 0.017 * net * where + 0.009 * f(5) + 0.013 * f(14) + 0.016 * f(34)
+    return 0.017 * net * where + 0.009 * f(5) + 0.011 * f(14) + 0.006 * f(34)
 
 
 def main(out, size, again=False):
@@ -275,9 +292,11 @@ def write(out, tx, P, N, n, ao, kind):
     relief = tx.blur(N, 2.5 * px) - tx.blur(N, 60 * px)
     lit = np.clip(relief @ unit(np.array([0, 0.80, -0.60])), -0.6, 0.6)
     ridge = np.clip(c1 / 3.0, 0, 1) * 0.40 + np.clip(c2 / 0.8, 0, 1) * 0.50
-    valley = np.clip(-c1 / 3.0, 0, 1) * 0.35 + np.clip(-c2 / 0.7, 0, 1) * 0.45 + np.clip(-c3 / 0.32, 0, 1) * 0.35
+    valley = np.clip(-c1 / 3.0, 0, 1) * 0.35 + np.clip(-c2 / 0.7, 0, 1) * 0.42 * (1 - 0.6 * P.calm) + np.clip(-c3 / 0.32, 0, 1) * 0.20 * (1 - 0.8 * P.calm)
     crown = np.clip(c3 / 0.35, 0, 1)
     far, near = ao
+    near = near + P.calm * (tx.blur(near, 14 * px) - near)            # the hollow over the cord: spread, or it looks like dirt
+    near = 1 - (1 - near) * (1 - 0.35 * P.calm)
     f, limb = suit.limbs(tx)
     far = np.where(legs, 0.30 + 0.70 * far, far)
     up = lambda k: np.clip(f[:, 0] / k, 0, 1)
@@ -295,8 +314,8 @@ def write(out, tx, P, N, n, ao, kind):
     far, near = np.where(trunk, np.maximum(far, 0.34), far), np.where(trunk, np.maximum(near, 0.30), near)
     far = np.where(within, 0.75 * far, far)
     rng = np.random.default_rng(3)
-    hand = 1 + 0.018 * noise(tx, rng, 70 * px) + 0.016 * noise(tx, rng, 22 * px) + 0.014 * noise(tx, rng, 5 * px)      # washed: no two places are quite alike
-    shade = (0.15 + 0.85 * far ** 1.25) * (0.40 + 0.60 * near ** 1.1) * (1 - 0.46 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.46 * lit) * (1 - inner) * dark * hand
+    hand = 1 + 0.005 * noise(tx, rng, 70 * px) + 0.008 * noise(tx, rng, 22 * px) + 0.013 * noise(tx, rng, 5 * px)      # washed, but not blotchy
+    shade = (0.15 + 0.85 * far ** 1.25) * (0.40 + 0.60 * near ** 1.1) * (1 - 0.46 * np.clip(valley, 0, 1)) * (1 + 0.06 * crown) * (1 + 0.46 * lit) * (1 - inner) * dark * hand
     v = np.clip(COTTON * shade + (0.17 * ridge + P.lit) * (0.35 + 0.65 * near), 0.02, 0.98)
     dusk = (1 - np.clip(v / COTTON, 0, 1))[:, None]
     col = v[:, None] * (1 + dusk * np.array([0.05, -0.04, 0.06]))

@@ -2,4 +2,4 @@
 from run import like
 
 like(globals(), NAME="cwp_male_field_jacket_01", FOLDER="gfx/models/portraits/cwp_clothes/male_field_jacket_01", VARIATION="cwp_field_%s",
-     CLOTHS=("olive", "khaki", "grey_green", "leaf", "tiger", "lizard", "birch", "woodland"))
+     CLOTHS=("olive", "olive_drab", "khaki", "grey_green", "leaf", "tiger", "lizard", "birch", "woodland"))

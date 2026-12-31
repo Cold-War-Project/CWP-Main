@@ -6,6 +6,7 @@ folds everywhere and a regular grid would miss them; and a sleeve ends open, so 
 import pickle
 
 import numpy as np
+from scipy.ndimage import binary_erosion, distance_transform_edt, label
 from scipy.spatial import cKDTree
 
 import thin
@@ -20,6 +21,7 @@ extended, fine, lines, sign_out, spine, under = suit.extended, suit.fine, suit.l
 K = 2                                        # fine rows a step of the simulated net (0.3 cm)
 CALM, RELIEF = 60.0, 0.6                     # the game mesh follows calmer cloth: folds narrower than some 5 cm at this share of their height
 TRUNK_TRIANGLES, SLEEVE_TRIANGLES, TROUSER_TRIANGLES = 2700, 1850, 1800
+RIM_STEP = 2.6                               # cm between points along the rim of cloth left under a pocket
 SHOULDER = np.array([0, 13, 26, 39, 52])     # points of the shoulder seam, from the neck; both sides of it have them
 DENSE = dict(front=1.0, back=0.62, sleeve=0.86, collar=1.1, band=1.05, bag=0.95, flap=1.05, strap=1.05, tab=1.0, stand=0.5, shirt=0.8, rib=0.9)      # room on the texture
 TROUSER_DENSITY = dict(front=0.62, back=0.42, top=0.12, low=0.20)
@@ -111,7 +113,7 @@ def thinned(J, V, worth, triangles, stay):
             mask[ids] |= bit
         fixed[J.hole[s][loop_columns(h)]] = fixed[front[-1, SHOULDER]] = fixed[back[-1, nf - SHOULDER]] = True
         fixed[front[[h.split, h.corner], 0]] = True
-    fixed[stay] = True
+    fixed[stay[mask[stay] & 2 == 0]] = True                          # at a seam both sides need the same points, or it opens on other bodies
     tri, part = np.concatenate(tri), np.concatenate(part)
     T, left = thin.net(V, rc, 2 * nj, tri, mask, fixed, w, triangles, 1.5e-3)
     T, part = T[left], part[left]
@@ -171,6 +173,29 @@ def outlines(J, M, on):
     return np.unique(np.concatenate(out))
 
 
+def shores(J, M, by):
+    """Points of the fronts just inside the edges of the pockets and the collar: within them the cloth is cut away, what is left
+    there is a narrow rim that can be let down."""
+    out = []
+    for s, name in ((1, "front_l"), (-1, "front_r")):
+        p, low, front = by[name], J.g[s]["low"], J.g[s]["front"]
+        k = p.pocket[p.r0::K, p.c0::K]
+        r, c = np.where(k & ~binary_erosion(k))
+        up = r > J.h.nl
+        ids = np.where(up, front[np.where(up, r - J.h.nl, 0), np.where(up, c, 0)], low[np.minimum(r, J.h.nl), c])
+        q = M[ids]
+        for m in label(k, np.ones((3, 3)))[0][r, c][None] == np.arange(1, label(k, np.ones((3, 3)))[1] + 1)[:, None]:
+            at = np.where(m)[0]
+            new = [at[f(r[at] * a + c[at] * b)] for f in (np.argmin, np.argmax) for a, b in ((1, 1), (1, -1))]      # its corners first
+            while True:                                              # then always the one that is farthest from the others
+                d = np.linalg.norm(q[at][:, None] - q[new][None], axis=2).min(1)
+                if d.max() < RIM_STEP:
+                    break
+                new.append(at[d.argmax()])
+            out.append(ids[new])
+    return np.unique(np.concatenate(out))
+
+
 def mesh_trunk(J, M, pieces, on):
     by = {p.name: p for p in pieces}
     grid = lambda p, a: a[p.r0::K, p.c0::K]
@@ -180,7 +205,7 @@ def mesh_trunk(J, M, pieces, on):
         y = grid(p, np.nan_to_num(p.P[..., 1]))
         w = np.full(y.shape, 0.55 if name == "back" else 1.0) * (1 + 0.8 * np.exp(-((y - 104) / 7) ** 2))      # the waist has the finest folds
         worth[name] = np.where(grid(p, p.hide), 0.01, w)
-    net = thinned(J, M, worth, TRUNK_TRIANGLES, outlines(J, M, on))
+    net = thinned(J, M, worth, TRUNK_TRIANGLES, np.r_[outlines(J, M, on), shores(J, M, by)])
     h = J.h
     for name, (rc, tri) in net.items():
         p = by[name]
@@ -296,6 +321,16 @@ def inner(parts):
     return out
 
 
+def beneath(p, q, margin):
+    """Like `under`, but cloth that ends below q is hidden right to its end: the two fronts meet under the strip."""
+    v, t = suit.triangles_of(q)
+    ok = p.use & np.isfinite(p.P).all(-1) & np.isfinite(p.n).all(-1)
+    hit = np.zeros(p.use.shape, bool)
+    hit[ok] = suit.cast(p.P[ok], p.n[ok], v, t, 2.6) < 2.6
+    size = [np.nanmedian(np.linalg.norm(np.diff(p.P, axis=k), axis=-1)) for k in (0, 1)]
+    return ok & (distance_transform_edt(hit | ~ok, sampling=size) > margin)
+
+
 def build(d, parts):
     from suit_drape import smoothed
     J, X = d["jacket"], d["laid"]
@@ -305,9 +340,13 @@ def build(d, parts):
     body, on = trunk(J, X, M), small(parts)
     top = [p for p in on if p.kind == "cotton" and not p.name.startswith("cuff")]
     for p in body:
+        p.pocket = np.zeros_like(p.hide)
+        p.deep = beneath(p, next(q for q in top if q.name == "band"), 1.0)
         for q in top:                                                # each by itself: between two of them one can look in
             if p.side == 0 or q.side in (0, p.side):
-                p.hide |= under(p, [q], 1.2 if q.name == "collar" else 0.7)
+                k = under(p, [q], 1.2 if q.name == "collar" else 0.7)
+                p.hide |= k
+                p.pocket |= k & q.name.startswith(("chest", "skirt", "collar"))
     by = {p.name: p for p in on}
     for t in "lr":
         for w in ("chest", "skirt"):
@@ -317,7 +356,10 @@ def build(d, parts):
     for t in "lr":
         by["strap_" + t].hide |= under(by["strap_" + t], [by["collar"]], 1.0)
     mesh_trunk(J, M, body, on)
-    out = body + [sleeve(J, X, M, s, t) for s, t in ((1, "l"), (-1, "r"))] + on + inner(parts)
+    arms = [sleeve(J, X, M, s, t) for s, t in ((1, "l"), (-1, "r"))]
+    for p in arms:
+        p.hide |= under(p, [by["cuff_tab_" + p.name[-1]]], 0.3)
+    out = body + arms + on + inner(parts)
     game = trousers.thinned({s: parts["trousers_" + t] for s, t in ((1, "l"), (-1, "r"))}, TROUSER_TRIANGLES)
     for s, tag in ((1, "l"), (-1, "r")):
         P, n, *low = parts["trousers_" + tag]

@@ -1,4 +1,4 @@
-"""The cloths of the field clothing: olive, khaki and grey-green cotton, five camouflage prints, their palettes and the accessory variations.
+"""The cloths of the field clothing: olive green, olive drab, khaki and grey-green cotton, five camouflage prints, their palettes and the accessory variations.
 Step 7:  python3 run.py field dyes MOD_ROOT
 
 A camouflage print is a pattern of up to four colours, one a channel: red the ground, then green, blue, alpha, each laid over the ones
@@ -20,16 +20,18 @@ COTTON, TEE = 0.78, 0.82                                             # how light
 WOOL, SILK, LINEN = COTTON, COTTON, TEE                              # their names in the common bake.py
 NAP = 0.86                                                           # mean of the cotton's own shading
 
-OLIVE, KHAKI, GREY = (0.232, 0.238, 0.162), (0.430, 0.380, 0.268), (0.262, 0.285, 0.235)
+# olive green 107 of the 1950s to 1980s; the browner olive drab 7 before it
+OLIVE, DRAB, KHAKI, GREY = (0.214, 0.199, 0.138), (0.236, 0.202, 0.127), (0.430, 0.380, 0.268), (0.262, 0.280, 0.232)
 # name: print, colours as they shall look, ground first; what the shirt below can be
-CLOTHS = dict(olive=(None, (OLIVE,)), khaki=(None, (KHAKI,)), grey_green=(None, (GREY,)),
+CLOTHS = dict(olive=(None, (OLIVE,)), olive_drab=(None, (DRAB,)), khaki=(None, (KHAKI,)), grey_green=(None, (GREY,)),
               leaf=("leaf", ((0.385, 0.385, 0.272), (0.218, 0.258, 0.168), (0.238, 0.185, 0.132), (0.082, 0.084, 0.076))),
               tiger=("tiger", ((0.362, 0.362, 0.264), (0.206, 0.244, 0.165), (0.268, 0.214, 0.146), (0.076, 0.080, 0.072))),
               lizard=("lizard", ((0.402, 0.394, 0.300), (0.224, 0.264, 0.182), (0.286, 0.198, 0.140))),
               birch=("birch", ((0.214, 0.246, 0.164), (0.420, 0.408, 0.308))),
               woodland=("woodland", ((0.402, 0.366, 0.276), (0.194, 0.236, 0.158), (0.226, 0.172, 0.126), (0.078, 0.078, 0.075))))
-SHIRTS = dict(olive=(0.300, 0.305, 0.215), white=(0.780, 0.770, 0.730), khaki=(0.500, 0.450, 0.330), brown=(0.330, 0.255, 0.175), black=(0.110, 0.110, 0.110))
-WORN = dict(olive="olive white olive khaki olive white", khaki="khaki white olive khaki white khaki", grey_green="white olive khaki white olive olive",
+# the undershirt has to stand out from the jacket: clearly darker or clearly lighter
+SHIRTS = dict(olive=(0.148, 0.146, 0.104), white=(0.590, 0.575, 0.525), khaki=(0.455, 0.410, 0.305), brown=(0.205, 0.158, 0.112), black=(0.100, 0.100, 0.100))
+WORN = dict(olive="olive white olive khaki olive white", olive_drab="white olive khaki white olive khaki", khaki="khaki white olive khaki white khaki", grey_green="white olive khaki white olive olive",
             leaf="olive olive olive khaki", tiger="olive black olive khaki", lizard="khaki olive white khaki", birch="white khaki white olive", woodland="olive brown olive brown")
 
 
@@ -45,13 +47,13 @@ def relief(path, h, size):
     save(path, np.stack([-gx * k, -gx * k, np.ones_like(h), gy * k], -1) * 0.5 + 0.5)
 
 
-def cotton(size, seed=9):
+def cotton(size, seed=9, thread=1.0):
     """Sateen that has been washed often: short floats of thread lie side by side under a dull bloom. Heights and shading."""
     from scipy.ndimage import gaussian_filter
     rng = np.random.default_rng(seed)
     f = lambda *s: (lambda a: a / a.std())(gaussian_filter(rng.standard_normal((N, N)), s, mode="wrap"))
     lean = lambda a: np.stack([np.roll(r, i) for i, r in enumerate(a)])
-    float_, nap = lean(f(3.4, 0.7)), 0.5 * f(1.3, 1.3) + f(2.8, 2.8) + 0.8 * f(7, 7)
+    float_, nap = thread * lean(f(3.4, 0.7)), 0.5 * f(1.3, 1.3) + f(2.8, 2.8) + 0.8 * f(7, 7)
     h = 0.0011 * float_ + 0.0013 * nap
     shade = NAP + 0.026 * float_ + 0.014 * f(1.6, 1.6) + 0.016 * f(6, 6)
     return h * size / 13.5, np.stack([shade, 0.07 + 0 * h, 0 * h, 0.80 + 0.025 * f(2, 2)], -1)
@@ -66,7 +68,7 @@ def patterns(out):
     ground[..., 0] = 1
     save(out / "cwp_cotton_sateen_masks.dds", ground)
     # a print is 54 cm wide: at that size no thread shows, only the bloom and that ink takes unevenly
-    h, p = cotton(54.0, 10)
+    h, p = cotton(54.0, 10, 0.2)
     relief(out / "cwp_cotton_print_normal.dds", 0.35 * h, 54.0)
     save(out / "cwp_cotton_print_properties.dds", p)
     for name in camo.PRINTS:

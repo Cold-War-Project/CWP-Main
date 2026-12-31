@@ -4,6 +4,7 @@ First a net of 0.6 cm hangs from the collar while the elbow bends and the drawco
 and the big folds. Then a net of 0.3 cm lies on it and gets more length than it has room, a little everywhere, because the
 cotton has been washed, and much more where a worn jacket is pushed together (CREASED): there it folds."""
 import pickle
+import sys
 import time
 
 import numpy as np
@@ -357,11 +358,98 @@ def quieter(J, x):
     return out
 
 
+# The upper arm, as it has to look when the arms are crossed and it points at the onlooker. corner: how far the end of the
+# shoulder is built out, over how many cm; flat: how much of what bulges past so much of the sleeve's half width goes.
+# A sleeve that hangs is pressed flat, deep from front to back and thin; crossed arms turn that side to the front, and the
+# upper arm becomes a balloon: it is made rounder. deep, thin: what these two measures become there.
+ARM = dict(corner=1.45, over=3.9, flat=0.55, past=0.80, deep=0.86, thin=1.05)
+# The folds from the armpit and the crook, each arm its own: where they begin and end (cm along the arm from the elbow, degrees
+# round it: 0 the outer side, 90 the front, 180 the body, -90 the back), how far they sag on the way (cm), height, half width (cm).
+# Crossed arms show the side from 0 to 90 degrees, hanging ones the side from 60 to 150: the folds are highest on the former.
+DRAGS = {1: [((-19.5, 92), (-9.5, -12), 0.5, 0.36, 0.75), ((-16.5, 112), (-3.5, -14), 0.8, 0.50, 0.70), ((-9.5, 118), (-0.5, 40), 0.3, 0.36, 0.58),
+             ((-3.6, 122), (1.8, -40), -1.0, 0.56, 0.62), ((1.2, 98), (7.5, -2), 0.3, 0.40, 0.62), ((3.0, 20), (8.5, -52), 0.0, 0.34, 0.70),
+             ((-17.0, -120), (-6.0, -45), 0.5, 0.26, 0.85), ((-10.0, -132), (-0.5, -50), 0.5, 0.24, 0.80)],
+         -1: [((-20.5, 88), (-11.0, -5), 0.5, 0.34, 0.72), ((-17.5, 108), (-5.0, -10), 0.7, 0.48, 0.68), ((-12.5, 118), (-2.0, 22), 0.4, 0.40, 0.62),
+              ((-3.2, 124), (2.0, -36), -1.1, 0.58, 0.62), ((1.6, 100), (8.5, 5), 0.3, 0.38, 0.62), ((3.4, 15), (9.0, -58), 0.0, 0.34, 0.70),
+              ((-18.0, -124), (-7.5, -44), 0.5, 0.26, 0.85), ((-11.5, -134), (-1.5, -52), 0.5, 0.24, 0.80)]}
+
+
+def sleeve_axis(P, s):
+    """For every row of a sleeve (rows, columns, 3): cm along the arm from the elbow, its middle, the directions to its outer side
+    and to the front."""
+    c = P.mean(1)
+    f = np.gradient(c, axis=0)
+    down = unit(np.stack([np.convolve(np.pad(f[:, i], 12, mode="edge"), np.ones(25) / 25, "valid") for i in range(3)], 1))
+    a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
+    a -= a[np.linalg.norm(c - arms(**FLEX)[1][1] * [s, 1, 1], axis=1).argmin()]
+    square = lambda v, *to: unit(v - sum((v * k).sum(1, keepdims=True) * k for k in to))
+    side = square(np.tile([s, 0.0, 0.0], (len(c), 1)), down)
+    return a, c, side, square(np.tile([0.0, 0.0, -1.0], (len(c), 1)), down, side)
+
+
+def sleeve_places(P, s):
+    """For the points of a sleeve: cm along the arm from the elbow, degrees round it, its radius there, how far out and how far
+    in front of its middle, and the directions of these two."""
+    a, c, side, front = sleeve_axis(P, s)
+    q = P - c[:, None]
+    x, y = (q * side[:, None]).sum(-1), (q * front[:, None]).sum(-1)
+    return a, np.degrees(np.arctan2(y, x)), np.hypot(x, y).mean(1), x, y, side, front
+
+
+def shaped(J, x):
+    """Squares the shoulder's end, takes the bulge off the outer side of the upper arm and lays in the drags from the armpit
+    and the crook. The sleeves hang as quietly as before: the folds slant, and begin where the arm lies against the body."""
+    x = x.copy()
+    for s in (1, -1):
+        g = J.g[s]["sleeve"]
+        a, _, _, wide, deep, side, front = sleeve_places(x[g], s)
+        k = (step((a + 20) / 7) * step((5 - a) / 8))[:, None]
+        x[g] += ((ARM["thin"] - 1) * k * wide)[..., None] * side[:, None] + ((ARM["deep"] - 1) * k * deep)[..., None] * front[:, None]
+    n = normals(x, triangles(J.quads()))
+    out, rng = np.zeros_like(x), np.random.default_rng(4)
+    for s in (1, -1):
+        g = J.g[s]["sleeve"]
+        P = x[g]
+        a, turn, r, wide, _, side, _ = sleeve_places(P, s)
+        upper = step((a + 25) / 7) * step((3 - a) / 8)                # from under the shoulder to the elbow
+        half = wide.max(1, keepdims=True)
+        k = 0.12 * half
+        over = k * np.log1p(np.exp(np.clip((wide - ARM["past"] * half) / k, -30, 30)))
+        out[g] -= side[:, None] * (ARM["flat"] * over * upper[:, None])[..., None]
+        h = np.zeros(g.shape)
+        for (a0, t0), (a1, t1), sag, high, half_wide in DRAGS[s]:
+            u = np.linspace(0, 1, 60)
+            sway = 0.22 * np.sin(rng.uniform(5, 9) * u + rng.uniform(0, 6)) + 0.12 * np.sin(rng.uniform(12, 18) * u + rng.uniform(0, 6))
+            along, round_ = a0 + (a1 - a0) * u + sag * np.sin(np.pi * u) + sway, np.radians(t0 + (t1 - t0) * u)
+            across = np.angle(np.exp(1j * (np.radians(turn)[..., None] - round_))) * r[:, None, None]
+            d = np.hypot(a[:, None, None] - along, across)           # of every point from every place of the fold
+            j = d.argmin(-1)
+            far, below = d.min(-1), a[:, None] > along[j]
+            lies = np.sin(np.pi * u[j] ** 0.66) ** 0.7                # deepest near where it begins, and wider the further it goes
+            wide_ = half_wide * (0.75 + 0.7 * u[j])
+            ridge = np.exp(-(far / wide_) ** 2)
+            # a soft back and a crisp crease under it
+            hollow = np.where(below, 0.66 * np.exp(-((far - 1.25 * wide_) / (0.55 * wide_)) ** 2), 0.22 * np.exp(-((far - 1.6 * wide_) / (0.9 * wide_)) ** 2))
+            h += high * lies * (ridge - hollow)
+        h *= 1 - 0.40 * step((np.abs(turn) - 75) / 30)               # the side that shows only on hanging arms stays quiet
+        out[g] += n[g] * h[..., None]
+    corner = np.array([21.2, 141.6, -1.0])
+    for s in (1, -1):
+        k = np.exp(-(np.linalg.norm((x - corner * [s, 1, 1]) * [1, 1, 0.70], axis=1) / ARM["over"]) ** 2)
+        out += ARM["corner"] * k[:, None] * np.array([0.94 * s, 0.34, 0])
+    return x + out
+
+
 if __name__ == "__main__":
-    t = time.time()
-    body = mannequin()
-    J, F = cut(), cut(0.3)
-    x = hang(J, body)
-    p = quieter(F, crease(F, finer(J, x, F), body))
+    t, name = time.time(), WORK + "/jacket.pkl"
+    if "shape" in sys.argv:                                          # only the last touches again, on the cloth as it was draped
+        d = pickle.load(open(name, "rb"))
+    else:
+        body = mannequin()
+        J, F = cut(), cut(0.3)
+        x = hang(J, body)
+        d = dict(jacket=F, hung=finer(J, x, F))
+        d["draped"] = quieter(F, crease(F, d["hung"], body))
+    d["laid"] = shaped(d["jacket"], d["draped"])
     print("draped in %.0f s" % (time.time() - t))
-    pickle.dump(dict(jacket=F, laid=p, hung=finer(J, x, F)), open(WORK + "/jacket.pkl", "wb"))
+    pickle.dump(d, open(name, "wb"))

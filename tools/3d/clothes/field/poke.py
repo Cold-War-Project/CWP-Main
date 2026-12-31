@@ -6,7 +6,7 @@ from pathlib import Path
 from run import like
 
 ours = dict(__file__=__file__, __name__="field_poke")
-like(ours, LAYERS=[("skin", "shirt stand front back sleeve band collar chest skirt strap cuff trousers"), ("shirt", "front back band collar stand"), ("stand", "collar"), ("trousers", "front back band skirt"),
+like(ours, LAYERS=[("skin", "shirt stand front back sleeve band collar chest skirt strap cuff trousers"), ("shirt", "front back band collar stand"), ("stand", "collar"), ("trousers", "front band skirt"),
                    ("wrist", "cuff sleeve"), ("front_r", "front_l band"), ("front_l", "band"), ("front_l", "chest_bag_l"), ("front_l", "skirt_bag_l"), ("front_r", "chest_bag_r"), ("front_r", "skirt_bag_r"),
                    ("chest_bag", "chest_flap"), ("skirt_bag", "skirt_flap"), ("front", "collar"), ("back", "collar"), ("sleeve_l", "cuff_tab_l"), ("sleeve_r", "cuff_tab_r")])
 common_covered = ours["covered"]

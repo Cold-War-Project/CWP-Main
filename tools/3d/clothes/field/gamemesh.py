@@ -5,13 +5,14 @@ collar follows the neck. Triangles that are hidden under other cloth are left ou
 import pickle
 
 import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 from body import WORK
 from common import common
 from form import OPEN_Y
 from layout import turned
 from stand import BONES, JOINT, blend, matrices, step
-from suit_drape import FLEX
+from suit_drape import FLEX, sleeve_axis
 from surface import unit
 from tight import pack
 
@@ -20,6 +21,20 @@ LOOP, armhole, onto, above, skin = suit.LOOP, suit.armhole, suit.onto, suit.abov
 SIZE, CM_PER_REPEAT = suit.SIZE, suit.CM_PER_REPEAT
 TRUNK = "front_l", "front_r", "back"
 SEWN = "band", "chest_", "skirt_", "strap_", "button_strap", "collar"      # rides on the trunk
+
+
+def torso_weights(p, common=suit.torso_weights):
+    """More of the collarbone beside the neck, as skin and vanilla's coats have it: with less, the skin comes through when an arm
+    is raised or the shoulders go forward (as on the narrow suit)."""
+    W, (x, y, _) = common(p), np.abs(np.asarray(p, float)).T
+    spine, sides = BONES.index("bn_sp_thoracic"), [BONES.index("bn_%s_clavicle" % s) for s in "lr"]
+    more = W[:, sides] * (step((y - 138) / 4) * np.interp(x, (5, 13), (0.9, 0.12)))[:, None]
+    W[:, sides] += more
+    W[:, spine] -= more.sum(1)
+    return W
+
+
+suit.torso_weights = torso_weights                               # weights() of the common file calls it by this name
 
 
 def starts(names, *k):
@@ -41,6 +56,16 @@ def ride(at, d):
 def bones(parts, pieces, G, name):
     W = np.concatenate([suit.weights(d["P"], p) for d, p in zip(parts, pieces)])
     part = lambda *k: G["tri"][np.isin(name[G["tri"][:, 0]], k)]
+    with open(WORK + "/jacket.pkl", "rb") as f:
+        d = pickle.load(f)
+    for i, p in enumerate(pieces):
+        if p.name.startswith("sleeve"):
+            m, axis = G["piece"] == i, sleeve_axis(d["laid"][d["jacket"].g[p.side]["sleeve"]], p.side)
+            a, c, side, front = (at_row(k, G["rc"][m, 0] / p.K) for k in axis)
+            q = G["stand"][m] - c
+            W[m] = bent(W[m], a, np.degrees(np.arctan2((q * front).sum(1), (q * side).sum(1))), 0 if p.side > 0 else 1)
+    m = np.isin(name, TRUNK)
+    W[m] = skirt(W[m], G["stand"][m])
     own = W.copy()
     for m, base in carried(name):
         W[m] = ride(onto(G["stand"][m], G["stand"], part(*base)), W)
@@ -59,6 +84,46 @@ def bones(parts, pieces, G, name):
     return W
 
 
+HIPS = [BONES.index(b) for b in ("body_root", "bn_l_hip", "bn_r_hip")]
+STRIP = 2.6                                                      # half of the front strip's width and a little more
+
+
+def skirt(W, q):
+    """The skirt hangs from the hips and is closed in front: it goes with the thighs the more, the lower it is, and its middle
+    with both of them alike, so that the strip there keeps its width when the legs part."""
+    x, y, z = q.T
+    back = step((z + 7) / 10)
+    g = 0.90 * ((1 - back) * step((103 - y) / 28) + back * step((101 - y) / 25))
+    f = 0.5 + 0.5 * np.sign(x) * step((np.abs(x) - STRIP) / 11)
+    W, all_ = W.copy(), W[:, HIPS].sum(1)
+    W[:, HIPS] = all_[:, None] * np.stack([1 - g, g * f, g * (1 - f)], 1)
+    return W
+
+
+CROOK = 2.2, 3.6                                                 # over how many cm each way the sleeve goes over to the forearm: in the crook, on the elbow
+ARM_BONES = [[BONES.index("bn_%s_%s" % (t, k)) for k in ("deltoid", "elbow", "forearm")] for t in "lr"]
+
+
+def at_row(k, r):
+    """Values given for every row of the net, at rows r between them."""
+    i = np.arange(len(k))
+    return np.interp(r, i, k) if k.ndim == 1 else np.stack([np.interp(r, i, k[:, j]) for j in range(k.shape[1])], 1)
+
+
+def bent(W, a, turn, t):
+    """The sleeve's weights at the elbow by the cloth's own rows (a: cm past the elbow, turn: degrees round the arm, 90 in the
+    crook). They change as quickly as vanilla's do, most quickly in the crook: with crossed arms the forearm then begins at a
+    clear line, and the arm does not bend like a hose."""
+    up, el, fo = ARM_BONES[t]
+    W, all_ = W.copy(), W[:, ARM_BONES[t]].sum(1)
+    k = 0.5 + 0.5 * np.cos(np.radians(turn - 95))
+    half = CROOK[1] + (CROOK[0] - CROOK[1]) * k ** 1.5
+    e = step((a + half) / (2 * half))
+    f = np.where(W[:, el] + W[:, fo] > 1e-6, W[:, fo] / np.maximum(W[:, el] + W[:, fo], 1e-6), 0)
+    W[:, up], W[:, el], W[:, fo] = all_ * (1 - e), all_ * e * (1 - f), all_ * e * f
+    return W
+
+
 def tucked(q):
     """How far points of the undershirt are covered: 0 in the opening, 1 from three fingers inside."""
     return step((np.abs(q[:, 0]) - np.interp(q[:, 1], [OPEN_Y, 134.4, 138.0, 141.3], [0, 0.9, 2.0, 3.1]) - 0.5) / 2.5)[:, None]
@@ -66,7 +131,7 @@ def tucked(q):
 
 # What may not be pierced by what it is sewn on, in this order: (names, the cloth under it)
 OVER = [("chest_bag", TRUNK), ("skirt_bag", TRUNK), ("strap_", TRUNK), ("band", TRUNK), ("chest_flap", TRUNK + ("chest_bag_l", "chest_bag_r")),
-        ("skirt_flap", TRUNK + ("skirt_bag_l", "skirt_bag_r")), ("collar", TRUNK + ("band", "strap_l", "strap_r", "stand")), ("cuff_tab", ("sleeve_l", "sleeve_r"))]
+        ("skirt_flap", TRUNK + ("skirt_bag_l", "skirt_bag_r")), ("collar", TRUNK + ("band", "strap_l", "strap_r")), ("cuff_tab", ("sleeve_l", "sleeve_r"))]
 SPREAD = np.array([(a, b, 1 - a - b) for a in np.linspace(0, 1, 6) for b in np.linspace(0, 1, 6) if a + b < 1.001])      # places on a triangle
 
 
@@ -90,8 +155,10 @@ class Layers:
             job = dict(t=t, at=onto(s, q, under), up=onto(s, q, ground), m=m, near=near, way=onto(q[m], q, ground))
             h = self.height(q, N, job)
             # the game adds shapes up, an old heavy man has two of them: each may use up half of the plain figure's height at most.
-            # Where a piece dives into a seam it goes on doing so
-            job["want"] = np.where(np.abs(h) < 2.5, np.where(h > least, least + 0.5 * (h - least), h - 0.01), -9)
+            # Where a piece dives into a seam it goes on doing so; what lies beside the cloth and not over it is left alone
+            v = s - ride(job["at"], q)
+            beside = np.linalg.norm(v - h[:, None] * unit(ride(job["up"], N)), axis=1) > 0.4
+            job["want"] = np.where((np.abs(h) < 2.5) & ~beside, np.where(h > least, least + 0.5 * (h - least), h - 0.01), -9)
             self.jobs.append(job)
 
     def height(self, P, N, job):
@@ -156,7 +223,26 @@ def build(pieces, J, X):
     G["W"] = W
     G["n"] = suit.back(G["stand_n"], W, M)
     shapes(G, pieces, name)
-    return seen(G, np.concatenate(show))
+    return seen(sunk(G, pieces), np.concatenate(show))
+
+
+SINK, DEEP = 0.5, 1.2                                            # cm; DEEP under the front strip, which bridges the bend of a stooping man
+
+
+def sunk(G, pieces):
+    """Lets the cloth down where something sewn on hides it, so that it does not come up through it in any pose. The normals stay.
+    At a seam both sides stay up unless both are hidden, or it would open."""
+    k = np.zeros(len(G["p"]))
+    for i, p in enumerate(pieces):
+        if p.name in TRUNK or p.name.startswith(("sleeve", "chest_bag", "skirt_bag")):
+            m = G["piece"] == i
+            k[m] = p.at(np.maximum(SINK * p.hide, DEEP * getattr(p, "deep", 0))[..., None], *G["rc"][m].T)[:, 0]
+    least = np.ones(G["seam"].max() + 1)
+    np.minimum.at(least, G["seam"], k)
+    k = least[G["seam"]]
+    G["p"] = G["p"] - k[:, None] * G["n"]
+    G["shapes"] = {s: (P - k[:, None] * n, n) for s, (P, n) in G["shapes"].items()}
+    return G
 
 
 def seen(G, show):
@@ -168,6 +254,31 @@ def seen(G, show):
     G["shapes"] = {s: (p[keep], n[keep]) for s, (p, n) in G["shapes"].items()}
     G["tri"] = inv.reshape(-1, 3)
     return G
+
+
+def fallen(q, d, on, top=112.0, less=0.12, mid=-1.0):
+    """A loose jacket does not tuck in under a belly, it falls from it. Offsets d of points q; `on`: the jacket's trunk. Below the
+    widest place the cloth is pushed as far out as there, less a little for every cm further down. And it is neither stretched
+    nor pressed together on its way down: where it goes further out, it ends higher up."""
+    v = q[:, [0, 2]] - [0, mid]
+    u, y = unit(v), q[:, 1]
+    a = np.degrees(np.arctan2(u[:, 0], -u[:, 1]))
+    A, Y = np.arange(-180, 180, 6.0), np.arange(top, 66, -1.0)
+    wa = np.exp(-(((a[on][:, None] - A + 180) % 360 - 180) / 9) ** 2)
+    wy = np.exp(-((y[on][:, None] - Y) / 1.6) ** 2) + 1e-9
+    both = np.einsum("ka,ky->ay", wa, wy)
+    was, out, down = (np.einsum("ka,ky,k->ay", wa, wy, f[on]) / both for f in (np.hypot(*v.T), (d[:, [0, 2]] * u).sum(1), d[:, 1]))
+    now, low = out.copy(), down.copy()
+    for i in range(1, len(Y)):
+        now[:, i] = np.maximum(out[:, i], now[:, i - 1] - less)
+    long = 1 + np.diff(was, axis=1) ** 2
+    low[:, 1:] = low[:, :1] + np.cumsum(1 - np.sqrt(np.maximum(long - np.diff(was + now, axis=1) ** 2, 0.36)), 1)
+    k = np.where(on & (y < top), step((top - y) / 8), 0)
+    more = [map_coordinates(gaussian_filter(m, 1.2, mode=("wrap", "nearest")), [(a + 180) / 6, np.clip(top - y, 0, len(Y) - 1)], order=1, mode="grid-wrap") * k for m in (now - out, low - down)]
+    d = d.copy()
+    d[:, [0, 2]] += more[0][:, None] * u
+    d[:, 1] += more[1]
+    return d
 
 
 def shapes(G, pieces, name):
@@ -183,8 +294,11 @@ def shapes(G, pieces, name):
     room = above(q, G["n"], skin())
     y = G["stand"][:, 1]
     hips, upper = step((106 - y) / 8) * (shell & ~sleeve), step((y - 112) / 6) * sleeve
-    pit = np.exp(-((np.abs(G["stand"]) - [21.0, 126.0, 3.5]) ** 2 @ [1 / 9, 1 / 36, 1 / 16])) * (G["stand"][:, 2] > 0) * shell      # behind the armpit, for arms on the back
-    least = np.where((shell | legs | stand) & (room > 0), np.minimum(room + 0.6 * pit, 0.60 + 1.5 * hips + 0.5 * upper + 1.0 * pit), -9)
+    pit = np.exp(-((np.abs(q) - [20.5, 124.5, 3.5]) ** 2 @ [1 / 12, 1 / 30, 1 / 16])) * step((q[:, 2] + 2) / 3) * shell      # behind the armpit, for arms on the back
+    least = np.where((shell | legs) & (room > 0), np.minimum(room + 1.4 * pit, 0.60 + 1.5 * hips + 0.5 * upper + 2.0 * pit), -9)
+    # the inside of the collar looks at the neck: for it, away from the skin is against its normals
+    behind_it = above(q, -G["n"], skin())
+    neck_room = np.where(stand & (behind_it > 0), np.minimum(behind_it, 0.35), -9)
     groups = [(m, onto(q[m], q, part(*base))) for m, base in carried(name)]
     neckline = onto(q[stand], q, part(*TRUNK))
     collar = name == "collar"
@@ -207,10 +321,12 @@ def shapes(G, pieces, name):
     for s in F:
         d = np.zeros_like(q)
         d[shell] = suit.smooth(np.where(shell[:, None], F[s], 0), A, key, 6)[shell]
+        d = fallen(q, d, shell & ~sleeve)
         for m in (legs, shirt):
             d[m] = U[s][m]
+        d = np.where((shell | legs)[:, None], suit.keep_clear(q + d, tri, key, N0, G["n"], A, skin(s), least) - q, d)
         d[stand] = ride(neckline, d)
-        d = np.where((shell | legs | stand)[:, None], suit.keep_clear(q + d, tri, key, N0, G["n"], A, skin(s), least) - q, d)
+        d[stand] = (suit.keep_clear(q + d, tri[:, ::-1], key, -N0, -G["n"], A, skin(s), neck_room) - q)[stand]
         for m, near_end, k, way in wrists:                           # a sleeve's end keeps its form: one even stretch
             X = np.c_[q, np.ones(len(q))]
             even = X @ np.linalg.lstsq(X[near_end], d[near_end], rcond=None)[0]
