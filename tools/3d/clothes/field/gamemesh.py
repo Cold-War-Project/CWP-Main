@@ -226,7 +226,7 @@ def build(pieces, J, X):
     return seen(sunk(G, pieces), np.concatenate(show))
 
 
-SINK, DEEP = 0.5, 1.2                                            # cm; DEEP under the front strip, which bridges the bend of a stooping man
+SINK, DEEP, SHIRT = 0.5, 1.2, 0.45                               # cm; DEEP under the front strip, which bridges the bend of a stooping man
 
 
 def sunk(G, pieces):
@@ -237,7 +237,10 @@ def sunk(G, pieces):
         if p.name in TRUNK or p.name.startswith(("sleeve", "chest_bag", "skirt_bag")):
             m = G["piece"] == i
             k[m] = p.at(np.maximum(SINK * p.hide, DEEP * getattr(p, "deep", 0))[..., None], *G["rc"][m].T)[:, 0]
-    least = np.ones(G["seam"].max() + 1)
+        if p.name == "shirt_front":                                  # its outer edge, far inside: an arm that goes up pushes it into the collar
+            m = G["piece"] == i
+            k[m] = SHIRT * step((np.abs(G["stand"][m, 0]) - 6.4) / 1.0)
+    least = np.full(G["seam"].max() + 1, 9.0)
     np.minimum.at(least, G["seam"], k)
     k = least[G["seam"]]
     G["p"] = G["p"] - k[:, None] * G["n"]
