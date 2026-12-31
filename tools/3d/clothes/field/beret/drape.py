@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent.parent), str(HERE.parent.parent.parent)]
@@ -16,7 +17,8 @@ sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent.parent), str(HERE.p
 from body import WORK
 from cloth import body_field, sampled
 from felt import bends, settle
-from gameview import HEAD
+from gamefiles import every, first, read_mesh
+from gameview import HEAD, find_asset
 
 TOP = float(HEAD.p[:, 1].max())
 MID = np.array([0.0, -1.5])                      # middle of the skull (x, z)
@@ -24,15 +26,18 @@ AROUND, RIM = 144, 14.2                          # points round the band; radius
 STEP = 0.5                                       # cm between rings
 EDGE = [(0, 7.9), (45, 8.5), (90, 9.9), (135, 11.5), (180, 12.4)]      # the band's lower edge: degrees from the front, cm below the crown
 HIGH = 1.35                                      # height of the leather band
-ROOM = 0.55                                      # the band's distance from the skin: hair lies under it
-HAIR = 1.15                                      # the felt's
+ROOM = 0.52, 0.85                                # the band's distance from the skin: at least; share of the hair's height below it, which it presses down
+CLEAR = 0.25                                     # the felt's distance from the hair
+# What the game's soldiers and townsmen have on their heads under a hat with the tag pope_cap1
+CUTS = "male_hair_european_05_entity", "male_hair_european_13_entity", "male_hair_european_08_pope_cap1_entity"
+THICK = 1.4                                      # no more room than this (the last one is thicker at the nape)
 WEIGHT, STIFF, FIRM = 0.045, 600.0, 2.2e5        # wet felt: g/cm2, against bending (dyn cm), against stretching (dyn/cm); dry it is stiffer
 BADGE = 22.0, 20.0, 4.8                          # the stiffened front: its middle and half width (degrees, to the left), its height above the band (cm)
 # The hands that shape it, as many times its weight and where to: one draws it over to the right, then the other presses the flap
 # that hangs there down against the head
 DRAW, PRESS = (6.0, (-0.66, -0.72, 0.22), 3500), (5.5, (-0.08, -0.99, 0.05), 5000)
 REST = 0.8                                       # how firmly the crown is held meanwhile
-FLAP = -7.0, 2.5, 0.35                           # the flap begins this far to the right, over so many cm; it lies this close to skin and ear
+FLAP = -7.0, 2.5, 0.15                           # the flap begins this far to the right, over so many cm; it lies this close to hair and ear
 SHRINKS = 0.0005                                 # how little wet felt resists being pushed together: it is moulded, it does not fold
 
 
@@ -42,6 +47,25 @@ def skull(ears=False):
     m = HEAD.p[t].mean(1)
     ear = (np.abs(m[:, 0]) > 7.6) & (m[:, 1] < TOP - 9.5) & (not ears)
     return HEAD.p, t[(m[:, 1] > TOP - (21 if ears else 15)) & ~ear]
+
+
+def hair():
+    """The hair's height over the skin: points of the scalp, their normals, cm."""
+    P, N = sampled(*skull(), 0.45)
+    tree, high = cKDTree(P), np.zeros(len(P))
+    for name in CUTS:
+        folder, tree_, e = find_asset(name)
+        px = next(p for p in every(tree_, "pdxmesh") if first(p, "name") == first(e, "pdxmesh"))
+        for m in read_mesh(str(folder / first(px, "file"))):
+            q = np.r_[m.p, m.p[m.tri].mean(1)]
+            i = tree.query(q, 5)[1]
+            h = np.einsum("vkj,vkj->vk", q[:, None] - P[i], N[i]).mean(1)
+            for c, v in zip(P[i[:, 0]], h):
+                k = tree.query_ball_point(c, 1.1)
+                high[k] = np.maximum(high[k], v)
+    d = ((P[:, None] - P[None]) ** 2).sum(-1)
+    w = np.exp(-d / 2 / 0.8 ** 2)
+    return P, N, (w @ np.minimum(high, THICK)) / w.sum(1)
 
 
 def direction(a):
@@ -73,7 +97,12 @@ def ring(up):
     r = head_line(a, np.minimum(y, TOP - 7.0), V, T)
     f = np.fft.rfft(r)
     f[5:] = 0                                                        # leather does not follow every hollow
-    r = np.maximum(np.fft.irfft(f, AROUND), r - 0.25) + ROOM
+    P, _, h = hair()
+    q = MID + r[:, None] * direction(a)
+    room = np.maximum(ROOM[0], ROOM[1] * h[cKDTree(P).query(np.c_[q[:, 0], y, q[:, 1]], 12)[1]].mean(1))
+    g = np.fft.rfft(room)
+    g[7:] = 0
+    r = np.maximum(np.fft.irfft(f, AROUND), r - 0.10) + np.maximum(np.fft.irfft(g, AROUND), ROOM[0])
     return np.c_[MID[0] + r * np.sin(np.radians(a)), y, MID[1] - r * np.cos(np.radians(a))]
 
 
@@ -136,6 +165,18 @@ def start(bag, high):
 TILT, SHIFT, LEAN = 20.0, -1.8, 0.12
 
 
+def even(x, bag, times):
+    """Takes out the fine ripple of a net whose threads were pushed together: every point goes half way to its neighbours."""
+    X, mid = x[bag.g].copy(), x[-1].copy()
+    for _ in range(times):
+        X = 0.5 * X + 0.25 * (np.roll(X, 1, 1) + np.roll(X, -1, 1))
+        inner = X[0].mean(0)
+        X[:-1] = 0.5 * X[:-1] + 0.25 * (np.r_[mid[None, None].repeat(AROUND, 1), X[:-2]] + X[1:])
+        mid = 0.5 * mid + 0.5 * inner
+    X[-1] = x[bag.g[-1]]
+    return np.r_[X.reshape(-1, 3), mid[None]]
+
+
 def main(out, quick=False):
     low, high = ring(0.0), ring(HIGH)
     girth = np.linalg.norm(np.roll(high, -1, 0) - high, axis=1).sum()
@@ -149,9 +190,15 @@ def main(out, quick=False):
     out_ = np.c_[direction(bag.a)[:, 0], np.zeros(AROUND), direction(bag.a)[:, 1]]
     wall = high[None] + up * (0.985 * np.array([0, 1.0, 0]) + LEAN * out_[None])
     goal[bag.g] = np.where(bag.badge[bag.g][..., None] > 0.02, wall, goal[bag.g])
-    kt, gap = 3000.0 * bag.badge, np.full(bag.count, HAIR)
-    P, N = sampled(*skull(True), 0.2)
-    body = body_field(P, N, (-17, TOP - 20, -19), (17, TOP + 9, 17), smooth=0.4)
+    kt, gap = 3000.0 * bag.badge, np.full(bag.count, CLEAR)
+    box = (-17, TOP - 20, -19), (17, TOP + 9, 17)
+    P, N, h = hair()
+    q, n = sampled(*skull(), 0.2)
+    d, i = cKDTree(P).query(q, 8)
+    k = 1 / (d + 0.1)
+    haired = body_field(q + n * ((k * h[i]).sum(1) / k.sum(1))[:, None], n, *box, smooth=0.4)
+    skin = body_field(*sampled(*skull(True), 0.2), *box, smooth=0.4)
+    body = np.minimum(haired[0], skin[0]), *skin[1:]                  # the hair's surface where there is hair, else skin and ear
     k = dict(held=held, goal=goal, home=bag.home, give=bag.give)
     f = 0.4 if quick else 1.0
     go = lambda x, rest, kb, pull, n, **o: settle(x, bag.mass, bag.tri, bag.e, rest, bag.ke, bag.b, bag.h, kb, body, gap, pull, kt=kt, steps=int(n * f), **k, **o)
@@ -159,15 +206,16 @@ def main(out, quick=False):
     x = go(x, bag.rest, bag.kb, pull(*DRAW[:2]), DRAW[2], soft=SHRINKS, drag=8.0)
     k_ = np.clip((FLAP[0] - x[:, :1]) / FLAP[1], 0, 1)
     k_ = k_ * k_ * (3 - 2 * k_)
-    gap = HAIR + (FLAP[2] - HAIR) * k_[:, 0]
+    gap = CLEAR + (FLAP[2] - CLEAR) * k_[:, 0]
     soft = bag.kb * (1 - 0.92 * k_[bag.b[:, 1], 0])                  # there the hand rolls the fold where it wants it
     x = go(x, bag.rest, soft, k_ * pull(*PRESS[:2]) + (1 - k_) * pull(REST, DRAW[1]), PRESS[2], soft=SHRINKS, drag=8.0, grip=0.15)
-    drawn = x
+    x = drawn = even(x, bag, 3)
     # dry: it keeps the lengths and the bends it was given, and is firmer
     now = np.linalg.norm(x[bag.e[:, 0]] - x[bag.e[:, 1]], axis=1)
     x = go(x, now, 3 * bag.kb, (0, -981.0, 0), 2500, bent=0.85 * bends(x, bag.tri, bag.b, bag.h), grip=0.6, drag=14.0)
+    x = even(x, bag, 1)
     with open(out, "wb") as f_:
-        pickle.dump(dict(low=low, high=high, bag=bag, x=x, drawn=drawn), f_)
+        pickle.dump(dict(low=low, high=high, s=bag.s, x=x[bag.g], mid=x[-1], drawn=drawn[bag.g]), f_)
     return bag, low, high, x
 
 
