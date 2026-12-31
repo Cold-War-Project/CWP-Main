@@ -14,7 +14,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 import hatview                                                       # noqa: F401  (makes the common tools importable)
 import dds
 from blocked import soft
-from paint import FELT, RIBBON
+from paint import FELT, RIBBON, VELVET
 
 FOLDER = "gfx/models/portraits/cwp_hats/patterns"
 VARIATIONS = "gfx/portraits/accessory_variations/cwp_hats.txt"
@@ -93,16 +93,27 @@ def fur(out):
     return tile(out, "cwp_hat_fur", figure, h, 13.5, (0.92 + 0.030 * hair + 0.018 * lock, 0.06, 0.0, 0.90 + 0.012 * lock))
 
 
-TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93), "fur": (fur, 0.92)}       # and their mean shading
+def velvet(out):
+    """Cut pile: no weave to be seen, only how it lies, a little different from place to place, and its sheen where one looks along it."""
+    rng = np.random.default_rng(14)
+    way = np.pi / 2 + 0.5 * fuzz(rng, 50, 50)
+    lie, tuft = strokes(rng, way, 14, 5.0), strokes(rng, way, 5, 1.6)
+    h = 0.0012 * tuft + 0.0010 * fuzz(rng, 1.0, 1.0)
+    figure = 0.35 + 0.13 * lie + 0.09 * tuft + 0.06 * fuzz(rng, 0.8, 0.8)
+    return tile(out, "cwp_hat_velvet", figure, h, 13.5, (0.90 + 0.02 * lie + 0.015 * tuft, 0.02, 0.0, 0.67 + 0.02 * tuft))
+
+
+TILES = {"felt": (felt, 0.93), "grosgrain": (grosgrain, 0.93), "fur": (fur, 0.92), "velvet": (velvet, 0.90)}      # and their mean shading
 
 LINING = (0.105, 0.098, 0.098)                                       # quilted satin in the ushanka, dark in all of them
 
 # colours as they shall look (sRGB): felt, its lighter hairs, ribbon, its threads; all 8 rows of a palette vary them a little
 HATS = {"homburg_black": ("felt", (0.048, 0.048, 0.051), (0.072, 0.072, 0.077), (0.056, 0.056, 0.061), (0.080, 0.080, 0.087)),
         "homburg_dark_grey": ("felt", (0.188, 0.191, 0.200), (0.262, 0.266, 0.276), (0.098, 0.099, 0.106), (0.135, 0.136, 0.144)),
-        "ushanka_dark_grey": ("fur", (0.195, 0.196, 0.202), (0.305, 0.305, 0.312), (0.265, 0.262, 0.260), (0.340, 0.336, 0.332)),
+        "ushanka_dark_grey": ("fur", (0.166, 0.162, 0.156), (0.262, 0.256, 0.247), (0.232, 0.226, 0.218), (0.298, 0.291, 0.282)),
         "ushanka_black": ("fur", (0.062, 0.061, 0.063), (0.115, 0.113, 0.116), (0.150, 0.148, 0.150), (0.200, 0.198, 0.200)),
-        "ushanka_brown": ("fur", (0.215, 0.143, 0.095), (0.345, 0.245, 0.170), (0.300, 0.235, 0.175), (0.390, 0.315, 0.245))}
+        "ushanka_brown": ("fur", (0.215, 0.143, 0.095), (0.345, 0.245, 0.170), (0.300, 0.235, 0.175), (0.390, 0.315, 0.245)),
+        "songkok_black": ("velvet", (0.040, 0.040, 0.043), (0.075, 0.075, 0.082), (0.040, 0.040, 0.043), (0.075, 0.075, 0.082))}
 
 
 def palette(path, name):
@@ -115,7 +126,7 @@ def palette(path, name):
     tint = np.stack([1 + warm, np.ones(8), 1 - warm], -1)
     c = np.ones((8, 16, 3))
     for k, (rgb, much) in enumerate(((ground, 1.0), (figure, 1.0), (ribbon, 0.5), (thread, 0.5), (LINING, 0.0), (LINING, 0.0))):
-        base = (FELT, TILES[stuff][1]) if k < 2 else (RIBBON, TILES["grosgrain"][1])
+        base = (VELVET if stuff == "velvet" else FELT, TILES[stuff][1]) if k < 2 else (RIBBON, TILES["grosgrain"][1])
         c[:, (0, 1, 4, 5, 8, 9)[k]] = gam(lin(rgb) * (1 + (light[:, None] - 1) * much) * (1 + (tint - 1) * much) / (lin(base[0]) * base[1]))
     a = (np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8)
     h, w = a.shape[:2]

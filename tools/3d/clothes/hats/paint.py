@@ -19,7 +19,7 @@ from occlusion import light
 from texels import _raster
 import dds
 
-FELT, RIBBON = 0.80, 0.80                                            # how light the two are painted (sRGB); patterns.py divides by it
+FELT, RIBBON, VELVET = 0.80, 0.80, 0.42                              # how light they are painted (sRGB); patterns.py divides by it
 LEATHER = (0.30, 0.205, 0.145)
 bump = lambda d, w: np.exp(-((np.asarray(d) / w) ** 2))
 

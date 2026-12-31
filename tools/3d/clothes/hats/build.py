@@ -19,6 +19,7 @@ import felt
 import fur
 import lowpoly
 import patterns
+import songkok
 import ushanka
 from blocked import unit
 from hatview import MOD, read_mesh, sex_root
@@ -160,8 +161,8 @@ entity = {{
 
 # ---------------------------------------------------------------- the hats
 BLOCKED = {"homburg": dict(shape=blocked.HOMBURG, soft_felt=0.6)}
-COLOURS = {"homburg": ("black", "dark_grey"), "ushanka": ("dark_grey", "black", "brown")}
-WISH = {"homburg": (49.25, 0.05, -4.0), "ushanka": (48.2, -0.2, -8.0)}                              # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
+COLOURS = {"homburg": ("black", "dark_grey"), "ushanka": ("dark_grey", "black", "brown"), "songkok": ("black",)}
+WISH = {"homburg": (49.25, 0.05, -4.0), "ushanka": (48.2, -0.2, -8.0), "songkok": (48.7, -0.10, -2.5)}      # height of its foot, place of its middle, tilt, as it looks right; seat.py moves it a little
 
 
 def head_in(seat):
@@ -175,8 +176,8 @@ def make(name, seat, textures=True, out=None, size=1024):
     out = Path(out or MOD / FOLDER / name)
     out.mkdir(parents=True, exist_ok=True)
     t = time.time()
-    if name == "ushanka":
-        return furred(name, seat, stem, out, size)
+    if name in OTHERS:
+        return OTHERS[name](name, seat, stem, out)
     how = dict(BLOCKED[name])
     h = how.pop("shape")
     pieces, parts = felt.low(h)
@@ -240,7 +241,7 @@ special_genes = {
     (MOD / "common/genes/cwp_genes_hats.txt").write_text(text + "\t\t}\n\t}\n}\n", encoding="utf-8-sig", newline="\n")
 
 
-def furred(name, seat, stem, out, size):
+def furred(name, seat, stem, out, size=1024):
     """The ushanka: a painted body and cards of strands on it, in one mesh."""
     t = time.time()
     pieces = ushanka.pieces()
@@ -259,6 +260,22 @@ def furred(name, seat, stem, out, size):
     asset(stem, COLOURS[name], shapes, out, STRANDS)
     print("  %.1f texels to a real centimetre at %d; %.0f s" % (k * (1 - fur.TOP - fur.RIM) * size, size, time.time() - t))
     return m, parts, uvs
+
+
+def velvet(name, seat, stem, out, size=512):
+    """The songkok. It is small and plain: half the texture of the others gives it nearly as many texels to a centimetre."""
+    t = time.time()
+    pieces, parts = songkok.low()
+    uvs, k = lowpoly.pack(parts, tries=400)
+    m, tx, _, look = songkok.paint_hat(pieces, parts, uvs, head_in(seat), S=size)
+    songkok.save(tx, str(out / stem), look)
+    shapes = meshes(m, seat, stem, out)
+    asset(stem, COLOURS[name], shapes, out)
+    print("  %.1f texels to a real centimetre at %d; %.0f s" % (k * size, size, time.time() - t))
+    return m, parts, uvs
+
+
+OTHERS = {"ushanka": furred, "songkok": velvet}
 
 
 def main(args):

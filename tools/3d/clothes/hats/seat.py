@@ -188,8 +188,10 @@ def sides(x):
 class Fit:
     """One hat on all the heads."""
 
-    def __init__(self, heads, shell, brow, thick=0.26, band=0.34, fourth="forehead_main", more_hair=True):
-        """thick, band: of the felt and of the leather in it. Skin may press into the leather; seen is only what comes through the felt."""
+    def __init__(self, heads, shell, brow, thick=0.26, band=0.34, fourth="forehead_main", more_hair=True, margin=0.12):
+        """thick, band: of the felt and of the leather in it. Skin may press into the leather; seen is only what comes through the felt.
+        margin: how near it may come to the outside, for the mesh has fewer points than the shape and cuts its curves short."""
+        self.margin = margin
         self.h, self.shell, self.fourth = heads, shell, fourth
         self.bone = heads.bone[:, [heads.bones.index("bn_h_" + b) for b in ("skull", "skull_l_side", "skull_r_side", fourth)]]
         rest = heads.rest
@@ -251,7 +253,7 @@ class Fit:
 
     def res(self, w, U):
         skin, hair, off, tilt, bend = self.look(w, U)
-        cut, through, near = np.minimum(skin - 0.12, 0), np.minimum(hair - 0.03, 0), skin[:, self.front].min(1) - self.band
+        cut, through, near = np.minimum(skin - self.margin, 0), np.minimum(hair - 0.03, 0), skin[:, self.front].min(1) - self.band
         return np.stack([np.sqrt((cut ** 2).sum(1)) / 0.10, np.sqrt((through ** 2).sum(1)) / 0.2, np.maximum(near - 0.15, 0) / 0.40,
                          np.where(off[:, 1] < 0, off[:, 1] / 0.45, off[:, 1] / 0.9), tilt / 3.5, bend / 0.18], 1)
 
@@ -273,19 +275,26 @@ class Fit:
         return skin, hair, off, tilt, bend
 
 
-def fitted(name, heads, fourth="head_mid", shapes=(), sides=0.5):
+# the songkok has no brim to hide a strong brow that comes forward: it goes with it
+OWN = {"songkok": ("head_bs_forehead_brow_forward_max",)}
+
+
+def fitted(name, heads, fourth="head_mid", shapes=None, sides=0.5):
     """Settles one hat; build.WISH holds where it should sit by its looks, and the solver stays near that. sides: least share of the two
     side bones. Left alone the solver takes about 0.3, and then hair shows above the ears of the widest heads."""
-    wish = build.WISH[name]
+    wish, shapes = build.WISH[name], OWN.get(name, ()) if shapes is None else shapes
     if name in build.BLOCKED:
         H = build.BLOCKED[name]["shape"]
         q = {p.name: p for p in build.blocked.pieces(H)}
         crown, under, walls = q["crown"], q["under"], dict(thick=H.thick)
+    elif name == "songkok":
+        crown, under = build.songkok.shell()
+        walls = dict(thick=build.songkok.THICK, band=0.10, margin=0.24)      # no brim hides what comes near its edge
     else:                                                            # fur on a padded crown: the lining is what touches the head
         crown, under = build.ushanka.shell()
         walls = dict(thick=0.5, band=0.95)
     shell = Shell(crown, wish, under)
-    f = Fit(heads, shell, build.seated(crown.P[0, 0], wish), fourth=fourth, **walls).solve(shapes, sides if name in build.BLOCKED else 0.0)      # under thick fur no hair shows
+    f = Fit(heads, shell, build.seated(crown.P[0, 0], wish), fourth=fourth, **walls).solve(shapes, 0.0 if name == "ushanka" else sides)      # under thick fur no hair shows
     r = lambda a: np.round(np.asarray(a, float), 3).tolist()
     side = round(float(f.w[1]), 3)
     carry = {"skull": round(1 - side - round(float(f.w[2]), 3), 3), "sides": side, fourth: round(float(f.w[2]), 3)}
