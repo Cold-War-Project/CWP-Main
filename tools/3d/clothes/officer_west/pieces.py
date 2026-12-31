@@ -6,6 +6,8 @@ from scipy.spatial import cKDTree
 
 import folds
 from base import common
+from form import DART
+from pulls import front_folds
 
 # rows of the game mesh at the front edge: where the pocket flaps have theirs, and close together where the lapel breaks
 ROWS = np.array([71.6, 74.2, 77.8, 81.4, 84.9, 88.3, 91.3, 94.4, 98.0, 101.6, 105.2, 108.8, 112.1, 115.1, 117.7, 119.8, 122.4])
@@ -14,6 +16,7 @@ folds.BACK = folds.BACK + [dict(path=[(37.6, 131.5), (41.5, 125.0), (45.4, 117.6
                            dict(path=[(32.8, 119.5), (37.2, 115.2), (42.2, 111.2), (47.2, 108.4)], height=0.44, steep=0.8, soft=2.2, grow=0.4, die=0.45)]
 CALM = "lapel", "collar", "flap", "pocket", "pflap", "ribbons", "button", "strap"      # what lies on the cloth keeps it calm underneath
 common(globals(), HEMS=ROWS, lines=[
+    ("big, small = folds.trunk(at, s, waist=0.6) * quiet, folds.creases(at, use, quiet, s)", "big, small = front_folds(P, at, use, quiet, s, DART)"),
     ('on_top = [parts[k] for k in ("lapel_l", "lapel_r", "collar_l", "collar_r", "flap_l", "flap_r", "welt", "button_0", "button_1", "square") if k in parts]',
      "on_top = [v for k, v in parts.items() if k.startswith(CALM)]"),
     ("    on_top.append(X[edge[np.abs(X[edge[:, 0], 1] - LOW_BUTTON_Y).argmin(), :5]])      # so does the open buttonhole\n",

@@ -3,12 +3,8 @@ tabs with four edges and an order; and with the gold belt that only the parade c
 from base import common
 import belt
 from boards import underside
-from form import DART
-from pulls import front_folds
 
 common(globals(), of="officer_west", CALM=("lapel", "collar", "flap", "ribbons", "button", "strap", "order"), lines=[
-    ("common(globals(), HEMS=ROWS, lines=[\n",
-     "common(globals(), HEMS=ROWS, lines=[(\"big, small = folds.trunk(at, s, waist=0.6) * quiet, folds.creases(at, use, quiet, s)\", \"big, small = front_folds(P, at, use, quiet, s, DART)\"),\n"),
     ('            ("pocket_" + t, ([0.14, 0.52, 0.89, 1.0], [0, 0.10, 0.35, 0.372, 0.628, 0.65, 0.90, 1], 0.46, 1.0)),\n', ""),
     ('            ("pflap_" + t, ([0, 0.45, 0.78, 1], [0, 0.07, 0.20, 0.34, 0.5, 0.66, 0.80, 0.93, 1], 0.40, 1.15)),\n', ""),
     ('("strap_" + t, ([0, 0.08, 0.30, 0.55, 0.78, 0.88, 0.95, 1], [0, 0.5, 1], 0.42, 1.1))', '("strap_" + t, ([0, 0.2, 0.4, 0.6, 0.805, 0.9, 1], [0, 0.5, 1], 0.36, 1.35))'),

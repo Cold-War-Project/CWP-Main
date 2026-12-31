@@ -10,7 +10,7 @@ MINE = [("        X[self.front] = net(ctl, s_at, t_at, np.linspace(0, 1, nf + 1)
          "        X[self.front] = closed_front(X[self.low[-1, :nf + 1]], hf, seam)\n"),
         ("ctl[-1, 5], ctl[-1, 6] = (5.2, 146.9, 3.7), (0, 146.1, 5.3)", "ctl[-1, 5], ctl[-1, 6] = NECK_BACK[2], NECK_BACK[4]"),
         ("curve([NECK, (7.1, 147.25, 1.7), (5.2, 146.9, 3.7), (2.7, 146.35, 4.9), (0, 146.1, 5.3)], nn + 1)", "curve(NECK_BACK, nn + 1)")]
-common(globals(), of="officer_west", BUTTONS=BUTTONS, lines=[("BREAK_Y=120.6, BUTTON_Y=BUTTONS[1]", "BREAK_Y=142.8, BUTTON_Y=BUTTONS[3], lines=MINE")])
+common(globals(), of="officer_west", BUTTONS=BUTTONS, DART=DART, lines=[("BREAK_Y=120.6, BUTTON_Y=BUTTONS[1]", "BREAK_Y=142.8, BUTTON_Y=BUTTONS[3], lines=MINE")])
 
 NECK_FRONT = np.array([(EDGE_X, 142.9, -11.5), (0, 142.9, -11.5), (3.4, 143.5, -10.8), (6.4, 145.2, -7.7), (7.9, 146.9, -3.2), tuple(NECK)])      # noqa: F821
 NECK_BACK = np.array([tuple(NECK), (7.0, 147.25, 1.3), (5.2, 147.0, 3.1), (2.7, 146.6, 4.2), (0, 146.4, 4.5)])      # noqa: F821

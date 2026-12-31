@@ -9,10 +9,12 @@ import numpy as np
 
 from base import common
 from cloths import LACE
-from form import BREAK_Y, BUTTONS
+from form import BREAK_Y, BUTTONS, DART
+from patches import RELIEF, Apart
 from suit_parts import POCKET, R_FRONT, R_SMALL, TAB
 
-common(globals(), lines=[
+common(globals(), DART=DART, lines=[
+    RELIEF,
     ('    linen = shirt | square\n',
      '    linen = shirt | square\n    ribbon, tab, enamel = kind == "ribbon", kind == "tab", kind == "enamel"\n    trim = np.where(button | tab, 1.0, np.where(wool, P.trim, 0.0)) * (1 - P.cord)\n'),
     ("np.select([wool, linen, tie, button, lining], [0.80 - 0.25 * sewn, 0.84, 0.52, 0.52, 0.62])",
@@ -46,6 +48,10 @@ common(globals(), lines=[
     ("(0.010 * noise(tx, rng, 9 * px) + 0.012 * noise(tx, rng, 22 * px)) * (1 - P.button), 0)\n",
      "0.004 * noise(tx, rng, 9 * px) + 0.007 * noise(tx, rng, 22 * px) + 0.014 * noise(tx, rng, 60 * px), 0)\n"
      "    P.h += np.isin(tx.piece, [i for i, p in enumerate(pieces) if p.name.startswith((\"flap\", \"pflap\", \"pocket\", \"strap\"))]) * 0.020 * noise(tx, rng, 26 * px)\n")])
+
+
+class Texels(Apart, Texels):                                         # noqa: F821
+    pass
 
 
 def laps(tx, names, kind, V, T, coarse, out, below=("front_r", "lapel_r"), above=("front_l", "lapel_l", "button_"), reach=5.0, much=0.85, aside=()):
@@ -88,7 +94,6 @@ class Paint(Paint):                                                  # noqa: F82
         return d, a
 
 
-DARTS = (8.1, 111.5), (8.4, 106.0), (8.8, 100.0), (9.2, 96.0), (9.6, 92.5)
 along = lambda r, c, n=80: np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, np.size(a)), np.ravel(a).astype(float)) if np.size(a) > 1 else np.full(n, float(np.ravel(a)[0]))
                                      for a in (r, c)], 1)
 
@@ -191,7 +196,7 @@ def tailor(P, J):
         P.groove(f, along([up, up - 0.35 * nl, r0], [c0 + nf + 0.42 * ns, c0 + nf + 0.30 * ns, c0 + nf + 0.22 * ns]), 0.09, 0.045, 0.30)
         edge = f.p.P[:, c0, 1]
         P.rim(f, along([float(np.interp(BREAK_Y - 0.5, edge[r0:up], np.arange(r0, up))), r0], c0, 120), 0.6)
-        P.groove(f, np.array([f.at_xyz(x * s, y) for x, y in DARTS]), 0.08, 0.045, 0.30)      # from the breast pocket over the waist into the lower one
+        P.groove(f, np.array([f.at_xyz(x * s, y) for x, y in DART]), 0.08, 0.045, 0.30)
         d, u, _ = f.line(along(r0, [c0, c0 + nf + ns], 120))
         P.h[f.m] += 0.018 * smooth(4.6, 3.6, d)                      # noqa: F821
     f = P.sheet["front_l"]

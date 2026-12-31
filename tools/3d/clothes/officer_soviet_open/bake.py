@@ -8,13 +8,11 @@ import numpy as np
 from base import common
 from belt import BUCKLE
 from boards import plate
-from form import DART
-from patches import RELIEF, Apart
 from suit_parts import ORDER
 
-common(globals(), of="officer_west", DARTS=DART, lines=[
+common(globals(), of="officer_west", lines=[
     ("from suit_parts import POCKET, R_FRONT, R_SMALL, TAB\n", "from suit_parts import EMBLEM, R_FRONT, R_SMALL\n"),
-    ("common(globals(), lines=[\n", "common(globals(), lines=[\n    (\"legwork(P)\\n    rng\", \"legwork(P)\\n    sidepiping(P)\\n    rng\"),\n    %r,\n" % (RELIEF,)),
+    ("common(globals(), DART=DART, lines=[\n", "common(globals(), DART=DART, lines=[\n    (\"legwork(P)\\n    rng\", \"legwork(P)\\n    sidepiping(P)\\n    rng\"),\n"),
     ('"    mask = np.c_[P.wool * (1 - P.cord), tie, shirt, trim]  ', '"    mask = np.c_[P.wool, np.maximum(tie, P.second), shirt, trim]  '),
     ('np.where(button | tab, 1.0, np.where(wool, P.trim, 0.0))', 'np.where(button, 1.0, np.where(wool | tab, P.trim, 0.0))'),
     ("self.wide, self.cord = np.zeros(len(tx.t)), np.zeros((len(tx.t), 3)), np.zeros(len(tx.t)), np.zeros(len(tx.t))\n",
@@ -33,10 +31,6 @@ common(globals(), of="officer_west", DARTS=DART, lines=[
      r'    out = laps(tx, names, kind, V, T, coarse, out, above=(\"front_l\", \"lapel_l\", \"button_\", \"belt\", \"buckle\"), aside=(\"sleeve\", \"cuff\"))')])
 from soviet_paint import MEDALS, five, from_front, outline, redstar, sidepiping, starred, turned_cuff      # noqa: E402,F401  (after it: the western file has medals of its own)
 western_tailor = tailor                                              # noqa: F821
-
-
-class Texels(Apart, Texels):                                         # noqa: F821
-    pass
 
 
 def tab(P, s):

@@ -4,8 +4,6 @@ import numpy as np
 
 from base import common
 from boards import underside
-from form import DART
-from pulls import front_folds
 
 ROWS = np.array([71.6, 74.6, 78.4, 82.2, 86.0, 89.8, 93.6, 97.4, 101.2, 105.0, 108.6, 112.2, 115.8, 119.2, 122.2])      # rows of the game mesh at the front edge
 UP = np.array([0, 5, 10, 15, 20, 23, 26, 29, 31, 33, 36])            # and above the armhole's line: close together along the neck
@@ -18,8 +16,7 @@ MINE = [
     ("        use2[r0 + rb + 1:, :c0] = False\n", ""),                # the edge is turned all the way up
     (('    for s, tag in ((1, "l"), (-1, "r")):\n        P = refine(parts["cuff_" + tag], 2)\n', "    out.append(lining(out, d))\n"), ""),      # nor a shirt cuff or a tie
     ('            both.append(extended(a, flip, ("r1",), 0.16, 1.0, n=m))\n', '            both.append(closed(*extended(a, flip, ("r1",), 0.16, 1.0, n=m), s=s))\n'),
-    ("np.r_[wrist, run], (2, 5))", "np.r_[wrist, run], (2, 5, 5 + INSIDE))"),
-    ("big, small = folds.trunk(at, s, waist=0.6) * quiet, folds.creases(at, use, quiet, s)", "big, small = front_folds(P, at, use, quiet, s, DART)")]
+    ("np.r_[wrist, run], (2, 5))", "np.r_[wrist, run], (2, 5, 5 + INSIDE))")]
 common(globals(), of="officer_west", ROWS=ROWS, CALM=("collar", "pflap", "ribbons", "button", "strap"), lines=[
     ("common(globals(), HEMS=ROWS, lines=[\n", "common(globals(), HEMS=ROWS, UP_FRONT=UP, lines=MINE + [\n"),
     ('            ("pocket_" + t, ([0.14, 0.52, 0.89, 1.0], [0, 0.10, 0.35, 0.372, 0.628, 0.65, 0.90, 1], 0.46, 1.0)),\n', ""),

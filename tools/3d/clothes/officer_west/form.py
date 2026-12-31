@@ -5,6 +5,7 @@ import numpy as np
 from base import common
 
 BUTTONS = 118.6, 109.3, 100.0, 90.7                                  # heights of the front buttons, all closed
+DART = (8.1, 111.5), (8.4, 106.0), (8.8, 100.0), (9.2, 96.0), (9.6, 92.5)      # its seam, from the breast pocket over the waist into the lower one
 common(globals(),
        #                  y     a     zs     f      b    nf   nb
        SECTION=np.array([(69.0, 19.3, -0.6, -15.2, 12.7, 2.30, 2.65),      # behind it has to clear the seat of the trousers
