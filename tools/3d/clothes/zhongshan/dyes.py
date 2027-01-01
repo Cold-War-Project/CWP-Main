@@ -21,7 +21,7 @@ COLOURS = dict(blue_grey=((0.258, 0.284, 0.322), "cwp_zhongshan_serge", NAP, (0.
                navy=((0.098, 0.110, 0.150), "cwp_zhongshan_serge", NAP, (0.075, 0.080, 0.100)),      # noqa: F821
                charcoal=((0.160, 0.160, 0.166), "cwp_zhongshan_serge", NAP, (0.100, 0.100, 0.106)),      # noqa: F821
                olive_drab=((0.285, 0.268, 0.200), "cwp_zhongshan_drill", DRILL, (0.200, 0.190, 0.140)),
-               grey_beige=((0.500, 0.472, 0.418), "cwp_zhongshan_drill", DRILL, (0.400, 0.375, 0.325)))
+               grey_beige=((0.440, 0.404, 0.368), "cwp_zhongshan_drill", DRILL, (0.340, 0.325, 0.292)))
 ROWS = 5                                                             # so many bolts of each cloth, no two dyed quite alike
 COLLAR = 0.70, 0.69, 0.66                                            # linen, washed often
 

@@ -1,11 +1,12 @@
 # Clothes for characters
 
-How to give characters Cold War clothes. Four garments so far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, and a woman's suit:
+How to give characters Cold War clothes. Five garments of our own so far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, and a woman's suit:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Made anew in December 2026 with everything the wide suit was mended with; that build is **untested in game**.
 - `cwp_male_suit_narrow_01`, 1958 to 1969 and again 2005 to 2024, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Its first version was seen in the game without error lines (December 2026); made anew since like the two-button suit, **untested in game**.
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. Its first version was seen in the game without error lines (December 2026); its sleeves were made anew since, **untested in game**.
 - `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, straight skirt and one of two blouses, with a round collar or with a bow. Its first version was seen in the game on seven women without error lines (December 2026); the neckline is new since then and untested there. What is different about it, how it is made and what is open: "The woman's suit" below.
+- `cwp_male_suit_zhongshan_01`, 1946 to about 1987, six plain matt cloths: the Zhongshan (Mao) suit, a closed tunic with turn-down collar, five buttons and four patch pockets, and straight trousers. **Untested in game.** "The Zhongshan suit" below.
 
 All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
 
@@ -35,6 +36,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
   | our first suit, all in one mesh | 6,567 | 11,462 | 2048 | jacket 15, sleeves 13, back 9, tie 19; trousers 12 in front, 7.5 behind, 3 where no camera looks |
   | our narrow suit, all in one mesh | 6,605 | 11,522 | 2048 | jacket 16, sleeves 14, back 10, lapel 18, tie 20; trousers 12.5 in front, 8 behind, 3.5 where no camera looks |
   | our wide suit, all in one mesh | 6,570 | 11,479 | 2048 | jacket 14.5, sleeves 12.5, back 9.0, lapel 16.7, tie 18.1; trousers 11.6 in front, 7.3 behind, 3.2 where no camera looks |
+  | our Zhongshan suit, all in one mesh | 6,624 | 11,519 | 2048 | fronts 14.7, collar 18.4, breast pockets 16.9, sleeves 12.6, back 9.1; trousers 11.8 in front, 7.3 behind, 3.2 where no camera looks |
 
 - Textures: vanilla's newer coats have 2048, most garments 512. Diffuse in DXT1 or DXT5, normal, properties and masks in DXT5, full mip chain. In the normal map x sits in green and y, negated, in alpha. Properties: green specular, blue metalness, alpha roughness.
 - Cloth variety: shader `portrait_attachment_pattern`. Each channel of the masks texture is one of four slots; the second texture layout (one repeat is 54 cm) carries the slot's pattern, and an accessory variation (`gfx/portraits/accessory_variations`) gives weave and dye, multiplied with the painted diffuse. A pattern's properties and shading replace the garment's own. A character draws **one** random number, which picks the row of the colour palette for all four slots, so a row is a combination that goes together.
@@ -198,6 +200,30 @@ Read this before a double-breasted suit. Another garment for women: "The woman's
 - Pattern textures: 512 x 512, DXT5, ten mips, nothing else (they share one array).
 - Vanilla's outfit is waistcoat with shirt front, coat and legwear. The shirt accessory on top of it comes through the coat and makes vanilla look worse than it is.
 
+## The Zhongshan suit
+
+Folder `tools/3d/clothes/zhongshan/`, all its texts and palettes written by its own `dyes.py` (`run.py zhongshan dyes MOD_ROOT`; leave the common `dyes.py` alone). For men only, and with trousers of its own: an entry that puts it on must not add legwear. Accessories `cwp_male_suit_zhongshan_01_<cloth>`, index 13 in the gene; shares proposed: `mid_grey` 5, `blue_grey` 4, `navy` 4, `charcoal` 3, `olive_drab` 2, `grey_beige` 2. Years from general knowledge, without a source: China and North Korea to the middle of the 1980s, Vietnam to the 1970s or 1980s, before 1949 also Nationalist officials, later only Chinese ceremonies of state.
+
+It is the model for any closed front with patch pockets (safari jacket, Nehru jacket). What it taught:
+
+- What lies on the jacket (pockets, flaps, buttons) takes its weights from the cloth under it. Seat the buttons last of all, rim 0.2 cm in the cloth, placed in cm and with cloth all round.
+- Body shapes bring the last line of a turned edge out of the cloth: put it back on every shape.
+- A part behind a hollow collar must lie deeper than the collar's corner points suggest, or it comes through between them. Add a row at the back corners of the neck.
+- A sleeve without a shirt cuff has to reach about 2 cm past the wrist and needs an inside.
+- `join()` in the common `gamemesh.py` sews any borders within 0.30 cm together, here the right sleeve to the side seam. This folder joins sleeves at the armhole only. The wide suit has two such places, harmless.
+- The common `thin.py` leaves useless slim triangles in front of the armpits (900 to 2,100 on the lounge suits); `zhongshan/thin.py` does not. Take it for the next garment.
+- On a plain dark front the lounge suits' worsted shines like leather: roughness 0.89 and no metalness is matt. Judge folds on the lightest cloth. An even light band along a sewn edge looks like piping: wear it unevenly.
+- After a change of layout run the full bake; `again` scrambles the suit.
+- Cloth turned inside out is a hole in the game: count back sides in all poses. Judge the back in `politician_environment`, where the light comes from the other side.
+- This folder's `poke.py` does not count the hidden feet of turned edges as wrong order. The reviewer compared both counts on three poses and found no real fault hidden; it makes the pocket through its flap look a little smaller (217 pixels for 281).
+
+Skin that `poke.py` counts: 7 on the plain, 33 on the fat build. The review (December 2026) found it fit to hand over, and below vanilla in this order: the back, nearly flat between the shoulder blades; upper arm and elbow of crossed arms, rounder; folds of the front, more even and more alike left and right; pockets, which lie flatter. Open:
+
+- `sack_idle`: side buttons stand up to 0.6 cm off the cloth, and on heavy men the side pocket comes through its flap, which then looks very narrow.
+- On `fat` the left front edge runs in small zigzags at the buttons.
+- On `infant` the wrist touches the sleeve end in `emotions_idleScheming`.
+- The collar is the ordinary, rounder one. Mao's own later suits had a wider, more pointed one.
+
 ## The woman's suit
 
 `cwp_female_suit_tailored_01`: fitted jacket with four buttons and a flared skirt, straight skirt to below the knee, and one of two blouses: with a closed round collar, or with a bow tied at the neck (`cwp_female_suit_tailored_01_bow`). That is two meshes with one set of textures, in six cloths with eight blouse cloths each; each cloth has both blouses, half and half. The cut is that of about 1946 to 1960. The first version was seen in the game on seven women without error lines (December 2026), all with hanging arms: heavy builds, raised arms and hands on hips have not been seen there. The neckline is newer than that and has not been in the game at all. Compared with vanilla's women's clothes in `gameview.py`, on her body, in her poses.
@@ -297,7 +323,7 @@ Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asi
 
 ## What is open
 
-- Untested in game: the three men's suits as rebuilt, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
+- Untested in game: the three men's suits as rebuilt, the Zhongshan suit, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures; the wide suit's from general knowledge of the period, not from a measured source.
 - The wide suit against vanilla's coats: crossed arms are still a little rounder than `ceo_02`'s, the sleeve head is smoother and the back plainer than on `male_civilian_coat_european_02`, and one looks further into the cuffs. On `fat` and `infant` men the right flap still ends as a thin sliver in `general_vs_left_saber`. On `infant` a small dark step stays in the raised armpit in `hattop_idle`, and a dark jagged fold shows in the crook of the right arm in `emotions_idleScheming`. On `fat` the tie's lower end has a painted dark V where the belly opens the jacket, on all three suits. On heavy and `infant` men the wrist touches the cuff in `emotions_idleScheming`.
 - How often it is worn. **A weight in `portrait_modifiers` is a rank, not a share** (seen in the game, December 2026): of the valid entries the one with the highest weight is worn, and only entries of equal weight are drawn by lot. An entry of 1000 beside one of 4000 never shows. So:
