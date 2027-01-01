@@ -1,8 +1,9 @@
 ﻿# Cold War Project: decrees added by the mod (docs/agents/areas/decrees.md).
 # Shared grammar (Jack, 3 Dec 2026): authority is the real cost; a minus only where it is the theme (state tax waiver
-# 5/10/25%, output -5%, lives); +20% for broad groups, +40% for narrow ones. One Industrial Policy decree per state
-# (three Encourage decrees, Special Economic Zone, Defense Production) and one Order decree (State of Emergency =
-# decree_violent_suppression, Hearts and Minds). Threshold decrees keep running down to a lower "stay" value.
+# 5/10/25%, output -5%, lives); +20% for broad groups, +30% for basic industry and minerals, +40% for narrow ones. One Industrial Policy decree per state
+# (three Encourage decrees, Special Economic Zone; Defense Production excludes only the Zone) and one Order decree (State of Emergency =
+# decree_violent_suppression, Hearts and Minds). Decrees with the same helpful modifier exclude each other in a state: see
+# "No benefit twice" in the doc before giving a decree a modifier another one has. Threshold decrees keep running down to a lower "stay" value.
 # The devastation trigger reads 0-1 (as in the JE cost stages and emergency relief), not the 0-100 of add_devastation.
 
 # Recovery: rebuilding after war devastation. Stacks with Emergency Relief (lives first, rebuilding next).
@@ -35,15 +36,15 @@ decree_cwp_reconstruction = {
 		value = 0
 		if = {
 			limit = { devastation > 0.1 }
-			add = 30
+			add = 60
 		}
 		if = {
 			limit = { devastation > 0.3 }
-			add = 30
+			add = 60
 		}
 		if = {
 			limit = { devastation > 0.5 }
-			add = 30
+			add = 60
 		}
 		if = {	# about to fall out of reach, or gone (remnant.md)
 			limit = {
@@ -180,12 +181,7 @@ decree_cwp_defense_production = {
 	}
 
 	state_trigger = {
-		NOR = {
-			has_decree = decree_encourage_agricultural_industry
-			has_decree = decree_encourage_manufacturing_industry
-			has_decree = decree_encourage_resource_industry
-			has_decree = decree_cwp_special_economic_zone
-		}
+		NOT = { has_decree = decree_cwp_special_economic_zone }	# both raise arms output
 	}
 
 	modifier = {
@@ -208,10 +204,23 @@ decree_cwp_defense_production = {
 						is_building_type = building_tank_factory
 						is_building_type = building_aircraft_manufactories
 					}
+				}
+			}
+			add = 10
+		}
+		if = {
+			limit = {
+				any_scope_building = {
+					OR = {
+						is_building_type = building_small_arms_manufactories
+						is_building_type = building_munitions_plants
+						is_building_type = building_tank_factory
+						is_building_type = building_aircraft_manufactories
+					}
 					count >= 2
 				}
 			}
-			add = 15
+			add = 25
 		}
 		if = {
 			limit = {
@@ -225,7 +234,7 @@ decree_cwp_defense_production = {
 					count >= 3
 				}
 			}
-			add = 25
+			add = 35
 		}
 		if = {
 			limit = { scope:country = { is_at_war = yes } }
@@ -275,7 +284,7 @@ decree_cwp_special_economic_zone = {
 		}
 	}
 
-	# +25%, not the broad +20%: manufacturing only (Encourage adds services too) and only on the coast.
+	# Every factory, but only on the coast; the Heavy Industry Drive is basic industry anywhere.
 	modifier = {
 		building_group_bg_manufacturing_throughput_add = 0.25
 		state_export_advantage_mult = 0.25
@@ -302,7 +311,7 @@ decree_cwp_special_economic_zone = {
 					count >= 6
 				}
 			}
-			add = 25
+			add = 35
 		}
 		if = {
 			limit = {
@@ -491,11 +500,11 @@ decree_cwp_clean_air = {
 		}
 		if = {
 			limit = { pollution_generation >= 200 }
-			add = 15
+			add = 20
 		}
 		if = {
 			limit = { scope:country = { has_technology_researched = climate_sciences } }
-			add = 15
+			add = 20
 		}
 		if = {
 			limit = {

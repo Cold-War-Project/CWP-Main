@@ -6,17 +6,34 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 `common/{static_modifiers,script_values,scripted_effects,on_actions}/cwp_decree_*.txt`, loc in
 `localization/english/cwp/decrees/` (new) and `localization/english/replace/cwp_decrees_l_english.yml` (renames).
 
+## Broad decrees given a purpose (after 0.3.3)
+
+Jack, 26 Dec 2026: the mod's own decrees are "a little bit more flavorful than the just kind of generic broad spectrum"; "differentiated some of the broader ones away from the more specific ones we have, so the decrees actually feel a little bit more dynamic". Nothing was merged or cut; the broad ones changed:
+
+| Decree | Before | Now |
+|---|---|---|
+| Infrastructure Program | +1 infrastructure from population, cap +20, +10% construction, any state | same +1, cap +30, no construction; only where infrastructure is under 1.5 times its use (no limit once enacted, because the decree itself raises the ratio) |
+| Encourage Manufacturing, now Heavy Industry Drive | +20% all factories and urban services | +30% steel, aluminum, chemicals, cement, motors, tools |
+| Encourage Agriculture, now Farm Price Supports | +20% farms and plantations | same +20%, and farmers' living standard +1 |
+| Encourage Resources, now Strategic Materials Drive | +20% mining, logging, fishing, fossil fuels | +30% mining and fossil fuels, +25 pollution |
+| Literacy Campaign | +25% education access, +15% qualifications | +30% education access |
+| Land Settlement Scheme | +20 and +25% migration pull | +30 pull, farmers' jobs 25% more attractive |
+
+Consequences: Infrastructure Program and Reconstruction, and Literacy Campaign and Science City, share nothing and may stand together again. Defense Production leaves the Industrial Policy family and excludes only the Special Economic Zone, which also raises arms plants. AI weights: Reconstruction, Defense Production, the Special Economic Zone and Clean Air were raised (they had 0 to 2 states in twelve saves of 1946 to 1962); the Heavy Industry and Strategic Materials weights count only the buildings those decrees help. Decree events 100, 101, 104 and 105 name only those buildings too.
+
+Launched for one month on a 2002 save (26 Dec 2026): tooltips and exclusions work, no log lines. `relative_infrastructure` has no text for a named state (the tooltip prints a BUG line), so a trigger a player can see wraps it in `custom_tooltip`. The AI's own weight only starts an Infrastructure Program under 1.25, as before. Still to watch in a run to 1962: output of states that lose +20% on consumer goods, electronics and services; whether the AI uses the four raised decrees; and that decrees still suit the Spanish vernacular buttons, which ask for the three Encourage keys.
+
 ## Grammar
 
 - **Authority:** 50 (relief), 75 (Clean Air Controls), 100 (standard, including the narrow Defense Production Priority), 150 (one-per-country hub).
-- **AI weights at vanilla scale:** the new decrees' ai_weight bands are a third of the mod's old scale, matching vanilla (Encourage Manufacturing adds 5/10/15): economic bands 15/25, Reconstruction 30 a band (90 at most, x1.5 with the postwar-reconstruction strategy; relief scores 150-300 in a devastated state), Hearts and Minds 25/25/15. Each new decree's ai_weight ends with the `cwp_ai_cannot_afford_new_decree` gate (fix/ai-authority), and `cwp_ai_withdraw_one_decree` (common/scripted_effects/cwp_ai_effects.txt) can shed them: Clean Air, Public Housing and Science City early, Special Economic Zone and Defense Production (kept in wartime) with the industry decrees, Hearts and Minds and Reconstruction late. The new decrees also multiply by `scope:country.cwp_ai_decree_authority_factor`, like the vanilla ones; Reconstruction, which an occupier pays for like relief, uses `cwp_ai_decree_relief_authority_factor` and skips the gate for military-occupation subjects. The vanilla decrees' weights and gates are econ/p0-parity's (`common/script_values/cwp_ai_decree_values.txt`); this branch adds only the State of Emergency strategy terms there (human-rights agenda x0.5; junta, security, autocratic and hardline-communist agendas x1.5).
-- **Vanilla value trims:** Literacy Campaign `state_pop_qualifications_mult` 0.25 to 0.15; Recruitment Drive `building_training_rate_mult` 0.25 to 0.2.
+- **AI weights at vanilla scale:** the new decrees' ai_weight bands compete with vanilla's (an Encourage decree adds 5/10/15, plus up to 100 in the country's five best states): economic bands 10/25/35 (Defense Production), 15/35 (Special Economic Zone), 15/15 (Public Housing), Clean Air 15/20/20, Reconstruction 60 a band (180 at most, x1.5 with the postwar-reconstruction strategy; relief scores 150-300 in a devastated state), Hearts and Minds 25/25/15. Each new decree's ai_weight ends with the `cwp_ai_cannot_afford_new_decree` gate (fix/ai-authority), and `cwp_ai_withdraw_one_decree` (common/scripted_effects/cwp_ai_effects.txt) can shed them: Clean Air, Public Housing and Science City early, Special Economic Zone and Defense Production (kept in wartime) with the industry decrees, Hearts and Minds and Reconstruction late. The new decrees also multiply by `scope:country.cwp_ai_decree_authority_factor`, like the vanilla ones; Reconstruction, which an occupier pays for like relief, uses `cwp_ai_decree_relief_authority_factor` and skips the gate for military-occupation subjects. The vanilla decrees' weights and gates are econ/p0-parity's (`common/script_values/cwp_ai_decree_values.txt`); this branch adds only the State of Emergency strategy terms there (human-rights agenda x0.5; junta, security, autocratic and hardline-communist agendas x1.5).
+- **Vanilla value trims:** Recruitment Drive `building_training_rate_mult` 0.25 to 0.2.
 - **Minus only where it is the theme:** state tax waiver -5/-10/-25% (`state_tax_collection_mult`), output -5%,
   lives (turmoil mortality). No budget or weekly-revenue costs (Jack rejected them, 3 Dec).
-- **Magnitude:** +20% for broad building groups, +40% for narrow building sets (SEZ +25%: manufacturing only, coast only).
-- **Families, one per state:** Industrial Policy (three Encourage decrees, `decree_cwp_special_economic_zone`,
-  `decree_cwp_defense_production`; a new member must be added to every member's `NOR`, including the mining
+- **Magnitude:** +20% for broad building groups, +30% for basic industry and minerals, +40% for narrow building sets (SEZ +25%: manufacturing only, coast only).
+- **Families, one per state:** Settlement (`decree_greener_grass_campaign` = Land Settlement Scheme, `decree_cwp_public_housing`; since 26 Dec 2026, after a player stacked both and drew close to a billion people into Suzhou), Industrial Policy (three Encourage decrees, `decree_cwp_special_economic_zone`; `decree_cwp_defense_production` excludes only the Zone; a new member must be added to every member's `NOR`, including the mining
   branch's resource decree if it lands) and Order (`decree_violent_suppression` = State of Emergency, `decree_cwp_hearts_and_minds`).
+- **No benefit twice** (Jack, 26 Dec 2026: "you can't stack the same effect multiple times on the same states"). Beyond the families, Hearts and Minds and Public Housing exclude each other because both raise the lower strata's standard of living. Two small overlaps with Emergency Relief were removed instead, so relief is never blocked: Hearts and Minds lost +10% infrastructure, Public Housing lost -5% mortality. Tax waivers still add up: they are costs. Relief's +10% infrastructure and the Infrastructure Program's infrastructure per population may meet; they are different modifiers and relief is temporary. Before giving a decree a modifier, check that no other decree has it.
 - **Threshold decrees** use a stay band: `OR = { <enter>  AND = { has_decree = <self>  <lower value> } }`.
 - **Reworks keep their keys** (vanilla events and script values check them); only body and loc change.
 
@@ -24,10 +41,9 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 
 | Decree (key) | Family | Authority | Minus |
 |---|---|---|---|
-| Encourage Agricultural / Manufacturing / Resource Industry | Industrial | 100 | none (agri: ranching line dropped, bg_ranching is a child of bg_agriculture) |
+| Heavy Industry Drive (`decree_encourage_manufacturing_industry`), Farm Price Supports (`decree_encourage_agricultural_industry`), Strategic Materials Drive (`decree_encourage_resource_industry`) | Industrial | 100 | none; Strategic Materials pollutes |
 | Special Economic Zone (`decree_cwp_special_economic_zone`) | Industrial | 100 | tax -10% |
-| Defense Production Priority (`decree_cwp_defense_production`) | Industrial | 100 | none |
-| Court Order Enforcement (`decree_cwp_cr_court_orders`, [civil-rights.md](civil-rights.md)) | Order (not exclusive) | 75 | none; only in states under court order |
+| Defense Production Priority (`decree_cwp_defense_production`) | not with the Special Economic Zone | 100 | none |
 | State of Emergency (`decree_violent_suppression`) | Order | 100 | turmoil mortality; barred under `law_protected_speech` |
 | Hearts and Minds (`decree_cwp_hearts_and_minds`) | Order | 100 | tax -5% |
 | Emergency Relief | Recovery | 50 | tax -25% (vanilla -50%); also open in a state with a food shortfall ([economy-overhaul-food.md](economy-overhaul-food.md)) |
@@ -35,7 +51,7 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 | Public Housing Program (`decree_cwp_public_housing`) | Recovery | 100 | tax -5% |
 | Village Health Workers (`decree_cwp_village_health_workers`) | Recovery | 100 | none; needs a health system and a state at least half peasant (ends under 40%). Carries 3 of the 5 mortality points `mass_vaccination` used to give ([economy-overhaul-health.md](economy-overhaul-health.md)) |
 | Literacy Campaign (`decree_promote_social_mobility`) | Recovery | 100 | none; ends at 75% literacy |
-| Infrastructure Program (`decree_road_maintenance`) | Development | 100 | none |
+| Infrastructure Program (`decree_road_maintenance`) | Development | 100 | none; needs infrastructure under 1.5 times its use |
 | Land Settlement Scheme (`decree_greener_grass_campaign`) | Development | 100 | none; needs free arable land |
 | Science City (`decree_cwp_science_city`) | Development | 150 | tax -5%; one per country |
 | Clean Air Controls (`decree_cwp_clean_air`) | Development | 75 | output -5% (steel, chemicals, motors, combustion power) |
@@ -49,7 +65,7 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 
 From per-state tax read from two 1946-1990 observer runs of 43ec6372b (Forge `~/forge/decree-numbers/`): a -10% state
 tax waiver costs the median state 0.06-0.5% of its country's weekly income; command economies barely notice (USSR
-85-87% of income is state-owned dividends). Encourage Manufacturing's +20% repays a 0.08-0.18 tax cut in the median
+85-87% of income is state-owned dividends). The former Encourage Manufacturing's +20% repaid a 0.08-0.18 tax cut in the median
 Western industrial state; narrow decrees never repay one. Universities cost about 1,400-2,300 a week per level for about
 3 innovation, so Science City's +10 is worth about 4,600-7,700 a week.
 
@@ -85,7 +101,7 @@ Infrastructure/Public Housing, Literacy/Science City, Land Settlement/Clean Air/
 ## Open
 
 - The state `devastation` trigger reads 0-1 (confirmed in game 4 Dec 2026 with a temporary probe: at the 1946 start no state has `devastation > 1`, some have `> 0.2`), while `add_devastation` and the GUI's points are 0-100.
-- bg_logging is also a child of bg_agriculture, so Encourage Agricultural and Encourage Resource both boost logging.
+- bg_logging is a child of bg_agriculture, so Farm Price Supports covers logging camps.
 
 - Thresholds to tune in an observer run: devastation 0.1/0.02, turmoil, pollution 100/50 (carbon capture 200/100), free arable land 20/5,
   urban centre 5, university 3.
