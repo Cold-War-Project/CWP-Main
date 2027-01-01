@@ -1,11 +1,12 @@
 # Clothes for characters
 
-How to give characters Cold War clothes. Garments of our own so far: four men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a Zhongshan suit and a woman's suit:
+How to give characters Cold War clothes. Garments of our own so far: four men's two-button lounge suits and a double-breasted one (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a Zhongshan suit and a woman's suit:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Made anew in December 2026 with everything the wide suit was mended with; that build is **untested in game**.
 - `cwp_male_suit_narrow_01`, 1958 to 1969 and again 2005 to 2024, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Its first version was seen in the game without error lines (December 2026); made anew since like the two-button suit, **untested in game**.
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. Its first version was seen in the game without error lines (December 2026); its sleeves were made anew since, **untested in game**.
 - `cwp_male_suit_padded_01`, 1980 to 2004, five cloths: broad padded shoulder, low button and notch, medium lapels, longer opening, wider tie, fuller trousers with pleats. **Untested in game.** "The suit of 1980 to 2004" below.
+- `cwp_male_suit_double_01`, about 1946 to 1958 and again 1982 to 1992, six cloths: double-breasted, six buttons of which two close, broad peaked lapels, square shoulder. **Untested in game.** "The double-breasted suit" below.
 - `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, straight skirt and one of two blouses, with a round collar or with a bow. Its first version was seen in the game on seven women without error lines (December 2026); the neckline is new since then and untested there. What is different about it, how it is made and what is open: "The woman's suit" below.
 - `cwp_male_suit_zhongshan_01`, 1946 to about 1987, six plain matt cloths: the Zhongshan (Mao) suit, a closed tunic with turn-down collar, five buttons and four patch pockets, and straight trousers. **Untested in game.** "The Zhongshan suit" below.
 
@@ -38,6 +39,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
   | our narrow suit, all in one mesh | 6,605 | 11,522 | 2048 | jacket 16, sleeves 14, back 10, lapel 18, tie 20; trousers 12.5 in front, 8 behind, 3.5 where no camera looks |
   | our wide suit, all in one mesh | 6,570 | 11,479 | 2048 | jacket 14.5, sleeves 12.5, back 9.0, lapel 16.7, tie 18.1; trousers 11.6 in front, 7.3 behind, 3.2 where no camera looks |
   | our Zhongshan suit, all in one mesh | 6,624 | 11,519 | 2048 | fronts 14.7, collar 18.4, breast pockets 16.9, sleeves 12.6, back 9.1; trousers 11.8 in front, 7.3 behind, 3.2 where no camera looks |
+  | our double-breasted suit, all in one mesh | 6,658 | 11,547 | 2048 | fronts 14.4, lapels 16.6, collar 15.9, sleeves 12.4, back 9.0, tie 18.0; trousers 11.5 in front, 7.2 behind, 3.2 where no camera looks |
   | our suit of 1980 to 2004, all in one mesh | 6,618 | 11,561 | 2048 | fronts 14.3, lapels 16.4, sleeves 12.3, back 8.8, tie 17.8; trousers 11.4 in front, 7.1 behind, 3.1 where no camera looks |
 
 - Textures: vanilla's newer coats have 2048, most garments 512. Diffuse in DXT1 or DXT5, normal, properties and masks in DXT5, full mip chain. In the normal map x sits in green and y, negated, in alpha. Properties: green specular, blue metalness, alpha roughness.
@@ -250,6 +252,28 @@ Skin that `poke.py` counts: 278 on the plain, 167 on the fat build (wide suit 38
 - In `general_vs_left_saber` the right front's lower corner shows its inner side.
 - From all six sides together more small openings than on the wide suit (4,968 pixels for 4,390 on `plain`); from the game's own directions about half as many.
 
+## The double-breasted suit
+
+Folder `tools/3d/clothes/double/`, lists and palettes written by its own `dyes.py` (`run.py double dyes MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_double_01_<cloth>`, index 4 in the gene; shares proposed: `navy` 62, `charcoal` 50, `mid_grey` 45, `navy_stripe` 42, `glen_check` 30, `brown` 26. Years from general knowledge, without a source: 1946 to 1958 freely, older and conservative men to about 1962, conservative men again from about 1982 to 1992 (navy, chalk stripe, charcoal, mid grey; brown seldom), not from 1963 to 1980.
+
+What it taught, for any front closed in two layers:
+
+- Both fronts are draped on one common surface down to the hem, the covered one a little behind it and 1.3 cm shorter. No slack in the buttoned panel: its drag folds are put in by hand.
+- Cloth is stiff for 3.3 to 5.5 cm round each button. Leave two rows of the mesh between the stiff zones of two rows of buttons, or the bend becomes a hard band of shade (seen in `crudehoe`). Lighten the shade painted under the buttons, or it shows as a dark ring on stout builds.
+- Leave out everything more than 5 cm under the closed front. A piece's own border counts as open, so check that no hidden strip stays in; pushing such a strip deeper makes it worse in a bow.
+- The roll's inner wall turns slowly from lapel to collar, or a black tooth shows at the gorge. The facing's edge lies 0.13 cm behind that wall and is fixed to it and into the shirt: that took the open holes from over 4,000 pixels to about 40.
+- A fine piece lying on a coarser one takes its weights from that one's triangles, as the last step of all.
+- Where something comes through, let the cloth out only in the body shape concerned; at the skirt move it straight forward. Body shapes add up, so give each only a share of a rounding. Measure front edge and lapel as one outline. Count what comes through collar and lapels too.
+- A tie's folds need their gentle side towards his left, or pale slivers show below the knot. The two-button, narrow and wide suits still have them.
+- Set painted contrast by measuring it against vanilla's coats. Dark and light cloths alike use the smoother worsted; the older nap shows as a furry edge against the light.
+
+Skin that `poke.py` counts: 260 on the plain, 175 on the fat build. The review (January 2027) found nothing that had to be mended; the folds in front, the calmer sleeves, buttons and edge on stout builds are newer than it. The search for the texture layout takes long but always ends the same; `layout.pkl` in the work folder only saves repeating it. Open:
+
+- The front is still calmer than `male_civilian_coat_european_02`'s, and navy nearly flat; the relief is weaker than on both vanilla coats. The elbow of crossed arms is a little too round.
+- In `sack_idle` the belly covers part of a button on `fat`; on `infant` the trousers show before the front.
+- On plain and thin builds the front edge turns by about 30 degrees at one point below the lapel.
+- Seen from behind, dark cloth has a pale grainy rim on the shoulder.
+
 ## The woman's suit
 
 `cwp_female_suit_tailored_01`: fitted jacket with four buttons and a flared skirt, straight skirt to below the knee, and one of two blouses: with a closed round collar, or with a bow tied at the neck (`cwp_female_suit_tailored_01_bow`). That is two meshes with one set of textures, in six cloths with eight blouse cloths each; each cloth has both blouses, half and half. The cut is that of about 1946 to 1960. The first version was seen in the game on seven women without error lines (December 2026), all with hanging arms: heavy builds, raised arms and hands on hips have not been seen there. The neckline is newer than that and has not been in the game at all. Compared with vanilla's women's clothes in `gameview.py`, on her body, in her poses.
@@ -349,7 +373,7 @@ Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asi
 
 ## What is open
 
-- Untested in game: the three men's suits as rebuilt, the suit of 1980 to 2004, the Zhongshan suit, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
+- Untested in game: the three men's suits as rebuilt, the suit of 1980 to 2004, the double-breasted suit, the Zhongshan suit, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures; the wide suit's from general knowledge of the period, not from a measured source.
 - The wide suit against vanilla's coats: crossed arms are still a little rounder than `ceo_02`'s, the sleeve head is smoother and the back plainer than on `male_civilian_coat_european_02`, and one looks further into the cuffs. On `fat` and `infant` men the right flap still ends as a thin sliver in `general_vs_left_saber`. On `infant` a small dark step stays in the raised armpit in `hattop_idle`, and a dark jagged fold shows in the crook of the right arm in `emotions_idleScheming`. On `fat` the tie's lower end has a painted dark V where the belly opens the jacket, on all three suits. On heavy and `infant` men the wrist touches the cuff in `emotions_idleScheming`.
 - How often it is worn. **A weight in `portrait_modifiers` is a rank, not a share** (seen in the game, December 2026): of the valid entries the one with the highest weight is worn, and only entries of equal weight are drawn by lot. An entry of 1000 beside one of 4000 never shows. So:
@@ -359,7 +383,7 @@ Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asi
 
   | Character (civilian man) | Wears |
   |---|---|
-  | No regional dress, until 1957, 1980 to 2004, and from 2025 | two-button suit. For 1980 to 2004 there is now `cwp_male_suit_padded_01`, not yet in the gene |
+  | No regional dress, until 1957, 1980 to 2004, and from 2025 | two-button suit. For 1980 to 2004 there is now `cwp_male_suit_padded_01`, and for about 1946 to 1958 and 1982 to 1992 the double-breasted `cwp_male_suit_double_01`; neither is in the gene yet |
   | No regional dress, 1958 to 1969, and 2005 to 2024, when the slim cut was back | narrow suit; 1 in 5 the two-button suit |
   | No regional dress, 1970 to 1979 | wide suit; 1 in 4 the two-button suit |
   | Western agitator without office, November to February (DLC) | suit or overcoat, half and half |
