@@ -103,7 +103,7 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100 (limits since 1 Jan 2027: next point)
   (timed so far with 3, 5 and 10). The pool pays as usual.
   The game does not say who ordered a level, so the chance is the private share of the queue, and government orders set it off at times.
-- **Batches follow profits since 1 Jan 2027** (not run yet). In the run of 6f6c5e59f the batches copied whatever the AI ordered first, the government's orders too. American electronics went
+- **Batches follow profits since 1 Jan 2027.** It works in fff9d5eec (run to February 1950): American car plants 164 to 349 levels from January 1947, electronics 59 to 58. Late-game pools are not checked yet. In the run of 6f6c5e59f the batches copied whatever the AI ordered first, the government's orders too. American electronics went
   from 45 to 118 levels while their price fell from 1.15 to 0.55 of base, steel gained 63 levels for less value added, and 49 aircraft levels (535 profit a level) took two thirds of the private
   building work in January 1950. Glass (+42%), cement (+36%), cars and radios got next to nothing. In e7a6b0dcc American factories and mines went from 6,328 to 6,379 levels in three years. Now:
   - a batch needs 400 weekly profit a level and a price of at least 90% of base for the main product (power plants and railways have no market price and skip that). Steel, engines and aircraft in the USA of January 1950 fail on price;

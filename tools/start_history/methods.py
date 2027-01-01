@@ -5,7 +5,7 @@
 Sets the production methods that a country's start buildings really ran. A method replaces the one of its own group and
 leaves the other groups alone. `add` puts levels
 on, for goods that ran short, or takes them off
-(`x0.4`) where the better method makes as much with fewer people. The owner needs the technology in its history file; the step stops if it is missing. A block that has been through carries the
+(`x0.55`) where the better method makes as much with fewer people. The owner needs the technology in its history file; the step stops if it is missing. A block that has been through carries the
 note `methods 1946` and is not touched again. Run it before `workforce`, on a tree without workforce notes.
 """
 from __future__ import annotations
