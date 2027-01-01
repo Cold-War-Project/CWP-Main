@@ -7,6 +7,7 @@ Writes (all generated, do not edit by hand):
   localization/english/cwp/characters/cwp_figure_pool_names_l_english.yml   name keys nothing else defines
 
 The on_action hook (common/on_actions/cwp_figure_pool_on_actions.txt) is hand-written and only calls the effect.
+homes.tsv gives the home state (birthplace) by template key; without a row the engine picks a random state.
 Usage: python3 tools/figure_pool/build.py [--check] [--vanilla <game folder>]
   --check   validate only, write nothing
 Validation covers tags, cultures, religions, IGs, ideologies, traits, dates and duplicate keys against the mod
@@ -17,6 +18,9 @@ import os
 import re
 import sys
 import unicodedata
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'portraits'))
+import faces  # noqa: E402  (tools/portraits: which figures have a face of their own)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -38,6 +42,7 @@ IDEOLOGIES = dict(
     corp='corporatist_leader', jing='jingoist_leader', civr='cwp_civil_rights_reformer',
     agref='cwp_agrarian_reformer', isldem='cwp_islamic_democrat', panaf='cwp_pan_africanist',
     arabsoc='cwp_arab_socialist', dissident='cwp_dissident_democrat', neocomm='cwp_neocommunist',
+    fem='feminist',
 )
 COLS = ['tag', 'fallbacks', 'given', 'family', 'birth', 'death', 'culture', 'religion', 'role', 'ig',
         'ideology', 'traits', 'from', 'to', 'note']
@@ -81,6 +86,7 @@ def loc_keys(roots, exclude):
 
 
 def fold(s):
+    s = s.replace('ł', 'l').replace('Ł', 'L')  # NFKD does not split these
     return unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
 
 
@@ -90,7 +96,81 @@ DISPLAY = {
     'Le_Pen': 'Le Pen', 'Strauss': 'Strauß', 'Turkes': 'Türkeş', 'Joao': 'João', 'Janos': 'János',
     'Kadar': 'Kádár', 'Dubcek': 'Dubček', 'Vaclav': 'Václav', 'Sato': 'Satō', 'Dinh_Diem': 'Đình Diệm',
     'Ngo': 'Ngô', 'Duan': 'Duẩn', 'Le': 'Lê', 'Abdel_Nasser': 'Abdel Nasser', 'Blank_Name': '',
+    # later-leaders batch (some names wait in the unchecked candidate list)
+    'Sean': 'Seán', 'Janio': 'Jânio', 'Hector': 'Héctor', 'Medici': 'Médici', 'Antonio_Ramalho': 'António Ramalho',
+    'Lourenco': 'Lourenço', 'Joao_Bernardo': 'João Bernardo', 'Jose_Eduardo': 'José Eduardo',
+    'Jose_Napoleon': 'José Napoleón', 'Maria_Corina': 'María Corina', 'Carlos_Andres': 'Carlos Andrés',
+    'Pedro_Joaquin': 'Pedro Joaquín', 'Efrain': 'Efraín', 'Gregoire': 'Grégoire', 'Thorbjorn': 'Thorbjörn',
+    'O_Neill': "O'Neill", 'D_Aubuisson': "d'Aubuisson", 'M_ba': "M'ba", 'Yar_Adua': "Yar'Adua",
+    'Lofven': 'Löfven', 'Falldin': 'Fälldin', 'Schussel': 'Schüssel', 'Bourges-Maunoury': 'Bourgès-Maunoury',
+    'Chretien': 'Chrétien', 'Melenchon': 'Mélenchon', 'Lubke': 'Lübke', 'Denktas': 'Denktaş',
+    'Gursel': 'Gürsel', 'Koruturk': 'Korutürk', 'Houphouet-Boigny': 'Houphouët-Boigny', 'Toure': 'Touré',
+    'Keita': 'Keïta', 'Traore': 'Traoré', 'Kerekou': 'Kérékou', 'Eyadema': 'Eyadéma', 'Deby': 'Déby',
+    'Habre': 'Habré', 'Yameogo': 'Yaméogo', 'Um_Nyobe': 'Um Nyobè', 'Moumie': 'Moumié',
+    'Macias_Nguema': 'Macías Nguema', 'Goita': 'Goïta', 'Conde': 'Condé',
+    'Kountche': 'Kountché', 'Bedie': 'Bédié', 'Patasse': 'Patassé', 'Touadera': 'Touadéra',
+    'Massamba-Debat': 'Massamba-Débat', 'Rios_Montt': 'Ríos Montt', 'Diaz_Ordaz': 'Díaz Ordaz',
+    'Lopez_Mateos': 'López Mateos', 'Lopez_Portillo': 'López Portillo', 'Ruiz_Cortines': 'Ruiz Cortines',
+    'Echeverria': 'Echeverría', 'Velazquez': 'Velázquez', 'Calderon': 'Calderón',
+    'Calderon_Guardia': 'Calderón Guardia', 'Pena_Nieto': 'Peña Nieto', 'Pena_Gomez': 'Peña Gómez',
+    'Lopez_Arellano': 'López Arellano', 'Suazo_Cordova': 'Suazo Córdova',
+    'Ydigoras_Fuentes': 'Ydígoras Fuentes', 'Menchu': 'Menchú', 'Remon': 'Remón', 'Diaz-Canel': 'Díaz-Canel',
+    'Caamano': 'Caamaño', 'Munoz_Marin': 'Muñoz Marín', 'Larrazabal': 'Larrazábal', 'Galan': 'Galán',
+    'Rodriguez_Lara': 'Rodríguez Lara', 'Roldos': 'Roldós', 'Morales_Bermudez': 'Morales Bermúdez',
+    'Garcia_Meza': 'García Meza', 'Sanchez_de_Lozada': 'Sánchez de Lozada', 'Pinera': 'Piñera',
+    'Enriquez': 'Enríquez', 'Campora': 'Cámpora', 'de_la_Rua': 'de la Rúa', 'Vazquez': 'Vázquez',
+    'Laino': 'Laíno', 'Medici': 'Médici', 'Camara': 'Câmara', 'Guimaraes': 'Guimarães',
+    'Ceausescu': 'Ceauşescu', 'Basescu': 'Băsescu', 'Dabcevic-Kucar': 'Dabčević-Kučar', 'Drnovsek': 'Drnovšek',
+    'Novotny': 'Novotný', 'Bilak': 'Biľak', 'Smrkovsky': 'Smrkovský', 'Patocka': 'Patočka', 'Babis': 'Babiš',
+    'Strougal': 'Štrougal', 'Gyurcsany': 'Gyurcsány', 'Hegedus': 'Hegedüs', 'Vucic': 'Vučić',
+    'Djukanovic': 'Đukanović', 'Thaci': 'Thaçi', 'Demaci': 'Demaçi', 'Racan': 'Račan', 'Plenkovic': 'Plenković',
+    'Bijedic': 'Bijedić', 'Bakaric': 'Bakarić', 'Mikulic': 'Mikulić', 'Stambolic': 'Stambolić',
+    'Niinisto': 'Niinistö', 'Schluter': 'Schlüter', 'Jorgensen': 'Jørgensen', 'Store': 'Støre',
+    'Vike-Freiberga': 'Vīķe-Freiberga', 'Grybauskaite': 'Grybauskaitė', 'Snieckus': 'Sniečkus',
+    'Goncalves': 'Gonçalves', 'Demirtas': 'Demirtaş', 'Kilicdaroglu': 'Kılıçdaroğlu', 'Imamoglu': 'İmamoğlu',
+    'Gezmis': 'Gezmiş', 'Gul': 'Gül', 'Sosuke': 'Sōsuke', 'Ohira': 'Ōhira', 'Taro': 'Tarō',
+    'da_Costa': 'da Costa', 'Aleman': 'Alemán', 'Leguia': 'Leguía',
+    # second later-leaders batch
+    'Micheal': 'Micheál', 'Francois': 'François', 'Gunter': 'Günter', 'Jose_Luis_Rodriguez': 'José Luis Rodríguez',
+    'Sanchez': 'Sánchez', 'Jose_Manuel': 'José Manuel', 'Jose': 'José', 'Socrates': 'Sócrates', 'Kare': 'Kåre',
+    'Vaino': 'Väinö', 'Asgeir': 'Ásgeir', 'Asgeirsson': 'Ásgeirsson', 'Olafur': 'Ólafur',
+    'Johannesson': 'Jóhannesson', 'Vigdis': 'Vigdís', 'Finnbogadottir': 'Finnbogadóttir',
+    'Steingrimur': 'Steingrímur', 'Johanna': 'Jóhanna', 'Mieczyslaw': 'Mieczysław', 'Czeslaw': 'Czesław',
+    'Kuron': 'Kuroń', 'Andras': 'András', 'Jeno': 'Jenő', 'Gyorgy': 'György', 'Rezso': 'Rezső', 'Bela': 'Béla',
+    'Oldrich': 'Oldřich', 'Cernik': 'Černík', 'Sik': 'Šik', 'Milos': 'Miloš', 'Mikulas': 'Mikuláš',
+    'Dzemal': 'Džemal', 'Jansa': 'Janša', 'Gusmao': 'Gusmão', 'Van_Linh': 'Văn Linh', 'Nguyen': 'Nguyễn',
+    'Duc_Thang': 'Đức Thắng', 'Ton': 'Tôn', 'Phu_Trong': 'Phú Trọng', 'Lam': 'Lâm', 'To': 'Tô', 'Tho': 'Thọ',
+    'Nguyen_Huu': 'Nguyễn Hữu', 'Thi_Binh': 'Thị Bình', 'Van_Minh': 'Văn Minh', 'Duong': 'Dương',
+    'Dinh_Nhu': 'Đình Nhu', 'Khanh': 'Khánh', 'Batmonkh': 'Batmönkh', 'Sanjaasurengiin': 'Sanjaasürengiin',
+    'Gnassingbe': 'Gnassingbé', 'Nicephore': 'Nicéphore', 'Konare': 'Konaré',
+    'Sangoule': 'Sangoulé', 'Barthelemy': 'Barthélemy', 'Ange-Felix': 'Ange-Félix', 'Ramon': 'Ramón',
+    'Rafael_Angel': 'Rafael Ángel', 'Jose_Antonio': 'José Antonio', 'Rene': 'René', 'Preval': 'Préval',
+    'Guillermo_Leon': 'Guillermo León', 'Lopez_Michelsen': 'López Michelsen', 'Ponce_Enriquez': 'Ponce Enríquez',
+    'Chungara': 'Chúngara', 'Fernandez': 'Fernández', 'Liber': 'Líber', 'Raul': 'Raúl', 'Julio_Maria': 'Julio María',
+    'Tabare': 'Tabaré', 'Andres': 'Andrés', 'Rodriguez': 'Rodríguez', 'Cafe_Filho': 'Café Filho', 'Helder': 'Hélder',
 }
+
+# Names whose accents depend on the person's language: (tag, name token) -> display name. Wins over DISPLAY.
+DISPLAY_TAG = {
+    ('GIN', 'Conte'): 'Conté', ('ARG', 'Mauricio'): 'Mauricio', ('ECU', 'Leon'): 'León',
+    ('AST', 'Santamaria'): 'Santamaria', ('PHI', 'Garcia'): 'Garcia', ('POR', 'Antonio'): 'António',
+    ('HUN', 'Peter'): 'Péter', ('GIN', 'Conde'): 'Condé', ('MAL', 'Toure'): 'Touré', ('CHL', 'Enriquez'): 'Enríquez',
+    ('TUR', 'Gul'): 'Gül', ('LIT', 'Snieckus'): 'Sniečkus', ('YUG', 'Bijedic'): 'Bijedić', ('VNM', 'Ngo'): 'Ngô',
+    ('ICL', 'Sigurdardottir'): 'Sigurðardóttir', ('ARG', 'Jose_Ignacio'): 'José Ignacio',
+    ('SLV', 'Mikulas'): 'Mikuláš',
+}
+
+# (tag, name token) whose vanilla name key carries another language's accent: they get their own _cwp key.
+PLAIN = {('AUS', 'Sebastian'), ('CVD', 'Aristides'), ('ERI', 'Isaias'), ('ECU', 'Rafael'), ('PEU', 'Keiko'),
+         ('MEX', 'Rafael'), ('IRE', 'Sean')}
+
+# IGs a character ideology can never lead (the unconditional part of its interest_group_leader_trigger in
+# common/ideologies and common/scripted_triggers). A figure in such an IG could never come to power.
+CANNOT_LEAD = dict(
+    ml='IN LO', mao='IN LO', dsoc='IN LO', neocomm='IN LO', kem='DV', trad='IN IT BU', mlib='RF TU AF DV BU',
+    prot='DV', roy='LO IN TU BU', integ='IN IT TU BU', land='LO IN AF BU', jing='RF AF', agref='LO', arabsoc='LO',
+    dissident='BU', pac='AF', fem='LO DV AF BU',
+)
 
 
 def main():
@@ -143,6 +223,8 @@ def main():
             err('ig ' + r['ig'])
         if r['ideology'] not in IDEOLOGIES or 'ideology_' + IDEOLOGIES[r['ideology']] not in ideologies:
             err('ideology ' + r['ideology'])
+        if r['ig'] in CANNOT_LEAD.get(r['ideology'], '').split():
+            err(f"ideology {r['ideology']} can never lead {r['ig']}")
         for t in r['traits'].split():
             if vanilla_ok and t not in traits:
                 err('trait ' + t)
@@ -158,6 +240,22 @@ def main():
             err('duplicate template key ' + r['key'])
         rows.append(r)
 
+    # home states: every row names a pool figure and a state region of the mod
+    regions, homes = set(), {}
+    for p in glob.glob(MOD + '/map_data/state_regions/*.txt'):
+        regions |= set(re.findall(r'(?m)^(STATE_\w+)\s*=', open(p, encoding='utf-8-sig').read()))
+    for n, line in enumerate(open(os.path.join(HERE, 'homes.tsv'), encoding='utf-8'), 1):
+        if line.startswith('#') or not line.strip():
+            continue
+        key, region = (line.rstrip('\n').split('\t') + [''])[:2]
+        if key in homes:
+            errors.append(f'homes.tsv:{n} {key}: listed twice')
+        if region not in regions:
+            errors.append(f'homes.tsv:{n} {key}: unknown state region {region}')
+        homes[key] = region
+    for key in sorted(set(homes) - {r['key'] for r in rows}):
+        errors.append(f'homes.tsv {key}: no such figure in the pool')
+
     if errors:
         print('\n'.join(errors))
         print(f'{len(errors)} error(s); nothing written')
@@ -165,16 +263,20 @@ def main():
 
     newloc = {}
 
-    def name_key(tok):
-        disp = DISPLAY.get(tok, tok.replace('_', ' '))
-        if tok in loc:
-            if fold(loc[tok]).lower() == fold(disp).lower():
+    def name_key(tag, tok):
+        wanted = DISPLAY_TAG.get((tag, tok), DISPLAY.get(tok))
+        disp = tok.replace('_', ' ') if wanted is None else wanted
+        if (tag, tok) not in PLAIN and (tag, tok) not in DISPLAY_TAG and tok in loc:
+            # an existing key serves unless its text is another name, or has other accents than we asked for
+            if loc[tok] == disp or (not wanted and fold(loc[tok]).lower() == fold(disp).lower()):
                 return tok
-            tok = tok + '_cwp'
-            if tok in loc:
-                return tok
-        newloc[tok] = disp
-        return tok
+        for key in ([tok] if tok not in loc and newloc.get(tok, disp) == disp else []) + \
+                [f'{tok}_cwp', f'{tok}_cwp_{tag}']:
+            if loc.get(key, disp) == disp and newloc.get(key, disp) == disp:
+                if key not in loc:
+                    newloc[key] = disp
+                return key
+        raise SystemExit(f'no free name key for {tag} {tok}')
 
     def ymd(d):
         return tuple(map(int, d.split('.')))
@@ -192,8 +294,11 @@ def main():
         lines = [f"{r['key']} = {{"]
         if r['note']:
             lines.append(f"\t# {r['note']}")
-        lines += [f"\tfirst_name = \"{name_key(r['given'])}\"", f"\tlast_name = \"{name_key(r['family'])}\"",
+        lines += [f"\tfirst_name = \"{name_key(r['tag'], r['given'])}\"", f"\tlast_name = \"{name_key(r['tag'], r['family'])}\"",
+                  *([f"\thome_region = {homes[r['key']]}"] if r['key'] in homes else []),
                   '\thistorical = yes', f"\tbirth_date = {r['birth']}", f"\tfemale = {'yes' if r['female'] else 'no'}"]
+        if faces.dna_key(r['key']):
+            lines.append(f"\tdna = {faces.dna_key(r['key'])}")
         k = r['kind']
         if k == 'P':
             lines.append('\trole = politician')

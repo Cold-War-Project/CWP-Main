@@ -1,0 +1,178 @@
+﻿# Who draws which of the mod's own hats (gene cwp_hats): one place, so that the entries in portrait_modifiers/cwp_headgear.txt
+# exclude each other. The game takes the entry with the highest weight; how many wear the hat stands in the gene template.
+# Table: docs/agents/areas/clothes.md, Hats.
+
+# Culture scope. Latin America and the Caribbean: the panama leads there.
+cwp_portrait_culture_hat_tropics = {
+	OR = {
+		cwp_portrait_culture_latin_american = yes
+		this = cu:afro_caribbean
+		this = cu:afro_caribeno
+		this = cu:afro_antillean
+		this = cu:afro_brazilian
+	}
+}
+
+# Culture scope. Where the ushanka is worn.
+cwp_portrait_culture_hat_north = {
+	OR = {
+		cwp_portrait_culture_east_slavic = yes
+		has_discrimination_trait = heritage_mongolian
+	}
+}
+
+# Invented civilian men, none who may be in a field jacket. Historical people get a hat by name only.
+cwp_portrait_hat_character = {
+	cwp_portrait_character_civilian = yes
+	cwp_portrait_character_adult_male = yes
+	cwp_portrait_field_dress = no
+	cwp_portrait_field_wearer = no
+	scope:character ?= {
+		is_historical = no
+	}
+}
+
+# Felt hats of the West to 1964: homburg and fedora for older politicians, the fedora alone for the others.
+cwp_portrait_hat_character_felt = {
+	cwp_portrait_hat_character = yes
+	cwp_portrait_era_hats_trigger = yes
+	cwp_portrait_character_western = yes
+	scope:character ?= {
+		culture = {
+			cwp_portrait_culture_hat_tropics = no
+		}
+	}
+}
+
+cwp_portrait_hat_character_statesman = {
+	cwp_portrait_hat_character_felt = yes
+	cwp_portrait_character_business = no
+	scope:character ?= {
+		has_role_of_type = politician
+		age > 40
+	}
+}
+
+cwp_portrait_hat_character_man = {
+	cwp_portrait_hat_character_felt = yes
+	cwp_portrait_hat_character_statesman = no
+	scope:character ?= {
+		NOT = { is_interest_group_type = ig_rural_folk }
+	}
+}
+
+cwp_portrait_hat_character_winter = {
+	cwp_portrait_hat_character = yes
+	cwp_portrait_era_winter_trigger = yes
+	cwp_portrait_character_regional_dress = no
+	scope:character ?= {
+		culture = {
+			cwp_portrait_culture_hat_north = yes
+		}
+	}
+}
+
+cwp_portrait_hat_character_tropics = {
+	cwp_portrait_hat_character = yes
+	scope:character ?= {
+		culture = {
+			cwp_portrait_culture_hat_tropics = yes
+		}
+	}
+}
+
+# Pops. The well-off and officials, then the other townspeople.
+cwp_portrait_hat_pop_statesman = {
+	scope:pop ?= {
+		OR = {
+			is_pop_type = aristocrats
+			is_pop_type = capitalists
+			is_pop_type = bureaucrats
+		}
+	}
+}
+
+cwp_portrait_hat_pop_man = {
+	scope:pop ?= {
+		OR = {
+			is_pop_type = clerks
+			is_pop_type = engineers
+			is_pop_type = shopkeepers
+			is_pop_type = academics
+		}
+	}
+}
+
+cwp_portrait_hat_pop_felt = {
+	cwp_portrait_era_hats_trigger = yes
+	cwp_portrait_pop_western = yes
+	scope:pop ?= {
+		culture = {
+			cwp_portrait_culture_hat_tropics = no
+		}
+	}
+	OR = {
+		cwp_portrait_hat_pop_statesman = yes
+		cwp_portrait_hat_pop_man = yes
+	}
+}
+
+# Leaves out those who draw a hat of their people (cwp_slavic_rural_headgear, cwp_mongol_headgear).
+cwp_portrait_hat_pop_winter = {
+	cwp_portrait_era_winter_trigger = yes
+	cwp_portrait_pop_military = no
+	cwp_portrait_pop_clergy = no
+	scope:pop ?= {
+		culture = {
+			cwp_portrait_culture_hat_north = yes
+		}
+	}
+	NOR = {
+		AND = {
+			has_dlc_feature = ip5_cosmetics
+			cwp_portrait_pop_poor = yes
+			cwp_portrait_era_hats_trigger = yes
+			scope:pop ?= {
+				culture = {
+					cwp_portrait_culture_east_slavic = yes
+				}
+			}
+		}
+		AND = {
+			OR = {
+				cwp_portrait_pop_rural = yes
+				cwp_portrait_pop_upper = yes
+			}
+			scope:pop ?= {
+				culture = {
+					has_discrimination_trait = heritage_mongolian
+				}
+			}
+		}
+	}
+}
+
+cwp_portrait_hat_pop_tropics = {
+	cwp_portrait_pop_military = no
+	cwp_portrait_pop_clergy = no
+	scope:pop ?= {
+		culture = {
+			cwp_portrait_culture_hat_tropics = yes
+		}
+	}
+	game_date < 1970.1.1
+}
+
+# Soldiers follow their country, not their own people: a Kazakh in the Soviet army has the ushanka too.
+cwp_portrait_hat_pop_soldier_winter = {
+	cwp_portrait_era_winter_trigger = yes
+	cwp_portrait_uniform_communist = yes
+	cwp_portrait_pop_soldier = yes
+	scope:pop ?= {
+		owner ?= {
+			any_primary_culture = {
+				cwp_portrait_culture_hat_north = yes
+			}
+		}
+	}
+}
