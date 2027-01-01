@@ -64,6 +64,7 @@ SPARED = {"bg_mining", "bg_fossil_fuels"}
 SPARED_GOODS = {"explosives", "pharmaceuticals"}      # small industries that mines and hospitals need
 SPARED_SHARE = 1 / 3      # of the ordinary blocks' cut
 SPARED_CAP = 0.5
+BLOCK_CUT = 0.65
 SOLDIERS = "bg_military"
 FOUNDING = 5      # levels in one state that the engine needs to found a company
 KEEP_LOSS = 0.10
@@ -71,7 +72,7 @@ MARKETS = os.path.join(os.path.dirname(__file__), "workforce_markets_1946.tsv")
 ROUNDS = 12
 PRICE_RANGE = 0.75        # the engine's: a price runs from 25% to 175% of the base price
 # WEIGHTS: exp(-PRICE_PULL x (price - 1)) x (the country's median / value per worker) ^ VALUE_PULL
-PRICE_PULL, VALUE_PULL = 3.0, 1.0
+PRICE_PULL, VALUE_PULL = 2.0, 0.5
 WEIGHT_MIN, WEIGHT_MAX = 0.2, 3.0
 POP_DEMAND = 0.95         # what pops still buy with fewer of them at work
 GROW = 1.0
@@ -287,14 +288,19 @@ def spared(rec, row, chain):
 def cut(blocks, want):
     """Levels off each block so that about `want` jobs go. A block is (base, least, jobs a level,
     spared, weight). Everything shrinks together by its weight, then whole levels go by largest remainder."""
-    def off_at(f):
-        return [min(b * (min(SPARED_CAP, f * w * SPARED_SHARE) if s else min(1.0, f * w)), b - m)
-                for b, m, _, s, w in blocks]
-    lo, hi = 0.0, 1 / (SPARED_SHARE * WEIGHT_MIN)
+    def off_at(f, most):
+        out = []
+        for b, m, _, s, w in blocks:
+            part = min(most, 1 - (1 - f) ** w)
+            out.append(min(b * (min(SPARED_CAP, part * SPARED_SHARE) if s else part), b - m))
+        return out
+    # no ordinary block loses more than BLOCK_CUT, unless the state is so overfull that this does not free enough
+    most = BLOCK_CUT if sum(x * b[2] for x, b in zip(off_at(1.0, BLOCK_CUT), blocks)) >= want else 1.0
+    lo, hi = 0.0, 1.0
     for _ in range(40):
         f = (lo + hi) / 2
-        lo, hi = (f, hi) if sum(x * b[2] for x, b in zip(off_at(f), blocks)) < want else (lo, f)
-    exact = off_at(hi)
+        lo, hi = (f, hi) if sum(x * b[2] for x, b in zip(off_at(f, most), blocks)) < want else (lo, f)
+    exact = off_at(hi, most)
     off = [int(x) for x in exact]
     left = want - sum(o * b[2] for o, b in zip(off, blocks))
     for i in sorted(range(len(blocks)), key=lambda i: off[i] - exact[i]):
@@ -364,17 +370,20 @@ class Market:
             for k in st["blocks"]:
                 n = k.n
                 if st["jobs0"] > st["room"]:    # where jobs went, what stays is fully staffed
-                    n = min(k.b, k.n / max(0.3, self.manned.get((st["tag"], k.row.building), 1.0))) if k.n < k.b else k.n
+                    n /= max(0.5, self.manned.get((st["tag"], k.row.building), 1.0))
                 if n != k.b:
                     self.add(st["tag"], k.row.id, n - k.b, supply, needs)
         out = {}
         for key, r in self.rows.items():
             made = r["supply"] / r["recipe_supply"] if r["recipe_supply"] else 1.0
             used = r["needs"] / r["recipe_needs"] if r["recipe_needs"] else 1.0
-            wanted = r["supply"] * (1 + (r["price"] - 1) / PRICE_RANGE)
+            x = (r["price"] - 1) / PRICE_RANGE      # the engine's (buy - sell) / the smaller of the two
+            wanted = r["supply"] * (1 + x) if x >= 0 else r["supply"] / (1 - x)
+            brought = max(0.0, r["needs"] - wanted)    # imports that the buildings' own supply doesn't show
             wanted = max(0.0, wanted - r["needs"]) * POP_DEMAND + needs[key] * used
-            s = supply[key] * made
-            out[key] = 1 + PRICE_RANGE * max(-1.0, min(1.0, wanted / s - 1)) if s > 0 else 1 + PRICE_RANGE
+            s = supply[key] * made + brought
+            x = (wanted - s) / min(wanted, s) if min(wanted, s) > 0 else (1.0 if wanted > s else -1.0)
+            out[key] = 1 + PRICE_RANGE * max(-1.0, min(1.0, x))
         return out
 
     def value(self, k, price):
