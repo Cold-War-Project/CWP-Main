@@ -63,11 +63,11 @@ Illinois, New Jersey and Pennsylvania: predicted 0.96 and 1.07. Cars stay short 
 market with waiting lists.
 
 **Run of 6f6c5e59f to January 1950** (1 Jan 2027): US GDP 945 billion in February 1946, 1,120 in December, 1,168 in January 1950 (real 1,456; 1,255 in e7a6b0dcc without the smaller
-workforce). So the smaller workforce costs about 7%, close to its first-year 8.5%. The stall after 1947 is older: in both runs almost no factories were added, because investors' batches piled onto a few
+workforce). So the smaller workforce costs about 7%, close to its first-year 8.5%. The stall after 1947 is older: in both runs almost no factories were added. The likely cause: investors' batches piled onto a few
 glutted goods (performance-trade.md, "Batches of private construction"). Peasants grew from 4.9 to 11.5 million for want of new workplaces; factories were fully staffed.
 
 Small arms stayed at +45 to +61% although New York got 24 levels: households split their luxury spending by what is on offer, so more guns meant more buyers. Their weight in
-`popneed_luxury_items` went from 0.75 to 0.4 (calculated for the USA in January 1950: about +7%). The log line about Arkansas's oil rigs is the game's own depletion of oil fields.
+`popneed_luxury_items` went from 0.75 to 0.4 (calculated for the USA in January 1950: about +7%; other countries and the start balance tool were not rerun). The log line about Arkansas's oil rigs is the game's own depletion of oil fields.
 
 - Late game: in those runs only 57 to 73% of Americans in the workforce had a paid job in 1991, so the smaller workforce should first
   take away farmers on their own land, and cost the USA less late output than on 0.3.3. A guess until a run shows it.

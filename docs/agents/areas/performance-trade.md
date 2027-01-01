@@ -106,10 +106,11 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
 - **Batches follow profits since 1 Jan 2027** (not run yet). In the run of 6f6c5e59f the batches copied whatever the AI ordered first, the government's orders too. American electronics went
   from 45 to 118 levels while their price fell from 1.15 to 0.55 of base, steel gained 63 levels for less value added, and 49 aircraft levels (535 profit a level) took two thirds of the private
   building work in January 1950. Glass (+42%), cement (+36%), cars and radios got next to nothing. In e7a6b0dcc American factories and mines went from 6,328 to 6,379 levels in three years. Now:
-  - a building needs 800 weekly profit a level for a batch (in 1991 about four fifths of the eligible levels pass, in 1946 two fifths of the world's);
-  - otherwise, at most once a week per country, one factory, mine or well with 1,500 a level gets the batch instead;
-  - a batch stays near a tenth of the country's industry, and an industry under 500 levels waits 180 days for the next one.
-  Script orders still never belong to companies. Check in a run: private queue length, the idle pool, electronics and steel prices, and speed.
+  - a batch needs 400 weekly profit a level and a price of at least 90% of base for the main product (power plants and railways have no market price and skip that). Steel, engines and aircraft in the USA of January 1950 fail on price;
+  - otherwise, at most once a week per country, a random factory, mine or well that makes 1,000 a level and passes the same price test gets the batch. In a player's country too: it is the investors' own money;
+  - the second and third steps of a batch need 90 and 190 levels of the industry in the country, and an industry under 500 levels waits 60 days for its next batch.
+  The numbers are in `cwp_invest_values.txt`. In e7-1991 about a third of the world's levels in eligible buildings pass profit and price (42% at a limit of 85%, 29% at 95%), so a long run must show that rich countries don't pile up
+  idle pools; if they do, lower `cwp_invest_glut` or `cwp_invest_wait_days` first. Script orders still never belong to companies. Also check electronics and steel prices, and speed.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
 - **Timed 26 Dec 2026** (05d55c57d; one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):
