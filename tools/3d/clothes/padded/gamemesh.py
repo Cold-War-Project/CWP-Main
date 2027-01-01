@@ -1,6 +1,9 @@
 """The padded suit's mesh, with lapels that run straight to the button on a wide chest too, and without the triangles that sewing in the
 sleeves leaves without an area."""
+from types import SimpleNamespace
+
 import numpy as np
+from scipy.spatial import cKDTree
 
 from form import BREAK_Y
 from occlusion import cast
@@ -9,7 +12,7 @@ from stand import step
 
 # the armholes sit further out than on the other suits, the skin behind the armpit where it always is: what goes with the arm there reaches inwards
 like(globals(), PIT=((-0.7, -0.6, 0), (3.8, 4.4, 3.4)))
-_build, _seated, _tie_back, _settle, _elbows = build, seated, tie_back, settle, elbows
+_build, _seated, _tie_back, _settle, _elbows, _join, _weights = build, seated, tie_back, settle, elbows, join, weights
 # The lapel's roll on a wide chest: by this share it goes along where the chest pushes it further out than the neck does; over so many cm below
 # the gorge that begins. Up to so many cm above the break it is as the common file has it, and from there on it takes so many to get straight.
 ROLL = 0.33, 9.0, (1.5, 10.0)
@@ -20,6 +23,8 @@ STOUT, BOW, CLEAR_OF = ("fat",), 14, 0.16
 # roll. On the others the inner side stays close: further off, one looked in between the two collars at bare skin.
 OFF_BAND, CLOSE = dict(fat=(0.53, 1.25, 0.62), infant=(0.34, 0, 0)), (0.20, 0, 0)
 
+# By this share the left front lies closer to the right one beside the lower button on the other builds than on the plain one.
+CLOSER = 0.45
 # The seam at the trousers' seat, always under the jacket, runs further in: with the legs apart it came out through the back. Height, how far.
 SEAT = 84.5, 1.4
 # The lower button: so many cm above its middle it hangs on the cloth, and so much further out than it was sewn.
@@ -28,6 +33,12 @@ HANGS = 0.3, 0.10
 # the arm moves. The middle of the place, its reach. Not the sleeve: with an arm raised to the hat the skin under it came out then.
 PEC = (16.4, 125.5, -8.6), (2.4, 4.5, 3.2)
 _pull = pull
+# The armhole's front corner goes more with the sleeve than with the front. Half and half, as elsewhere along the seam, it hung down as a point with a dark
+# nook behind it when the arm was raised. The front beside it goes along, less and less over a few centimetres: when it stayed behind with the chest, a stout
+# man with his hand on the hip had a sharp notch below the armpit. And the sleeve stays behind as much in a narrow strip beside the seam: it went wholly with
+# the arm from the first centimetre on, and the tuck in between stood open, a dark pit. Not further out, or the skin of a raised arm comes out. The middle
+# of the place, its reach along the seam, the sleeve's share there, the reach on the front, the reach on the sleeve (sideways, up and down, to the back).
+CORNER, HOLES = ((17.8, 125.5, -7.5), 7.0, 0.66, 2.2, (0.9, 6.0, 3.0)), {}
 
 
 def pull(q, s, on_arm):
@@ -74,16 +85,22 @@ def straight(G, pieces):
 
 def even_edge(G):
     """A stout build drew the free edge of the left front inwards just below the roll's end and no longer at the next point: two corners between the
-    buttons. There it runs on evenly, and the cloth beside it, the facing behind it and the button on it go along."""
+    buttons. There it runs on evenly. Further down it stood a centimetre off the right front, and its shadow and the lower button's were one dark
+    smudge: on every build it lies CLOSER there than on the plain one. The cloth beside the edge, the facing behind it and the button on it go along."""
     names, q = np.array(G["names"])[G["piece"]], G["stand"]
-    edge = np.where((names == "front_l") & (G["rc"][:, 1] == 0) & (q[:, 1] < BREAK_Y + 1) & (q[:, 1] > BREAK_Y - 8))[0]
+    edge = np.where((names == "front_l") & (G["rc"][:, 1] == 0) & (q[:, 1] < BREAK_Y + 1) & (q[:, 1] > BREAK_Y - 24))[0]
     edge = edge[np.argsort(q[edge, 1])]
-    y, hole = q[edge, 1], names == "button_0"
+    y, hole, right = q[edge, 1], names == "button_0", G["tri"][names[G["tri"][:, 0]] == "front_r"]
     at = np.where(hole[:, None], q[hole].mean(0), q)                     # the button as one
     near = np.isin(names, ("front_l", "facing_l", "button_0")) * (1 - step((at[:, 0] - np.interp(at[:, 1], y, q[edge, 0])) / 7))
+    off = lambda P: cast(P[edge] + [0.6, 0, -4], np.tile([0, 0, 1.0], (len(edge), 1)), P, right, 12.0) - 4      # 8 where the fronts have parted
+    run, want = y > BREAK_Y - 8, off(G["p"])
+    both, want = want < 7.9, want * (1 - CLOSER * step((BREAK_Y - 1 - y) / 4))
     for s, (P, _) in G["shapes"].items():
-        way = P[edge, 0] - G["p"][edge, 0]
-        P[:, 0] += near * np.interp(at[:, 1], y, np.interp(y, y[[0, -1]], way[[0, -1]]) - way, left=0, right=0)
+        way = (P[edge, 0] - G["p"][edge, 0])[run]
+        P[:, 0] += near * np.interp(at[:, 1], y[run], np.interp(y[run], y[run][[0, -1]], way[[0, -1]]) - way, left=0, right=0)
+        now = off(P)
+        P[:, 2] += near * np.interp(at[:, 1], y, np.where(both & (now < 7.9), np.clip(now - want, 0, 1), 0))
 
 
 def seated(G, pieces):
@@ -137,6 +154,48 @@ def seated(G, pieces):
             P[rim] -= n * np.where(high < 1.6, np.clip(high + 0.15, 0, None), 0)[:, None]
 
 
+def join(parts, pieces, reach=0.30):
+    """The common one for front and back; a sleeve is sewn to them at its armhole alone, which is the first row of its grid. The common file sews whatever
+    comes so near: the full left sleeve hung so close to the side that one of its points was sewn to the side seam, six centimetres below the armpit, and
+    with the arm away from the body the side was drawn out into a beak."""
+    body, sleeves = ([(d, p) for d, p in zip(parts, pieces) if p.name.startswith(k)] for k in (("front", "back"), "sleeve"))
+    _join(*zip(*body), reach)
+    P = np.concatenate([d["P"] for d, _ in body])
+    for d, p in sleeves:
+        top = d["rc"][:, 0] == 0
+        far, at = cKDTree(P).query(d["P"][top])
+        assert far.max() < reach, "%s: %.2f cm between its armhole and the jacket's" % (p.name, far.max())
+        hole = P[np.unique(at)]
+        far, at = cKDTree(hole).query(d["P"])
+        near = top | (far < reach)                                   # what lies right beside one of these points falls together with it
+        d["P"][near] = hole[at[near]]
+    return parts
+
+
+def weights(q, p):
+    """As in the common file, but round an armhole's front corner the front has some of the sleeve's and the sleeve some of the front's, and along the whole
+    armhole both sides of the seam have the same: see CORNER."""
+    W = _weights(q, p)
+    at, reach, most, beside, within = CORNER
+    far = {s: np.linalg.norm(q - np.multiply(at, [s, 1, 1]), axis=1) for s in (1, -1)}
+    some = lambda name, s, m: _weights(q[m], SimpleNamespace(name=name, side=s))
+    if not p.name.startswith(("sleeve", "cuff", "trousers")):
+        for s in (1, -1):
+            k = most * np.exp(-(far[s] / beside) ** 2)[:, None]
+            m = k[:, 0] > 1e-3
+            W[m] = (1 - k[m]) * W[m] + k[m] * some("sleeve", s, m)
+    elif p.name.startswith("sleeve"):
+        k = (1 - most) * np.exp(-(((q - np.multiply(at, [p.side, 1, 1])) / within) ** 2).sum(1))[:, None]
+        m = k[:, 0] > 1e-3
+        W[m] = (1 - k[m]) * W[m] + k[m] * some("front", p.side, m)
+    if p.name.startswith(("front", "back", "sleeve")):
+        for s, hole in HOLES.items():
+            m = cKDTree(hole).query(q)[0] < 2e-3
+            k = 0.5 + (most - 0.5) * np.exp(-(far[s][m] / reach) ** 2)[:, None]
+            W[m] = (1 - k) * some("front", s, m) + k * some("sleeve", s, m)
+    return W
+
+
 def settle(parts, pieces, **how):
     """The common one, but the lower corner of each front keeps its place. There all rows of the grid meet in one point, and with nothing to hold
     them the pass pushed them out over the hem: a tooth of half a centimetre. Then the seat."""
@@ -149,6 +208,13 @@ def settle(parts, pieces, **how):
         elif p.name.startswith("trousers"):
             x, y, z = d["P"].T
             z -= SEAT[1] * np.exp(-(x / 2.5) ** 2 - ((y - SEAT[0]) / 4.0) ** 2) * (z > 3)
+        elif p.name.startswith("sleeve"):
+            HOLES[p.side] = d["P"][d["rc"][:, 0] == 0]
+            # in the tuck beside the seam the normal of a point showed away from its own triangles: the light turned over between it and the next one
+            flat = vertex_normals(d["P"], d["tri"], np.arange(len(d["P"])))
+            odd = (flat * d["N"]).sum(1) < 0
+            d["N"][odd] = flat[odd]
+            print("%s: %d normals turned to their triangles" % (p.name, odd.sum()))
     return parts
 
 
@@ -184,10 +250,14 @@ def tie_back(G):
 
 
 def build(pieces, J, X):
-    """The common mesh. Where a sleeve meets the jacket, some of its triangles have two corners on one spot: nobody sees them, they go."""
+    """The common mesh. Where a sleeve meets the jacket, some of its triangles have two corners on one spot, and two lay back to back, a fin on the sleeve:
+    they go."""
     G = _build(pieces, J, X)
     a, b, c = np.moveaxis(G["seam"][G["tri"]], 1, 0)
     tri = G["tri"][(a != b) & (b != c) & (c != a)]
+    _, same, times = np.unique(np.sort(G["seam"][tri], 1), axis=0, return_inverse=True, return_counts=True)
+    fin = (times[same.ravel()] == 2) & np.char.startswith(np.array(G["names"]), "sleeve")[G["piece"][tri[:, 0]]]
+    tri = tri[~fin]
     used = np.isin(np.arange(len(G["p"])), tri)
     new = np.cumsum(used) - 1
     print("%d triangles without an area left out, and %d points with them" % (len(G["tri"]) - len(tri), (~used).sum()))

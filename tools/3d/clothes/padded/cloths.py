@@ -1,8 +1,9 @@
-"""The five cloths of the padded suit, its ties and shirts: palettes, a smoother worsted and a fine pinstripe of its own, accessories and
-accessory variations.
+"""The five cloths of the padded suit, its ties and shirts: palettes, a smoother worsted, a fine pinstripe and a softer silk of its own,
+accessories and accessory variations.
     python3 run.py padded cloths MOD_ROOT
 
-Weaves, silks, shirtings and layouts that cwp_clothes.txt already has are named from there. What the columns of a palette mean is said in dyes.py."""
+What cwp_clothes.txt already has of weaves, figures, shirtings and layouts is named from there. What the columns of a palette mean is said in
+dyes.py; the tie's third one, which the older suits do not use, is the colour of the small figures here."""
 import struct
 import sys
 from pathlib import Path
@@ -10,27 +11,33 @@ from pathlib import Path
 import numpy as np
 
 import dds
-from dyes import LINEN, N, NAP, SILK, WOOL, gam, lin, soft, worsted  # noqa: F401  (bake.py paints for these)
+from dyes import N, NAP, SILK, WOOL, gam, lin, soft, worsted
 from export import CLOTHS, FOLDER, NAME, VARIATION
 
-PLAIN, PINSTRIPE = "cwp_wool_padded_worsted", "cwp_wool_padded_pinstripe"
+PLAIN, PINSTRIPE, SILK_ = "cwp_wool_padded_worsted", "cwp_wool_padded_pinstripe", "cwp_silk_padded_%s"
 SMOOTH = 0.6                                                         # the nap's height, as a share of the older suits'
 STRIPES, WIDTH = 9, 0.8                                              # on a tile of 13.5 cm: one every 15 mm, so many mm wide
+# The silks: figure (None: one of this suit's own) and relief. What they share is their shading, specular, metalness and roughness: on a long, wide and
+# often strong coloured tie the common silk, 0.70 and 0.52 as vanilla's, had a band of glare from the side that looked like a stripe.
+SILKS = dict(rib=("silk_rib", "silk_rib"), club=("silk_club", "silk_club"), neat=(None, "silk_club"), dots=(None, "silk_dots"), paisley=("silk_paisley", "silk_paisley"))
+SHINE = (1.0, 0.10, 0.55, 0.63)
+SMALL = dict(neat=(4, 0.110, 0.165, 0.055), dots=(5, None, 0.108, None))      # rows on a tile of 5.4 cm; radii in cm: a ring and the dot in it; a dot alone
 # weave, colour of the wool and of its figure, as they shall look
-WOOLS = dict(navy=(PLAIN, (0.108, 0.124, 0.186), None),
+WOOLS = dict(navy=(PLAIN, (0.110, 0.124, 0.174), None),
              charcoal=(PLAIN, (0.194, 0.196, 0.206), None),
              mid_grey=(PLAIN, (0.318, 0.324, 0.336), None),
-             blue_stripe=(PINSTRIPE, (0.118, 0.137, 0.200), (0.365, 0.395, 0.470)),
+             blue_stripe=(PINSTRIPE, (0.120, 0.136, 0.184), (0.365, 0.395, 0.470)),
              grey_brown=(PLAIN, (0.298, 0.262, 0.238), None))
-WHITE, BLUE = (1, 1, 0.985), (0.62, 0.72, 0.90)                      # as dyes.py has them, and why they are so deep
+WHITE, BLUE = (1, 1, 0.985), (0.62, 0.72, 0.90)                      # the same as in dyes.py, where it is said why they are so deep
 ON_WHITE, ON_BLUE, WINE = (0.52, 0.63, 0.80), (0.46, 0.58, 0.77), (0.78, 0.50, 0.53)      # their stripes
 NAVY, RED, SILVER, GOLD = (0.082, 0.100, 0.198), (0.440, 0.082, 0.080), (0.540, 0.540, 0.560), (0.600, 0.490, 0.270)
-# ties: ground, figure, second figure
-TIES = dict(burgundy=((0.262, 0.056, 0.082), SILVER, NAVY), burgundy_navy=((0.250, 0.052, 0.078), (0.095, 0.115, 0.225), GOLD),
-            navy_red=(NAVY, RED, SILVER), navy=((0.088, 0.110, 0.212), SILVER, RED), navy_gold=(NAVY, GOLD, RED),
-            red=((0.360, 0.054, 0.070), (0.105, 0.125, 0.250), GOLD), yellow=((0.500, 0.388, 0.170), (0.125, 0.150, 0.300), RED),
-            blue=((0.118, 0.168, 0.315), (0.660, 0.640, 0.560), (0.300, 0.070, 0.095)), steel=((0.230, 0.268, 0.342), (0.110, 0.135, 0.245), RED),
-            bronze=((0.285, 0.190, 0.118), (0.110, 0.125, 0.215), GOLD), green=((0.085, 0.160, 0.125), GOLD, RED))
+PEARL, STRAW, SKY = (0.460, 0.490, 0.560), (0.560, 0.450, 0.280), (0.360, 0.430, 0.600)
+# ties: ground, figure, second figure, small figures. These are light, or dark on a light ground: red ones were lost on burgundy and made navy purple.
+TIES = dict(burgundy=((0.262, 0.056, 0.082), SILVER, NAVY, PEARL), burgundy_navy=((0.250, 0.052, 0.078), (0.095, 0.115, 0.225), GOLD, SKY),
+            navy_red=(NAVY, RED, SILVER, PEARL), navy=((0.088, 0.110, 0.212), SILVER, RED, SILVER), navy_gold=(NAVY, GOLD, RED, STRAW),
+            red=((0.360, 0.054, 0.070), (0.105, 0.125, 0.250), GOLD, SILVER), yellow=((0.610, 0.530, 0.350), (0.125, 0.150, 0.300), RED, NAVY),
+            blue=((0.118, 0.168, 0.315), (0.660, 0.640, 0.560), (0.300, 0.070, 0.095), STRAW), steel=((0.230, 0.268, 0.342), (0.110, 0.135, 0.245), RED, PEARL),
+            bronze=((0.285, 0.190, 0.118), (0.110, 0.125, 0.215), GOLD, STRAW), green=((0.085, 0.160, 0.125), GOLD, RED, STRAW))
 # what goes with what, one row of the palette each: tie / shirt [stripes of the shirt, if it has any]
 WORN = dict(navy="burgundy/white red/white navy_red/white yellow/blue burgundy_navy/blue navy/white steel/white burgundy/white_wine",
             charcoal="burgundy/white navy_red/white red/blue navy/blue burgundy_navy/white yellow/white blue/white navy_gold/white_wine",
@@ -53,7 +60,7 @@ def palette(cloth):
         c[:4] = gam(lin(wool) * k / (lin(WOOL) * NAP))
         if figure:
             c[1] = gam(lin(figure) * k / (lin(WOOL) * NAP))
-        c[4:8] = gam(lin(np.array([TIES[tie][j] for j in (0, 1, 0, 2)])) / lin(SILK))
+        c[4:8] = gam(lin(np.array([TIES[tie][j] for j in (0, 1, 3, 2)])) / lin(SILK))
         c[8:12] = SHIRTS[shirt][0]
         c[9] = SHIRTS[shirt][1]
         rows.append(c)
@@ -81,6 +88,18 @@ def pinstripe(path):
     dds.save(str(path), img * 255, "DXT5")
 
 
+def small(path, rows, inner, outer, dot):
+    """Ground in red; in staggered rows the small figures in blue and, if they are rings, a dot in each in green."""
+    y, x = np.meshgrid(*[(np.arange(N) + 0.5) / N * 5.4] * 2, indexing="ij")      # cm
+    cell, img, disc = 5.4 / rows, np.zeros((N, N, 4)), lambda r, edge: 1 - soft(edge - 0.012, edge + 0.012, r)
+    img[..., 0] = 1
+    for o in (0.0, 0.5):
+        r = np.hypot(*(((k / cell + o) % 1 - 0.5) * cell for k in (x, y)))
+        img[..., 2] += disc(r, outer) - (disc(r, inner) if inner else 0)
+        img[..., 1] += disc(r, dot) if dot else 0
+    dds.save(str(path), img * 255, "DXT5")
+
+
 def accessories():
     t = "# The padded suit of about 1980 to 2004, one accessory for each cloth. Written by tools/3d/clothes/padded/cloths.py.\n"
     for c in CLOTHS:
@@ -90,14 +109,17 @@ def accessories():
 
 def variations():
     t = "# Cloth, tie and shirt of the padded suit: r = wool, g = tie, b = shirt, a is not worn. Written by tools/3d/clothes/padded/cloths.py.\n"
-    t += "# What is not defined here (silks, shirtings, layouts) is in cwp_clothes.txt.\n"
-    cloths = "gfx/models/portraits/cwp_clothes/cloths"
-    for name, colours in ((PLAIN, cloths + "/cwp_silk_rib"), (PINSTRIPE, f"{FOLDER}/{PINSTRIPE}")):
-        t += f'\npattern_textures = {{\n\tname = "{name}"\n\tcolormask = "{colours}_masks.dds"\n\tnormal = "{FOLDER}/{PLAIN}_normal.dds"\n\tproperties = "{cloths}/cwp_wool_worsted_properties.dds"\n}}\n'
+    t += "# What is not defined here (shirtings, layouts) is in cwp_clothes.txt.\n"
+    common, nap = "gfx/models/portraits/cwp_clothes/cloths/cwp_", f"{FOLDER}/{PLAIN}_normal.dds"
+    textures = [(PLAIN, common + "silk_rib_masks.dds", nap, common + "wool_worsted_properties.dds"), (PINSTRIPE, f"{FOLDER}/{PINSTRIPE}_masks.dds", nap, common + "wool_worsted_properties.dds")]
+    for tie, (figure, relief) in SILKS.items():
+        textures.append((SILK_ % tie, common + figure + "_masks.dds" if figure else f"{FOLDER}/{SILK_ % tie}_masks.dds", common + relief + "_normal.dds", f"{FOLDER}/{SILK_ % 'twill'}_properties.dds"))
+    for name, colours, normal, shine in textures:
+        t += f'\npattern_textures = {{\n\tname = "{name}"\n\tcolormask = "{colours}"\n\tnormal = "{normal}"\n\tproperties = "{shine}"\n}}\n'
     for c in CLOTHS:
         t += f'\nvariation = {{\n\tname = "{VARIATION % c}"\n'
         for tie, shirt, often in SETS:
-            rows = (("r", WOOLS[c][0], "cwp_wool_layout"), ("g", "cwp_silk_" + tie, "cwp_tie_layout"), ("b", "cwp_cotton_" + shirt, "cwp_tie_layout"), ("a", "cwp_cotton_poplin", "cwp_tie_layout"))
+            rows = (("r", WOOLS[c][0], "cwp_wool_layout"), ("g", SILK_ % tie, "cwp_tie_layout"), ("b", "cwp_cotton_" + shirt, "cwp_tie_layout"), ("a", "cwp_cotton_poplin", "cwp_tie_layout"))
             t += f"\n\tpattern = {{\n\t\tweight = {often}\n\n" + "".join(f'\t\t{k} = {{ textures = "{p}" layout = "{how}" }}\n' for k, p, how in rows) + "\t}\n"
         t += f'\n\tcolor_palette = {{ weight = 1 texture = "{FOLDER}/{VARIATION % c}_palette.dds" }}\n}}\n'
     return t
@@ -110,6 +132,9 @@ if __name__ == "__main__":
         (root / FOLDER / (VARIATION % c + "_palette.dds")).write_bytes(palette(c))
     smooth(root / FOLDER / (PLAIN + "_normal.dds"))
     pinstripe(root / FOLDER / (PINSTRIPE + "_masks.dds"))
+    for name, form in SMALL.items():
+        small(root / FOLDER / (SILK_ % name + "_masks.dds"), *form)
+    dds.save(str(root / FOLDER / (SILK_ % "twill" + "_properties.dds")), np.broadcast_to(np.array(SHINE) * 255, (N, N, 4)), "DXT5")
     for name, text in (("accessories", accessories()), ("accessory_variations", variations())):
         p = root / "gfx/portraits" / name / "cwp_clothes_padded.txt"
         p.parent.mkdir(parents=True, exist_ok=True)

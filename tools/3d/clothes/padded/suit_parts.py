@@ -2,7 +2,7 @@
 opening a shirt and a tie that reach further down than on the other suits."""
 import numpy as np
 
-from form import BREAK_Y, BUTTON_Y, EDGE_X, NECK, roll_x
+from form import BREAK_Y, BUTTON_Y, EDGE_X, roll_x
 from own import last, like
 
 POINT = np.array([14.2, 132.6])
@@ -104,15 +104,16 @@ def tie_blade():
     Y = np.repeat(y[:, None], nc, 1)
     Z = np.interp(y, *zip(*[(95, -13.9), (100, -14.9), (104, -15.8), (108, -16.5), (112, -16.8), (118, -16.8), (125, -16.25), (131, -15.55), (136, -14.75)]
                            + [(h + (top - 141.2), z) for h, z in ((138.4, -14.15), (139.6, -13.70), (140.4, -13.30), (141.2, -12.80))]))
-    Z = gaussian_filter1d(Z, 3, mode="nearest")[:, None] + 0.022 * X ** 2      # its upper end is inside the knot
+    Z = gaussian_filter1d(Z, 3, mode="nearest")[:, None] + 0.035 * X ** 2      # its upper end is inside the knot
     e = np.clip((np.abs(u) - 0.82) / 0.18, 0, 1)
     Z = Z + 0.22 * e ** 2                                                # folded edges
-    # the dimple. From one side the light of the portraits glances off its right wall: as steep as the other one it shone white, like the shirt through a slit
+    # The dimple. Seen from the wearer's right the light from behind glances off its right wall: as steep as the other one it shone white, like the
+    # shirt through a slit, and where it ran down the tie it was a pale stripe. So that wall is long and gentle, and both are gone a hand below the knot.
     a = X - sway[:, None] - 0.05
-    dim = np.exp(-(dist / 7.5) ** 1.5) * 0.52 * drape
-    Z = Z + dim[:, None] * np.exp(-(a / (np.where(a < 0, 0.95, 0.46) + np.where(a < 0, 0.080, 0.055) * dist[:, None])) ** 2)
-    for k, amp, spread in ((0.52, 0.19, 0.15), (-0.70, 0.07, 0.22)):     # pleats running out of the knot
-        Z -= drape * amp * step((dist[:, None] - 0.5) / 1.8) * np.exp(-(dist[:, None] / 9.5) ** 1.6) * np.exp(-((u[None] - k) / spread) ** 2)
+    dim = np.exp(-(dist / 6.0) ** 2) * 0.50 * drape
+    Z = Z + dim[:, None] * np.exp(-(a / (np.where(a < 0, 1.70, 0.50) + np.where(a < 0, 0.150, 0.055) * dist[:, None])) ** 2)
+    # and on the other side of it a pleat that runs out of the knot
+    Z -= drape * 0.10 * step((dist[:, None] - 0.5) / 1.8) * np.exp(-(dist[:, None] / 7.0) ** 1.6) * np.exp(-((u[None] - 0.52) / 0.15) ** 2)
     return np.stack([X, Y, Z], -1)
 
 
