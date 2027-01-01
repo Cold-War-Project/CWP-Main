@@ -292,5 +292,162 @@ cwp_econ_ai_yearly_pms = {
 				}
 			}
 		}
+
+		# 4. University Focus AI selection (Economy Rework Phase 10): align a secondary university state (or the
+		# sole university state) with national strategy or literacy needs while keeping capital research strong.
+		if = {
+			limit = {
+				any_scope_state = { has_building = building_university }
+			}
+			# Pull universities off Medical School if local healthcare is not pricey
+			every_scope_state = {
+				limit = {
+					has_building = building_university
+					is_production_method_active = { building_type = building_university production_method = pm_university_medical_school }
+					sg:healthcare = { state_goods_pricier < 0.15 }
+				}
+				activate_production_method = {
+					building_type = building_university
+					production_method = pm_university_general_research
+				}
+			}
+
+			# Low-literacy countries emphasize Teaching University on one state for workforce qualifications
+			if = {
+				limit = {
+					literacy_rate < 0.50
+					NOT = {
+						any_scope_state = {
+							is_production_method_active = { building_type = building_university production_method = pm_university_qualifications }
+						}
+					}
+				}
+				if = {
+					limit = {
+						any_scope_state = {
+							is_capital = no
+							has_building = building_university
+							is_production_method_active = { building_type = building_university production_method = pm_university_general_research }
+						}
+					}
+					random_scope_state = {
+						limit = {
+							is_capital = no
+							has_building = building_university
+							is_production_method_active = { building_type = building_university production_method = pm_university_general_research }
+						}
+						activate_production_method = {
+							building_type = building_university
+							production_method = pm_university_qualifications
+						}
+					}
+				}
+				else = {
+					random_scope_state = {
+						limit = {
+							has_building = building_university
+							is_production_method_active = { building_type = building_university production_method = pm_university_general_research }
+						}
+						activate_production_method = {
+							building_type = building_university
+							production_method = pm_university_qualifications
+						}
+					}
+				}
+			}
+			# Militarist / security strategies dedicate one non-capital university state to Defense Research when inputs are supplied
+			else_if = {
+				limit = {
+					OR = {
+						has_strategy = ai_strategy_superpower_industrial_complex
+						has_strategy = ai_strategy_territorial_expansion
+						has_strategy = ai_strategy_armed_isolationism
+						has_strategy = ai_strategy_juntaist_agenda
+						has_strategy = ai_strategy_security_agenda
+					}
+					market ?= {
+						mg:explosives ?= { has_potential_supply = yes market_goods_pricier < 0.35 }
+						mg:electronics ?= { has_potential_supply = yes market_goods_pricier < 0.35 }
+					}
+					NOT = {
+						any_scope_state = {
+							is_production_method_active = { building_type = building_university production_method = pm_university_defence_research }
+						}
+					}
+				}
+				random_scope_state = {
+					limit = {
+						is_capital = no
+						has_building = building_university
+						is_production_method_active = { building_type = building_university production_method = pm_university_general_research }
+					}
+					activate_production_method = {
+						building_type = building_university
+						production_method = pm_university_defence_research
+					}
+				}
+			}
+			# Industrial / export / reconstruction strategies dedicate one non-capital university state to Applied Science
+			else_if = {
+				limit = {
+					OR = {
+						has_strategy = ai_strategy_industrial_expansion
+						has_strategy = ai_strategy_high_value_export_economy
+						has_strategy = ai_strategy_postwar_reconstruction
+						has_strategy = ai_strategy_resource_expansion
+						has_strategy = ai_strategy_maintain_hegemony
+					}
+					market ?= {
+						mg:tools ?= { has_potential_supply = yes market_goods_pricier < 0.35 }
+					}
+					NOT = {
+						any_scope_state = {
+							is_production_method_active = { building_type = building_university production_method = pm_university_applied_science }
+						}
+					}
+				}
+				random_scope_state = {
+					limit = {
+						is_capital = no
+						has_building = building_university
+						is_production_method_active = { building_type = building_university production_method = pm_university_general_research }
+					}
+					activate_production_method = {
+						building_type = building_university
+						production_method = pm_university_applied_science
+					}
+				}
+			}
+			# Welfare / progressive / egalitarian strategies dedicate one non-capital university state to Social Sciences
+			else_if = {
+				limit = {
+					OR = {
+						has_strategy = ai_strategy_welfare_agenda
+						has_strategy = ai_strategy_progressive_agenda
+						has_strategy = ai_strategy_egalitarian_agenda
+						has_strategy = ai_strategy_human_rights_agenda
+					}
+					market ?= {
+						mg:paper ?= { has_potential_supply = yes market_goods_pricier < 0.35 }
+					}
+					NOT = {
+						any_scope_state = {
+							is_production_method_active = { building_type = building_university production_method = pm_university_social_sciences }
+						}
+					}
+				}
+				random_scope_state = {
+					limit = {
+						is_capital = no
+						has_building = building_university
+						is_production_method_active = { building_type = building_university production_method = pm_university_general_research }
+					}
+					activate_production_method = {
+						building_type = building_university
+						production_method = pm_university_social_sciences
+					}
+				}
+			}
+		}
 	}
 }
