@@ -39,6 +39,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history gaps [--table TSV] [--write]   # missing ports and railways, misplaced offices (gaps.py)
   python3 -m tools.start_history ownership [--only industry|land] [--save SAVE] [--report TSV] [--write]
                                                             # state, private and worker shares, last slice to run (ownership.py)
+  python3 -m tools.start_history methods [--table TSV] [--write]   # methods in use in 1946 (methods.py), before workforce
   python3 -m tools.start_history workforce --measure SAVE [--save-rev REV] [--table TSV]
   python3 -m tools.start_history workforce [--table TSV] [--slack 0.03] [--undo] [--write] [--report OUT.md]
                                                             # no state asks for more workers than it has (workforce.py)
@@ -643,10 +644,15 @@ def main(argv=None):
     ow.add_argument("--save", help="a first-year debug save: report bureaucracy and budget effects")
     ow.add_argument("--report")
     ow.add_argument("--write", action="store_true")
+    me = sub.add_parser("methods")
+    me.add_argument("--table")
+    me.add_argument("--write", action="store_true")
     wk = sub.add_parser("workforce")
     wk.add_argument("--measure", metavar="SAVE", help="write the table from a save of 1 January 1946")
     wk.add_argument("--save-rev", default="HEAD", help="the commit the save was made with (its bonuses)")
     wk.add_argument("--table")
+    wk.add_argument("--prices", metavar="SAVE", help="take the markets from this later save of the same start")
+    wk.add_argument("--markets", help="the market table (default workforce_markets_1946.tsv)")
     wk.add_argument("--slack", type=float, default=0.03)
     wk.add_argument("--undo", action="store_true", help="give every level back")
     wk.add_argument("--write", action="store_true")
@@ -750,6 +756,9 @@ def main(argv=None):
     if args.cmd == "gaps":
         from . import gaps
         return gaps.cmd_gaps(args)
+    if args.cmd == "methods":
+        from . import methods
+        return methods.cmd_methods(args)
     if args.cmd == "workforce":
         from . import workforce
         return workforce.cmd_workforce(args)

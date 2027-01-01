@@ -15,11 +15,14 @@ excess levels off.
 2. The pass predicts each state's workforce with the bonuses the tree has now: people x (workforce / people + the
    change in the law's and the institution's bonus). Peasants are the buffer, so only the other jobs count.
 3. Where the jobs pass (1 - slack) x that workforce, the movable blocks of the state shrink: manufacturing, extraction,
-   agriculture, plantations, fossil fuels and services. All ordinary blocks lose the same share. SPARED blocks lose a
+   agriculture, plantations, fossil fuels and services. SPARED blocks lose a
    third of that share and never more than half: mines, oil and gas, military goods, explosives, medicines, and
    services that a state cannot buy elsewhere. They free few workers, and the rest of the country needs them. A block
    also keeps the levels of a start company, one for each other owner, and, if it is the country's largest of its
    type, the level that a generic company type asks for, and the five that the engine needs to found any company.
+   Ordinary blocks don't all lose the same: what runs short in the owner's market and what makes much per worker loses
+   less (WEIGHTS below). The prices after the cut are predicted from the save's prices, supply and industry demand
+   (workforce_markets_1946.tsv), and the weights are found in ROUNDS passes.
    Never moved: power plants, government, military, ports, railways, trade centers, construction, banks, company
    buildings, monuments, and blocks under an explicit lock (locks.tsv). As with the shares rule, the blame rule does
    not apply. Jobs that the history does not place shrink by the ordinary share, because the game sizes them to the
@@ -38,6 +41,7 @@ from __future__ import annotations
 import collections
 import csv
 import glob
+import math
 import os
 import re
 import subprocess
@@ -63,6 +67,13 @@ SPARED_CAP = 0.5
 SOLDIERS = "bg_military"
 FOUNDING = 5      # levels in one state that the engine needs to found a company
 KEEP_LOSS = 0.10
+MARKETS = os.path.join(os.path.dirname(__file__), "workforce_markets_1946.tsv")
+ROUNDS = 12
+PRICE_RANGE = 0.75        # the engine's: a price runs from 25% to 175% of the base price
+# WEIGHTS: exp(-PRICE_PULL x (price - 1)) x (the country's median / value per worker) ^ VALUE_PULL
+PRICE_PULL, VALUE_PULL = 3.0, 1.0
+WEIGHT_MIN, WEIGHT_MAX = 0.2, 3.0
+POP_DEMAND = 0.95         # what pops still buy with fewer of them at work
 GROW = 1.0
 NOTE = re.compile(r"; workforce ([-+]\d+) from (\d+)")
 COLS = ["state", "tag", "people", "workforce", "law", "health", "law_bonus", "health_bonus", "other_jobs", "soldiers",
@@ -152,6 +163,7 @@ def cmd_measure(args):
             soldiers[st, tg] += more
     rows = [[st, tg, people[st, tg], force[st, tg], law.get(tg, ""), level[tg], laws.get(law.get(tg), 0.0), health,
              other[st, tg], soldiers[st, tg], filled[st, tg], infra.get((st, tg), 0.0)] for st, tg in sorted(people)]
+    measure_markets(args, rec)
     with open(args.table or TABLE, "w", encoding="utf-8", newline="\n") as f:
         f.write("# Written by `python3 -m tools.start_history workforce --measure` from a save of 1 January 1946.\n")
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
@@ -160,6 +172,68 @@ def cmd_measure(args):
     print(f"{len(rows)} states and owners, {sum(people.values()) / 1e6:.0f}M people, "
           f"{sum(force.values()) / sum(people.values()):.1%} in the workforce")
     return 0
+
+
+def measure_markets(args, rec):
+    """Price, supply and industry demand by market and good, and what the history's recipes give for both. --prices names
+    a later save of the same start (1 February): on the first day prices have not moved yet."""
+    from ..econ_bench.save import db_entries, field, fnum, read_text, top_section
+    text = read_text(args.prices or args.measure)
+    tag = {i: field(b, "definition") for i, b in db_entries(top_section(text, "country_manager"))}
+    states = {i: tag.get(field(b, "country")) for i, b in db_entries(top_section(text, "states"))}
+    order = [n.key for p in sorted(glob.glob(os.path.join(args.root, "common/goods/*.txt")))
+             for n in P.parse_tree(open(p, encoding="utf-8-sig").read()) if n.kind == "block"]
+    ids, members = {}, collections.defaultdict(list)
+    for i, b in db_entries(top_section(text, "country_manager")):
+        if tag[i] and field(b, "market"):
+            ids[tag[i]] = field(b, "market")
+            members[field(b, "market")].append((float(field(b, "market_capital", default=0) or 0), tag[i]))
+    side = re.compile(r"(\d+)=\{\s*value=([-\d.]+)")
+    sold = collections.defaultdict(lambda: [0.0] * 6)      # sales, sold, supply, needs, recipe supply, recipe needs
+
+    def where(t, good):
+        return (t if rec.local(good) else names.get(ids.get(t), t)), good
+    flows, size, manned = [], collections.Counter(), collections.defaultdict(lambda: [0.0, 0.0])
+    for _, b in db_entries(top_section(text, "building_manager")):
+        t = states.get(field(b, "state"))
+        if t:
+            size[t] += fnum(b, "goods_sales")
+            manned[t, field(b, "building")][0] += fnum(b, "staffing")
+            manned[t, field(b, "building")][1] += fnum(b, "levels")
+            pair = []
+            for name in ("output_goods", "input_goods"):
+                m = re.search(r"\n\t" + name + r"=\{(.*?)\n\t\}", b, re.S)
+                pair.append({order[int(g)]: float(v) for g, v in side.findall(m.group(1))} if m else {})
+            flows.append((t, fnum(b, "goods_sales"), *pair))
+    names = {m: max((size[t], t) for _, t in xs)[1] for m, xs in members.items()}    # a market goes by its largest member
+    for t, sales, outs, ins in flows:
+        for i, goods in ((2, outs), (3, ins)):
+            for g, v in goods.items():
+                sold[where(t, g)][i] += v
+        if len(outs) == 1:
+            (g, v), = outs.items()
+            sold[where(t, g)][0] += sales
+            sold[where(t, g)][1] += v
+    for bf in P.parse_all(args.root):
+        for r in bf.rows:
+            if r.building and r.levels:
+                ins, outs = rec.recipe(r.building, r.pms)
+                for i, goods in ((4, outs), (5, ins)):
+                    for g, v in goods.items():
+                        sold[where(r.owner, g)][i] += v * r.levels
+    placed = {(r.owner, r.building) for bf in P.parse_all(args.root) for r in bf.rows}
+    with open(args.markets or MARKETS, "w", encoding="utf-8", newline="\n") as f:
+        f.write("# Written by `workforce --measure`. Price: share of the base price that producers get. A row without a good says\n"
+                "# which market a country is in (named after its largest member); local goods have a row per country. A row with a\n"
+                "# building gives the share of its levels that had staff, where under 97%.\n")
+        w = csv.writer(f, delimiter="\t", lineterminator="\n")
+        w.writerow(["tag", "market", "good", "price", "supply", "needs", "recipe_supply", "recipe_needs"])
+        w.writerows([t, names[m], "-", "", "", "", "", ""] for t, m in sorted(ids.items()))
+        w.writerows([t, "-", b, round(x[0] / x[1], 3), "", "", "", ""] for (t, b), x in sorted(manned.items())
+                    if (t, b) in placed and x[0] < 0.97 * x[1])
+        for (m, g), x in sorted(sold.items()):
+            cost = rec.goods.get(g, {}).get("cost")
+            w.writerow(["", m, g, round(x[0] / x[1] / cost, 3) if x[1] and cost else 1.0] + [round(v, 1) for v in x[2:]])
 
 
 def load(path):
@@ -212,10 +286,11 @@ def spared(rec, row, chain):
 
 def cut(blocks, want):
     """Levels off each block so that about `want` jobs go. A block is (base, least, jobs a level,
-    spared). Everything shrinks together, then whole levels go by largest remainder."""
+    spared, weight). Everything shrinks together by its weight, then whole levels go by largest remainder."""
     def off_at(f):
-        return [min(b * (min(SPARED_CAP, f * SPARED_SHARE) if s else min(1.0, f)), b - m) for b, m, _, s in blocks]
-    lo, hi = 0.0, SPARED_CAP / SPARED_SHARE
+        return [min(b * (min(SPARED_CAP, f * w * SPARED_SHARE) if s else min(1.0, f * w)), b - m)
+                for b, m, _, s, w in blocks]
+    lo, hi = 0.0, 1 / (SPARED_SHARE * WEIGHT_MIN)
     for _ in range(40):
         f = (lo + hi) / 2
         lo, hi = (f, hi) if sum(x * b[2] for x, b in zip(off_at(f), blocks)) < want else (lo, f)
@@ -223,7 +298,7 @@ def cut(blocks, want):
     off = [int(x) for x in exact]
     left = want - sum(o * b[2] for o, b in zip(off, blocks))
     for i in sorted(range(len(blocks)), key=lambda i: off[i] - exact[i]):
-        b, m, j, _ = blocks[i]
+        b, m, j = blocks[i][:3]
         if left >= j / 2 and off[i] < b - m and exact[i] > off[i]:
             off[i] += 1
             left -= j
@@ -250,6 +325,88 @@ class Block:
 
     def __init__(self, bf, row, b, jobs, m, spare):
         self.bf, self.row, self.b, self.n, self.jobs, self.m, self.spare = bf, row, b, b, jobs, m, spare
+        self.weight = 1.0
+
+
+class Market:
+    """Prices after the cut, from the save's prices. Supply and industry demand follow the recipes; the save says how
+    much a level really made (throughput, staffing)."""
+
+    def __init__(self, rec, files, base, path):
+        self.rec, self.rows, self.market, self.recipes, self.manned = rec, {}, {}, {}, {}
+        with open(path, encoding="utf-8") as f:
+            for r in csv.DictReader((x for x in f if not x.startswith("#")), delimiter="\t"):
+                if r["good"] == "-":
+                    self.market[r["tag"]] = r["market"]
+                elif r["market"] == "-":
+                    self.manned[r["tag"], r["good"]] = float(r["price"])
+                else:
+                    self.rows[r["market"], r["good"]] = {k: float(r[k]) for k in (
+                        "price", "supply", "needs", "recipe_supply", "recipe_needs")}
+        self.supply, self.needs = collections.Counter(), collections.Counter()
+        for bf in files:
+            for r in bf.rows:
+                if r.building and r.levels:
+                    self.recipes[r.id] = rec.recipe(r.building, r.pms)
+                    self.add(r.owner, r.id, base[r.id], self.supply, self.needs)
+
+    def where(self, tag, good):
+        return (tag if self.rec.local(good) else self.market.get(tag, tag)), good
+
+    def add(self, tag, rid, n, supply, needs):
+        for side, goods in ((needs, self.recipes[rid][0]), (supply, self.recipes[rid][1])):
+            for g, v in goods.items():
+                side[self.where(tag, g)] += v * n
+
+    def prices(self, states):
+        supply, needs = self.supply.copy(), self.needs.copy()
+        for st in states:
+            for k in st["blocks"]:
+                n = k.n
+                if st["jobs0"] > st["room"]:    # where jobs went, what stays is fully staffed
+                    n = min(k.b, k.n / max(0.3, self.manned.get((st["tag"], k.row.building), 1.0))) if k.n < k.b else k.n
+                if n != k.b:
+                    self.add(st["tag"], k.row.id, n - k.b, supply, needs)
+        out = {}
+        for key, r in self.rows.items():
+            made = r["supply"] / r["recipe_supply"] if r["recipe_supply"] else 1.0
+            used = r["needs"] / r["recipe_needs"] if r["recipe_needs"] else 1.0
+            wanted = r["supply"] * (1 + (r["price"] - 1) / PRICE_RANGE)
+            wanted = max(0.0, wanted - r["needs"]) * POP_DEMAND + needs[key] * used
+            s = supply[key] * made
+            out[key] = 1 + PRICE_RANGE * max(-1.0, min(1.0, wanted / s - 1)) if s > 0 else 1 + PRICE_RANGE
+        return out
+
+    def value(self, k, price):
+        """Value added of a level at these prices, as far as the recipe goes."""
+        ins, outs = self.recipes[k.row.id]
+        return sum(sign * n * self.rec.goods.get(g, {}).get("cost", 0.0) * price.get(self.where(k.row.owner, g), 1.0)
+                   for sign, side in ((1, outs), (-1, ins)) for g, n in side.items())
+
+    def weigh(self, states):
+        price = self.prices(states)
+        sizes = collections.defaultdict(list)
+        for st in states:
+            for k in st["blocks"]:
+                k.worth = max(self.value(k, price) / k.jobs, 1e-6)
+                sizes[st["tag"]].append((k.worth, k.b * k.jobs))
+        median = {}
+        for tag, xs in sizes.items():
+            half, total = sum(j for _, j in xs) / 2, 0.0
+            for v, j in sorted(xs):
+                total += j
+                if total >= half:
+                    median[tag] = v
+                    break
+        for st in states:
+            for k in st["blocks"]:
+                good = self.rec.main_good(k.row.building, k.row.pms)
+                p = price.get(self.where(st["tag"], good), 1.0) if good else 1.0
+                w = math.exp(-PRICE_PULL * (p - 1)) * (median[st["tag"]] / k.worth) ** VALUE_PULL
+                if k.spare:
+                    w = min(w, 1.0)    # a glut is no reason to cut what a state cannot buy elsewhere
+                # halfway, so that it settles
+                k.weight = (k.weight * min(WEIGHT_MAX, max(WEIGHT_MIN, w))) ** 0.5
 
 
 def move(states, rec, caps, files, use):
@@ -275,7 +432,7 @@ def move(states, rec, caps, files, use):
             best = None
             for st, k in blocks:
                 key = caps.key(k.row.state, k.row.owner, building)
-                if (k.n < k.b or k.n + 1 > k.b * (1 + GROW) or st["spare"] < k.jobs or infra > max(0.0, st["infra_room"])
+                if (k.n < k.b or k.n + 1 > k.b * (1 + GROW) or st["spare"] < k.jobs or infra > max(0.0, st["infra_left"])
                         or (key is not None and used[key] >= caps.cap(key))):
                     continue
                 if best is None or st["spare"] > best[0]["spare"]:
@@ -285,7 +442,7 @@ def move(states, rec, caps, files, use):
             st, k, key = best
             k.n += 1
             st["spare"] -= k.jobs
-            st["infra_room"] -= infra
+            st["infra_left"] -= infra
             used[key] += 1
             short -= 1
 
@@ -343,16 +500,36 @@ def cmd_workforce(args):
                 put(bf, r, b)    # an older rule may have changed it
         other = t["other_jobs"] - t["soldiers"]
         jobs0 = fixed + other + sum(k.b * k.jobs for k in blocks)
-        if jobs0 > room and not args.undo:
-            # the unplaced jobs count as one more ordinary block, in units of one job
-            off = cut([(k.b, k.m, k.jobs, k.spare) for k in blocks] + [(other, 0, 1.0, False)], jobs0 - room)
-            other -= off.pop()
-            for k, n in zip(blocks, off):
-                k.n -= n
-        states.append({**t, "work": work, "room": room, "blocks": blocks, "jobs0": jobs0, "still": fixed + other,
-                       "spare": room - jobs0})
-    if not args.undo:
-        move(states, rec, GD.Caps(args.root), files, infra_use(args.root))
+        states.append({**t, "work": work, "room": room, "blocks": blocks, "jobs0": jobs0, "fixed": fixed,
+                       "other": other})
+    caps, use = GD.Caps(args.root), infra_use(args.root)
+    market = Market(rec, files, base, args.markets or MARKETS)
+
+    def fit():
+        for st in states:
+            for k in st["blocks"]:
+                k.n = k.b
+            other = st["other"]
+            if st["jobs0"] > st["room"]:
+                # the unplaced jobs count as one more ordinary block, in units of one job
+                off = cut([(k.b, k.m, k.jobs, k.spare, k.weight) for k in st["blocks"]]
+                          + [(other, 0, 1.0, False, 1.0)], st["jobs0"] - st["room"])
+                other -= off.pop()
+                for k, n in zip(st["blocks"], off):
+                    k.n -= n
+            st["still"] = st["fixed"] + other
+            st["spare"] = st["room"] - st["jobs0"]
+            st["infra_left"] = st["infra_room"]
+        move(states, rec, caps, files, use)
+
+    if args.undo:
+        for st in states:
+            st["still"] = st["fixed"] + st["other"]
+    else:
+        for _ in range(ROUNDS):
+            fit()
+            market.weigh(states)
+        fit()
 
     by_tag = collections.defaultdict(lambda: [0.0] * 7)
     value = collections.defaultdict(lambda: [0.0, 0.0])
