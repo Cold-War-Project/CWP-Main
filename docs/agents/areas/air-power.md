@@ -56,7 +56,7 @@ At every step superiority adds 5% morale damage, supremacy 10% and 5% defense, a
 
 ## To check in game
 
-Seen in the launch of 1 January 2027 (1946, USA against Mexico): the modifier reaches the troops in battle, and steps 1, 3 and 5 replace each other with the right numbers. The battle panel credits the general with +20% offense: 10% from Air Supremacy and 10% from the vanilla order Advance. Devastation of the front state after two months was 15.2% and 15.4% with the modifier, 11.4% without it in a war that went differently: likely working, one pair. A third more in total fits, because the modifier multiplies only what our own troops cause. Not seen yet: the enemy's modifier, the battle conditions, half strength.
+Seen in the launch of 1 January 2027 (1946, USA against Mexico): the modifier reaches the troops in battle, and steps 1, 3 and 5 replace each other with the right numbers. The battle panel credits the general with +20% offense: 10% from Air Supremacy and 10% from the vanilla order Advance. Devastation of the front state after two months was 15.2% and 15.4% with the modifier, 11.4% without it in a war that went differently: likely working, one pair. A third more in total fits, because the modifier multiplies only what our own troops cause. Two later launches the same day: full strength between Iraq and Syria, half strength between the two Chinas, and the enemy's modifier, all with the right numbers. Not seen yet: the battle conditions.
 
 1. Air Base panel: the three numbers and their hover texts fit; the icon (the airfield with a jet, `cwp_air_base.dds`; the strategic air base has the airfield with the radiation sign).
 2. The numbers scale with levels and staffing, and read back on the state (`cwp_air_rw`, `_wg`, `_ad`).
