@@ -270,7 +270,7 @@ f07804f9b for the S1 re-run. Trade centres sized by cd184ab9d stay locked.
 
 Findings to carry forward:
 
-- **The USA anchor holds** (predicted 1.01): relocations keep national totals, so they move GDP only through the farm,
+- **The USA anchor holds** (predicted 1.01; the workforce pass of Dec 2026 lowers it, see workforce.md): relocations keep national totals, so they move GDP only through the farm,
   fishing and wine rows. Agriculture with forestry and fishing reaches ~5% of GDP; farms alone ~3% (the judge's 5% is
   not met), because farm goods sell at 0.3-0.8 of base in the save (gluts the slices are cutting).
 - **The model's labour pool is national.** The US relocation leaves 11 states with net new positions above a quarter
@@ -1112,6 +1112,11 @@ has. Judged design: `state-refill/judgment.md` in the project's deposits reports
   first. GBR is the deciding major.
 - Tests: `python3 .claude/tools/tests/test_start_history_refill.py` (synthetic saves and history; a `--write` run,
   its rerun and a refill then funding chain on a small synthetic repository).
+
+## Jobs that fit the workforce (`workforce.py`, Dec 2026)
+
+`python3 -m tools.start_history workforce --write` takes levels off where a state asks for more workers than it has, and moves some to states with spare workers. Run it last; take it off with
+`--undo --write` before balance, refill, funding or start-admin runs again. Numbers and reasons: [workforce.md](workforce.md).
 
 ## Labour density: levels / f (`tools/labour_density`, branch `econ/labour-density`)
 

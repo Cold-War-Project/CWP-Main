@@ -27,6 +27,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/countryside-and-coalfields.md` | The journal entries on the rural exodus (`cwp_cs_`) and on closing coalfields (`cwp_coal_`): rules, numbers from the saves, tuning, seams |
 | `areas/clothes.md` | Clothes for characters: what vanilla lacks, how a garment is built, the scripts in `tools/3d/clothes` |
 | `areas/hair.md` | Haircuts, moustaches and eyebrows of our own: pieces, genes, the scripts in `tools/3d/hair` |
+| `areas/workforce.md` | The share of people who can work: women's rights and health bonuses, the ILO figures behind them, and the tool that fits the 1946 jobs to it |
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/performance.md` | Any feature that runs weekly, monthly or yearly, adds things that stay, or has a window: the running cost rule and the tools that rank it |
 | `areas/situations.md` | Long conflicts with chapters (`cwp_sit_`): the core's contract, and Korea, China after the civil war and Vietnam after the French |
