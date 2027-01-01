@@ -1,18 +1,19 @@
 # Clothes for characters
 
-How to give characters Cold War clothes. So far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a woman's suit, and what soldiers wear in the field:
+How to give characters Cold War clothes. So far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a woman's suit, the Zhongshan suit, and what soldiers wear in the field:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Made anew in December 2026 with everything the wide suit was mended with; that build is **untested in game**.
 - `cwp_male_suit_narrow_01`, 1958 to 1969 and again 2005 to 2024, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Its first version was seen in the game without error lines (December 2026); made anew since like the two-button suit, **untested in game**.
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. Its first version was seen in the game without error lines (December 2026); its sleeves were made anew since, **untested in game**.
 - `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, straight skirt and one of two blouses, with a round collar or with a bow. Its first version was seen in the game on seven women without error lines (December 2026); the neckline is new since then and untested there. What is different about it, how it is made and what is open: "The woman's suit" below.
+- `cwp_male_suit_zhongshan_01`, 1946 to about 1987, six plain matt cloths: the Zhongshan (Mao) suit, a closed tunic with turn-down collar, five buttons and four patch pockets, and straight trousers. **Untested in game.** "The Zhongshan suit" below.
 - `cwp_male_field_jacket_01` in nine cloths and `cwp_male_beret_01` in five colours: [their own section](#field-jacket-camouflage-and-berets). Partly seen in the game.
 
 All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
 
 ## Where the clothes come from now
 
-`gfx/portraits/portrait_modifiers/cwp_clothes.txt` already picks the most modern of vanilla's garments (three-piece suits, khaki service uniforms, greatcoats, the Zhongshan-style tunic). Recombining is used up as a source, apart from small finds. What vanilla has no model for: the two-piece suit with a long tie, the woman's suit, open-collar shirts, battledress, peaked caps of the period, and what is ours by now (field jackets, camouflage, berets).
+`gfx/portraits/portrait_modifiers/cwp_clothes.txt` already picks the most modern of vanilla's garments (three-piece suits, khaki service uniforms, greatcoats, the gown of Sun Yat-sen). Recombining is used up as a source, apart from small finds. What vanilla has no model for: the two-piece suit with a long tie, the woman's suit, open-collar shirts, battledress, peaked caps of the period, and what is ours by now (field jackets, camouflage, berets).
 
 ## How a garment works in the game
 
@@ -36,6 +37,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
   | our first suit, all in one mesh | 6,567 | 11,462 | 2048 | jacket 15, sleeves 13, back 9, tie 19; trousers 12 in front, 7.5 behind, 3 where no camera looks |
   | our narrow suit, all in one mesh | 6,605 | 11,522 | 2048 | jacket 16, sleeves 14, back 10, lapel 18, tie 20; trousers 12.5 in front, 8 behind, 3.5 where no camera looks |
   | our wide suit, all in one mesh | 6,570 | 11,479 | 2048 | jacket 14.5, sleeves 12.5, back 9.0, lapel 16.7, tie 18.1; trousers 11.6 in front, 7.3 behind, 3.2 where no camera looks |
+  | our Zhongshan suit, all in one mesh | 6,624 | 11,519 | 2048 | fronts 14.7, collar 18.4, breast pockets 16.9, sleeves 12.6, back 9.1; trousers 11.8 in front, 7.3 behind, 3.2 where no camera looks |
 
 - Textures: vanilla's newer coats have 2048, most garments 512. Diffuse in DXT1 or DXT5, normal, properties and masks in DXT5, full mip chain. In the normal map x sits in green and y, negated, in alpha. Properties: green specular, blue metalness, alpha roughness.
 - Cloth variety: shader `portrait_attachment_pattern`. Each channel of the masks texture is one of four slots; the second texture layout (one repeat is 54 cm) carries the slot's pattern, and an accessory variation (`gfx/portraits/accessory_variations`) gives weave and dye, multiplied with the painted diffuse. A pattern's properties and shading replace the garment's own. A character draws **one** random number, which picks the row of the colour palette for all four slots, so a row is a combination that goes together.
@@ -199,6 +201,30 @@ Read this before a double-breasted suit. Another garment for women: "The woman's
 - Pattern textures: 512 x 512, DXT5, ten mips, nothing else (they share one array).
 - Vanilla's outfit is waistcoat with shirt front, coat and legwear. The shirt accessory on top of it comes through the coat and makes vanilla look worse than it is.
 
+## The Zhongshan suit
+
+Folder `tools/3d/clothes/zhongshan/`, all its texts and palettes written by its own `dyes.py` (`run.py zhongshan dyes MOD_ROOT`; leave the common `dyes.py` alone). For men only, and with trousers of its own: an entry that puts it on must not add legwear. Accessories `cwp_male_suit_zhongshan_01_<cloth>`, index 13 in the gene; shares: `mid_grey` 5, `blue_grey` 4, `navy` 4, `charcoal` 3, `olive_drab` 2, `grey_beige` 2. Years from general knowledge, without a source: China and North Korea to the middle of the 1980s, Vietnam to the 1970s or 1980s, before 1949 also Nationalist officials, later only Chinese ceremonies of state.
+
+It is the model for any closed front with patch pockets (safari jacket, Nehru jacket). What it taught:
+
+- What lies on the jacket (pockets, flaps, buttons) takes its weights from the cloth under it. Seat the buttons last of all, rim 0.2 cm in the cloth, placed in cm and with cloth all round.
+- Body shapes bring the last line of a turned edge out of the cloth: put it back on every shape.
+- A part behind a hollow collar must lie deeper than the collar's corner points suggest, or it comes through between them. Add a row at the back corners of the neck.
+- A sleeve without a shirt cuff has to reach about 2 cm past the wrist and needs an inside.
+- `join()` in the common `gamemesh.py` sews any borders within 0.30 cm together, here the right sleeve to the side seam. This folder joins sleeves at the armhole only. The wide suit has two such places, harmless.
+- The common `thin.py` leaves useless slim triangles in front of the armpits (900 to 2,100 on the lounge suits); `zhongshan/thin.py` does not. Take it for the next garment.
+- On a plain dark front the lounge suits' worsted shines like leather: roughness 0.89 and no metalness is matt. Judge folds on the lightest cloth. An even light band along a sewn edge looks like piping: wear it unevenly.
+- After a change of layout run the full bake; `again` scrambles the suit.
+- Cloth turned inside out is a hole in the game: count back sides in all poses. Judge the back in `politician_environment`, where the light comes from the other side.
+- This folder's `poke.py` does not count the hidden feet of turned edges as wrong order. The reviewer compared both counts on three poses and found no real fault hidden; it makes the pocket through its flap look a little smaller (217 pixels for 281).
+
+Skin that `poke.py` counts: 7 on the plain, 33 on the fat build. The review (December 2026) found it fit to hand over, and below vanilla in this order: the back, nearly flat between the shoulder blades; upper arm and elbow of crossed arms, rounder; folds of the front, more even and more alike left and right; pockets, which lie flatter. Open:
+
+- `sack_idle`: side buttons stand up to 0.6 cm off the cloth, and on heavy men the side pocket comes through its flap, which then looks very narrow.
+- On `fat` the left front edge runs in small zigzags at the buttons.
+- On `infant` the wrist touches the sleeve end in `emotions_idleScheming`.
+- The collar is the ordinary, rounder one. Mao's own later suits had a wider, more pointed one.
+
 ## The woman's suit
 
 `cwp_female_suit_tailored_01`: fitted jacket with four buttons and a flared skirt, straight skirt to below the knee, and one of two blouses: with a closed round collar, or with a bow tied at the neck (`cwp_female_suit_tailored_01_bow`). That is two meshes with one set of textures, in six cloths with eight blouse cloths each; each cloth has both blouses, half and half. The cut is that of about 1946 to 1960. The first version was seen in the game on seven women without error lines (December 2026), all with hanging arms: heavy builds, raised arms and hands on hips have not been seen there. The neckline is newer than that and has not been in the game at all. Compared with vanilla's women's clothes in `gameview.py`, on her body, in her poses.
@@ -283,13 +309,16 @@ Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asi
 
 ### Women in the portraits of pops
 
-No trigger tells a woman in a pop from a man, so one entry dresses both: what she wears is the `female` list of the template his clothes come from. Vanilla's lists gave her a bodice, a bustle dress or a striped gown of the nineteenth century (seen in Korea in 1946, and the same for every culture). Templates 30 to 43 of `cwp_modern_clothes` repeat vanilla's men's pieces in vanilla's order and have women's clothes of our own choice; the three suit templates and the priest's have a women's list too. **A new entry that can dress a pop takes its clothes from such a template, never straight from vanilla's** (`european_*`, `civilian_coats`, `coats`, `outfits` of uniforms and clergy).
+No trigger tells a woman in a pop from a man, so one entry dresses both: what she wears is the `female` list of the template his clothes come from. Vanilla's lists gave her a bodice, a bustle dress or a striped gown of the nineteenth century (seen in Korea in 1946, and the same for every culture). Templates 30 to 47 of `cwp_modern_clothes` repeat vanilla's men's pieces in vanilla's order and have women's clothes of our own choice; the three suit templates and the priest's have a women's list too. **A new entry that can dress a pop takes its clothes from such a template, never straight from vanilla's** (`european_*`, `civilian_coats`, `coats`, `outfits` of uniforms and clergy).
 
 | Pops | She wears |
 |---|---|
-| Townspeople of the West, Japan, Turkey, Iran, Israel, Southeast Asia and China, Latin America's Indians, the Arctic and Oceania; Koreans by lot with the hanbok until 1979 | the tailored suit. He has the suit of the decade, as the characters do (Chinese under the communists the gown until 1979) |
+| Townspeople of the West, Japan, Turkey, Iran, Israel, Southeast Asia and China, Latin America's Indians, the Arctic and Oceania; Koreans by lot with the hanbok until 1979 | the tailored suit. He has the suit of the decade, as the characters do |
 | Arab, African and steppe townspeople | dress of their region; from 1980 by lot the tailored suit too |
 | Workers and farmers | where a regional dress applies to him, hers of the same people: East Slavs until 1964, Koreans and Chinese until 1979, Latin Americans, the Arctic, Oceania and villages of Turkey and Iran until 1999, Arabs, Africans, the steppe, South Asia and Latin America's Indians always. Else, or by lot, the tailored suit in four plain cloths, a stand-in: there is no frock, overall or later woman's garment yet |
+| Communist China: townspeople and workers to 1983, then by lot to 1989, countryfolk by lot to 1989; Vietnamese townspeople under the communists by lot to 1986 | jacket and trousers (`female_outfit_chinese_01_low`) or a plain tailored suit; he wears the Zhongshan suit (`cwp_zhongshan_pop_clothes`) |
+| North Korean townspeople to 1984, then by lot; workers by lot | hanbok or a plain tailored suit; he wears the Zhongshan suit |
+| Bureaucrats of the Republic of China by lot to 1975 | the tailored suit; he wears the Zhongshan suit |
 | Workers and farmers of Southeast Asia, until 1979 (rural folk 1999) | vanilla's `female_outfit_chinese_01_low`, jacket and trousers |
 | South Asia, and Hindu and Sikh clergy | vanilla's blouse and skirt with the cloth of the sari (`cwp_pops_sari_cloth`; without it the belly is bare), also where he wears a suit |
 | Africa | vanilla's wrapped dresses without the loincloth `female_outfit_african_common_02` |
@@ -437,7 +466,7 @@ Traps:
 
 ## What is open
 
-- Untested in game: the three men's suits as rebuilt, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
+- Untested in game: the three men's suits as rebuilt, the Zhongshan suit, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures; the wide suit's from general knowledge of the period, not from a measured source.
 - The wide suit against vanilla's coats: crossed arms are still a little rounder than `ceo_02`'s, the sleeve head is smoother and the back plainer than on `male_civilian_coat_european_02`, and one looks further into the cuffs. On `fat` and `infant` men the right flap still ends as a thin sliver in `general_vs_left_saber`. On `infant` a small dark step stays in the raised armpit in `hattop_idle`, and a dark jagged fold shows in the crook of the right arm in `emotions_idleScheming`. On `fat` the tie's lower end has a painted dark V where the belly opens the jacket, on all three suits. On heavy and `infant` men the wrist touches the cuff in `emotions_idleScheming`.
 - How often it is worn. **A weight in `portrait_modifiers` is a rank, not a share** (seen in the game, December 2026): of the valid entries the one with the highest weight is worn, and only entries of equal weight are drawn by lot. An entry of 1000 beside one of 4000 never shows. So:
@@ -458,8 +487,8 @@ Traps:
   | African, until 1979 | suit or regional dress, half and half |
   | South Asian until 1979 | Nehru coat (DLC) or kurta, half and half, half of the non-Muslims with the Gandhi cap; trade unionists, and Muslims of the intelligentsia, the petty bourgeoisie and business: suit or Nehru coat. From 1980 all but the devout, rural folk and landowners: suit or Nehru coat |
   | African from 1980, not in business | suit or African dress, half and half |
-  | Chinese outside the communist states, until 1979 | suit; landowners, rural folk and the devout the long gown |
-  | Chinese, Korean, Vietnamese in a communist state | always the long gown, as a stand-in: **the Zhongshan suit has still to be modelled.** What vanilla gives Sun Yat-sen (`male_outfit_chinese_common_01`) is a gown, seen in the game in December 2026 |
+  | Chinese outside the communist states, until 1979 | suit; landowners, rural folk and the devout the long gown that vanilla gives Sun Yat-sen (`cwp_chinese_gown_clothes`). Under the Republic of China, until 1975, suit or Zhongshan suit, half and half (not business, not the old order) |
+  | Chinese, Korean, Vietnamese men in a communist state | the Zhongshan suit (`cwp_portrait_character_zhongshan_always`): China to 1983, North Korea to 1984, Vietnam to 1975; then it or the lounge suit by lot (`_late`): China to 1989, Vietnam to 1986, North Korea always. Deng, Kim Jong-il and Kim Jong-un never change. This goes by culture and communist country, so Koreans or Chinese in the Soviet Union wear it too. Party leaders of the Armed Forces without a uniform (Deng, Kang Sheng, Kim Jong-un and others) stand in `cwp_portrait_character_party_civilian`. The years are from general knowledge, not checked against a source |
   | Clergy: the historical people in `cwp_portrait_character_clergy_by_name`; of the invented men the rulers and the devout of a theocracy, the devout among Shiites, and agitators of the devout who are not Protestants | cassock, robe or habit of their faith. Everybody else of the devout is a layman (as Adenauer, De Gasperi, Schuman and Mukherjee were) and dresses like any politician of his culture |
 
   Regional dress ends with 1979, but the devout, the rural folk and the landowners keep it, all but the Chinese gown and the Siamese coat. Business leaders wear no regional dress, but for those of the Arabian peninsula and of South Asia. Clothes and headgear are drawn apart and know nothing of each other, so whoever may draw a hat of his people must not be able to draw a suit: both ask `cwp_portrait_character_regional_dress`, and `cwp_portrait_character_regional_dress_only` keeps the suits away. A new bishop or mullah among the character templates needs a line in the list of clergy. The older suit with waistcoat is only for monarchs without the uniforms (DLC). The template numbers have been seen to vary the cloths in the game; that they give the shares exactly has not been counted.
