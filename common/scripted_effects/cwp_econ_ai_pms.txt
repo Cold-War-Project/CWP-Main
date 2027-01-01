@@ -1,19 +1,32 @@
-﻿# Economy Rework Phase 7: AI public-service funding pacing and non-profitable/policy PM fallbacks.
+﻿# Economy Rework Phases 7-8: AI public-service funding pacing and non-profitable/policy PM fallbacks.
 # Runs yearly for AI countries only (never overrides player choices).
 
 cwp_econ_ai_yearly_pms = {
 	if = {
 		limit = { is_ai = yes }
 
-		# 1. Fiscal-aware public service funding pacing (prevents post-decolonization 0% collapse and debt spirals)
+		# 1a. Severe fiscal stress: step down all three public services (including 200% and 175%)
 		if = {
 			limit = {
-				scaled_debt >= 0.45
-				net_fixed_income < 0
+				OR = {
+					AND = {
+						scaled_debt >= 0.30
+						net_fixed_income < 0
+					}
+					scaled_debt >= 0.50
+				}
 			}
 			every_scope_state = {
 				limit = { has_building = building_urban_center }
 				if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_200 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_healthcare_funding_150 }
+				}
+				else_if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_175 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_healthcare_funding_125 }
+				}
+				else_if = {
 					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_150 } }
 					activate_production_method = { building_type = building_urban_center production_method = pm_healthcare_funding_125 }
 				}
@@ -25,7 +38,16 @@ cwp_econ_ai_yearly_pms = {
 					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_100 } }
 					activate_production_method = { building_type = building_urban_center production_method = pm_healthcare_funding_075 }
 				}
+
 				if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_200 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_education_funding_150 }
+				}
+				else_if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_175 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_education_funding_125 }
+				}
+				else_if = {
 					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_150 } }
 					activate_production_method = { building_type = building_urban_center production_method = pm_education_funding_125 }
 				}
@@ -37,52 +59,138 @@ cwp_econ_ai_yearly_pms = {
 					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_100 } }
 					activate_production_method = { building_type = building_urban_center production_method = pm_education_funding_075 }
 				}
+
+				if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_public_security_funding_200 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_public_security_funding_150 }
+				}
+				else_if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_public_security_funding_175 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_public_security_funding_125 }
+				}
+				else_if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_public_security_funding_150 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_public_security_funding_125 }
+				}
+				else_if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_public_security_funding_125 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_public_security_funding_100 }
+				}
+				else_if = {
+					limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_public_security_funding_100 } }
+					activate_production_method = { building_type = building_urban_center production_method = pm_public_security_funding_075 }
+				}
 			}
 		}
-		else_if = {
-			limit = {
-				scaled_debt < 0.15
-				net_fixed_income > 0
-			}
+		else = {
+			# 1b. Prevent runaway 175%-200% overspend when in deficit, carrying debt, or local service is pricey
 			every_scope_state = {
 				limit = { has_building = building_urban_center }
 				if = {
 					limit = {
-						owner = {
-							OR = {
-								has_law_or_variant = law_type:law_public_health_insurance
-								has_law_or_variant = law_type:law_mixed_healthcare
-							}
-						}
 						OR = {
-							is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_025 }
-							is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_050 }
+							owner = { net_fixed_income < 0 }
+							owner = { scaled_debt >= 0.15 }
+							sg:healthcare = { state_goods_pricier >= 0.25 }
 						}
 					}
-					activate_production_method = { building_type = building_urban_center production_method = pm_healthcare_funding_075 }
+					if = {
+						limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_200 } }
+						activate_production_method = { building_type = building_urban_center production_method = pm_healthcare_funding_150 }
+					}
+					else_if = {
+						limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_175 } }
+						activate_production_method = { building_type = building_urban_center production_method = pm_healthcare_funding_125 }
+					}
 				}
 				if = {
 					limit = {
-						owner = {
-							OR = {
-								has_law_or_variant = law_type:law_public_schools
-								has_law_or_variant = law_type:law_mixed_schools
-							}
-						}
 						OR = {
-							is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_025 }
-							is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_050 }
+							owner = { net_fixed_income < 0 }
+							owner = { scaled_debt >= 0.15 }
+							sg:education = { state_goods_pricier >= 0.25 }
 						}
 					}
-					activate_production_method = { building_type = building_urban_center production_method = pm_education_funding_075 }
+					if = {
+						limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_200 } }
+						activate_production_method = { building_type = building_urban_center production_method = pm_education_funding_150 }
+					}
+					else_if = {
+						limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_175 } }
+						activate_production_method = { building_type = building_urban_center production_method = pm_education_funding_125 }
+					}
+				}
+				if = {
+					limit = {
+						OR = {
+							owner = { net_fixed_income < 0 }
+							owner = { scaled_debt >= 0.15 }
+							sg:public_security = { state_goods_pricier >= 0.25 }
+						}
+					}
+					if = {
+						limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_public_security_funding_200 } }
+						activate_production_method = { building_type = building_urban_center production_method = pm_public_security_funding_150 }
+					}
+					else_if = {
+						limit = { is_production_method_active = { building_type = building_urban_center production_method = pm_public_security_funding_175 } }
+						activate_production_method = { building_type = building_urban_center production_method = pm_public_security_funding_125 }
+					}
+				}
+			}
+
+			# 1c. Healthy recovery floor (lifts low-funded mixed/public states back to 75% when solvent)
+			if = {
+				limit = {
+					scaled_debt < 0.15
+					net_fixed_income > 0
+				}
+				every_scope_state = {
+					limit = { has_building = building_urban_center }
+					if = {
+						limit = {
+							owner = {
+								OR = {
+									has_law_or_variant = law_type:law_public_health_insurance
+									has_law_or_variant = law_type:law_mixed_healthcare
+								}
+							}
+							OR = {
+								is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_000 }
+								is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_025 }
+								is_production_method_active = { building_type = building_urban_center production_method = pm_healthcare_funding_050 }
+							}
+						}
+						activate_production_method = { building_type = building_urban_center production_method = pm_healthcare_funding_075 }
+					}
+					if = {
+						limit = {
+							owner = {
+								OR = {
+									has_law_or_variant = law_type:law_public_schools
+									has_law_or_variant = law_type:law_mixed_schools
+								}
+							}
+							OR = {
+								is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_000 }
+								is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_025 }
+								is_production_method_active = { building_type = building_urban_center production_method = pm_education_funding_050 }
+							}
+						}
+						activate_production_method = { building_type = building_urban_center production_method = pm_education_funding_075 }
+					}
 				}
 			}
 		}
 
-		# 2. AI irrigation & multipurpose reservoir fallback (activates irrigation where local water is available)
+		# 2. AI irrigation & multipurpose reservoir fallback (guarded against local water/electricity shortages)
 		every_scope_state = {
 			if = {
 				limit = {
+					sg:water = {
+						state_goods_has_local_goods_shortage = no
+						state_goods_pricier < 0.20
+					}
 					OR = {
 						has_building = building_irrigation_works
 						sg:water = { state_goods_cheaper >= 0.05 }
@@ -109,15 +217,78 @@ cwp_econ_ai_yearly_pms = {
 					activate_production_method = { building_type = building_sugar_plantation production_method = pm_irrigated_sugar_plantation }
 				}
 			}
+			else_if = {
+				limit = {
+					sg:water = { state_goods_has_local_goods_shortage = yes }
+				}
+				if = {
+					limit = { is_production_method_active = { building_type = building_cotton_plantation production_method = pm_irrigated_cotton_plantation } }
+					activate_production_method = { building_type = building_cotton_plantation production_method = pm_rain_fed }
+				}
+				if = {
+					limit = { is_production_method_active = { building_type = building_sugar_plantation production_method = pm_irrigated_sugar_plantation } }
+					activate_production_method = { building_type = building_sugar_plantation production_method = pm_rain_fed }
+				}
+			}
+
 			if = {
 				limit = {
 					has_building = building_hydroelectric_power_plant
 					sg:water = { state_goods_pricier >= 0.15 }
+					sg:electricity = { state_goods_pricier < 0.35 }
 					is_production_method_active = { building_type = building_hydroelectric_power_plant production_method = pm_reservoir_power_only }
 				}
 				activate_production_method = {
 					building_type = building_hydroelectric_power_plant
 					production_method = pm_reservoir_multipurpose
+				}
+			}
+		}
+
+		# 3. Oil-shock fuel switching fallback: if oil/fuel spikes >= +45%, shift one AI oil-fired state per year
+		# to natural gas or coal (only when the alternative fuel actually has market supply and is not pricey).
+		random_scope_state = {
+			limit = {
+				has_building = building_combustion_plant
+				OR = {
+					AND = {
+						is_production_method_active = { building_type = building_combustion_plant production_method = pm_crude_oil_fired_plant }
+						sg:oil = { state_goods_pricier >= 0.45 }
+					}
+					AND = {
+						is_production_method_active = { building_type = building_combustion_plant production_method = pm_oil_fired_plant }
+						sg:refined_fuel = { state_goods_pricier >= 0.45 }
+					}
+				}
+			}
+			if = {
+				limit = {
+					owner = { has_technology_researched = gas_turbine_power_plant }
+					market ?= {
+						mg:natural_gas ?= {
+							has_potential_supply = yes
+							market_goods_pricier < 0.25
+						}
+					}
+				}
+				activate_production_method = {
+					building_type = building_combustion_plant
+					production_method = pm_natural_gas_plant
+				}
+			}
+			else_if = {
+				limit = {
+					owner = { has_technology_researched = mass_electrification }
+					market ?= {
+						mg:coal ?= {
+							has_potential_supply = yes
+							market_goods_pricier < 0.25
+						}
+					}
+				}
+				activate_production_method = {
+					building_type = building_combustion_plant
+					production_method = pm_coal_fired_plant
 				}
 			}
 		}
