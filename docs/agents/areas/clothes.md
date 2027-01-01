@@ -1,6 +1,6 @@
 # Clothes for characters
 
-How to give characters Cold War clothes. So far: four men's two-button lounge suits and a double-breasted one (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a woman's suit, the Zhongshan suit, and what soldiers wear in the field:
+How to give characters Cold War clothes. So far: four men's two-button lounge suits and a double-breasted one (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a woman's suit, the Zhongshan suit, the safari suit, and what soldiers wear in the field:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Made anew in December 2026 with everything the wide suit was mended with; that build is **untested in game**.
 - `cwp_male_suit_narrow_01`, 1958 to 1969 and again 2005 to 2024, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Its first version was seen in the game without error lines (December 2026); made anew since like the two-button suit, **untested in game**.
@@ -9,6 +9,7 @@ How to give characters Cold War clothes. So far: four men's two-button lounge su
 - `cwp_male_suit_double_01`, worn by one man in three to 1957 and about one in ten from 1980 to 2004, six cloths: double-breasted, six buttons of which two close, broad peaked lapels, square shoulder. **Untested in game.** "The double-breasted suit" below.
 - `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, straight skirt and one of two blouses, with a round collar or with a bow. Its first version was seen in the game on seven women without error lines (December 2026); the neckline is new since then and untested there. What is different about it, how it is made and what is open: "The woman's suit" below.
 - `cwp_male_suit_zhongshan_01`, 1946 to about 1987, six plain matt cloths: the Zhongshan (Mao) suit, a closed tunic with turn-down collar, five buttons and four patch pockets, and straight trousers. **Untested in game.** "The Zhongshan suit" below.
+- `cwp_male_suit_safari_01`, about 1965 to 1990 in Africa, South and Southeast Asia, six plain light cloths: straight unlined jacket with a broad open collar over the bare throat, four buttons, four patch pockets, and straight trousers. **Untested in game.** "The safari suit" below.
 - `cwp_male_field_jacket_01` in nine cloths and `cwp_male_beret_01` in five colours: [their own section](#field-jacket-camouflage-and-berets). Partly seen in the game.
 
 All were compared with vanilla's own outfits in `gameview.py`, same body, poses, light and cameras.
@@ -40,6 +41,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
   | our narrow suit, all in one mesh | 6,605 | 11,522 | 2048 | jacket 16, sleeves 14, back 10, lapel 18, tie 20; trousers 12.5 in front, 8 behind, 3.5 where no camera looks |
   | our wide suit, all in one mesh | 6,570 | 11,479 | 2048 | jacket 14.5, sleeves 12.5, back 9.0, lapel 16.7, tie 18.1; trousers 11.6 in front, 7.3 behind, 3.2 where no camera looks |
   | our Zhongshan suit, all in one mesh | 6,624 | 11,519 | 2048 | fronts 14.7, collar 18.4, breast pockets 16.9, sleeves 12.6, back 9.1; trousers 11.8 in front, 7.3 behind, 3.2 where no camera looks |
+  | our safari suit, all in one mesh | 6,641 | 11,493 | 2048 | fronts 14.6, collar 18.3, breast pockets 16.8, side pockets 14.6, sleeves 12.6, back 9.1; trousers 11.7 in front, 7.3 behind, 3.2 where no camera looks |
   | our double-breasted suit, all in one mesh | 6,658 | 11,547 | 2048 | fronts 14.4, lapels 16.6, collar 15.9, sleeves 12.4, back 9.0, tie 18.0; trousers 11.5 in front, 7.2 behind, 3.2 where no camera looks |
   | our suit of 1980 to 2004, all in one mesh | 6,618 | 11,561 | 2048 | fronts 14.3, lapels 16.4, sleeves 12.3, back 8.8, tie 17.8; trousers 11.4 in front, 7.1 behind, 3.1 where no camera looks |
 
@@ -47,7 +49,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
 - Cloth variety: shader `portrait_attachment_pattern`. Each channel of the masks texture is one of four slots; the second texture layout (one repeat is 54 cm) carries the slot's pattern, and an accessory variation (`gfx/portraits/accessory_variations`) gives weave and dye, multiplied with the painted diffuse. A pattern's properties and shading replace the garment's own. A character draws **one** random number, which picks the row of the colour palette for all four slots, so a row is a combination that goes together.
 - Every pattern texture of the game is 512 x 512, DXT5, ten mip levels, and all share one texture array: ours have to be the same. Palettes are 16 wide, plain 32-bit.
 - Our suits are painted undyed: red is wool, green the tie, blue the shirt, alpha the handkerchief (always white). `cwp_suit_<cloth>` in `accessory_variations/cwp_clothes.txt` has eight palette rows and six pattern sets (plain, club stripe, bands, dots; plain or striped shirt), `cwp_suit_narrow_<cloth>` four quieter ones (plain, knitted, fine stripes, small squares), `cwp_suit_wide_<cloth>` four loud ones (broad stripes, paisley, plain, plain with a softly striped shirt). A pattern may have a second figure in alpha (fine lines beside a tie's stripes, the over-check). The plain worsted (coat 01's nap was the measure), the sharkskin, the checks and the shadow stripe are our own; stripe and herringbone are vanilla's textures, named by path. Patterns that share a colormask, normal or properties texture name the same file (`OWN` in `dyes.py`), so there are no copies.
-- A garment needs an accessory, a gene template that lists it, and an entry in `portrait_modifiers`. Our gene is in a file of its own (`common/genes/cwp_genes_clothes.txt`); vanilla spreads its accessory genes over several files in the same way. Template 0 of the gene is empty, because characters without a modifier get it; `cwp_male_suits` is 1, `cwp_male_suits_narrow` 2, `cwp_male_suits_wide` 3, `cwp_female_suits_tailored` 6, `cwp_male_field_jackets` 10. Gaps between the numbers do no harm (vanilla's `props` gene has two); 5, 11 and 12 are set aside for garments in work. 13 is the Zhongshan suit, 14 the suit of 1980 to 2004; 4 is the mixture of 1946 to 1957 with the double-breasted suit.
+- A garment needs an accessory, a gene template that lists it, and an entry in `portrait_modifiers`. Our gene is in a file of its own (`common/genes/cwp_genes_clothes.txt`); vanilla spreads its accessory genes over several files in the same way. Template 0 of the gene is empty, because characters without a modifier get it; `cwp_male_suits` is 1, `cwp_male_suits_narrow` 2, `cwp_male_suits_wide` 3, `cwp_female_suits_tailored` 6, `cwp_male_field_jackets` 10. Gaps between the numbers do no harm (vanilla's `props` gene has two); 5, 11 and 12 are set aside for garments in work. 13 is the Zhongshan suit, 14 the suit of 1980 to 2004, 15 the safari suit, 16 half safari and half two-button; 4 is the mixture of 1946 to 1957 with the double-breasted suit.
 
 ### A game garment in another cloth
 
@@ -229,6 +231,27 @@ Skin that `poke.py` counts: 7 on the plain, 33 on the fat build. The review (Dec
 - On `infant` the wrist touches the sleeve end in `emotions_idleScheming`.
 - The collar is the ordinary, rounder one. Mao's own later suits had a wider, more pointed one.
 
+## The safari suit
+
+Folder `tools/3d/clothes/safari/`, lists and palettes written by its own `dyes.py` (`run.py safari dyes MOD_ROOT`; leave the common `dyes.py` alone). It began from the Zhongshan suit and uses that suit's drill and button relief by path. Accessories `cwp_male_suit_safari_01_<cloth>`, index 15 in the gene (16 is the mixture with the two-button suit, 48 to 50 those of the pops); shares: `sand` 70, `stone` 45, `grey_blue` 45, `pale_grey` 35, `olive_brown` 35, `dark_blue` 25. For Manley, Burnham and Nyerere see [Kariba suit](https://en.wikipedia.org/wiki/Kariba_suit) (Jamaica, early 1970s; barred from its parliament in 1981), for India the 1960s to 1980s [The Better India](https://thebetterindia.com/185389/india-icon-safari-suit-eighties-fashion-history). The other years and regions are from general knowledge, without a source: politicians about 1965 to 1990 in southern and eastern Africa, South Asia and Southeast Asia; less often in the Middle East and the Caribbean, about 1970 to 1985; after 1990 older men only. Always beside the lounge suit, never the only dress. No shoulder straps and no cloth belt: with four pockets they read as a uniform at 300 px.
+
+What it taught:
+
+- **Few, uneven folds.** Vanilla's coat has one or two strong folds on each part with quiet cloth between. Folds of nearly equal size everywhere, with relief and broad paint adding up, match the measured contrast and still look like blotched sateen, most on light cloth in `ruler_environment`. So do not aim at a contrast figure alone, and let every dark place sit in a fold one can see. On the sleeves let a deep crease follow a low one, or they look like a lattice.
+- Keep a light dye below about 0.45 to 0.5, or it burns out to white silk.
+- Collar and lapel in one grid: the fold points for the notch and the collar's point lie above the line of the collar's front edge, or the cells turn over and the notch crumples. Count the turned cells. Fairing pulls the notch together; put the edge back afterwards. Keep baked contact shade off the collar's face at the notch (`notch` in `bake.py`), or it shows as a black smear.
+- Hide the front's edge within about 2.6 cm of the collar's fold and turn the fold in by 0.6 cm: at 1.1 cm it came through the strip inside the collar, at 0.4 cm holes opened.
+- To soften a shoulder, lower the armhole points beside the shoulder point and the sleeve head with it. The point alone leaves the sleeve head standing up as an ear with crossed arms.
+- A turned edge at the hem needs the bone weights of its face, or it shows as a black line when a leg moves. Even out the weights under a breast pocket, or its flap is pulled to a point by a raised arm.
+- The bare V shows where the game's body and head meshes meet (y about 140). On old men the two age differently and a slit of up to 0.15 cm opens; a small skin-coloured patch behind it closes it. Vanilla's own open necks show the same line.
+
+Skin that `poke.py` counts: 4 on the plain, 41 on the fat build, at most 25 on the others. The review (January 2027) had the blotches, the notch and doubled files mended, and they were; the shoulder is newer than it. Open:
+
+- Relief between the buttons is about two thirds of `male_civilian_coat_european_02`'s. Dark blue is quieter than the light cloths.
+- In `sack_idle` a side pocket on `fat` is partly covered. On `infant` at full strength the right front passes before the left and the trousers through the hem in some poses; no grown man reaches it.
+- When a leg moves, the skirt's lining lies in front of the cloth, seen from its back side. It should not be drawn; look at it once in the game.
+- Close up a dark fleck stays in the left notch; standing, from behind, a slight corner at the shoulder.
+
 ## The suit of 1980 to 2004
 
 Folder `tools/3d/clothes/padded/`, lists and palettes written by its own `cloths.py` (`run.py padded cloths MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_padded_01_<cloth>`, index 14 in the gene; shares: `navy` 14, `charcoal` 12, `mid_grey` 9, `blue_stripe` 9, `grey_brown` 6, beside 8 for the two-button and 6 for the double-breasted suit. Its cut follows period photographs looked at on Wikimedia Commons (none copied); for the back none was found. `thin.py` takes over the Zhongshan suit's thinning by reference: a change there changes this suit too.
@@ -369,6 +392,7 @@ No trigger tells a woman in a pop from a man, so one entry dresses both: what sh
 | Communist China: townspeople and workers to 1983, then by lot to 1989, countryfolk by lot to 1989; Vietnamese townspeople under the communists by lot to 1986 | jacket and trousers (`female_outfit_chinese_01_low`) or a plain tailored suit; he wears the Zhongshan suit (`cwp_zhongshan_pop_clothes`) |
 | North Korean townspeople to 1984, then by lot; workers by lot | hanbok or a plain tailored suit; he wears the Zhongshan suit |
 | Bureaucrats of the Republic of China by lot to 1975 | the tailored suit; he wears the Zhongshan suit |
+| Townspeople of Africa and South Asia, 1965 to 1989, by lot; of Southeast Asia by lot with the suits | dress of their region, sari, tailored suit; he wears the safari suit (`cwp_african_safari_clothes`, `cwp_south_asian_safari_clothes`, `cwp_southeast_asian_safari_clothes`) |
 | Workers and farmers of Southeast Asia, until 1979 (rural folk 1999) | vanilla's `female_outfit_chinese_01_low`, jacket and trousers |
 | South Asia, and Hindu and Sikh clergy | vanilla's blouse and skirt with the cloth of the sari (`cwp_pops_sari_cloth`; without it the belly is bare), also where he wears a suit. His suits are one mixture for all years from 1980 (7 padded, 4 two-button, 3 narrow), to spare entries |
 | Africa | vanilla's wrapped dresses without the loincloth `female_outfit_african_common_02` |
@@ -516,7 +540,7 @@ Traps:
 
 ## What is open
 
-- Untested in game: the three men's suits as rebuilt, the suit of 1980 to 2004, the double-breasted suit, the Zhongshan suit, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
+- Untested in game: the three men's suits as rebuilt, the suit of 1980 to 2004, the double-breasted suit, the Zhongshan suit, the safari suit, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures; the wide suit's from general knowledge of the period, not from a measured source.
 - The wide suit against vanilla's coats: crossed arms are still a little rounder than `ceo_02`'s, the sleeve head is smoother and the back plainer than on `male_civilian_coat_european_02`, and one looks further into the cuffs. On `fat` and `infant` men the right flap still ends as a thin sliver in `general_vs_left_saber`. On `infant` a small dark step stays in the raised armpit in `hattop_idle`, and a dark jagged fold shows in the crook of the right arm in `emotions_idleScheming`. On `fat` the tie's lower end has a painted dark V where the belly opens the jacket, on all three suits. On heavy and `infant` men the wrist touches the cuff in `emotions_idleScheming`.
 - How often it is worn. **A weight in `portrait_modifiers` is a rank, not a share** (seen in the game, December 2026): of the valid entries the one with the highest weight is worn, and only entries of equal weight are drawn by lot. An entry of 1000 beside one of 4000 never shows. So:
@@ -536,7 +560,10 @@ Traps:
   | Arab elsewhere (Egypt, Syria, Lebanon, Iraq...) | suit, until 1952 half of the Muslims with the tarboosh; only invented landowners and men of the rural folk the robe with the keffiyeh |
   | Steppe, until 1979 | always regional dress |
   | Southeast Asian | suit; until 1979 invented landowners of Thailand, Laos and Cambodia vanilla's Siamese coat, a court dress that looked wrong on Sukarno |
-  | African, until 1979 | suit or regional dress, half and half |
+  | African, until 1979 | suit or regional dress, half and half. |
+  | African, South Asian and Southeast Asian, 1965 to 1989, unless in regional dress only or in the Zhongshan suit | the safari suit joins the draw as an equal (`cwp_portrait_character_safari_suit`): beside the suit alone half and half, beside suit and regional dress a third each |
+  | Arab outside the peninsula, Caribbean, 1970 to 1985 | the same with a mixture of half safari suits and half two-button suits, so one in four wears it (`cwp_portrait_character_safari_suit_rare`) |
+  | Kaunda and Nyerere from 1965, Manley and Burnham 1972 to 1988, as civilians | always the safari suit (`cwp_portrait_character_safari_suit_always`) |
   | South Asian until 1979 | Nehru coat (DLC) or kurta, half and half, half of the non-Muslims with the Gandhi cap; trade unionists, and Muslims of the intelligentsia, the petty bourgeoisie and business: suit or Nehru coat. From 1980 all but the devout, rural folk and landowners: suit or Nehru coat |
   | African from 1980, not in business | suit or African dress, half and half |
   | Chinese outside the communist states, until 1979 | suit; landowners, rural folk and the devout the long gown that vanilla gives Sun Yat-sen (`cwp_chinese_gown_clothes`). Under the Republic of China, until 1975, suit or Zhongshan suit, half and half (not business, not the old order) |
