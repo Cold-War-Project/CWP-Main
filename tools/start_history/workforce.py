@@ -9,8 +9,9 @@ excess levels off.
 
 1. --measure reads a save of 1 January 1946 and writes one row per state and owner: people, workforce, law, health
    levels, the bonuses that the save ran on (read from the mod files at --save-rev), the filled jobs in buildings that
-   the history does not place (urban centers, owner buildings), the soldiers among them, all filled jobs outside
-   subsistence, and the infrastructure to spare.
+   the history does not place (urban centers, owner buildings) or that stand above what its methods ask for (hospital
+   staff in the offices, which script adds on the first day), the soldiers and such staff among them, all filled jobs
+   outside subsistence, and the infrastructure to spare.
 2. The pass predicts each state's workforce with the bonuses the tree has now: people x (workforce / people + the
    change in the law's and the institution's bonus). Peasants are the buffer, so only the other jobs count.
 3. Where the jobs pass (1 - slack) x that workforce, the movable blocks of the state shrink: manufacturing, extraction,
@@ -22,7 +23,7 @@ excess levels off.
    Never moved: power plants, government, military, ports, railways, trade centers, construction, banks, company
    buildings, monuments, and blocks under an explicit lock (locks.tsv). As with the shares rule, the blame rule does
    not apply. Jobs that the history does not place shrink by the ordinary share, because the game sizes them to the
-   rest; soldiers do not.
+   rest; soldiers and added staff do not.
 4. Where a country would lose more than KEEP_LOSS of its levels of a building type, levels go to its other states that
    have the same building, workers to spare, infrastructure and map capacity (at most GROW of the block). Otherwise the loss stays.
 5. A changed block carries the note `workforce -n from b` or `workforce +n from b`. A rerun starts again
@@ -96,7 +97,13 @@ def cmd_measure(args):
     from ..econ_bench.save import db_entries, field, fnum, read_text, top_section
     laws, health = bonuses(reader(args.root, args.save_rev))
     rec = Recipes(args.root)
-    placed = {(r.state, r.owner, r.building) for bf in P.parse_all(args.root) for r in bf.rows}
+    placed = collections.defaultdict(lambda: [0, 0.0])    # levels and jobs by the history's methods
+    for bf in P.parse_all(args.root):
+        for r in bf.rows:
+            if r.building:
+                x = placed[r.state, r.owner, r.building]
+                x[0] += r.levels or 0
+                x[1] += (r.levels or 0) * rec.jobs(r.building, r.pms)
     text = read_text(args.measure)
     tag = {i: field(b, "definition") for i, b in db_entries(top_section(text, "country_manager"))}
     law, level = {}, collections.Counter()
@@ -111,7 +118,12 @@ def cmd_measure(args):
     infra = {}
     for i, b in db_entries(top_section(text, "states")):
         infra[states[i]] = round(fnum(b, "infrastructure") - fnum(b, "infrastructure_usage"), 1)
-    btype = {i: field(b, "building") for i, b in db_entries(top_section(text, "building_manager"))}
+    btype, levels, manned, staff = {}, *(collections.Counter() for _ in range(3))
+    for i, b in db_entries(top_section(text, "building_manager")):
+        btype[i] = field(b, "building")
+        key = (*(states.get(field(b, "state")) or (None, None)), btype[i])
+        levels[key] += fnum(b, "levels")
+        manned[key] += fnum(b, "staffing")
     people, force, other, soldiers, filled = (collections.Counter() for _ in range(5))
     p0 = text.index("\npops={")
     for pop in re.split(r"\n\d+=\{\n", text[p0:text.index("\ncountry_manager={", p0)])[1:]:
@@ -128,6 +140,15 @@ def cmd_measure(args):
             if (*key, bld) not in placed:
                 other[key] += n
                 soldiers[key] += n * (SOLDIERS in rec.chain(bld))
+            else:
+                staff[(*key, bld)] += n
+    for (st, tg, bld), n in staff.items():    # more jobs a level than the history's methods have
+        lv, jobs = placed[st, tg, bld]
+        full = manned[st, tg, bld]
+        more = int(levels[st, tg, bld] * (n / full - jobs / lv)) if lv and full > 0.1 else 0
+        if more > 0.02 * levels[st, tg, bld] * jobs / max(lv, 1):
+            other[st, tg] += more
+            soldiers[st, tg] += more
     rows = [[st, tg, people[st, tg], force[st, tg], law.get(tg, ""), level[tg], laws.get(law.get(tg), 0.0), health,
              other[st, tg], soldiers[st, tg], filled[st, tg], infra.get((st, tg), 0.0)] for st, tg in sorted(people)]
     with open(args.table or TABLE, "w", encoding="utf-8", newline="\n") as f:

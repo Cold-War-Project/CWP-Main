@@ -1,8 +1,29 @@
 # Workforce: how many people can work
 
 Jack, 27 December 2026, after a player's report that 45-60% of the population can be hired from the start: bring the women's rights
-bonuses near vanilla's. Built on 0.3.3 (`dev`). Launched twice to 2 July 1946 with a clean log
-("The first launch" and "The second launch" below). Run once to 1991 ("The run to 1991").
+bonuses near vanilla's. First built and run on 0.3.3 (`claude/project-thread-jqh0oh`: two launches to July 1946, one run to 1991).
+**This branch carries the refit made for the multiplayer test build (base b01685dc5, 1 January 2027); it is not launched yet.** Its
+numbers are in the next section. Everything after it was measured or calculated on 0.3.3, unless it says otherwise.
+
+## The refit on the test build (b01685dc5)
+
+Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
+
+- Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
+- 1,216 blocks change (1,074 smaller, 142 larger). Filled jobs, calculated: world -3.3%, USA -8.0% (65.7 to 60.4 million), Britain
+  -5.5%, Argentina -12.8%, Switzerland -11.2%, Australia -10.4%, New Zealand -20.6%, USSR -0.4%. Value added of the movable
+  buildings: USA -8.9%, Britain -7.0%, Argentina -15.2%.
+- World output: consumer electronics and engines -11%, clippers and wood -9%, steel and tools -6%.
+- The offices of this build carry hospital staff that script adds on the first day, 12 to 15% above the history's methods in rich
+  countries. `--measure` now counts such staff as fixed jobs. Every other large building type matches the save.
+- **Don't run `ownership --write` after this pass.** It would move 80 of 53,380 levels between owners, and `workforce` would then want
+  to change 34 blocks, because its minimum depends on how many owners a block has. If ownership must be rewritten: `workforce
+  --undo --write`, `ownership --write`, the American oil well in South Sumatra, then `workforce --write`.
+- **American output, for the balance before a release.** Without this change the two long runs of the test build had US GDP at 1,255 and
+  1,265 billion in 1950, 0.87 of the real 1,456 (Maddison). With about 9% less value added, expect roughly 0.8, as on 0.3.3. No
+  blocker for a test build. The tuning belongs in output per worker (methods, throughput), not in more jobs or a larger bonus.
+- Late game: in those runs only 57 to 73% of Americans in the workforce had a paid job in 1991, so the smaller workforce should first
+  take away farmers on their own land, and cost the USA less late output than on 0.3.3. A guess until a run shows it.
 
 ## What was wrong
 
@@ -62,7 +83,7 @@ writes jobs and value added by country, and output by good for the world.
   West Indies 120k, South Australia 66k, British Indian Ocean Territory 60k. The report lists them.
 
 **Merges.** On a branch that changes the 1946 buildings (the major update preview does), don't merge the levels by hand: take that branch's
-buildings files, then run `workforce --measure SAVE --save-rev REV` on a 1 January save of that branch and `workforce --write`. The preview already has 0.01 for health.
+buildings files, then run `workforce --measure SAVE --save-rev REV` on a 1 January save of that branch and `workforce --write`.
 
 ## The first launch (67ba103f0 against 0.3.3, to 2 July 1946)
 
@@ -117,6 +138,8 @@ The log was clean and the workforce shares matched. What else came out:
   Not caused by the smaller workforce; it needs its own fix.
 
 ## What a launch must check
+
+On the test build, compare with b01685dc5's saves of 1 January and 1 February 1946 (US GDP 944.7 on 1 February), not with the 0.3.3 figures below.
 
 1. error.log clean. A women's rights law and the health institution show the new Workforce Ratio.
 2. 1 February to 1 July 1946, against the 0.3.3 saves: filled jobs in the USA near 60 million and US GDP 7 to 11% under 0.3.3; workforce shares above; fewer states short of workers; GDP of the USA, Britain
