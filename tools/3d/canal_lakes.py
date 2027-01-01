@@ -41,7 +41,7 @@ BED = "canal_kiel"
 DUG = ("st_lawrence",)  # canals the player builds; the others stand in 1946
 PERCENT = {"st_lawrence": (0.0, 90.0, 45.0)}
 SHORT = (0.0, 48.0, 9.6)
-LIMIT = {"st_lawrence": (33000, 18500, 9500), "welland": (11200, 5200, 2200), "st_marys": (8000, 3800, 1900), "detroit_river": (7000, 3400, 1700)}
+LIMIT = {"st_lawrence": (33000, 18500, 9500), "welland": (11200, 5200, 2200), "st_marys": (8000, 3800, 2000), "detroit_river": (7000, 3400, 1700)}
 FREE = 0.17                          # lock walls above the upper water
 WALL, BACK, ISLE = 0.585, 0.98, 0.105  # as in canal_kiel.py
 LAKER = ((0, 0.66, 0.02, 0.40), (0.035, 0.93, 0.06, 0.80), (0.10, 1, 0.14, 1), (0.91, 1, 0.91, 1), (0.955, 0.86, 0.95, 0.80), (0.985, 0.52, 0.977, 0.46), (1, 0.03, 0.990, 0.02))
@@ -606,11 +606,11 @@ def banks(route, level, step, dry=False):
                 line = [(o + sh.shift, z, v) for o, z, v in ((0.40, (w if sh.foot is None else sh.foot) - 0.10, 0.405), (0.56, w + 0.035, 0.360), (0.70, max(crest, w + 0.04) if crest > SEA else crest, 0.322), (0.82, crest, 0.300), (max(0.83, sh.back - sh.shift), crest, max(0.300 - (sh.back - sh.shift - 0.82) / 4.8, 0.12)))]
             last = line[-1][0]
             stand = ease(min(abs(s - route.start), abs(s - route.end)) / 1.3)  # the bank sinks into the shore at its ends
-            for off, share, v in ((last + 0.40, 0.45, 0.200), (last + 0.80, 0.0, 0.105), (last + 1.10, None, 0.020)):
-                q = c + n * off * side
-                g = [route.ground(*(q + d)) for d in ((0, 0), (0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25))]
-                g = min(g) if share is None else max(g)
-                z = g - 0.035 if share is None else max(g + 0.012, g + (crest - g) * share)
+            sway = 0.16 * math.sin(s * 1.7 + 2 * side) + 0.10 * math.sin(s * 3.9 - side)  # no ruler-straight edge
+            for off, share, v in ((last + 0.40, 0.42, 0.200), (last + 0.85 + sway / 2, 0.05, 0.110), (last + (1.05 if dry else 1.25) + sway, 0.0, 0.068), (last + (1.27 if dry else 1.75) + sway, 0.0, 0.025)):
+                q = c + n * off * side  # the grass thins out over the last stretch, which has to lie on the ground, not in it
+                g = max(route.ground(*(q + d)) for d in ((0, 0), (0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25)))
+                z = g + (0.012 if v > 0.1 else 0.008) + max(crest - g, 0) * share
                 line.append((off, z * stand + (g - 0.08) * (1 - stand), v))
             if dry:
                 floor = max(route.ground(*(c + n * off * side)) for off in (-0.5, -0.25, 0, 0.25, 0.5)) + 0.015
@@ -952,14 +952,15 @@ def clearance(route, centre):
 
 
 def publish(out, name, route, parts, bank=BED):
+    # STATIC_MAP_MESH is the shader's switch for snow on things that stand still; vanilla's railway bridges carry it in the same place
     files = ["%s_%s.dds" % (docks.TEXTURE, e) for e in ("diffuse", "normal", "properties")]
     grass = ["%s_%s.dds" % (bank, e) for e in ("diffuse", "normal", "properties")]
     percent = PERCENT.get(route.name, SHORT)
     shapes, settings = [], ""
     for i, (works, bed, water) in enumerate(parts):
         for label, part, textures, shader, shading in (
-            ("structure", works, files, "standard", SHADE % ("standard", '"PDX_MESH_SNAP_VERTICES_TO_TERRAIN" "EMISSIVE_NIGHT"', "")),
-            ("bed", bed, grass, "standard", SHADE % ("standard_alpha_to_coverage", '"PDX_MESH_SNAP_VERTICES_TO_TERRAIN" "COLORMAP" "SINGLESUN"', '\n\t\tshadow_shader = ""')),
+            ("structure", works, files, "standard", SHADE % ("standard", '"PDX_MESH_SNAP_VERTICES_TO_TERRAIN" "EMISSIVE_NIGHT" "STATIC_MAP_MESH"', "")),
+            ("bed", bed, grass, "standard", SHADE % ("standard_alpha_to_coverage", '"PDX_MESH_SNAP_VERTICES_TO_TERRAIN" "COLORMAP" "SINGLESUN" "STATIC_MAP_MESH"', '\n\t\tshadow_shader = ""')),
             ("water", water, ["nodiffuse.dds", "nonormal.dds", "nospec.dds"], "standard", None)):
             shape = "LOD_%d|cwp_canal_%s_%s|cwp_canal_%s_%sShape" % (i, name, label, name, label)
             if part is None:
