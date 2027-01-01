@@ -46,14 +46,15 @@ def zigzag(a, t, s):
     """What makes a soft sleeve: creases one under the other from the shoulder to the wrist that slant now one way, now the other, so that each ends where
     the next begins, with a hollow under each. In front and outside, where one sees them; deepest round the elbow, and no two alike."""
     rng, h, lean = np.random.default_rng(31 if s > 0 else 47), np.zeros(a.shape), s
-    c = 5.5 + 1.2 * (s < 0)
+    c, strong = 5.5 + 1.2 * (s < 0), s < 0
     while c < 45:
-        high = np.interp(c, [5, 10, 16, 26, 33, 41, 45], [0.22, 0.32, 0.38, 0.36, 0.36, 0.30, 0.20]) * rng.uniform(0.75, 1.2)
+        strong = not strong                                          # a deep one, then a low one: evenly spaced and equally deep they looked like a lattice
+        high = np.interp(c, [5, 10, 16, 26, 33, 41, 45], [0.24, 0.36, 0.44, 0.44, 0.40, 0.32, 0.20]) * (rng.uniform(1.0, 1.25) if strong else rng.uniform(0.20, 0.45))
         for mid, half in ((24 + 22 * lean, rng.uniform(56, 76)), (-66 + 14 * lean, rng.uniform(40, 54)), (104 - 8 * lean, rng.uniform(24, 34))):
             m, y, fall = mid + rng.uniform(-10, 10), c + rng.uniform(-1.0, 1.0) + 1.6 * (mid < -30), lean * rng.uniform(1.6, 3.4) * half / 50
             bow = rng.uniform(-0.9, 0.5)
-            h += ledge(a * ROUND, t, (((m - half) * ROUND, y - fall), (m * ROUND, y + bow), ((m + half) * ROUND, y + fall)), high * (1 if mid > -30 else 0.75), rng.uniform(2.6, 3.6), rng.uniform(0.9, 1.3), 0.5, 2.2)
-        c, lean = c + rng.uniform(3.8, 5.4), -lean
+            h += ledge(a * ROUND, t, (((m - half) * ROUND, y - fall), (m * ROUND, y + bow), ((m + half) * ROUND, y + fall)), high * (1 if mid > -30 else 0.75) * rng.uniform(0.55, 1.1), rng.uniform(2.6, 3.6), rng.uniform(0.9, 1.3), 0.5, 2.2)
+        c, lean = c + rng.uniform(3.6, 6.4), -lean
     return h
 
 

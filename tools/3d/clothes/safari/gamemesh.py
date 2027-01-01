@@ -51,6 +51,17 @@ def ride(at, d):
     return (d[at[0]] * at[1][..., None]).sum(1)
 
 
+def edge_in(parts, pieces):
+    """Low in the skirt the left front's turned edge stays where the fine cloth has it. Little holds it while the mesh settles, and near the hem it had
+    swung out by 0.3 cm: a dark wedge beside the corner."""
+    p, d = next((p, d) for p, d in zip(pieces, parts) if p.name == "front_l")
+    (r, c), P = d["rc"].T, d["P"]
+    at = lambda k: p.at(p.P, r[k], c[k])
+    i, j = np.where((c < 1) & (P[:, 1] < 84))[0], np.where((c > 1) & (c < p.c0 - 1))[0]
+    j = j[np.abs(r[i][:, None] - r[j][None]).argmin(1)]
+    P[i] = P[j] + at(i) - at(j)
+
+
 def on_top(G, name, least=0.16):
     """The collar's edge lies on the jacket's game mesh all along. Both meshes have corners of their own: at the back corners of the neck one of
     the jacket's came out over the edge."""
@@ -97,6 +108,7 @@ def build(pieces, J, X):
     join(parts, pieces)                                              # noqa: F821
     whole = [i for i, p in enumerate(pieces) if p.kind != "button"]
     settle([parts[i] for i in whole], [pieces[i] for i in whole])    # noqa: F821
+    edge_in(parts, pieces)
     charts(parts, pieces)                                            # noqa: F821
     show = [~(p.at(p.hide[..., None].astype(float), *d["rc"].T)[:, 0] > 0.5)[d["tri"]].all(1) for d, p in zip(parts, pieces)]
     dens = [p.dense for p in pieces]                                 # texture: more room where the camera looks
@@ -215,6 +227,30 @@ def firm(V, W, name):
         W[m] = W[m] * (1 - k) + (w[:, None] * W[m]).sum(0) / w.sum() * k
 
 
+def under_pockets(V, W, name, wide=4.5):
+    """Under the breast pockets and their flaps the cloth goes evenly with breast and arm. Near the armhole the arm's share rose so fast that a raised
+    arm pulled the flap's outer corner up into a point. What is sewn on follows the cloth, so it is evened out there and nowhere else."""
+    was = W.copy()
+    for s in "lr":
+        m = np.where(name == "front_" + s)[0]
+        d = cKDTree(V[np.isin(name, ("bag_breast_" + s, "flap_breast_" + s))]).query(V[m])[0]
+        seam = cKDTree(np.concatenate([LOOP[1], LOOP[-1]])).query(V[m])[0]      # noqa: F821
+        k = step((4.0 - d) / 3.0) * step((seam - 0.3) / 1.5)         # noqa: F821
+        w = np.exp(-0.5 * (np.linalg.norm(V[m][:, None] - V[m][None], axis=2) / wide) ** 2) * np.exp(-d / 3)      # most by what lies under the pocket itself
+        soft = w @ was[m] / w.sum(1, keepdims=True)
+        W[m] = was[m] + (soft - was[m]) * k[:, None]
+
+
+def turned_hem(G, W, name):
+    """The hem's turned edge goes with the cloth's lower edge. It lies deeper, and where the bones change fast it took others than the face: the
+    right front's came out through it in a thin dark line when a leg stood forward."""
+    r, c = G["rc"].T
+    for n in TRUNK:
+        m = np.where(name == n)[0]
+        low, edge = m[r[m] < 1], m[(r[m] > 1) & (r[m] < 6)]
+        W[low] = W[edge[np.abs(c[low][:, None] - c[edge][None]).argmin(1)]]
+
+
 def under_left(q):
     """How far points of the right side go with the left front over them: 0 where they lie free, 1 where it covers them."""
     return step((covered(-q[:, 0], q[:, 1]) + 1.6) / 2.0) * (q[:, 2] < -5)      # noqa: F821
@@ -230,7 +266,9 @@ def on_the_cloth(G, W, name, line):
     k = under_left(V[m])
     m, k = m[k > 0], k[k > 0, None]
     W[m] = W[m] * (1 - k) + ride(onto(V[m], V, part("front_l")), W) * k      # noqa: F821
+    under_pockets(V, W, name)
     firm(V, W, name)
+    turned_hem(G, W, name)
     for n, base in RIDES + BUTTONS:
         m = name == n
         q = V[m].mean(0, keepdims=True) if n.startswith("button") else V[m]

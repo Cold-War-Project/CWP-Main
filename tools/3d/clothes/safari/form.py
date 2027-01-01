@@ -19,7 +19,8 @@ common(globals(),
                          (125.0, 17.4, -1.6, -16.8, 8.3, 2.35, 2.75),
                          (130.0, 17.8, -0.8, -15.9, 8.3, 2.50, 2.90)]),
        NECK=np.array([7.6, 147.55, -0.6]),
-       BREAK_Y=136.2, BUTTON_Y=BUTTONS[2], HEM_Y=72.4, CORNER=0.9,
+       BREAK_Y=136.2, BUTTON_Y=BUTTONS[2], HEM_Y=72.4, CORNER=0.35,
+       TIP=np.array([20.7, 141.7, -1.7]),                            # a little lower than the suits' and not built up: no padding
        # no shirt cuff comes out of the sleeve: it reaches the hand by itself
        SLEEVE=lambda rings: rings[:-1] + [((27.13, 87.9, -6.35), 4.25, 4.9, (-0.08, 1, 0.36))],
        lines=[("        X[self.front] = net(ctl, s_at, t_at, np.linspace(0, 1, nf + 1), np.linspace(0, 1, nu + 1))\n",

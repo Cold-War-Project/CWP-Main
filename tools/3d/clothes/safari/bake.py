@@ -14,7 +14,7 @@ from suit_parts import AT_FLAP, R_FRONT, R_SMALL, ROWS
 
 # How much of the light from above is painted on the large forms of trunk and pockets, 2 to 6 cm wide. The real light does that as well, but a plain
 # front has little else to show, and the game's own coats and tunics have it painted.
-FORM = 0.16
+FORM = 0.10
 
 common(globals(), INSIDE=(0, 0), SOFT=0.26,                          # a plain front bears more painted depth than one with lapels and a tie
        PLAIN=[((9.2, 79, -0.5), (11.0, 46, 1.6), 5.7, 4.8), ((-9.2, 79, -0.5), (-11.0, 46, 1.6), 5.7, 4.8), ((-4.5, 91, -1), (4.5, 91, -1), 7.5, 7.5),
@@ -31,10 +31,13 @@ common(globals(), INSIDE=(0, 0), SOFT=0.26,                          # a plain f
      "    on = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name.startswith((\"front\", \"back\", \"bag\"))])\n"
      "    form = np.where(on, (tx.level(N, 34 * px) - tx.level(N, 110 * px)) @ unit(np.array([0, 0.85, -0.50])), 0)\n"
      "    hand = hand * (1 + FORM * np.tanh(form / 0.35))\n"
+     "    P.near = np.maximum(notch(tx), hem_corner(tx))\n    valley, lit = valley * (1 - 0.75 * P.near), np.maximum(lit, -0.25 * P.near - 1.0 * (1 - P.near))\n"
+     "    far, near = np.maximum(far, 0.75 * P.near), np.maximum(near, 0.75 * P.near)\n"
+     "    rear = tx.piece == [p.name for p in tx.pieces].index('back')      # seen in the shade, where only paint shows its folds\n"
      "    most = 0.42                                                      # beside the armpit and on the upper arm steep folds shone as if wet\n"
      "    lit = np.where(lit > 0, most * np.tanh(lit / most), lit)\n"
-     "    shade = (0.13 + 0.87 * far ** 1.35) * (0.37 + 0.63 * near ** 1.25) * (1 - np.where(trunk, 0.44, 0.42) * np.clip(valley, 0, 1)) * (1 + 0.12 * crown) * (1 + np.where(trunk, 0.34, 0.34) * lit) * (1 - inner) * (1 - np.clip(P.wide, 0, 0.5)) * dark * hand\n"),
-    ("    col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))\n", "    col = v[:, None] * (1 + dusk * np.array([0.06, -0.05, 0.10]))\n"),
+     "    shade = (0.22 + 0.78 * far ** 1.1) * (0.37 + 0.63 * near ** 1.25) * (1 - np.where(rear, 0.48, 0.29) * np.clip(valley, 0, 1)) * (1 + 0.12 * crown) * (1 + 0.24 * lit) * (1 - inner) * (1 - np.clip(P.wide, 0, 0.5)) * dark * hand\n"),
+    ("    col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))\n", "    col = v[:, None] * (1 + dusk * np.array([0.03, -0.02, 0.04]))\n"),
     ("    col = np.where(button[:, None], horn, col)\n",
      "    see = np.isin(tx.piece, [i for i, p in enumerate(tx.pieces) if p.name == 'inner'])      # never quite black\n"
      "    col = np.where(see[:, None], np.maximum(col, (0.50 * WOOL + 0.45 * v)[:, None]), col)\n"
@@ -45,7 +48,7 @@ common(globals(), INSIDE=(0, 0), SOFT=0.26,                          # a plain f
     # what the left front covers of the right one comes out from under it on a heavy man: no black there
     ("    # the trousers: a hard black edge under the jacket would stay where it is while both move, so its shadow is only faint\n",
      "    fast = ['button_%d' % i for i in range(4)]\n"
-     "    out = laps(tx, names, kind, V, T, coarse, out, (\"front_r\",), [\"front_l\"] + fast)\n"
+     "    out = laps(tx, names, kind, V, T, coarse, out, (\"front_r\",), [\"front_l\"] + fast, 5.0, 0.85, 0.55)\n"
      "    # a button is stiff, the cloth under it is not: on a stout man its black came out all round the button\n"
      "    out = laps(tx, names, kind, V, T, coarse, out, (\"front_l\",), fast, 1.6, 0.25, 0.72)\n"
      "    for k in ('breast', 'side'):\n"
@@ -70,6 +73,38 @@ def laps(tx, names, kind, V, T, coarse, out, below, above, reach=5.0, much=0.85,
     few = pts & coarse
     out[0, few] = eased(out[0, few], light(tx.P[few], tx.N[few], V, T[use], at=(tx.x[few] // 2, tx.y[few] // 2)))      # noqa: F821
     out[1, pts] = eased(out[1, pts], light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04, (tx.x[pts], tx.y[pts])))      # noqa: F821
+    return out
+
+
+def notch(tx, full=2.6, gone=4.2):
+    """How near every point of the collar lies to one of its two notches: 1 to 0; on the turned edges less than on the outer face."""
+    i = [p.name for p in tx.pieces].index("collar")
+    p, m, k = tx.pieces[i], tx.piece == i, np.zeros(len(tx.t))
+    (nr, nw), at, c = p.core, ROWS[0] * p.K, tx.rc[m, 1]
+    outer = smooth(p.c0 + 1, p.c0 + 4, c) * (1 - 0.35 * smooth(p.c0 + nw, p.c0 + nw + 3, c))      # noqa: F821
+    far = np.min([np.linalg.norm(tx.P[m] - p.P[p.r0 + r, p.c0 + nw - 1], axis=1) for r in (at, nr - 1 - at)], 0)
+    k[m] = outer * smooth(gone, full, far)                           # noqa: F821
+    return k
+
+
+def hem_corner(tx):
+    """The same for the turned front edge of the left front at the hem, which shows when the skirt swings open there."""
+    i = [p.name for p in tx.pieces].index("front_l")
+    p, m = tx.pieces[i], tx.piece == i
+    k = np.zeros(len(tx.t))
+    k[m] = smooth(p.c0 + 3, p.c0 + 1, tx.rc[m, 1]) * smooth(86, 79, tx.P[m, 1])      # noqa: F821
+    return k
+
+
+_shading = shading                                                   # noqa: F821
+
+
+def shading(tx, pieces):
+    """The common one. Where lapel and collar nearly touch, each took the other's shade: a black smear on both sides of the notch, the darkest thing on
+    a light jacket. There they keep most of the light; the seam's own thin line is drawn elsewhere."""
+    out = _shading(tx, pieces)
+    for k, least in ((notch(tx), 0.85), (hem_corner(tx), 0.80)):
+        out = np.maximum(out, k * least)
     return out
 
 
@@ -219,10 +254,10 @@ def tailor(P, J):
             holes(P, P.sheet["button_%s_%s" % (kind, tag)], R_SMALL)      # noqa: F821
     for i in range(len(BUTTONS)):
         holes(P, P.sheet["button_%d" % i], R_FRONT)                  # noqa: F821
-    drape(P, P.sheet["back"])
+    drape(P, P.sheet["back"], 0.24, 0.20, 0.22, 0.40)
     for tag in "lr":
-        drape(P, P.sheet["front_" + tag], 0.10, 0.06, 0.05, 0.15)
-        drape(P, P.sheet["sleeve_" + tag], 0.07, 0.13, 0.09, 0.20)      # on crossed arms the light from above leaves the folds outside flat
+        drape(P, P.sheet["front_" + tag], 0.10, 0.04, 0.03, 0.12)
+        drape(P, P.sheet["sleeve_" + tag], 0.07, 0.085, 0.06, 0.14)      # on crossed arms the light from above leaves the folds outside flat
     pen_slot(P, P.sheet["flap_breast_l"])
     worn(P)
 
@@ -251,10 +286,10 @@ def yoke_and_belt(P, b, yoke=132.5, belt=(98.6, 103.0), ends=(0.17, 0.83)):
     wide = belt[1] - belt[0]
     inside = (a < wide + 0.3) & (c < wide + 0.3) & (np.abs(a + c - wide) < 0.5)
     d = np.where(inside, d, -d)
-    P.h[b.m] += 0.07 * smooth(-0.06, 0.06, d)                        # noqa: F821
-    P.dark[b.m] += 0.34 * bump(d + 0.10, 0.12) + 0.13 * bump(d - 0.5, 0.06)      # noqa: F821
-    P.wide[b.m] += 0.18 * bump(np.minimum(d, 0), 0.9) * smooth(0.1, -0.1, d)      # noqa: F821
-    P.lit[b.m] += 0.06 * bump(d - 0.16, 0.13)                        # noqa: F821
+    P.h[b.m] += 0.12 * smooth(-0.06, 0.06, d)                        # noqa: F821
+    P.dark[b.m] += 0.55 * bump(d + 0.08, 0.13) + 0.20 * bump(d - 0.5, 0.06)      # noqa: F821
+    P.wide[b.m] += 0.34 * bump(np.minimum(d, 0), 1.0) * smooth(0.1, -0.1, d)      # noqa: F821
+    P.lit[b.m] += 0.11 * bump(d - 0.16, 0.14)                        # noqa: F821
 
 
 def pen_slot(P, s, at=(0.60, 0.86)):

@@ -8,7 +8,7 @@ from garment import common
 
 # Rows of the game mesh at the front edge, and above the armhole's line: where the pockets and their flaps begin and end, and close
 # together along the neck.
-ROWS = np.array([73.1, 76.0, 79.0, 82.0, 84.8, 87.6, 90.2, 92.6, 95.0, 97.4, 99.8, 102.2, 104.6, 107.0, 109.4, 111.8, 114.2, 116.6, 119.0, 121.2, 123.2])
+ROWS = np.array([72.65, 75.4, 79.0, 82.0, 84.8, 87.6, 90.2, 92.6, 95.0, 97.4, 99.8, 102.2, 104.6, 107.0, 109.4, 111.8, 114.2, 116.6, 119.0, 121.2, 123.2])
 UP = np.array([0, 4, 8, 11, 13, 16, 19, 22, 25, 28, 32, 36])
 ROUND = np.array([0, 4, 7, 10, 13, 16, 19, 22, 26])                  # columns of the chest, close enough for a belly
 CALM = "collar", "bag", "flap", "button"                     # what lies on the cloth keeps it calm underneath
@@ -152,6 +152,8 @@ def buttons(parts):
         P = parts[name]
         rings, spokes = P.shape[:2]
         n0 = unit(P[0, 0] - P[-1].mean(0))                           # noqa: F821
+        if not name[-1].isdigit():
+            P = P + 0.07 * n0                                        # a flap bends under its button when an arm is raised: its rim went under
         flip = 1 if np.nanmean((grid_normals(P)[1:4] * n0).sum(-1)) > 0 else -1      # noqa: F821
         n = grid_normals(np.concatenate([P[:, -4:-1], P, P[:, 1:4]], 1), flip)[:, 3:-3]      # noqa: F821  (its columns run round)
         n[0] = n0
@@ -275,6 +277,11 @@ def cover(pieces):
     p = by["back"]
     p.hide |= covered(p, [by["collar"]]) > 1.2
     p.hide |= cKDTree(fold).query(np.nan_to_num(p.P, nan=999.0).reshape(-1, 3))[0].reshape(p.hide.shape) < 2.2
+    f = by["front_l"]                                                # low in the skirt its turned edge goes less deep: when the legs part it stood out as a dark wedge
+    for q in (f.P, f.mesh[0]):
+        k = 1 - 0.88 * step((84 - q[:, f.c0, 1]) / 7)                # noqa: F821
+        at = f.c0 - 2
+        q[:, :at] = q[:, at:at + 1] + (q[:, :at] - q[:, at:at + 1]) * k[:, None, None]
     x, y, _ = np.moveaxis(np.where(p.use[..., None], p.P, 0), -1, 0)
     for q in (p.P, p.mesh[0]):                                       # round the neck it lies a little deeper: at the corners it came through the collar
         q[..., 1] -= 0.16 * step((y - 142) / 3) * step((11 - np.abs(x)) / 3)      # noqa: F821

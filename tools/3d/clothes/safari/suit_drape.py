@@ -15,7 +15,7 @@ PULL = 0.020, 0.026, 0.032, 0.022                                    # by how mu
 OVER, UNDER = 0.16, 0.40                                             # where they overlap the left front lies so far above their common surface, the right one so far below
 FADE = 5.0                                                           # so many cm past the other one's border that has died away
 
-common(globals(), PAD=0.35, SAG=(0.50, 3.0), lines=[
+common(globals(), PAD=0.05, SAG=(0.50, 3.0), lines=[
     ("    but = np.sqrt(x ** 2 + ((y - BUTTON_Y) / 1.0) ** 2)\n", ""),
     ("    sc -= ~es * rnd * 0.13 * np.exp(-((but / 7.0) ** 2)) * fore       # the closed button pulls\n",
      "    for at, much in zip(BUTTONS, PULL):\n        sc -= ~es * rnd * much * np.exp(-(x ** 2 + (y - at) ** 2) / 25.0) * fore\n"),
@@ -150,7 +150,7 @@ def main():
         laid[low[:3]] = J.X[low[:3]] + laid[low[3]] - J.X[low[3]]
     low = np.unique(J.g[-1]["low"])                                  # the right front is cut a little shorter where the left one covers it, or its hem looked out below
     x, y, z = laid[low].T
-    laid[low, 1] += 1.0 * step((covered(-x, y) + 0.2) / 2.0) * step((80 - y) / 8) * (z < 0)      # noqa: F821
+    laid[low, 1] += 1.3 * step((covered(-x, y) + 1.4) / 2.0) * step((80 - y) / 8) * (z < 0)      # noqa: F821
     folded, plain = sleeves.both(J, p)
     pickle.dump(dict(jacket=J, laid=laid, unworn=unworn, design=g, first=p, sleeves=folded, plain=plain), open(WORK + "/jacket.pkl", "wb"))      # noqa: F821
 

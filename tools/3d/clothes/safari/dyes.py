@@ -1,4 +1,5 @@
-"""The safari suit's cloths: the accessories, their variations, palettes and two weaves of its own.
+"""The safari suit's cloths: the accessories, their variations, palettes and a weave of its own; what equals
+a file of the Zhongshan suit (the relief of drill and of plain buttons) is named from there, not written again.
 Step 7:  python3 run.py safari dyes MOD_ROOT
 
 The masks say what is what: red = the suit's cloth, green = buttons, blue = the cloth's other side inside the collar, alpha = the inside of the skirt; a palette
@@ -19,8 +20,9 @@ COLOURS = dict(sand=((0.390, 0.332, 0.245), "drill", (0.250, 0.180, 0.120)),
                grey_blue=((0.268, 0.292, 0.324), "tropical", (0.190, 0.215, 0.250)),
                pale_grey=((0.365, 0.362, 0.350), "tropical", (0.300, 0.300, 0.300)),
                stone=((0.445, 0.415, 0.358), "drill", (0.430, 0.380, 0.300)),
-               olive_brown=((0.205, 0.172, 0.110), "drill", (0.130, 0.105, 0.070)),
+               olive_brown=((0.222, 0.162, 0.108), "drill", (0.130, 0.105, 0.070)),
                dark_blue=((0.088, 0.102, 0.136), "tropical", (0.060, 0.066, 0.090)))
+SHARED = {k: "gfx/models/portraits/cwp_clothes/male_suit_zhongshan_01/cwp_zhongshan_%s_normal.dds" % k for k in ("drill", "button")}
 ROWS = 8                                                             # so many bolts of each cloth, no two dyed quite alike
 
 
@@ -49,13 +51,14 @@ def tropical(size=13.5, seed=14):
 
 
 def patterns(out):
-    """The normals (x in red and green, y in alpha) and properties: both weaves, and smooth buttons."""
+    """The normals (x in red and green, y in alpha) and properties: both weaves, and smooth buttons, but for those in SHARED."""
     for name, (h, size, p) in (("drill", drill()), ("tropical", tropical()), ("button", (np.zeros((N, N)), 13.5, np.broadcast_to([1.0, 0.05, 0.0, 0.52], (N, N, 4))))):      # noqa: F821
         d = 2 * size / N                                             # noqa: F821
         gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / d, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / d
         k = 1 / np.sqrt(1 + gx ** 2 + gy ** 2)
         x, y = -gx * k, -gy * k
-        dds.save(str(out / ("cwp_safari_%s_normal.dds" % name)), np.stack([x, x, np.ones_like(x), -y], -1) * 127.5 + 127.5, "DXT5")      # noqa: F821
+        if name not in SHARED:
+            dds.save(str(out / ("cwp_safari_%s_normal.dds" % name)), np.stack([x, x, np.ones_like(x), -y], -1) * 127.5 + 127.5, "DXT5")      # noqa: F821
         dds.save(str(out / ("cwp_safari_%s_properties.dds" % name)), p * 255, "DXT5")      # noqa: F821
 
 
@@ -88,7 +91,7 @@ def variations():
     t += "# r = the suit's cloth, g = buttons, b = its other side inside the collar, a = the inside of the skirt.\n"
     for name in ("drill", "tropical", "button"):
         t += f'\npattern_textures = {{\n\tname = "cwp_safari_{name}"\n\tcolormask = "{FOLDER}/cwp_silk_rib_masks.dds"\n'      # noqa: F821
-        t += f'\tnormal = "{HOME}/cwp_safari_{name}_normal.dds"\n\tproperties = "{HOME}/cwp_safari_{name}_properties.dds"\n}}\n'
+        t += f'\tnormal = "{SHARED.get(name, f'{HOME}/cwp_safari_{name}_normal.dds')}"\n\tproperties = "{HOME}/cwp_safari_{name}_properties.dds"\n}}\n'
     for cloth in CLOTHS:
         t += f'\nvariation = {{\n\tname = "{VARIATION % cloth}"\n\n\tpattern = {{\n\t\tweight = 1\n\n'
         for slot, stuff, layout in (("r", "cwp_safari_" + COLOURS[cloth][1], "wool"), ("g", "cwp_safari_button", "tie"), ("b", "cwp_safari_" + COLOURS[cloth][1], "wool"), ("a", "cwp_cotton_poplin", "tie")):

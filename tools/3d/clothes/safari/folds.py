@@ -1,6 +1,7 @@
 """The folds of a light jacket that is closed with four buttons. Cotton creases where it is held and pushed: from every button slanting folds run up to the
 armhole and out to the side, from the armhole they run down past the breast pocket, at the waist the arms push the cloth together between the
-pockets, and the skirt falls from there in drapes. They are as deep and as close as on the game's own coats, and no two sides have the same.
+pockets, and the skirt falls from there in drapes. They are as deep and as close as on the game's own coats, and no two sides have the same. They are few and uneven: one or two
+strong ones on each part with quiet cloth between. Many of nearly the same size made the light cloths look blotched.
 
 They are drawn first, each with a flat side, an edge and a steep one like those of the sleeves, and between them a net of shallower hollows.
 Then a sheet of cloth that has just the length for them settles over them (slack.py), which joins some and gives all of them the form of cloth.
@@ -24,50 +25,38 @@ common(globals(), HIGH=1.0,
 # Those with an edge (`ledge`): three places (cm round from the front edge, height), height, then the widths of the flat side, of the steep one,
 # the hollow's depth as a share, the way out of it. The steep side lies below the line where that runs away from the front edge.
 EDGED = {1: [
-    # from the lapel to the front of the arm, two that hang from the shoulder, and the one that the top button pulls up to the armhole
-    (((3.6, 134.6), (10.6, 131.6), (18.4, 132.6)), 0.52, 3.0, 0.9, 0.5, 2.0),
-    (((11.6, 141.6), (15.0, 136.6), (19.6, 134.6)), 0.44, 2.4, 0.9, 0.5, 1.8),
+    # chest: one from the lapel to the front of the arm, the rest is quiet
+    (((4.6, 134.2), (11.0, 131.8), (18.4, 133.4)), 0.60, 3.0, 0.9, 0.5, 2.0),
     # in front of the arm and under it
-    (((18.0, 131.0), (20.6, 120.0), (19.6, 107.6)), 0.80, 2.6, 1.1, 0.5, 2.4),
-    (((21.8, 126.6), (24.0, 118.0), (28.8, 111.0)), 0.66, 2.6, 1.0, 0.5, 2.2),
-    (((16.9, 120.6), (21.6, 121.6), (26.6, 125.2)), 0.44, 2.0, 0.8, 0.5, 1.7),
-    # between the buttons and the breast pocket
-    (((1.6, 120.0), (3.6, 117.6), (5.2, 113.4)), 0.30, 1.5, 0.6, 0.5, 1.3),
-    # the waist: three from the side forwards and down, one against them, those of the buttons
-    (((7.0, 104.6), (17.0, 107.4), (28.6, 112.8)), 0.74, 2.8, 0.9, 0.5, 2.2),
-    (((12.6, 99.4), (22.0, 101.0), (33.4, 106.8)), 0.80, 2.8, 0.9, 0.5, 2.2),
-    (((20.2, 96.9), (26.6, 97.4), (35.0, 100.2)), 0.58, 2.4, 0.9, 0.5, 2.0),
-    (((1.9, 108.6), (5.4, 105.4), (10.6, 103.4)), 0.44, 2.0, 0.7, 0.5, 1.6),
-    (((1.9, 98.0), (4.6, 100.6), (8.6, 102.0)), 0.34, 1.7, 0.6, 0.5, 1.4),
-    # the skirt under the lowest button and beside the pocket
+    (((18.0, 131.0), (20.6, 120.0), (19.6, 107.6)), 0.84, 2.6, 1.1, 0.5, 2.4),
+    (((21.8, 126.6), (24.0, 118.0), (28.8, 111.0)), 0.56, 2.6, 1.0, 0.5, 2.2),
+    # the waist: a strong one from the side forwards and down, a low one under it, that of the button
+    (((6.0, 104.2), (17.0, 107.4), (28.6, 112.8)), 0.98, 2.8, 0.9, 0.5, 2.2),
+    (((18.0, 98.4), (25.0, 100.4), (33.4, 105.2)), 0.60, 2.6, 0.9, 0.5, 2.2),
+    (((1.9, 108.6), (5.4, 105.4), (10.6, 103.4)), 0.34, 2.0, 0.7, 0.5, 1.6),
+    # the skirt under the lowest button
     (((1.4, 96.6), (3.2, 91.0), (5.0, 84.6)), 0.34, 1.9, 0.8, 0.45, 1.6),
-    (((24.4, 92.6), (28.0, 89.6), (33.6, 89.0)), 0.44, 2.4, 0.9, 0.45, 2.0),
-    # the back: from the shoulder blade down and inwards, the small of the back
-    (((30.6, 132.6), (34.6, 120.0), (42.0, 110.6)), 0.80, 3.0, 1.1, 0.5, 2.6),
-    (((36.4, 138.0), (40.0, 126.0), (46.6, 115.0)), 0.56, 3.0, 1.1, 0.5, 2.6),
-    (((29.0, 111.0), (38.0, 106.4), (50.6, 106.4)), 0.72, 2.8, 0.9, 0.5, 2.3),
-    (((32.0, 103.4), (40.6, 101.2), (52.0, 102.8)), 0.62, 2.6, 0.9, 0.5, 2.1),
-    (((36.0, 97.6), (41.6, 97.2), (48.6, 99.0)), 0.44, 2.4, 0.9, 0.5, 2.0)],
+    # the back: a long one from the shoulder blade down and inwards, the small of the back
+    (((31.6, 131.0), (35.6, 119.0), (41.0, 109.6)), 1.05, 3.0, 1.1, 0.5, 2.6),
+    (((28.0, 122.0), (32.0, 115.6), (39.6, 112.0)), 0.60, 2.6, 1.0, 0.5, 2.3),
+    (((29.0, 111.0), (38.0, 106.4), (50.6, 106.4)), 0.95, 2.8, 0.9, 0.5, 2.3),
+    (((36.0, 97.6), (41.6, 97.2), (48.6, 99.0)), 0.40, 2.4, 0.9, 0.5, 2.0)],
     -1: [
-    (((2.6, 133.0), (8.6, 132.8), (16.4, 130.2)), 0.46, 2.6, 0.9, 0.5, 1.9),
-    (((6.0, 139.0), (12.4, 134.6), (19.0, 131.6)), 0.56, 3.0, 1.0, 0.5, 2.2),
-    (((1.8, 127.0), (4.0, 124.6), (5.4, 119.6)), 0.28, 1.5, 0.6, 0.45, 1.3),
-    (((19.0, 129.4), (20.2, 117.0), (17.2, 105.4)), 0.74, 2.4, 1.1, 0.5, 2.3),
-    (((22.8, 127.0), (26.4, 119.6), (32.4, 114.0)), 0.60, 2.6, 1.0, 0.5, 2.2),
-    (((17.2, 114.6), (22.4, 117.2), (27.2, 121.8)), 0.56, 2.2, 0.8, 0.5, 1.8),
-    (((5.2, 102.0), (14.4, 104.0), (26.0, 109.8)), 0.82, 3.0, 0.9, 0.5, 2.3),
-    (((3.4, 108.6), (10.6, 109.0), (19.4, 112.2)), 0.60, 2.4, 0.8, 0.5, 1.9),
-    (((16.4, 97.2), (25.2, 99.6), (35.6, 103.6)), 0.74, 2.6, 0.9, 0.5, 2.1),
-    (((24.6, 108.8), (29.6, 106.0), (35.6, 106.6)), 0.44, 2.2, 0.8, 0.5, 1.8),
-    (((2.0, 112.0), (4.0, 115.0), (5.4, 117.4)), 0.30, 1.5, 0.6, 0.5, 1.3),
-    (((2.0, 99.4), (6.0, 98.2), (11.4, 99.2)), 0.42, 1.9, 0.7, 0.5, 1.6),
+    # lower and steeper than on the other side: from under the collar's point to the arm
+    (((6.0, 139.0), (12.4, 134.6), (19.0, 130.6)), 0.66, 3.0, 1.0, 0.5, 2.2),
+    (((1.8, 127.0), (4.0, 124.6), (5.4, 119.6)), 0.26, 1.5, 0.6, 0.45, 1.3),
+    (((19.0, 129.4), (20.2, 117.0), (17.2, 105.4)), 0.66, 2.4, 1.1, 0.5, 2.3),
+    (((22.8, 127.0), (26.4, 119.6), (32.4, 114.0)), 0.74, 2.6, 1.0, 0.5, 2.2),
+    (((3.4, 101.0), (14.4, 104.0), (26.0, 110.2)), 1.00, 3.0, 0.9, 0.5, 2.3),
+    (((9.6, 110.4), (15.6, 111.2), (21.4, 114.0)), 0.40, 2.4, 0.8, 0.5, 1.9),
+    (((20.4, 97.6), (27.2, 99.4), (35.6, 103.0)), 0.52, 2.6, 0.9, 0.5, 2.1),
     (((2.0, 93.4), (3.8, 87.0), (4.8, 79.4)), 0.30, 1.9, 0.8, 0.45, 1.6),
-    (((23.8, 86.8), (28.6, 85.2), (34.6, 86.6)), 0.36, 2.4, 0.9, 0.45, 2.0),
-    (((29.8, 128.6), (35.6, 116.4), (44.0, 108.0)), 0.84, 3.0, 1.1, 0.5, 2.6),
-    (((38.6, 136.4), (42.6, 123.0), (48.8, 112.0)), 0.46, 2.8, 1.1, 0.5, 2.5),
-    (((31.0, 106.8), (40.0, 103.8), (51.4, 104.6)), 0.76, 2.8, 0.9, 0.5, 2.3),
-    (((30.2, 99.6), (37.4, 98.6), (46.0, 100.8)), 0.58, 2.6, 0.9, 0.5, 2.1),
-    (((35.4, 112.6), (40.6, 110.0), (47.0, 110.6)), 0.38, 2.2, 0.9, 0.5, 1.9)]}
+    # the back: nothing like the other side's: a short flat one out of the armhole, one that hangs beside the middle
+    (((26.8, 126.4), (33.0, 121.4), (42.0, 118.6)), 0.95, 2.8, 1.0, 0.5, 2.4),
+    (((42.6, 129.0), (45.4, 121.0), (46.4, 111.4)), 0.55, 2.6, 1.0, 0.5, 2.4),
+    (((30.4, 117.4), (35.4, 111.6), (43.6, 109.0)), 0.84, 2.6, 1.0, 0.5, 2.3),
+    (((31.0, 105.2), (38.6, 103.0), (47.4, 104.4)), 1.00, 2.8, 0.9, 0.5, 2.3),
+    (((30.2, 99.2), (35.4, 98.2), (41.0, 99.6)), 0.46, 2.6, 0.9, 0.5, 2.1)]}
 
 
 ROUND = 102                                                          # cm round the jacket, both halves
@@ -81,8 +70,8 @@ def hollows(a, y, rng):
         for a0 in np.arange(3.0 + 3.9 * (i % 2), 97, 7.8):               # on the back from one side to the other
             u, v = a0 + rng.uniform(-2.2, 2.2), y0 + rng.uniform(-1.0, 1.0)
             w = min(u, ROUND - u)
-            low = 0.22 * max(bump(v, 104.5, 7.5) * min(1, max(0, (w - 1) / 7)), bump(v, 118, 8.5) * bump(w, 26, 8), 0.7 * bump(w, 34, 5) * bump(v, 122, 8)) * np.exp(rng.normal(0, 0.35))
-            if low < 0.05:
+            low = 0.22 * max(bump(v, 104.5, 7.5) * min(1, max(0, (w - 1) / 7)), bump(v, 118, 8.5) * bump(w, 26, 8), 0.7 * bump(w, 34, 5) * bump(v, 122, 8)) * np.exp(rng.normal(0, 0.35)) * (0.2 if rng.random() < 0.6 else 0.75)
+            if low < 0.03:
                 continue
             half, lean = rng.uniform(3.8, 6.0), (0.35 if u < 30 else -0.30 * np.sign(ROUND / 2 - u)) + rng.normal(0, 0.28)      # they fall towards the front edge, behind towards the middle
             x = (a - u) / half
@@ -120,6 +109,9 @@ def creases(q, use, quiet, side, back=False, cell=0.25):
     far, k = cKDTree(p).query(np.stack([at, y], -1), k=4)
     w = 1 / (far + 0.02) ** 2
     still = (quiet[use][k] * w).sum(-1) / w.sum(-1)
+    if back:                                                         # the half belt is double cloth, sewn down: it folds less
+        soft = lambda v: 1 / (1 + np.exp(-v / 0.35))
+        still = still * (1 - 0.7 * soft(y - 98.4) * soft(103.2 - y) * soft(at - 34) * soft(ROUND - 34 - at))
 
     def drawn(at, y):
         Q = lambda a: np.stack([a, y], -1)
