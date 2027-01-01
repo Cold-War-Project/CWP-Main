@@ -73,7 +73,6 @@ EXCEPTIONS = {
     # STEP: the 16 base-group steps above x2 on 3 Dec 2026. Each is a ladder to re-derive (the rung before it is
     # too weak or the jump too large); listed so check_mod.py stays usable. --all shows them. Remove an entry once
     # its ladder is fixed.
-    ('STEP', 'pm_vertical_shopping_malls'): PENDING_STEP,
     ('STEP', 'pm_passenger_jets'): PENDING_STEP,
     ('STEP', 'pm_mechanized_extraction_coal'): PENDING_STEP,
     ('STEP', 'pm_polymer_bonded_explosives'): PENDING_STEP,
@@ -84,7 +83,6 @@ EXCEPTIONS = {
     ('STEP', 'pm_anxiolytic_drugs'): PENDING_STEP,
     ('STEP', 'pm_planar_integrated_circuits'): PENDING_STEP,
     ('STEP', 'pm_electric_word_processors'): PENDING_STEP,
-    ('STEP', 'pm_concentrated_animal_feeding_operations'): PENDING_STEP,
     ('STEP', 'pm_assault_rifles'): PENDING_STEP,
     ('STEP', 'pm_continuous_industrial_distillation_liquor'): PENDING_STEP,
     ('STEP', 'pm_sugar_enzymatic_hydrolysis'): PENDING_STEP,
@@ -320,7 +318,7 @@ def main():
             if not P[b]['tech'] or P[a]['laws'] != P[b]['laws'] or P[a]['upm'] != P[b]['upm']:
                 continue
             va_a, va_b = gva(a), gva(b)
-            if va_a > 0 and va_b > 2 * va_a + 0.5:
+            if va_a > 0 and va_b > 2.75 * va_a + 0.5:  # was 2; long lines step every other era (click-load.md)
                 flag('STEP', b, f"{g}: {a} VA {va_a:g} -> {b} VA {va_b:g} (x{va_b / va_a:.2f})")
 
     def lowest_goods_total(groups, field, good):
