@@ -15,7 +15,7 @@ PULL = 0.020, 0.026, 0.032, 0.022                                    # by how mu
 OVER, UNDER = 0.16, 0.40                                             # where they overlap the left front lies so far above their common surface, the right one so far below
 FADE = 5.0                                                           # so many cm past the other one's border that has died away
 
-common(globals(), PAD=0.05, SAG=(0.50, 3.0), lines=[
+common(globals(), PAD=0.20, SAG=(0.50, 3.0), lines=[
     ("    but = np.sqrt(x ** 2 + ((y - BUTTON_Y) / 1.0) ** 2)\n", ""),
     ("    sc -= ~es * rnd * 0.13 * np.exp(-((but / 7.0) ** 2)) * fore       # the closed button pulls\n",
      "    for at, much in zip(BUTTONS, PULL):\n        sc -= ~es * rnd * much * np.exp(-(x ** 2 + (y - at) ** 2) / 25.0) * fore\n"),

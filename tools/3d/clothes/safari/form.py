@@ -20,7 +20,12 @@ common(globals(),
                          (130.0, 17.8, -0.8, -15.9, 8.3, 2.50, 2.90)]),
        NECK=np.array([7.6, 147.55, -0.6]),
        BREAK_Y=136.2, BUTTON_Y=BUTTONS[2], HEM_Y=72.4, CORNER=0.35,
-       TIP=np.array([20.7, 141.7, -1.7]),                            # a little lower than the suits' and not built up: no padding
+       # The shoulder's top is a little lower than the suits' and hardly built up: no padding. The armhole beside it and the sleeve's head go down with
+       # it: where they kept their height, the head of a crossed arm stood up beside the shoulder like an ear.
+       TIP=np.array([21.05, 142.4, -1.7]),
+       ARMHOLE_FRONT=np.array([(16.95, 126.1, -7.0), (17.35, 129.6, -9.7), (18.45, 133.9, -10.4), (19.7, 138.0, -8.8), (20.7, 140.9, -5.2), (21.05, 142.4, -1.7)]),
+       ARMHOLE_BACK=np.array([(17.65, 126.1, 4.0), (18.2, 129.9, 7.0), (19.2, 134.5, 7.8), (20.2, 138.6, 6.5), (20.85, 141.2, 3.0), (21.05, 142.4, -1.7)]),
+       CAP=np.array([(23.05, 140.1, -1.6), (22.3, 138.5, -6.8), (20.8, 133.8, -9.9), (18.8, 127.6, -8.6), (17.0, 122.6, -1.2), (18.6, 127.4, 6.6), (20.8, 133.8, 8.4), (22.4, 138.5, 5.0)]),
        # no shirt cuff comes out of the sleeve: it reaches the hand by itself
        SLEEVE=lambda rings: rings[:-1] + [((27.13, 87.9, -6.35), 4.25, 4.9, (-0.08, 1, 0.36))],
        lines=[("        X[self.front] = net(ctl, s_at, t_at, np.linspace(0, 1, nf + 1), np.linspace(0, 1, nu + 1))\n",
