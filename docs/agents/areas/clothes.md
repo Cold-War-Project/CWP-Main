@@ -6,7 +6,7 @@ How to give characters Cold War clothes. So far: four men's two-button lounge su
 - `cwp_male_suit_narrow_01`, 1958 to 1969 and again 2005 to 2024, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Its first version was seen in the game without error lines (December 2026); made anew since like the two-button suit, **untested in game**.
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. Its first version was seen in the game without error lines (December 2026); its sleeves were made anew since, **untested in game**.
 - `cwp_male_suit_padded_01`, 1980 to 2004, five cloths: broad padded shoulder, low button and notch, medium lapels, longer opening, wider tie, fuller trousers with pleats. **Untested in game.** "The suit of 1980 to 2004" below.
-- `cwp_male_suit_double_01`, about 1946 to 1958 and again 1982 to 1992, six cloths: double-breasted, six buttons of which two close, broad peaked lapels, square shoulder. **Untested in game.** "The double-breasted suit" below.
+- `cwp_male_suit_double_01`, worn by one man in three to 1957 and about one in ten from 1980 to 2004, six cloths: double-breasted, six buttons of which two close, broad peaked lapels, square shoulder. **Untested in game.** "The double-breasted suit" below.
 - `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, straight skirt and one of two blouses, with a round collar or with a bow. Its first version was seen in the game on seven women without error lines (December 2026); the neckline is new since then and untested there. What is different about it, how it is made and what is open: "The woman's suit" below.
 - `cwp_male_suit_zhongshan_01`, 1946 to about 1987, six plain matt cloths: the Zhongshan (Mao) suit, a closed tunic with turn-down collar, five buttons and four patch pockets, and straight trousers. **Untested in game.** "The Zhongshan suit" below.
 - `cwp_male_field_jacket_01` in nine cloths and `cwp_male_beret_01` in five colours: [their own section](#field-jacket-camouflage-and-berets). Partly seen in the game.
@@ -231,7 +231,7 @@ Skin that `poke.py` counts: 7 on the plain, 33 on the fat build. The review (Dec
 
 ## The suit of 1980 to 2004
 
-Folder `tools/3d/clothes/padded/`, lists and palettes written by its own `cloths.py` (`run.py padded cloths MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_padded_01_<cloth>`, index 14 in the gene; shares: `navy` 14, `charcoal` 12, `mid_grey` 9, `blue_stripe` 9, `grey_brown` 6, beside 8 for the two-button suit. Its cut follows period photographs looked at on Wikimedia Commons (none copied); for the back none was found. `thin.py` takes over the Zhongshan suit's thinning by reference: a change there changes this suit too.
+Folder `tools/3d/clothes/padded/`, lists and palettes written by its own `cloths.py` (`run.py padded cloths MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_padded_01_<cloth>`, index 14 in the gene; shares: `navy` 14, `charcoal` 12, `mid_grey` 9, `blue_stripe` 9, `grey_brown` 6, beside 8 for the two-button and 6 for the double-breasted suit. Its cut follows period photographs looked at on Wikimedia Commons (none copied); for the back none was found. `thin.py` takes over the Zhongshan suit's thinning by reference: a change there changes this suit too.
 
 What it taught:
 
@@ -255,7 +255,7 @@ Skin that `poke.py` counts: 278 on the plain, 167 on the fat build (wide suit 38
 
 ## The double-breasted suit
 
-Folder `tools/3d/clothes/double/`, lists and palettes written by its own `dyes.py` (`run.py double dyes MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_double_01_<cloth>`, index 4 in the gene; the shares stand in `cwp_male_suits_postwar` (one in three) and `cwp_male_suits_padded` (one in ten). Years from general knowledge, without a source: 1946 to 1958 freely, older and conservative men to about 1962, conservative men again from about 1982 to 1992 (navy, chalk stripe, charcoal, mid grey; brown seldom), not from 1963 to 1980.
+Folder `tools/3d/clothes/double/`, lists and palettes written by its own `dyes.py` (`run.py double dyes MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_double_01_<cloth>`, index 4 in the gene; the shares stand in `cwp_male_suits_postwar` (one in three) and `cwp_male_suits_padded` (one in ten). The years in history, from general knowledge without a source: 1946 to 1958 freely, older and conservative men to about 1962, conservative men again from about 1982 to 1992 (navy, chalk stripe, charcoal, mid grey; brown seldom), not from 1963 to 1980.
 
 What it taught, for any front closed in two layers:
 
@@ -359,7 +359,7 @@ Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asi
 
 ### Women in the portraits of pops
 
-No trigger tells a woman in a pop from a man, so one entry dresses both: what she wears is the `female` list of the template his clothes come from. Vanilla's lists gave her a bodice, a bustle dress or a striped gown of the nineteenth century (seen in Korea in 1946, and the same for every culture). Templates 30 to 47 of `cwp_modern_clothes` repeat vanilla's men's pieces in vanilla's order and have women's clothes of our own choice; the four dated templates of lounge suits and the priest's have a women's list too. **A new entry that can dress a pop takes its clothes from such a template, never straight from vanilla's** (`european_*`, `civilian_coats`, `coats`, `outfits` of uniforms and clergy).
+No trigger tells a woman in a pop from a man, so one entry dresses both: what she wears is the `female` list of the template his clothes come from. Vanilla's lists gave her a bodice, a bustle dress or a striped gown of the nineteenth century (seen in Korea in 1946, and the same for every culture). Templates 30 to 47 of `cwp_modern_clothes` repeat vanilla's men's pieces in vanilla's order and have women's clothes of our own choice; the five templates of lounge suits and the priest's have a women's list too. **A new entry that can dress a pop takes its clothes from such a template, never straight from vanilla's** (`european_*`, `civilian_coats`, `coats`, `outfits` of uniforms and clergy).
 
 | Pops | She wears |
 |---|---|
