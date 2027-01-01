@@ -842,7 +842,7 @@ def build(sheet, route, level):
         elif kind == "suspension":
             suspension_bridge(p, level, route, w)
         else:
-            truss_bridge(p, level, route, w, spans=((-0.75 * skew, 0.75 * skew),), strip="green" if kind == "green" else "steel")
+            truss_bridge(p, level, route, w, spans=((-0.75 * skew, 0.75 * skew),))
     for s0, s1, off, light in route.piers:
         pier(p, level, route, s0, s1, off, SEA + 0.13, light)
     props(p, level, route, name)
