@@ -156,6 +156,9 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/gdp-display.md` | GDP shown a thousand times larger (1990 dollars): the script that writes it, what is not scaled, what a launch must check. Read before writing text or an interface that shows GDP. |
 | `areas/world-firsts.md` | World firsts (`cwp_first`): who wins each of the five, the bonuses, why the satellite is left to the space program |
 | `areas/default-and-bankruptcy.md` | Why the penalties for default and bankruptcy stay as in vanilla, and how institutions lose their effects at a bankruptcy |
+| `areas/automatic-building.md` | Fewer clicks: larger orders, the automatic building panel, its script and generator, the 1,000 project limit, launch checks |
+| `areas/click-load.md` | Before adding technologies, production methods, buildings or recurring tasks: how much the player has to click against vanilla, and the check that caps it |
+| `areas/late-game-money.md` | State pensions paid from the budget, and why skyscrapers make less |
 | `areas/oddities.md` | Strange but true stories (`cwp_odd`): rare player-only events, their gates, sources and tone |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.

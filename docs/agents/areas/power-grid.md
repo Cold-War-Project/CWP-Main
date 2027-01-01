@@ -53,5 +53,5 @@ An AI country's lines are removed at its next pass. An observer game has no grid
 - Colonial empires are slow to walk (landmasses times states), twice a year.
 
 ## Seams
-- The Automatic Building panel (`cwp_auto_*`, branch qldzzv) orders power state by state. Where a grid exists it should order once for the landmass, at the best site.
+- The Automatic Building panel (`cwp_auto_*`) orders power in one state a month on each landmass where the grid runs (`cwp_grid_runs`), in the most populous one that is short and can build.
 - AI goods lists, company lists and construction lists must not name the grid's good or buildings.

@@ -105,7 +105,7 @@ def texts(game):
     taken = {k for p in glob.glob(os.path.join(ROOT, "localization/english/**/*.yml"), recursive=True)
              if os.path.basename(p) not in (here, "cwp_money_sign_prices_l_english.yml") for k, _ in loc_lines(p)}
     out = ["l_english:", " # Vanilla's texts about the player's own money, with the country's sign in place of @money!.",
-           " # Written by tools/money_signs/make.py: nothing else differs from vanilla."]
+           " # Written by tools/money_signs/make.py: nothing else differs from vanilla, except a line on pensions in one."]
     n = 0
     lines = [x for f in ("interfaces", "straits")
              for x in loc_lines(os.path.join(game, f"localization/english/{f}_l_english.yml"))]
@@ -119,6 +119,9 @@ def texts(game):
             print("the sign stands inside a function, left alone:", key)
             continue
         new = text.replace("@money!", READ)
+        if key == "ADDITIONAL_EXPENSES_BREAKDOWN":    # our line on pensions (docs/agents/areas/late-game-money.md)
+            new = new.replace("\\n$TOOLTIP_DELIMITER$", "[SelectLocalization(GetPlayer.MakeScope.Var('cwp_pension_paid')"
+                              ".IsSet, 'cwp_pension_budget_line', 'cwp_pension_budget_none')]\\n$TOOLTIP_DELIMITER$", 1)
         if key in taken:
             sys.exit(f"the mod has its own text of {key}: change that one by hand and leave the key out here")
         out.append(f" {key}: {new}")

@@ -1,0 +1,36 @@
+﻿# Cold War Project: state pensions (docs/agents/areas/late-game-money.md).
+# Chained into the code on_actions, so no shared file changes.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_pension_monthly }
+}
+
+# Root = country. A player's pensions follow GDP every month, an AI country's once a year.
+cwp_pension_monthly = {
+	trigger = {
+		OR = {
+			AND = {
+				has_law_or_variant = law_type:law_old_age_pension
+				OR = {
+					is_player = yes
+					NOT = { has_variable = cwp_pension_checked }
+				}
+			}
+			AND = {
+				has_modifier = cwp_pension_cost
+				NOT = { has_law_or_variant = law_type:law_old_age_pension }
+			}
+		}
+	}
+	effect = {
+		cwp_pension_refresh = yes
+		if = {
+			limit = { has_law_or_variant = law_type:law_old_age_pension }
+			set_variable = { name = cwp_pension_checked value = yes months = 12 }
+		}
+		else_if = {
+			limit = { has_variable = cwp_pension_checked }
+			remove_variable = cwp_pension_checked
+		}
+	}
+}
