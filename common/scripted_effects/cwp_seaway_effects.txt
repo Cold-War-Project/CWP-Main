@@ -1,0 +1,64 @@
+﻿# Cold War Project: the St. Lawrence Seaway. See docs/agents/areas/great-lakes.md.
+
+# Country scope, AI, every half year. Orders the part of the Seaway on its own bank. Left to itself the AI may never order the canals
+# at the rapids: they have no strait, so it does not seem to count them as canals (New York had none in the run of 1946 to 1970).
+# start_building_construction asks for no technology or condition, so every one of them is repeated here.
+cwp_seaway_ai_orders = {
+	if = {
+		limit = { cwp_seaway_can_pay = yes }
+		save_temporary_scope_as = cwp_seaway_orderer
+		# New York, with a Canada that can be expected to build the rest
+		if = {
+			limit = {
+				this = p:x3CB274.state.owner
+				has_technology_researched = tunnel_boring
+				cwp_seaway_iroquois_stands = no
+				p:xD84B92.state.owner ?= {
+					OR = {
+						this = scope:cwp_seaway_orderer
+						AND = {
+							NOT = { has_war_with = scope:cwp_seaway_orderer }
+							scope:cwp_seaway_orderer = { relations:prev > relations_threshold:poor }
+						}
+					}
+				}
+			}
+			p:x3CB274.state = { cwp_seaway_order = { BUILDING = building_wiley_dondero_strait } }
+		}
+		# Ontario, when it no longer waits for New York
+		if = {
+			limit = {
+				this = p:x41E621.state.owner
+				has_technology_researched = tunnel_boring
+				cwp_seaway_wiley_dondero_stands = no
+				cwp_seaway_goes_alone = yes
+			}
+			p:x41E621.state = { cwp_seaway_order = { BUILDING = building_iroquois_strait } }
+		}
+		# Quebec, once the rapids are passed
+		if = {
+			limit = {
+				this = p:xD84B92.state.owner
+				has_technology_researched = bucket_wheel_excavators
+				OR = {
+					cwp_seaway_wiley_dondero_stands = yes
+					cwp_seaway_iroquois_stands = yes
+				}
+			}
+			p:xD84B92.state = { cwp_seaway_order = { BUILDING = building_south_shore_strait } }
+		}
+	}
+}
+
+# State scope. Nothing is ordered twice: a queued building already exists with no levels, and the variable covers an order that does not
+# show yet. After five years a cancelled order may be given again.
+cwp_seaway_order = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_seaway_ordered_$BUILDING$ }
+			NOT = { any_scope_building = { is_building_type = $BUILDING$ } }
+		}
+		set_variable = { name = cwp_seaway_ordered_$BUILDING$ years = 5 }
+		start_building_construction = $BUILDING$
+	}
+}
