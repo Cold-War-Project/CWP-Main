@@ -10,16 +10,18 @@ numbers are in the next section. Everything after it was measured or calculated 
 Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
 
 - Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
-- 1,076 blocks change (928 smaller, 148 larger). Filled jobs, calculated: world -3.2%, USA -7.7%, Britain -5.1%, Argentina -12.7%,
+- 1,070 blocks change (920 smaller, 150 larger). Filled jobs, calculated: world -3.2%, USA -7.8%, Britain -5.1%, Argentina -12.7%,
   Switzerland -11.2%, Australia -10.4%, New Zealand -20.8%. Recipe value of the movable buildings at base prices, against the same methods
-  before the cut: USA -7.7%, Britain -5.7%, Argentina -14.1%.
+  before the cut: USA -7.6%, Britain -5.7%, Argentina -14.2%.
 - **Which jobs go** (second version, `feat/american-output-1946`). The first one, 1d5c23da2, took the same share from every ordinary building
   in a state. That left American wood at a predicted 1.31 of the base price and cars at 1.50. Now a building loses less when its good
   is short in the owner's market or when it makes much per worker, and more when the market is glutted (clothes stood at 0.71,
-  tobacco at 0.58). No ordinary block loses over 65% unless its state is too overfull for that. Prices, supply and industry demand are in
+  tobacco at 0.58). No ordinary block loses over 65%, but where that frees too little (about two in five of the cut states)
+  all go beyond it together, and the state's largest ordinary block keeps at least a fifth (Hawaii's sugar, Oregon's logging).
+  Hardest hit, for lack of workers: Maine, New Hampshire, New Zealand's North Island, La Pampa. Prices, supply and industry demand are in
   `tools/start_history/workforce_markets_1946.tsv`, from the save of 1 February. Measure only on the history that the save was made with.
-- Local services stay halved, as in the first version, in Syria, Nejd, Basra, South Australia, Maine, Montana, Vermont, the Azores, Madeira, Cape
-  Verde and Gabon: those states have more fixed jobs than workers. None goes to zero.
+- Local services fall by about half, as in the first version, in Nejd, Vermont, South Australia, the Azores, Madeira, Cape Verde and Gabon (one
+  level of two), and by 30 to 45% in Syria, Basra and Maine. None goes to zero.
 - The country's largest block of a type keeps 5 levels, because the engine founds a company only on 5 in one state.
 - The offices of this build carry hospital staff that script adds on the first day, 12 to 15% above the history's methods in rich
   countries, and the barracks hold 2,000 a level instead of the 1,000 that the methods give. `--measure` counts both as fixed jobs (column
@@ -49,10 +51,11 @@ puts that right from `methods_1946.tsv`, one row a fact with its source:
   end of 1946 ([NBER](https://www.nber.org/chapters/c3190.pdf)); left out, because railroad capacity is already in glut.
 
 Calculated, against the first version: American value added +4% at base prices and +11% at predicted prices; against the build without the smaller
-workforce, -12% and -14%. Predicted prices on the American market (save / first version / now): wood 1.12 / 1.31 / 1.00, cars 1.25 / 1.50 / 1.25, iron 1.23 /
-1.20 / 1.18, coal 1.19 / 1.25 / 1.23, electronics 1.17 / 1.14 / 1.11, paper 1.04 / 1.21 / 1.16, chemicals 0.92 / 1.19 / 1.12, engines 0.89 / 1.10 / 1.11,
-tools 1.03 / 1.16 / 1.06, clothes 0.71 / 1.10 / 1.03. So nothing is clearly scarcer than before the smaller workforce except paper, chemicals and engines, each
-within a sixth of base. **Not run.** US GDP in 1950 is probably still under the real figure: how far depends on how fast
+workforce, -11% and -14%. Predicted prices on the American market (save / first version / now): wood 1.12 / 1.31 / 0.96, cars 1.25 / 1.50 / 1.25, iron 1.23 /
+1.20 / 1.19, coal 1.19 / 1.25 / 1.22, electronics 1.17 / 1.14 / 1.12, paper 1.04 / 1.21 / 1.17, chemicals 0.92 / 1.19 / 1.12, engines 0.89 / 1.10 / 1.11,
+tools 1.03 / 1.16 / 1.05, clothes 0.71 / 1.10 / 1.04. Clothes, sugar
+and tobacco lose the glut they had. Newly above base, each by less than a fifth: paper, chemicals, engines and consumer electronics (1.10). American
+logging still asks for some four times the real number of loggers. **Not run.** US GDP in 1950 is probably still under the real figure: how far depends on how fast
 owners take up the new car, engine and refinery methods, which only a run shows. If it falls short, look at output per worker in textiles,
 services and plantations, the largest employers with the least output.
 

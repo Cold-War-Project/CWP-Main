@@ -65,6 +65,8 @@ SPARED_GOODS = {"explosives", "pharmaceuticals"}      # small industries that mi
 SPARED_SHARE = 1 / 3      # of the ordinary blocks' cut
 SPARED_CAP = 0.5
 BLOCK_CUT = 0.65
+MAIN_KEEP = 0.2       # of a state's largest ordinary block
+MADE_MAX = 1.5
 SOLDIERS = "bg_military"
 FOUNDING = 5      # levels in one state that the engine needs to found a company
 KEEP_LOSS = 0.10
@@ -294,13 +296,16 @@ def cut(blocks, want):
             part = min(most, 1 - (1 - f) ** w)
             out.append(min(b * (min(SPARED_CAP, part * SPARED_SHARE) if s else part), b - m))
         return out
-    # no ordinary block loses more than BLOCK_CUT, unless the state is so overfull that this does not free enough
-    most = BLOCK_CUT if sum(x * b[2] for x, b in zip(off_at(1.0, BLOCK_CUT), blocks)) >= want else 1.0
-    lo, hi = 0.0, 1.0
-    for _ in range(40):
-        f = (lo + hi) / 2
-        lo, hi = (f, hi) if sum(x * b[2] for x, b in zip(off_at(f, most), blocks)) < want else (lo, f)
-    exact = off_at(hi, most)
+    def solve(at, lo, hi):
+        for _ in range(40):
+            x = (lo + hi) / 2
+            lo, hi = (x, hi) if sum(n * b[2] for n, b in zip(at(x), blocks)) < want else (lo, x)
+        return at(hi)
+    # no ordinary block loses more than BLOCK_CUT; where that does not free enough, all go beyond it together
+    if sum(n * b[2] for n, b in zip(off_at(1.0, BLOCK_CUT), blocks)) >= want:
+        exact = solve(lambda f: off_at(f, BLOCK_CUT), 0.0, 1.0)
+    else:
+        exact = solve(lambda most: off_at(1.0, most), BLOCK_CUT, 1.0)
     off = [int(x) for x in exact]
     left = want - sum(o * b[2] for o, b in zip(off, blocks))
     for i in sorted(range(len(blocks)), key=lambda i: off[i] - exact[i]):
@@ -375,13 +380,15 @@ class Market:
                     self.add(st["tag"], k.row.id, n - k.b, supply, needs)
         out = {}
         for key, r in self.rows.items():
-            made = r["supply"] / r["recipe_supply"] if r["recipe_supply"] else 1.0
+            # what peasants and discoveries bring does not shrink with the buildings
+            made = min(MADE_MAX, r["supply"] / r["recipe_supply"]) if r["recipe_supply"] else 0.0
+            others = r["supply"] - r["recipe_supply"] * made
             used = r["needs"] / r["recipe_needs"] if r["recipe_needs"] else 1.0
             x = (r["price"] - 1) / PRICE_RANGE      # the engine's (buy - sell) / the smaller of the two
             wanted = r["supply"] * (1 + x) if x >= 0 else r["supply"] / (1 - x)
             brought = max(0.0, r["needs"] - wanted)    # imports that the buildings' own supply doesn't show
             wanted = max(0.0, wanted - r["needs"]) * POP_DEMAND + needs[key] * used
-            s = supply[key] * made + brought
+            s = supply[key] * made + others + brought
             x = (wanted - s) / min(wanted, s) if min(wanted, s) > 0 else (1.0 if wanted > s else -1.0)
             out[key] = 1 + PRICE_RANGE * max(-1.0, min(1.0, x))
         return out
@@ -507,6 +514,9 @@ def cmd_workforce(args):
             else:
                 fixed += b * jobs
                 put(bf, r, b)    # an older rule may have changed it
+        main = max((k for k in blocks if not k.spare), key=lambda k: k.b * k.jobs, default=None)
+        if main:
+            main.m = max(main.m, int(main.b * MAIN_KEEP))
         other = t["other_jobs"] - t["soldiers"]
         jobs0 = fixed + other + sum(k.b * k.jobs for k in blocks)
         states.append({**t, "work": work, "room": room, "blocks": blocks, "jobs0": jobs0, "fixed": fixed,
