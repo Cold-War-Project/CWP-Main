@@ -35,7 +35,7 @@ CANALS = {
         nudge=(0.6, 23.0, 28.0),  # to the left at first, along the bottom of the valley
         locks=(lock(22.6, "twin", LADDER, 0.40, way=-1), lock(34.5, "dam", SINGLE, 0.32, 1.62, 1.05), lock(85.0, "power", SINGLE, 0.25, 1.62, 1.05),
                lock(139.5, "twin", FLIGHT, 0.17, 1.62, way=1), lock(157.5, "dam", SINGLE, 0.20, 1.62, 1.05)),
-        bridges=((40.6, "truss", 8), (92.0, "green", 117), (163.6, "truss", 135), (166.2, "lift", 108)),
+        bridges=((40.6, "truss", 8),),  # at 92, 163.6 and 166.2 the game itself draws the bridge of its road
         piers=(),
         props=((29.0, "light", 1), (30.3, "laker", 1), (47.0, "light", 1), (50.5, "coaster", -1), (55.0, "landing", 1),
                (59.5, "laker", -1), (66.0, "light", -1), (72.0, "tug", 1), (77.0, "light", 1), (81.5, "pylon", 1), (88.5, "pylon", 1), (97.0, "light", -1),
