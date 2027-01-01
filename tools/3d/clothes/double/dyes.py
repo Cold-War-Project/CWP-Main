@@ -1,4 +1,4 @@
-"""The double-breasted suit's cloths: accessories, their variations and palettes, a smoother worsted for the dark ones and a chalk stripe.
+"""The double-breasted suit's cloths: accessories, their variations and palettes, a smoother worsted and a chalk stripe.
 Step 7:  python3 run.py double dyes MOD_ROOT
 
 The masks say what is what: red = the suit's wool, green = tie, blue = shirt, alpha = white (not worn here); a palette row has four columns for each
@@ -14,26 +14,28 @@ from garment import common
 
 common(globals())
 
-# On dark cloth the nap of the common worsted stood out as pale specks wherever light came from the side: a lower one, and nothing of metal in it
-SMOOTH, NAP_HEIGHT, MATTER = "cwp_wool_double_worsted", 0.55, 0.05
+# The common worsted's nap stood out wherever light came from the side, as pale specks on dark cloth, and on light cloth the edge of the shade was
+# furry: a lower one for all six, and nothing of metal in it
+SMOOTH, NAP_HEIGHT, MATTER = "cwp_wool_double_worsted", 0.40, 0.05
 # The common silk throws so much light back that a fold of the tie, seen from the side, had a pale stripe down its whole length: these are duller
 SILKS, DULL = "cwp_silk_double_", (1.0, 0.10, 0.60, 0.66)            # the second list: of no account, gloss, metal, roughness
+SHADOW, PLAID = "cwp_wool_double_shadow", "cwp_wool_double_plaid"     # the common figures on it
 CHALK = "cwp_wool_double_chalk"                                      # the game's stripes are 8 mm apart; on this suit they were twice that
 STRIPES, WIDTH = 8, 1.5                                              # so many on a tile of 13.5 cm, so many mm wide
 # weave; the wool's colour, its figure's and its second figure's, as they shall look
 WOOLS = dict(navy=(SMOOTH, (0.101, 0.113, 0.151)),
              navy_stripe=(CHALK, (0.093, 0.104, 0.140), (0.318, 0.328, 0.362)),
              charcoal=(SMOOTH, (0.186, 0.187, 0.197)),
-             mid_grey=("cwp_wool_worsted", (0.318, 0.322, 0.334)),
-             brown=("cwp_wool_shadow", (0.222, 0.174, 0.142), (0.262, 0.210, 0.174)),
-             glen_check=("cwp_wool_plaid", (0.400, 0.402, 0.406), (0.196, 0.200, 0.212), (0.235, 0.285, 0.385)))
+             mid_grey=(SMOOTH, (0.318, 0.322, 0.334)),
+             brown=(SHADOW, (0.222, 0.174, 0.142), (0.262, 0.210, 0.174)),
+             glen_check=(PLAID, (0.400, 0.402, 0.406), (0.196, 0.200, 0.212), (0.235, 0.285, 0.385)))
 NAVY, GOLD, SILVER, WINE, INK = (0.082, 0.100, 0.198), (0.455, 0.392, 0.275), (0.540, 0.540, 0.560), (0.270, 0.065, 0.090), (0.070, 0.080, 0.140)
 # ties: ground, figure, second figure
 TIES = dict(burgundy=((0.262, 0.056, 0.082), SILVER, NAVY), wine=((0.205, 0.050, 0.072), GOLD, NAVY), navy=((0.088, 0.108, 0.208), SILVER, WINE),
             navy_wine=((0.082, 0.098, 0.186), (0.330, 0.080, 0.100), SILVER), navy_gold=((0.084, 0.102, 0.192), GOLD, WINE),
             steel=((0.240, 0.280, 0.355), INK, SILVER), pewter=((0.300, 0.308, 0.328), (0.105, 0.120, 0.210), WINE), red=((0.345, 0.062, 0.072), (0.095, 0.110, 0.215), SILVER),
-            green=((0.085, 0.158, 0.122), GOLD, WINE), bronze=((0.275, 0.180, 0.110), (0.105, 0.085, 0.075), GOLD), brown=((0.190, 0.122, 0.086), (0.560, 0.470, 0.330), WINE),
-            rust=((0.300, 0.128, 0.072), (0.120, 0.085, 0.075), GOLD), blue=((0.120, 0.165, 0.300), (0.580, 0.580, 0.560), WINE), black=((0.088, 0.088, 0.096), SILVER, (0.300, 0.300, 0.320)))
+            green=((0.085, 0.158, 0.122), GOLD, WINE), bronze=((0.308, 0.216, 0.126), (0.105, 0.085, 0.075), GOLD), brown=((0.104, 0.066, 0.052), (0.560, 0.470, 0.330), WINE),
+            rust=((0.300, 0.128, 0.072), (0.120, 0.085, 0.075), GOLD), blue=((0.134, 0.174, 0.256), (0.580, 0.580, 0.560), WINE), black=((0.088, 0.088, 0.096), SILVER, (0.300, 0.300, 0.320)))
 WINE_LINE = (0.78, 0.50, 0.53)                                       # shirts: ground, and its stripes where the shirting has any
 SHIRTS = dict(white=(WHITE, STRIPE), cream=(CREAM, SAND), blue=(BLUE, SKY), white_wine=(WHITE, WINE_LINE))      # noqa: F821
 WORN = dict(navy="burgundy/white navy_gold/white steel/white pewter/blue red/white wine/cream blue/white navy_wine/blue",
@@ -103,7 +105,7 @@ def accessories():
 def variations():
     t = "# Cloth, tie and shirt of the double-breasted suit. Written by tools/3d/clothes/double/dyes.py. Other patterns and the layouts are in cwp_clothes.txt.\n"
     t += "# r = wool, g = tie, b = shirt, a = white, not worn here; one row of the palette is one combination of all.\n"
-    for name, colours in ((SMOOTH, FOLDER + "/cwp_silk_rib"), (CHALK, f"{HOME}/{CHALK}")):      # noqa: F821
+    for name, colours in ((SMOOTH, FOLDER + "/cwp_silk_rib"), (SHADOW, FOLDER + "/cwp_wool_shadow"), (PLAID, FOLDER + "/cwp_wool_plaid"), (CHALK, f"{HOME}/{CHALK}")):      # noqa: F821
         t += f'\npattern_textures = {{\n\tname = "{name}"\n\tcolormask = "{colours}_masks.dds"\n'
         t += f'\tnormal = "{HOME}/{SMOOTH}_normal.dds"\n\tproperties = "{HOME}/{SMOOTH}_properties.dds"\n}}\n'
     for tie in dict.fromkeys(s[0] for s in SETS):
@@ -130,4 +132,6 @@ if __name__ == "__main__":
     for cloth in CLOTHS:
         palette(root / HOME / (VARIATION % cloth + "_palette.dds"), cloth)
     for folder, text in (("accessories", accessories()), ("accessory_variations", variations())):
-        (root / "gfx/portraits" / folder / "cwp_clothes_double.txt").write_text(text, encoding="utf-8-sig", newline="\n")
+        file = root / "gfx/portraits" / folder / "cwp_clothes_double.txt"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text, encoding="utf-8-sig", newline="\n")

@@ -9,7 +9,7 @@ import numpy as np
 from form import BUTTONS, EDGE_X
 from garment import common
 
-OPEN = dict(tie_blade=0.60, shirt_front=0.65)                        # how much of the sky's shade is left there
+OPEN = dict(tie_blade=0.38, shirt_front=0.55)                        # how much of the sky's shade is left there
 COARSE = 4                                                           # from this level of the mask on
 LAPEL_HOLE = (12.45, 134.4), (10.6, 133.25)                          # in the peak, along its upper edge; its eye lies towards the outer one
 
@@ -19,7 +19,7 @@ FORM = 0.36
 MOST = 0.42                                                          # so much lighter at most: beside the armpit and on the upper arm steep folds shone as if wet
 
 common(globals(), DART=((12.6, 121.8), (12.2, 107.5), (12.5, 95.0)), LAPEL_HOLE=LAPEL_HOLE, INSIDE=(0, 0), SOFT=0.26,
-       DRAWN=dict(fine=4.0, relief=3.0, close=0.8, held=0.45, deepest=0.50),      # the sleeves' folds are deep enough to bear more paint
+       DRAWN=dict(fine=3.7, relief=2.75, close=0.8, held=0.45, deepest=0.50),      # the sleeves' folds are deep enough to bear more paint
        PLAIN=[((9.2, 79, -0.5), (11.0, 46, 1.4), 5.7, 4.8), ((-9.2, 79, -0.5), (-11.0, 46, 1.4), 5.7, 4.8), ((-4.5, 91, -1), (4.5, 91, -1), 7.2, 7.2),
               ((0, 97, -3.6), (0, 122, -4.2), 8.6, 9.6), ((0, 134, -1.5), (0, 156, -4.6), 5.2, 5.4), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)],
        lines=[
@@ -36,14 +36,14 @@ common(globals(), DART=((12.6, 121.8), (12.2, 107.5), (12.5, 95.0)), LAPEL_HOLE=
      "        f = P.sheet['lapel_' + tag]\n"
      "        buttonhole(P, f, *(f.at_xyz(x * s, y) for x, y in LAPEL_HOLE))\n"),
     ('    for name in ("button_0", "button_1"):\n        holes(P, P.sheet[name])\n',
-     '    for i in range(6):\n        holes(P, P.sheet["button_%d" % i])\n    drape(P, P.sheet["back"])\n    for tag in "lr":\n        drape(P, P.sheet["front_" + tag], 0.13, 0.10, 0.10, 0.20)\n'),
+     '    for i in range(6):\n        holes(P, P.sheet["button_%d" % i])\n    drape(P, P.sheet["back"])\n    for tag in "lr":\n        drape(P, P.sheet["front_" + tag], 0.17, 0.13, 0.14, 0.26)\n'),
     # deeper shade than on the other lounge suits, as on the game's own coats, with a wide soft part along the seams, and violet in the depth
     ("    shade = (0.16 + 0.84 * far ** 1.25) * (0.42 + 0.58 * near ** 1.1) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.42 * lit) * (1 - inner) * dark * hand\n",
      "    hand = hand + 0.018 * noise(tx, rng, 75 * px)\n"
      "    form = np.where(trunk, (tx.level(N, 34 * px) - tx.level(N, 110 * px)) @ unit(np.array([0, 0.85, -0.50])), 0)\n"
      "    hand = hand * (1 + FORM * np.tanh(form / 0.35))\n"
      "    lit = np.where(lit > 0, MOST * np.tanh(lit / MOST), lit)\n"
-     "    shade = (0.13 + 0.87 * far ** 1.35) * (0.37 + 0.63 * near ** 1.25) * (1 - np.where(trunk, 0.56, 0.46) * np.clip(valley, 0, 1)) * (1 + 0.12 * crown) * (1 + np.where(trunk, 0.66, 0.50) * lit)\n"
+     "    shade = (0.13 + 0.87 * far ** 1.35) * (0.37 + 0.63 * near ** 1.25) * (1 - np.where(trunk, 0.56, 0.46) * np.clip(valley, 0, 1)) * (1 + 0.12 * crown) * (1 + np.where(trunk, 0.66, 0.45) * lit)\n"
      "    shade = shade * (1 - inner) * (1 - np.clip(P.wide, 0, 0.5)) * dark * hand\n"),
     ("    col = v[:, None] * (1 + dusk * np.array([0.05, -0.05, 0.08]))\n", "    col = v[:, None] * (1 + dusk * np.array([0.06, -0.05, 0.11]))\n"),
     ("(1 - 0.7 * smooth(0.55, 0.85, far[m]))", "(1 - 0.35 * smooth(0.55, 0.85, far[m]))"),
@@ -52,18 +52,23 @@ common(globals(), DART=((12.6, 121.8), (12.2, 107.5), (12.5, 95.0)), LAPEL_HOLE=
      "    horn = (0.120 + 0.13 * ridge)[:, None] * np.array([1.10, 0.90, 0.74]) * (0.35 + 0.65 * near)[:, None] * dark[:, None]\n    horn = horn + (0.24 - horn)"),
     # what the left front covers of the right one comes out from under it on a heavy man: no black there
     ("    # the trousers: a hard black edge under the jacket would stay where it is while both move, so its shadow is only faint\n",
-     '    out = laps(tx, names, kind, V, T, coarse, out, ("front_r",), ("front_l", "lapel_l", "button_0", "button_1", "button_2", "button_3", "button_4", "button_5"))\n')])
+     '    out = laps(tx, names, kind, V, T, coarse, out, ("front_r",), ("front_l", "lapel_l", "button_0", "button_1", "button_2", "button_3", "button_4", "button_5"))\n'
+     "    # a button is stiff, the cloth under it is not: on a stout man its black came out all round the button\n"
+     '    for front, some in (("front_l", "01234"), ("front_r", "5")):\n'
+     '        out = laps(tx, names, kind, V, T, coarse, out, (front,), ["button_" + i for i in some], 1.6, 0.25, 0.72)\n')])
 
 
-def laps(tx, names, kind, V, T, coarse, out, below, above, reach=5.0, much=0.85):
-    """The shade on what lies close under another piece's edge: most of it calculated without that piece."""
+def laps(tx, names, kind, V, T, coarse, out, below, above, reach=5.0, much=0.85, least=0):
+    """The shade on what lies close under another piece's edge: most of it calculated without that piece, and never less light than `least` of what
+    there were without it."""
+    eased = lambda with_it, free: np.maximum((1 - much) * with_it + much * free, least * free)
     over = np.isin(names, above)
     pts = np.isin(names, below)[tx.piece]
     use = (kind < 0) | ~over[np.maximum(kind, 0)]
     pts[pts] = cKDTree(V[T[~use]].reshape(-1, 3)).query(tx.P[pts])[0] < reach      # noqa: F821
     few = pts & coarse
-    out[0, few] = (1 - much) * out[0, few] + much * light(tx.P[few], tx.N[few], V, T[use], at=(tx.x[few] // 2, tx.y[few] // 2))      # noqa: F821
-    out[1, pts] = (1 - much) * out[1, pts] + much * light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04, (tx.x[pts], tx.y[pts]))      # noqa: F821
+    out[0, few] = eased(out[0, few], light(tx.P[few], tx.N[few], V, T[use], at=(tx.x[few] // 2, tx.y[few] // 2)))      # noqa: F821
+    out[1, pts] = eased(out[1, pts], light(tx.P[pts], tx.N[pts], V, T[use], 40, 0.25, 2.6, 0.04, (tx.x[pts], tx.y[pts])))      # noqa: F821
     return out
 
 
@@ -116,7 +121,7 @@ def sky(tx, ao):
     for i, p in enumerate(tx.pieces):
         if p.name in OPEN:
             m = tx.piece == i
-            far[m], near[m] = 1 - (1 - far[m]) * OPEN[p.name], 1 - (1 - near[m]) * OPEN[p.name] ** 0.5
+            far[m], near[m] = 1 - (1 - far[m]) * OPEN[p.name], 1 - (1 - near[m]) * OPEN[p.name] ** 0.75
     return far, near
 
 

@@ -29,9 +29,11 @@ common(globals(), lines=[
     ("    f = np.interp(y, [104, 108, 112, 118, 124, 130, 136, 139, 142, 145, 147], [-13.6, -14.8, -15.8, -16.1, -15.6, -14.7, -13.2, -12.3, -11.4, -10.9, -10.8])\n",
      "    f = np.interp(y, [104, 118, 121, 124, 127, 130, 136, 139, 142, 145, 147], [-13.6, -14.3, -14.7, -14.85, -14.75, -14.45, -13.2, -12.3, -11.4, -10.9, -10.8])\n"),
     ("    y = top - 34.0 * v\n", "    y = top - LONG * v\n"),
-    # a flatter dimple: seen from his right its steep wall shone as a pale stripe of its own
-    ("    dim = np.exp(-(dist / 6.5) ** 1.5) * 0.62 * drape\n", "    dim = np.exp(-(dist / 6.5) ** 1.5) * 0.36 * drape\n"),
-    ("/ (0.34 + 0.05 * dist[:, None])) ** 2)", "/ (0.42 + 0.05 * dist[:, None])) ** 2)"),
+    # flatter than the common one, and every fold of it gentle on the side that looks to his left: seen from his right those walls shone as pale stripes
+    ("    dim = np.exp(-(dist / 6.5) ** 1.5) * 0.62 * drape\n", "    dim = np.exp(-(dist / 6.5) ** 1.5) * 0.29 * drape\n"),
+    ("/ (0.34 + 0.05 * dist[:, None])) ** 2)", "/ (np.where(X < sway[:, None] + 0.05, 0.85, 0.42) + 0.05 * dist[:, None])) ** 2)"),
+    ("for k, amp, spread in ((0.52, 0.20, 0.16), (-0.55, 0.17, 0.15)):", "for k, amp, spread in ((0.52, 0.16, np.where(u < 0.52, 0.16, 0.34)), (-0.55, 0.13, np.where(u < -0.55, 0.15, 0.34))):"),
+    ("    Z = Z + 0.22 * e ** 2 ", "    Z = Z + 0.15 * e ** 2 "),
     ("np.exp(-((U - 0.15) / 0.75) ** 4)", "np.exp(-((U - 0.08) / 0.60) ** 4)"),      # the knot's crease ends before its side, where it glittered
     ("    sway = swings * np.sin(dist / 33 * np.pi) - 0.2 * swings           # it never hangs dead straight\n",
      "    sway = swings * np.sin(dist / 24 * np.pi) - 0.3 * swings           # it never hangs dead straight\n"),

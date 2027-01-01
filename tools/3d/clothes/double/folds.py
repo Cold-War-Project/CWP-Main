@@ -20,6 +20,12 @@ FRONT = [
     dict(path=[(-9.6, 109.4), (-12.6, 112.8), (-16.4, 118.0), (-19.0, 124.4)], height=0.34, steep=2.2, soft=0.9, grow=0.25, die=0.65),
     dict(path=[(-9.4, 105.2), (-14.0, 103.2), (-19.6, 102.6), (-26.6, 104.8)], height=0.30, steep=0.8, soft=2.2, grow=0.22, die=0.75),
     dict(path=[(-9.6, 100.2), (-14.4, 99.6), (-20.4, 97.6), (-27.4, 97.0)], height=0.20, steep=1.8, soft=0.9, grow=0.35, die=0.65),
+    # the two closed buttons hold the left front: a pull from the upper one to the waist on his left, and from the lower one a sag into the skirt
+    dict(path=[(-5.2, 106.7), (0.8, 105.0), (6.4, 103.6), (13.6, 103.4)], height=0.25, steep=0.9, soft=2.5, grow=0.12, die=0.70),
+    dict(path=[(-5.2, 95.8), (-0.8, 93.8), (3.0, 90.4), (5.6, 84.6)], height=0.17, steep=1.0, soft=2.4, grow=0.15, die=0.75),
+    # and the skirt drops from the row that is only for show, and beside the edge
+    dict(path=[(7.0, 94.2), (7.9, 86.5), (9.0, 77.0), (9.5, 62.0)], height=0.26, steep=1.5, soft=2.9, grow=0.30, die=0.2),
+    dict(path=[(-3.2, 88.0), (-2.6, 81.0), (-2.2, 74.0), (-2.0, 62.0)], height=0.13, steep=2.5, soft=1.7, grow=0.6, die=0.2),
     # from the arm down into the waist
     dict(path=[(18.4, 127.0), (16.2, 121.6), (14.6, 116.4), (13.2, 112.2)], height=0.20, steep=1.0, soft=2.0, grow=0.35, die=0.60),
     # the side of the waist

@@ -11,10 +11,11 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
+from scipy.interpolate import CubicHermiteSpline
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
-from form import BREAK_Y, covered, edge_x
+from form import BREAK_Y, HEM_Y, border, covered
 from garment import common
 from ride import glued, poses
 
@@ -23,6 +24,8 @@ RIDES = [("flap_l", ("front_l", "back")), ("flap_r", ("front_r", "back")), ("wel
 TRUNK = "front_l", "front_r", "back"
 LET_OUT = dict(fat=[((15.7, 124.2, 5.7), 3.7, 0.95), ((14.5, 132.7, -12.0), 3.3, 0.75)])      # where a body shape needs more room in a pose: place, how far round it, cm
 LIFTED = dict(fat=[("lapel", (12.8, 137.3, -11.5), 2.6, 0.45), ("collar", (6.8, 146.0, 4.0), 2.5, 0.20)])      # and what lies on the jacket, where that came through its edge
+FIRM = (3.3, 4.8), (3.3, 7.0)                                        # the cloth stays stiff so many cm round a button, and is soft again there: lower rows, top row
+ROUND = 1.1                                                          # how much of the corner between front edge and lapel a stout man has cut round
 WORKERS = 2                                                          # searches for the texture layout side by side
 
 common(globals(), lines=[
@@ -104,7 +107,14 @@ def build(pieces, J, X):
     elbows(G, pieces)                                                # noqa: F821
     pattern(G, pieces)                                               # noqa: F821
     shapes(G, pieces)
-    return seen(G, np.concatenate(show))
+    return seen(G, np.concatenate(show) & ~buried(G, name))
+
+
+def buried(G, name):
+    """The end of the right lapel, a hand's breadth inside the left front, where nobody can look in. The lapel's own border counts as a place that shows,
+    and so it stayed; when a stout man bows low the left front folds there, and it came out through the fold."""
+    x, y, z = G["stand"].T
+    return (np.isin(name, ("front_r", "lapel_r")) & (covered(-x, y) > 5) & (z < -5))[G["tri"]].all(1)
 
 
 def seen(G, show):
@@ -189,6 +199,9 @@ def on_the_cloth(G, W, name):
     V, W, (A, much) = G["stand"], W.copy(), poses()
     part = lambda *k: G["tri"][np.isin(name[G["tri"][:, 0]], k)]
     firm(V, W, name, "l")
+    m = name == "lapel_l"                                            # where it begins it lies on the front, and the same triangles carry it
+    k = step((BREAK_Y + 14 - V[m, 1]) / 9)[:, None]                  # noqa: F821
+    W[m] = W[m] * (1 - k) + ride(onto(V[m], V, part("front_l")), W) * k      # noqa: F821
     m = np.where(np.isin(name, ("front_r", "lapel_r")))[0]
     k = under_left(V[m])
     m, k = m[k > 0], k[k > 0, None]
@@ -214,9 +227,10 @@ def on_the_cloth(G, W, name):
     return W
 
 
-def firm(V, W, name, side, full=3.3, far=5.5):
+def firm(V, W, name, side):
     """Where a button is sewn on, the cloth moves as one piece with it. In a deep bow the front folded up under the buttons and they sank in by almost
-    their own radius; now it folds between them."""
+    their own radius; now it folds between them. Below the top row it gets two rows of the mesh for that: when one had to take the whole bend of a chest
+    thrown back, the steep light drew it as a dark band."""
     m = np.where(np.isin(name, ("front_" + side, "lapel_" + side)))[0]
     for n, (base,) in BUTTONS:
         if base != "front_" + side:
@@ -225,6 +239,7 @@ def firm(V, W, name, side, full=3.3, far=5.5):
         r = np.hypot(*(V[m] - at)[:, :2].T) + 9 * (V[m, 2] > 0)
         here = name[m] == base
         w = np.exp(-(r / 0.8) ** 2) * here
+        full, far = FIRM[int(at[1] > 112)]
         k = step((far - r) / (far - full))[:, None]                  # noqa: F821
         W[m] = W[m] * (1 - k) + (w[:, None] * W[m]).sum(0) / w.sum() * k
 
@@ -267,20 +282,31 @@ def fallen(q, d, on, top=112.0, less=0.12, mid=-1.0):
     return d
 
 
-def plumb(q, d, on, wide=11.0):
-    """The front edge hangs straight on every body: from the button down it moves aside evenly, and with it, less and less, the cloth on both sides
-    of it. It went in over the hips of a stout man and out again at the hem."""
+def plumb(q, d, on, wide=11.0, low=98.0, high=115.0):
+    """The front edge hangs straight on every body: from the button down it moves aside evenly, half of what leans it out again, and with it, less and
+    less, the cloth on both sides of it. It went in over the hips of a stout man and out again at the hem. Between the lower button and the lapel it
+    bends in one bow. Edge and fold meet in a corner there, which on a stout man stood open below the lapel: on him it is cut round, by each shape as
+    far as it pushes the edge out, because they add up: a stout man may be old as well."""
     x, y, z = q.T
     front = on & (z < -5)
-    near = np.exp(-((x - edge_x(y)) / 2.5) ** 2)                     # noqa: F821
-    Y = np.arange(112, 67, -1.0)
-    w = np.exp(-((y[front][:, None] - Y) / 2.5) ** 2) * near[front][:, None] + 1e-9
+    near = np.exp(-((x - border(y)) / 0.8) ** 2)
+    Y = np.arange(high + 4, 67, -0.5)
+    w = np.exp(-((y[front][:, None] - Y) / 1.5) ** 2) * near[front][:, None] + 1e-9
     was = (w * d[front][:, :1]).sum(0) / w.sum(0)
-    low = Y < BREAK_Y + 1
-    line = np.polyval(np.polyfit(Y[low], was[low], 1), Y)
-    more = np.interp(y, Y[::-1], ((line - was) * step((BREAK_Y + 3 - Y) / 6))[::-1])      # noqa: F821
+    mid, below = (BREAK_Y + HEM_Y) / 2, Y < BREAK_Y + 1
+    lean, at = np.polyfit(Y[below] - mid, was[below], 1)
+
+    def bow(f):
+        ends = [np.polyfit(Y[k] - h, f[k], 1) for h in (low, high) for k in [np.abs(Y - h) < 2.5]]
+        return np.where((Y > low) & (Y < high), CubicHermiteSpline([low, high], [e[1] for e in ends], [e[0] for e in ends])(Y), f)
+
+    k = np.flatnonzero((z < -5) & (np.abs(x - border(y)) < 0.45) & (y > 90) & (y < high + 8))
+    k = k[np.argsort(y[k])]
+    rim = [r[x[r].argmin()] for r in np.split(k, np.flatnonzero(np.diff(y[k]) > 0.35) + 1)]      # the outline, row by row
+    cut = np.interp(Y, y[rim], x[rim])
+    now = bow(np.where(Y > low + 3, was, at + 0.5 * lean * (Y - mid))) + ROUND * np.clip(-at / 1.6, 0, 1) * (bow(cut) - cut)
     d = d.copy()
-    d[:, 0] += more * step(1 - np.abs(x - edge_x(y)) / wide) * front      # noqa: F821
+    d[:, 0] += np.interp(y, Y[::-1], (now - was)[::-1]) * step(1 - np.abs(x - border(y)) / wide) * front      # noqa: F821
     return d
 
 
