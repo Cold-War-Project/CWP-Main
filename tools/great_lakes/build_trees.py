@@ -6,7 +6,8 @@
 DIR is a copy of vanilla's gfx/map/map_object_data (1.15.3; the .bin files of trees and bushes are enough). Every tree has
 a fixed place there: ten float32 a tree, x, y, z (from the bottom of the map), turn (4), size (3). The script writes a
 same-name copy, without the trees that stand in a canal or its lock houses, of each file that has any, and removes our
-copies of the others. Run it again after build_models.py has changed a route and after a game update.
+copies of the others. It does not read the trees that vanilla lists in generated/*.txt (pine_sparse, bush_02, cypress):
+none stood in a canal in 1.15.3, so look again when a route or the game changes. Run it again after build_models.py has changed a route and after a game update.
 """
 import argparse
 import json
@@ -54,6 +55,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--vanilla", type=Path, required=True)
     van = ap.parse_args().vanilla
+    assert van.resolve() != OUT.resolve(), "DIR must be vanilla's folder, not the mod's"
     files = sorted(f for kind in KINDS for f in van.glob(kind))
     assert files, "no tree files in %s" % van
     canals, gone = list(cleared()), {}
