@@ -10,26 +10,62 @@ numbers are in the next section. Everything after it was measured or calculated 
 Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
 
 - Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
-- 1,123 blocks change (982 smaller, 141 larger). Filled jobs, calculated: world -3.3%, USA -8.0% (65.7 to 60.4 million), Britain
-  -5.4%, Argentina -12.7%, Switzerland -11.4%, Australia -10.4%, New Zealand -20.8%, USSR -0.4%. Value added of the movable
-  buildings: USA -8.9%, Britain -7.0%, Argentina -15.1%. The tool gives every building in a state the same staffing. With each
-  building's own staffing on 1 February the loss is larger: USA about -10%, Argentina -18%.
-- World output: consumer electronics and engines -11%, wood and clippers -9%, clothes -8%, tools and steel -6%.
-- **American shortages to watch**, counted with each building's own staffing: clothes -38%, wood -30% (its industry then needs a fifth more than it makes), engines
-  -25% (from a surplus to just under its industry's needs; engines already sold at 1.16 of the base price), furniture -24%, cars and electronics
-  -21%. These states have no spare workers, so the levels have nowhere to go.
-- Local services are halved in Syria, Nejd, South Australia, Montana, Vermont and some small islands; none goes to zero.
-- New in the tool: the country's largest block of a type keeps 5 levels, because the engine founds a company only on 5 in one state.
+- 1,069 blocks change (921 smaller, 148 larger). Filled jobs, calculated: world -3.2%, USA -7.8%, Britain -5.1%, Argentina -12.7%,
+  Switzerland -11.2%, Australia -10.4%, New Zealand -20.8%. Recipe value of the movable buildings at base prices, against the same methods
+  before the cut: USA -7.8%, Britain -5.7%, Argentina -14.2%.
+- **Which jobs go** (second version, `feat/american-output-1946`). The first one, 1d5c23da2, took the same share from every ordinary building
+  in a state. That left American wood at a predicted 1.31 of the base price and cars at 1.50. Now a building loses less when its good
+  is short in the owner's market or when it makes much per worker, and more when the market is glutted (clothes stood at 0.71,
+  tobacco at 0.58). No ordinary block loses over 65%, but where that frees too little (about two in five of the cut states)
+  all go beyond it together, and the state's largest ordinary block keeps at least a fifth (Hawaii's sugar, Oregon's logging).
+  Hardest hit, for lack of workers: Maine, New Hampshire, New Zealand's North Island, La Pampa. Prices, supply and industry demand are in
+  `tools/start_history/workforce_markets_1946.tsv`, from the save of 1 February. Measure only on the history that the save was made with.
+- Local services fall by about half, as in the first version, in Nejd, Vermont, South Australia, the Azores, Madeira, Cape Verde and Gabon (one
+  level of two), and by 30 to 45% in Syria, Basra and Maine. None goes to zero.
+- The country's largest block of a type keeps 5 levels, because the engine founds a company only on 5 in one state.
 - The offices of this build carry hospital staff that script adds on the first day, 12 to 15% above the history's methods in rich
   countries, and the barracks hold 2,000 a level instead of the 1,000 that the methods give. `--measure` counts both as fixed jobs (column
   `soldiers`). The other large building types match the save.
 - **Don't run `ownership --write` after this pass.** It would shift a few levels in 1,000 between owners, and `workforce` would then want
   to change some blocks again, because its minimum depends on how many owners a block has. `--undo` gives back every level, but
-  leaves about 230 blocks with a slightly different split between owners. For the exact old files take `common/history/buildings` of b01685dc5 from git,
-  change the ownership there, then run `workforce --write`.
-- **American output, for the balance before a release.** Without this change the two long runs of the test build had US GDP at 1,255 and
-  1,265 billion in 1950, 0.87 of the real 1,456 (Maddison). With 9 to 10% less value added, expect roughly 0.8, as on 0.3.3. No
-  blocker for a test build. The tuning belongs in output per worker (methods, throughput), not in more jobs or a larger bonus.
+  leaves some blocks with a slightly different split between owners. For the exact old files take `common/history/buildings` of b01685dc5
+  from git, change the ownership there, then run `methods --write` and `workforce --write`, in that order.
+
+### American output
+
+In the two long runs of the test build before this change US GDP was 1,255 and 1,265 billion in 1950, 0.87 of the real 1,456 (Maddison); the
+smaller workforce alone would bring it to roughly 0.8. The cause is at the start: American blocks ran older methods than those of
+Britain, France, Italy or Canada, and some named no method at all, so they ran the oldest. `python3 -m tools.start_history methods`
+puts that right from `methods_1946.tsv`, one row a fact with its source:
+
+- **Logging.** The save had 4 million Americans in logging camps; logging camps and sawmills really had about 0.6 million production workers in 1947
+  ([BLS](https://fraser.stlouisfed.org/files/docs/publications/emplpayr/1940s/emplpayr_194807.pdf)). Oregon alone had more logging jobs (1.3 million) than workers (0.6 million). Western camps now yard and haul by
+  machine, the rest haul by truck, all still fell by axe and saw, as the
+  [BLS described it in 1944](https://fraser.stlouisfed.org/title/wages-basic-lumber-industry-1944-4320/fulltext). France, Italy, Brazil and
+  Chile had the machines already.
+- **Kraft** pulp in the southern and Washington mills, **pipelines** at oil and gas wells instead of tanker trucks, blasting in Michigan's iron mines.
+- **Blocks without methods** (tools, food, furniture, broadcasting, drinks, telephones in the Northeast) run what the other American blocks run.
+- **Technologies** the USA lacked and others had: automotive industry, mechanical process control (Britain), high-octane blending (Italy, France),
+  long-distance pipelines (the Gulf), mechanized forestry (era 3; France, Italy). Car, engine and refinery plants keep the old methods, so their
+  owners modernize them in the first years, as after the war. Diesel engines had 10.7% of the railroads' tractive effort at the
+  end of 1946 ([NBER](https://www.nber.org/chapters/c3190.pdf)); left out, because railroad capacity is already in glut.
+
+Calculated, against the first version: American value added +4% at base prices and +11% at predicted prices; against the build without the smaller
+workforce, -11% and -14%. Predicted prices on the American market (save / first version / now): wood 1.12 / 1.31 / 0.96, cars 1.25 / 1.50 / 1.25, iron 1.23 /
+1.20 / 1.18, coal 1.19 / 1.25 / 1.22, electronics 1.17 / 1.14 / 1.14, paper 1.04 / 1.21 / 1.16, chemicals 0.92 / 1.19 / 1.12, engines 0.89 / 1.10 / 1.11,
+tools 1.03 / 1.16 / 1.06, clothes 0.71 / 1.10 / 1.06. Clothes, sugar
+and tobacco lose the glut they had. Newly above base, each by less than a fifth: paper, chemicals, engines and consumer electronics (1.07). American
+logging still asks for some four times the real number of loggers. 
+
+Short in the game of 549ab5276 (July 1946): cars +45%, small arms +48%, radios and TVs +20%. Small arms were at +41% before the smaller workforce too.
+The `add` column of `methods_1946.tsv` puts 24 levels on New York's arms plants (a surplus was the real problem after the war) and 30 on the radio makers of
+Illinois, New Jersey and Pennsylvania: predicted 0.96 and 1.07. Cars stay short on purpose, at about the +26% they had before: 1946 was a seller's
+market with waiting lists.
+
+**Not run.** US GDP in 1950 is probably still under the real figure: how far depends on how fast
+owners take up the new car, engine and refinery methods, which only a run shows. If it falls short, look at output per worker in textiles,
+services and plantations, the largest employers with the least output.
+
 - Late game: in those runs only 57 to 73% of Americans in the workforce had a paid job in 1991, so the smaller workforce should first
   take away farmers on their own land, and cost the USA less late output than on 0.3.3. A guess until a run shows it.
 
@@ -91,7 +127,7 @@ writes jobs and value added by country, and output by good for the world.
   West Indies 120k, South Australia 66k, British Indian Ocean Territory 60k. The report lists them.
 
 **Merges.** On a branch that changes the 1946 buildings (the major update preview does), don't merge the levels by hand: take that branch's
-buildings files, then run `workforce --measure SAVE --save-rev REV` on a 1 January save of that branch and `workforce --write`.
+buildings files, then run `workforce --measure SAVE --save-rev REV` on a 1 January save of that branch (`--prices` takes a 1 February save), `methods --write` and `workforce --write`.
 
 ## The first launch (67ba103f0 against 0.3.3, to 2 July 1946)
 
