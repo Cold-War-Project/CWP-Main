@@ -153,7 +153,7 @@ def build(name, locks, route):
     port = ["cwp_port_01_%s.dds" % k for k in ("diffuse", "normal", "properties")]
     faces = stone.add_to(holder, SHAPE % (name, "stone"), port)
     faces += water.add_to(holder, SHAPE % (name, "water"), ["nodiffuse.dds", "nonormal.dds", "nospec.dds"])
-    # no trees here: the building's clear_collision_mesh_area goes by this shape (the left bank, the right bank with its huts)
+    # the shape for the building's clear_collision_mesh_area, as Suez and Panama have; trees need build_trees.py
     clear = Shape()
     left, right_side, low, high = -half - 0.7, half + 1.4, 0.05, 1.5
     for i in range(len(line) - 1):
