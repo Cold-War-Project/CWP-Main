@@ -45,7 +45,7 @@ At every step superiority adds 5% morale damage, supremacy 10% and 5% defense, a
 
 **Runways.** Supremacy, or superiority in the first three months of a war, craters enemy bases in the front's regions (runways and interceptors count half). Shelters or dispersed fields prevent it.
 
-**Dial:** `cwp_air_effect_scale` (1 full, 0 off).
+**Dial:** `cwp_air_effect_scale` (1 full, 0 off; 0 takes the modifiers off at the next monthly count, other changes reach a general when the modifier is renewed).
 
 ## For other systems
 
@@ -55,6 +55,8 @@ At every step superiority adds 5% morale damage, supremacy 10% and 5% defense, a
 - Screen: list `cwp_air_sectors` on a player at war holds one state per front, with `cwp_air_s_a_leader`, `_d_leader`, `cwp_air_s_{a,d}_{air,need,rw,ad}`, `cwp_air_s_level` (2, 1 attackers; -1, -2 defenders), `cwp_air_s_deny` (1 attackers, 2 defenders). Lists `cwp_air_reached` and `cwp_air_threatened` on every player hold strategic regions. Lists of states on every player: `cwp_air_own_bases`, `cwp_air_lent_states` (another power has basing rights there) and `cwp_basing_states` (what we rent).
 
 ## To check in game
+
+Seen in the launch of 1 January 2027 (1946, USA against Mexico): the modifier reaches the troops in battle, and steps 1, 3 and 5 replace each other with the right numbers. The battle panel credits the general with +20% offense: 10% from Air Supremacy and 10% from the vanilla order Advance. Devastation of the front state after two months was 15.2% and 15.4% with the modifier, 11.4% without it in a war that went differently: likely working, one pair. A third more in total fits, because the modifier multiplies only what our own troops cause. Not seen yet: the enemy's modifier, the battle conditions, half strength.
 
 1. Air Base panel: the three numbers and their hover texts fit; the icon (the airfield with a jet, `cwp_air_base.dds`; the strategic air base has the airfield with the radiation sign).
 2. The numbers scale with levels and staffing, and read back on the state (`cwp_air_rw`, `_wg`, `_ad`).
