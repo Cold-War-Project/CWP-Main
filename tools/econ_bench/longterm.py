@@ -53,8 +53,6 @@ SCHEMA = 3      # bump when a full sample gains fields; older cached full sample
 EXCLUDED_AUTOMATION_BUILDINGS = {"building_oil_refineries"}
 EXCLUDED_AUTOMATION_ROOTS = {"bg_extraction", "bg_fossil_fuels"}
 CAPPED_RUNGS = {
-    "pm_advanced_process_control_for_aircraft_manufactories",
-    "pm_advanced_process_control_for_consumer_electronics_manufactories",
     "pm_programmable_robotic_automation_industry_for_paper_manufactories",
     "pm_autonomous_robotic_automation_for_paper_manufactories",
     "pm_autonomous_robotic_automation_for_tool_manufactories",

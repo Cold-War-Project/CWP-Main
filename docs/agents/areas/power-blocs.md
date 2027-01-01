@@ -8,7 +8,7 @@ Subjects count as bloc members through their overlord, so sovietized satellites 
 
 | Rule | Where |
 |---|---|
-| A bloc is superpower-led while its leader is a Cold War camp leader (`cwp_cw_is_west_leader` / `cwp_cw_is_east_leader`) of great-power rank or above and not a colonial empire. No rivalry pact is needed. | `cwp_bloc_is_superpower_led`, `common/scripted_triggers/cwp_power_bloc_triggers.txt` |
+| A bloc is superpower-led while its leader is a Cold War camp leader (`cwp_cw_is_west_leader` / `cwp_cw_is_east_leader`) of great-power rank or above and not a colonial empire. No rivalry pact is needed. Once the Cold War has ended nobody leads a camp; a bloc whose leader has superpower rank keeps the bonuses (1 January 2027, untested in game). | `cwp_bloc_is_superpower_led`, `common/scripted_triggers/cwp_power_bloc_triggers.txt` |
 | A superpower-led bloc gets +25 cohesion and +75 invite acceptance, and +10 / +25 more if the leader is nuclear. The leader gets +30% leverage generation, +20% more if nuclear. Members carry a "Superpower Protection" marker. | `cwp_ai_superpower_bloc_update` (`cwp_ai_effects.txt`), modifiers in `cwp_ai_modifiers.txt` |
 | The West leader is never a colonial-empire bloc leader; the East leader is a communist bloc leader where one of major-power rank exists. | `cwp_cw_update_leaders` (`cwp_cold_war_effects.txt`) |
 | The camp AI strategies (global liberalism, international socialism) are also possible for a superpower-led bloc leader below engine superpower rank, and pick their side by `cwp_cw_is_communist_state`. | `02_diplomatic_strategies.txt` |
