@@ -1,0 +1,413 @@
+﻿# Cold War Project: power blocs (docs/agents/areas/power-blocs.md).
+
+# Country scope: leads a superpower-led bloc. A bloc leader of great-power rank or above that is the current
+# Western or Eastern camp leader (cwp_cw_update_leaders, a general rule: most prestigious non-communist bloc
+# leader, most prestigious communist major power) and does not lead a colonial empire. Replaces the old test
+# of a rivalry pact between bloc leaders, which the AI dropped in detente and so emptied the camps at once.
+cwp_bloc_is_superpower_led = {
+	is_power_bloc_leader = yes
+	country_rank >= rank_value:great_power
+	power_bloc ?= { NOT = { has_identity = identity:identity_sovereign_empire } }
+	OR = {
+		cwp_cw_is_west_leader = yes
+		cwp_cw_is_east_leader = yes
+	}
+}
+
+# Country scope: this country and $LEADER$ are on the same side of the Cold War divide (both communist
+# states or both not). Read live from laws and leadership, so a regime change counts at once.
+cwp_bloc_same_camp_as = {
+	OR = {
+		AND = {
+			cwp_cw_is_communist_state = yes
+			$LEADER$ = { cwp_cw_is_communist_state = yes }
+		}
+		AND = {
+			NOT = { cwp_cw_is_communist_state = yes }
+			$LEADER$ = { NOT = { cwp_cw_is_communist_state = yes } }
+		}
+	}
+}
+
+# Country scope: a follower of a Cold War camp: in a camp (cached monthly by cwp_cw_update_camps), not a bloc leader,
+# and on cordial terms or better with that camp's leader. Such a country joins its leader's bloc instead of founding
+# a rival one (Italy in 1964, Brazil by 1986 in the 1991 AI run). Countries in neither camp may still found blocs,
+# including a Non-Aligned Movement.
+cwp_bloc_camp_follower = {
+	is_power_bloc_leader = no
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			global_var:cwp_cw_west_leader ?= {
+				NOT = { this = prev }
+				relations:prev >= relations_threshold:cordial
+			}
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			global_var:cwp_cw_east_leader ?= {
+				NOT = { this = prev }
+				relations:prev >= relations_threshold:cordial
+			}
+		}
+		# Ties that outlast a cool spell in relations (power blocs, 19 Dec 2026): Japan founded a bloc of its own
+		# once its occupation ended and its relations with the USA slipped below cordial, and France founded an
+		# ideological union after its empire bloc broke up.
+		AND = {
+			has_global_variable = cwp_cw_west_leader
+			cwp_bloc_tied_to_camp_leader = { LEADER = global_var:cwp_cw_west_leader }
+		}
+		AND = {
+			has_global_variable = cwp_cw_east_leader
+			cwp_bloc_tied_to_camp_leader = { LEADER = global_var:cwp_cw_east_leader }
+		}
+	}
+}
+
+# Country scope: bound to $LEADER$, a Cold War camp leader, by more than present goodwill, and on its side of the
+# divide: an alliance or defensive pact with it; release from its military occupation within the last 20 years
+# (cwp_bloc_occupier, set monthly by cwp_cw_update_camps) while relations are at least neutral and without a
+# neutrality pledge; or the break-up of its own empire bloc within the last 10 years (cwp_bloc_postimperial_var).
+cwp_bloc_tied_to_camp_leader = {
+	$LEADER$ ?= { NOT = { this = prev } }
+	cwp_bloc_same_camp_as = { LEADER = $LEADER$ }
+	OR = {
+		any_scope_treaty = {
+			binds = $LEADER$
+			any_scope_article = {
+				OR = {
+					has_type = alliance
+					has_type = defensive_pact
+				}
+			}
+		}
+		AND = {
+			is_subject = no
+			has_variable = cwp_bloc_occupier
+			var:cwp_bloc_occupier ?= $LEADER$
+			NOT = { cwp_bloc_keeps_neutrality = yes }
+			$LEADER$ ?= { relations:prev >= relations_threshold:neutral }
+		}
+		has_variable = cwp_bloc_postimperial_var
+	}
+}
+
+# Country scope: bound by an alliance or defensive pact to a Cold War camp leader. Such a country is not non-aligned.
+cwp_bloc_allied_with_camp_leader = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_cw_west_leader
+			NOT = { cwp_cw_is_west_leader = yes }
+			any_scope_treaty = {
+				binds = global_var:cwp_cw_west_leader
+				any_scope_article = {
+					OR = {
+						has_type = alliance
+						has_type = defensive_pact
+					}
+				}
+			}
+		}
+		AND = {
+			has_global_variable = cwp_cw_east_leader
+			NOT = { cwp_cw_is_east_leader = yes }
+			any_scope_treaty = {
+				binds = global_var:cwp_cw_east_leader
+				any_scope_article = {
+					OR = {
+						has_type = alliance
+						has_type = defensive_pact
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope: a non-communist state with a reason to fear communism (22 Dec 2026): a communist revolution under
+# way, cold or worse relations with a communist neighbour, or a border with the Eastern leader's bloc while on poor or
+# worse terms with that leader. Such a state looks for protection; others can afford
+# to stand outside the camps.
+cwp_bloc_under_communist_threat = {
+	NOT = { cwp_cw_is_communist_state = yes }
+	OR = {
+		cwp_cw_communist_revolution_under_way = yes
+		AND = {
+			global_var:cwp_cw_east_leader ?= {
+				is_in_power_bloc = yes
+				relations:prev <= relations_threshold:poor
+			}
+			neighbors_power_bloc = global_var:cwp_cw_east_leader.power_bloc
+		}
+		any_country = {
+			has_variable = cwp_cw_east
+			is_adjacent_to_country = prev
+			relations:prev <= relations_threshold:cold
+		}
+	}
+}
+
+# Country scope: the capital lies in the Americas.
+cwp_bloc_capital_in_americas = {
+	exists = capital
+	OR = {
+		capital.region = sr:region_canada
+		capital.region = sr:region_pacific_coast
+		capital.region = sr:region_great_plains
+		capital.region = sr:region_atlantic_coast
+		capital.region = sr:region_central_america
+		capital.region = sr:region_gran_colombia
+		capital.region = sr:region_andes
+		capital.region = sr:region_brazil
+		capital.region = sr:region_la_plata
+	}
+}
+
+# Country scope: outside every bloc by pledge or tradition (22 Dec 2026): neutrality promised to end an occupation, the
+# Austrian and German neutrality settlements, or one of the period's neutral traditions (Switzerland, Sweden, Ireland,
+# Finland). Holds inside a Non-Aligned bloc too.
+cwp_bloc_keeps_neutrality = {
+	OR = {
+		has_variable = cwp_occ_neutrality_var
+		cwp_ai_neutral_tradition = yes
+		has_modifier = cwp_gq_neutral_germany
+		has_modifier = cwp_gq_non_aligned
+		cwp_at_barred_from_blocs = yes # Austria, occupied or permanently neutral
+	}
+}
+
+# Country scope: has no pressing reason to join the bloc of $LEADER$, a Cold War camp leader (22 Dec 2026): not
+# communist, not bound to that leader (cwp_bloc_tied_to_camp_leader), not a superpower's own former colony on cordial terms,
+# and under no communist threat. In run ca3053812 Finland, Ireland and most new African states joined the Western bloc.
+# A neutral by pledge or tradition stands apart even under threat: in run 907683274 Switzerland, hostile to the USSR and
+# next to Soviet-occupied Austria, counted as threatened and accepted an American invitation in 1953.
+# An unrecognized state with no tie to the leader stands apart even under threat, for few powers sign an alliance with one:
+# Tibet and East Turkestan joined the US-led bloc unrecognized in 1951-52 in run a8a767bc6.
+cwp_bloc_stands_apart_from = {
+	NOT = { cwp_cw_is_communist_state = yes }
+	NOT = { cwp_bloc_tied_to_camp_leader = { LEADER = $LEADER$ } }
+	NOT = {
+		AND = {
+			has_variable = cwp_metropole
+			var:cwp_metropole ?= $LEADER$
+			$LEADER$ ?= {
+				cwp_bloc_is_superpower_led = yes
+				relations:prev >= relations_threshold:cordial
+			}
+		}
+	}
+	OR = {
+		cwp_bloc_keeps_neutrality = yes
+		NOT = { cwp_bloc_under_communist_threat = yes }
+		is_country_type = unrecognized
+	}
+}
+
+# Country scope: may found, lead or join a Non-Aligned Movement bloc: a recognised state that never ruled a tracked
+# colony, is neither a camp leader nor a member of a camp leader's bloc, is bound to neither camp leader, and faces no
+# communist revolution. Friendly words with a camp leader do not disqualify it (22 Dec 2026): with the old test, any
+# new state on cordial terms with the USA counted as its follower, and the bloc never found a second member.
+cwp_bloc_can_be_nonaligned = {
+	is_country_type = recognized
+	NOT = { has_variable = cwp_colonial_power }
+	NOT = { cwp_cw_is_west_leader = yes }
+	NOT = { cwp_cw_is_east_leader = yes }
+	NOT = {
+		power_bloc ?= {
+			power_bloc_leader ?= {
+				OR = {
+					cwp_cw_is_west_leader = yes
+					cwp_cw_is_east_leader = yes
+				}
+			}
+		}
+	}
+	NOT = { cwp_bloc_allied_with_camp_leader = yes }
+	NOT = {
+		AND = {
+			has_global_variable = cwp_cw_west_leader
+			cwp_bloc_tied_to_camp_leader = { LEADER = global_var:cwp_cw_west_leader }
+		}
+	}
+	NOT = {
+		AND = {
+			has_global_variable = cwp_cw_east_leader
+			cwp_bloc_tied_to_camp_leader = { LEADER = global_var:cwp_cw_east_leader }
+		}
+	}
+	NOT = { cwp_cw_communist_revolution_under_way = yes }
+}
+
+# Country scope: the kind of state the Non-Aligned Movement gathered at Bandung and Belgrade (22 Dec 2026): a former
+# colony; an African or Asian state no camp leader has occupied in the last 20 years; or a communist state outside the
+# Eastern bloc (Yugoslavia, Cuba). European neutrals and Latin America stood aside, and the AI keeps to that: in run
+# 528c902ee a reunited neutral Germany founded the movement and gathered 31 members, among them Sweden, Finland and eleven
+# Latin American republics. Read by the AI's founding, joining and invitation terms only; a player's right to found or invite rests on
+# cwp_bloc_can_be_nonaligned.
+cwp_bloc_nonaligned_by_outlook = {
+	NOT = { cwp_bloc_keeps_neutrality = yes }
+	OR = {
+		has_variable = cwp_former_colony
+		cwp_cw_is_communist_state = yes
+		AND = {
+			NOT = { has_variable = cwp_bloc_occupier }
+			exists = capital
+			NOR = {
+				cwp_bloc_capital_in_americas = yes
+				capital.region = sr:region_northern_europe
+				capital.region = sr:region_western_europe
+				capital.region = sr:region_southern_europe
+				capital.region = sr:region_central_europe
+				capital.region = sr:region_eastern_europe
+				capital.region = sr:region_balkans
+				capital.region = sr:region_russia
+				capital.region = sr:region_siberia
+				capital.region = sr:region_oceania
+			}
+		}
+	}
+}
+
+# Country scope: the AI may FOUND a Non-Aligned Movement bloc now. The new states have met for the first time
+# (cwp_woc_afro_asian_conference: eight former colonies are free, the Bandung pattern of the Winds of Change); the
+# founder is eligible, at peace, friendly with neither camp leader (a communist state: not even cordial with the
+# Eastern one), and a major power or a former colony of at least minor-power rank; and no other country leads a
+# Non-Aligned bloc.
+cwp_bloc_can_found_nonaligned = {
+	has_global_variable = cwp_woc_afro_asian_conference
+	is_subject = no
+	is_at_war = no
+	OR = {
+		country_rank >= rank_value:major_power
+		AND = {
+			has_variable = cwp_former_colony
+			country_rank >= rank_value:minor_power
+		}
+	}
+	cwp_bloc_can_be_nonaligned = yes
+	cwp_bloc_nonaligned_by_outlook = yes
+	NOT = { global_var:cwp_cw_west_leader ?= { relations:prev >= relations_threshold:friendly } }
+	NOT = { global_var:cwp_cw_east_leader ?= { relations:prev >= relations_threshold:friendly } }
+	NOT = {
+		AND = {
+			cwp_cw_is_communist_state = yes
+			global_var:cwp_cw_east_leader ?= { relations:prev >= relations_threshold:cordial }
+		}
+	}
+	NOT = {
+		any_country = {
+			NOT = { this = prev }
+			is_power_bloc_leader = yes
+			power_bloc ?= { has_identity = identity:identity_cwp_non_aligned }
+		}
+	}
+}
+
+# Country scope: may be approached by the leader of a Non-Aligned Movement bloc, $LEADER$: eligible (or a former
+# colony), on at least neutral terms with it, and not so strong that it would contest the leadership at once.
+cwp_bloc_nonaligned_candidate_for = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_in_same_power_bloc = $LEADER$ }
+	OR = {
+		cwp_bloc_can_be_nonaligned = yes
+		AND = {
+			has_variable = cwp_former_colony
+			is_in_power_bloc = no
+		}
+	}
+	$LEADER$ ?= {
+		relations:prev >= relations_threshold:neutral
+		OR = {
+			prestige > prev.prestige
+			country_rank > prev.country_rank
+		}
+		NOT = { has_war_with = prev }
+	}
+}
+
+# Country scope: may take the Atlantic choice (cwp_bloc.3; Jack 19 Dec 2026): lead a colonial-empire bloc, stand on the
+# Western side of the divide with the Western camp leader leading a superpower-led bloc, be on at least neutral terms
+# with that leader and at peace with it, have an army the alliance accepts (no national militia), and feel the Eastern
+# threat: a Berlin blockade under way or behind us, 13 or more countries in the Eastern camp (8 at the start, 13 with all
+# five sovietized states of Eastern Europe), or hostile relations with the Eastern leader. Tuned on runs, 22 Dec 2026: at 15
+# countries or cold relations no one was asked by 1962; at 10 Britain was asked in late 1946, once Bulgaria and Poland fell.
+cwp_bloc_atlantic_choice_possible = {
+	is_power_bloc_leader = yes
+	power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+	has_global_variable = cwp_cw_active
+	NOT = { has_variable = cwp_bloc_atlantic_cooldown }
+	global_var:cwp_cw_west_leader ?= {
+		NOT = { this = prev }
+		cwp_bloc_is_superpower_led = yes
+		relations:prev >= relations_threshold:neutral
+		NOT = { is_diplomatic_play_enemy_of = prev }
+		NOT = { has_war_with = prev }
+	}
+	cwp_bloc_same_camp_as = { LEADER = global_var:cwp_cw_west_leader }
+	NOT = { cwp_cw_is_communist_state = yes }
+	NOT = { has_law_or_variant = law_type:law_national_militia }
+	OR = {
+		has_global_variable = cwp_gq_blockade
+		has_global_variable = cwp_gq_berlin_settled
+		global_var:cwp_cw_east_leader ?= { relations:prev <= relations_threshold:hostile }
+		AND = {
+			has_global_variable = cwp_cw_east_count
+			global_var:cwp_cw_east_count >= 13
+		}
+	}
+}
+
+# Country scope: in no power bloc, or only in a Non-Aligned Movement bloc, which is not a camp.
+cwp_bloc_unaligned_membership = {
+	OR = {
+		is_in_power_bloc = no
+		power_bloc ?= { has_identity = identity:identity_cwp_non_aligned }
+	}
+}
+
+# Country scope: the Atlantic choice can be carried out now (cwp_bloc.3 option a and cwp_bloc_atlantic_join), so the
+# empire bloc is never dissolved for an alliance that cwp_bloc.4 would refuse. Needs scope:cwp_bloc_atlantic_leader.
+cwp_bloc_atlantic_join_ready = {
+	is_power_bloc_leader = yes
+	power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+	NOT = { has_law_or_variant = law_type:law_national_militia }
+	scope:cwp_bloc_atlantic_leader ?= {
+		cwp_cw_is_west_leader = yes
+		cwp_bloc_is_superpower_led = yes
+		NOT = { has_war_with = prev }
+	}
+	cwp_bloc_same_camp_as = { LEADER = scope:cwp_bloc_atlantic_leader }
+}
+
+# Country scope: asks for a place in the bloc of $LEADER$, the Western camp leader (cwp_bloc_protection_accession,
+# 22 Dec 2026): an independent non-communist state in no bloc, on at least cordial terms with the leader and weaker than
+# it, not at war with its members, with no pledge or tradition of neutrality, that is bound to the leader or under
+# communist threat. It must be a recognized state. A national militia is no bar (South Korea has one, as do several members).
+cwp_bloc_protection_candidate_for = {
+	is_subject = no
+	is_revolutionary = no
+	is_in_power_bloc = no
+	is_country_type = recognized
+	NOT = { cwp_cw_is_communist_state = yes }
+	NOT = { cwp_bloc_keeps_neutrality = yes }
+	$LEADER$ ?= {
+		cwp_bloc_is_superpower_led = yes
+		relations:prev >= relations_threshold:cordial
+		OR = {
+			prestige > prev.prestige
+			country_rank > prev.country_rank
+		}
+		NOT = { has_war_with = prev }
+	}
+	OR = {
+		cwp_bloc_tied_to_camp_leader = { LEADER = $LEADER$ }
+		cwp_bloc_under_communist_threat = yes
+	}
+	NOT = {
+		any_country = {
+			is_in_same_power_bloc = $LEADER$
+			has_war_with = prev
+		}
+	}
+}

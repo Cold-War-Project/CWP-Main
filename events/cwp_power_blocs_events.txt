@@ -1,0 +1,185 @@
+﻿namespace = cwp_bloc
+
+# Cold War Project: power blocs (docs/agents/areas/power-blocs.md).
+
+# A colonial-empire bloc dissolves (cwp_bloc_empire_dissolved). Root = the former leader. The bloc is already
+# gone when this shows, so the text names the leader, not the bloc. One option: the event formalizes what has
+# happened; the choice that follows (which bloc, if any, to join) is made through ordinary diplomacy, helped by
+# the post-imperial join bonus toward the camp leader's bloc.
+cwp_bloc.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_bloc.1.t
+	desc = cwp_bloc.1.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	option = {
+		name = cwp_bloc.1.a
+		default_option = yes
+		custom_tooltip = cwp_bloc_postimperial_tt
+	}
+}
+
+# The same, for a sovereign member of the dissolved bloc. scope:cwp_bloc_empire_leader = the former leader.
+cwp_bloc.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_bloc.2.t
+	desc = cwp_bloc.2.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		exists = scope:cwp_bloc_empire_leader
+	}
+
+	option = {
+		name = cwp_bloc.2.a
+		default_option = yes
+	}
+}
+
+# The Atlantic choice (Jack 19 Dec 2026). Root = a Western colonial-empire bloc leader under Eastern threat
+# (cwp_bloc_atlantic_choice_possible, asked from cwp_bloc_imperial_update at most every three years). It may give up
+# its empire bloc and join the Western superpower's bloc with its subjects, or keep its own association. The AI leans
+# toward joining as the Eastern threat and the anti-colonial tide grow, and away from it when relations with the
+# Western leader are cool; holdouts face Imperial Decline as before.
+cwp_bloc.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_bloc.3.t
+	desc = cwp_bloc.3.d
+	flavor = cwp_bloc.3.f
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		is_power_bloc_leader = yes
+		power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+		exists = global_var:cwp_cw_west_leader
+	}
+
+	immediate = {
+		global_var:cwp_cw_west_leader = { save_scope_as = cwp_bloc_atlantic_leader }
+	}
+
+	option = {
+		name = cwp_bloc.3.a
+		# Checked again when chosen: the window can stay open while the alliance or this bloc changes.
+		trigger = { cwp_bloc_atlantic_join_ready = yes }
+		custom_tooltip = cwp_bloc.3.a_tt
+		hidden_effect = { cwp_bloc_atlantic_join = yes }
+		# Odds per ask (resized 22 Dec 2026 for Britain-like cases: 30-36% early, so about 65-75% by the third ask):
+		# the Eastern threat, the anti-colonial tide and a weak empire bloc push toward the alliance.
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { global_var:cwp_cw_east_leader ?= { relations:prev <= relations_threshold:hostile } }
+				add = 5
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 2
+				}
+				add = 5
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 3
+				}
+				add = 10
+			}
+			modifier = {
+				trigger = { power_bloc ?= { current_cohesion_percentage < 0.5 } }
+				add = 5
+			}
+			modifier = {
+				trigger = { scope:cwp_bloc_atlantic_leader = { relations:prev >= relations_threshold:friendly } }
+				add = 5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_bloc.3.b
+		default_option = yes
+		custom_tooltip = cwp_bloc.3.b_tt
+		# A power that values its own standing (great-power rank) or keeps the Western leader at arm's length holds out.
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scope:cwp_bloc_atlantic_leader = { relations:prev < relations_threshold:cordial } }
+				add = 15
+			}
+			modifier = {
+				trigger = { country_rank >= rank_value:great_power }
+				add = 5
+			}
+		}
+	}
+}
+
+# A day after the Atlantic choice: the former empire leader joins the Western leader's bloc, if that leader still
+# leads a superpower-led bloc and is still on the same side of the divide.
+cwp_bloc.4 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		is_in_power_bloc = no
+		global_var:cwp_cw_west_leader ?= { cwp_bloc_is_superpower_led = yes }
+		cwp_bloc_same_camp_as = { LEADER = global_var:cwp_cw_west_leader }
+	}
+
+	immediate = {
+		join_power_bloc = global_var:cwp_cw_west_leader
+	}
+}
+
+# A year's warning before an empire bloc is dissolved (cwp_bloc_imperial_update, month 12 of 24). Root = its leader.
+cwp_bloc.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_bloc.5.t
+	desc = cwp_bloc.5.d
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		is_power_bloc_leader = yes
+		power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+	}
+
+	option = {
+		name = cwp_bloc.5.a
+		default_option = yes
+		custom_tooltip = cwp_bloc.5.a_tt
+	}
+}

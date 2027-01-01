@@ -1,0 +1,252 @@
+﻿# Cold War Project: power blocs (docs/agents/areas/power-blocs.md).
+
+# Empires after decolonization (Jack 10 Dec 2026: "the empires should collapse during or post decolonization unless
+# the imperial powers have tried very, very hard to maintain a proper empire"). Monthly, in a bloc leader's scope.
+# A colonial-empire bloc (identity_sovereign_empire) loses cohesion as the anti-colonial tide rises (global
+# cwp_tide_tier from the Winds of Change: -10/-20/-35/-50 at tiers 1-4), less what the metropole pays to hold it:
+# an active colonial emergency +15, colonial development funds +15, an Imperial Commitment +20 (about 12% of weekly
+# revenue for all three, enough to cancel the top tier). One documented rule ends it: at tier 3 or above, an empire
+# bloc that spends 24 months running either under 25% cohesion or with a net decline of 35 or more (too little paid)
+# is dissolved (cwp_bloc.1). Once the Winds of Change has concluded nothing is left to pay for, so the decline runs on
+# and the bloc dissolves: the end of empire after decolonization.
+cwp_bloc_imperial_update = {
+	if = {
+		limit = {
+			is_power_bloc_leader = yes
+			power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+		}
+		save_scope_as = cwp_bloc_empire_leader
+		set_variable = { name = cwp_bloc_imperial_decline_var value = cwp_bloc_imperial_decline_value }
+		power_bloc = {
+			if = {
+				limit = { has_modifier = cwp_imperial_decline }
+				remove_modifier = cwp_imperial_decline
+			}
+		}
+		if = {
+			limit = { var:cwp_bloc_imperial_decline_var > 0 }
+			power_bloc = {
+				add_modifier = {
+					name = cwp_imperial_decline
+					months = 2
+					multiplier = scope:cwp_bloc_empire_leader.var:cwp_bloc_imperial_decline_var
+				}
+			}
+		}
+		# The Atlantic choice (Jack 19 Dec 2026): a Western empire leader under Eastern threat may give up its empire
+		# bloc for the Western superpower's bloc (cwp_bloc.3). Asked at most once every three years.
+		if = {
+			limit = { cwp_bloc_atlantic_choice_possible = yes }
+			set_variable = { name = cwp_bloc_atlantic_cooldown years = 3 }
+			trigger_event = { id = cwp_bloc.3 popup = yes }
+		}
+		# The dissolution clock: two years at tier 3 or above in which the bloc is either near collapse (cohesion
+		# under 25%) or left to decline with too little paid to hold it (net Imperial Decline of 35 or more).
+		if = {
+			limit = {
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 3
+				OR = {
+					power_bloc ?= { current_cohesion_percentage < 0.25 }
+					var:cwp_bloc_imperial_decline_var >= 35
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_bloc_empire_weak_months } }
+				set_variable = { name = cwp_bloc_empire_weak_months value = 0 }
+			}
+			change_variable = { name = cwp_bloc_empire_weak_months add = 1 }
+			if = {
+				limit = { var:cwp_bloc_empire_weak_months = 12 }
+				trigger_event = { id = cwp_bloc.5 popup = yes }
+			}
+			if = {
+				limit = { var:cwp_bloc_empire_weak_months >= 24 }
+				remove_variable = cwp_bloc_empire_weak_months
+				cwp_bloc_empire_dissolved = yes
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_bloc_empire_weak_months }
+			remove_variable = cwp_bloc_empire_weak_months
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_bloc_imperial_decline_var }
+		remove_variable = cwp_bloc_imperial_decline_var
+		if = {
+			limit = { has_variable = cwp_bloc_empire_weak_months }
+			remove_variable = cwp_bloc_empire_weak_months
+		}
+	}
+}
+
+# In the former imperial leader's scope (saved as scope:cwp_bloc_empire_leader). Tells the leader and the sovereign
+# members, then dissolves the bloc; its subjects leave with it.
+cwp_bloc_empire_dissolved = {
+	trigger_event = { id = cwp_bloc.1 popup = yes }
+	every_country = {
+		limit = {
+			is_in_same_power_bloc = scope:cwp_bloc_empire_leader
+			NOT = { this = scope:cwp_bloc_empire_leader }
+			is_subject = no
+		}
+		trigger_event = { id = cwp_bloc.2 }
+	}
+	set_variable = { name = cwp_bloc_postimperial_var years = 10 }
+	power_bloc = { destroy_power_bloc = yes }
+}
+
+# The Atlantic choice taken (cwp_bloc.3 option a), in the empire leader's scope. Tells the sovereign members, records
+# the end of the empire bloc like a dissolution (10 years of cwp_bloc_postimperial_var: no new bloc, a pull toward the
+# camp leader's bloc), dissolves it and joins the Western leader's bloc a day later (cwp_bloc.4); subjects follow.
+cwp_bloc_atlantic_join = {
+	if = {
+		limit = { cwp_bloc_atlantic_join_ready = yes }
+		save_scope_as = cwp_bloc_empire_leader
+		every_country = {
+			limit = {
+				is_in_same_power_bloc = scope:cwp_bloc_empire_leader
+				NOT = { this = scope:cwp_bloc_empire_leader }
+				is_subject = no
+			}
+			trigger_event = { id = cwp_bloc.2 }
+		}
+		set_variable = { name = cwp_bloc_postimperial_var years = 10 }
+		power_bloc ?= { destroy_power_bloc = yes }
+		trigger_event = { id = cwp_bloc.4 days = 1 }
+	}
+}
+
+# Monthly, in every country's scope. A colony is in its ruler's power bloc as a subject, and independence does not take
+# it out (run ca3053812: the Congo, Kenya, Ghana and Tanganyika were sovereign members of the US-led bloc through
+# Belgium and Britain). Once, in the first month after independence, an AI-led new state leaves unless it has its own
+# reason to stay: a tie to the bloc's leader, a communist threat (if it is a recognized state), or a communist government in a communist bloc. It always leaves a
+# colonial empire's bloc.
+# A player decides for themselves.
+cwp_bloc_new_state_review = {
+	if = {
+		limit = {
+			has_variable = cwp_bloc_new_state_reviewed
+			is_subject = yes
+		}
+		remove_variable = cwp_bloc_new_state_reviewed
+	}
+	if = {
+		limit = {
+			has_variable = cwp_former_colony
+			NOT = { has_variable = cwp_bloc_new_state_reviewed }
+			is_subject = no
+		}
+		set_variable = cwp_bloc_new_state_reviewed
+		# Its own five years to change its army law, counted from independence (military treaty identity, cohesion)
+		set_variable = { name = cwp_bloc_new_state_grace years = 5 }
+		if = {
+			limit = {
+				is_ai = yes
+				is_in_power_bloc = yes
+				is_power_bloc_leader = no
+				power_bloc ?= { NOT = { has_identity = identity:identity_cwp_non_aligned } }
+			}
+			power_bloc.power_bloc_leader = { save_scope_as = cwp_bloc_new_state_leader }
+			if = {
+				limit = {
+					OR = {
+						# the old ruler's own empire bloc, or that of another empire, has no hold on it
+						power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+						cwp_bloc_stands_apart_from = { LEADER = scope:cwp_bloc_new_state_leader }
+						NOT = { cwp_bloc_same_camp_as = { LEADER = scope:cwp_bloc_new_state_leader } }
+					}
+				}
+				leave_power_bloc = yes
+			}
+		}
+	}
+}
+
+# Monthly, in every country's scope. An AI-led state outside the blocs that is a candidate for the Non-Aligned Movement
+# (cwp_bloc_nonaligned_candidate_for) joins it of its own accord now and then: 2% a month for a former colony, 0.4% for
+# another neutral, half as much again on cordial terms with its leader; half that once the bloc has 15 members, a
+# quarter from 22. Invitations run through leverage in the engine's
+# AI, which a movement of neutrals does not build, so without this the bloc could stay at one member.
+cwp_bloc_nonaligned_accession = {
+	if = {
+		limit = {
+			has_global_variable = cwp_woc_afro_asian_conference
+			is_ai = yes
+			is_subject = no
+			is_in_power_bloc = no
+			is_at_war = no
+			cwp_bloc_can_be_nonaligned = yes
+			cwp_bloc_nonaligned_by_outlook = yes
+		}
+		random_country = {
+			limit = {
+				is_power_bloc_leader = yes
+				power_bloc ?= { has_identity = identity:identity_cwp_non_aligned }
+			}
+			save_scope_as = cwp_bloc_nonaligned_leader
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_bloc_nonaligned_leader
+				cwp_bloc_nonaligned_candidate_for = { LEADER = scope:cwp_bloc_nonaligned_leader }
+			}
+			random = {
+				chance = {
+					value = 0.4
+					if = {
+						limit = { has_variable = cwp_former_colony }
+						value = 2
+					}
+					if = {
+						limit = { scope:cwp_bloc_nonaligned_leader = { relations:prev >= relations_threshold:cordial } }
+						multiply = 1.5
+					}
+					if = {
+						limit = { scope:cwp_bloc_nonaligned_leader.power_bloc ?= { num_power_bloc_members >= 15 } }
+						multiply = 0.5
+					}
+					if = {
+						limit = { scope:cwp_bloc_nonaligned_leader.power_bloc ?= { num_power_bloc_members >= 22 } }
+						multiply = 0.5
+					}
+				}
+				join_power_bloc = scope:cwp_bloc_nonaligned_leader
+			}
+		}
+	}
+}
+
+# Monthly, in every country's scope. An AI-led state that seeks the Western superpower's protection
+# (cwp_bloc_protection_candidate_for) applies to its bloc by itself: 3% a month if bound to the leader (an alliance, a
+# recent occupation, a broken-up empire bloc), 1.5% under communist threat, 0.4% for a former colony that is only under
+# threat. Invitations need 200 leverage, and the states most in need of protection are the ones where the other side has
+# leverage too: in 1955 the US-led bloc led by 55 in Turkey and trailed in Greece, West Germany and Finland.
+cwp_bloc_protection_accession = {
+	if = {
+		limit = {
+			has_global_variable = cwp_cw_active
+			has_global_variable = cwp_cw_west_leader
+			is_ai = yes
+			is_in_power_bloc = no
+			is_subject = no
+			cwp_bloc_protection_candidate_for = { LEADER = global_var:cwp_cw_west_leader }
+		}
+		global_var:cwp_cw_west_leader = { save_scope_as = cwp_bloc_protector }
+		random = {
+			chance = {
+				value = 1.5
+				if = {
+					limit = { cwp_bloc_tied_to_camp_leader = { LEADER = scope:cwp_bloc_protector } }
+					value = 3
+				}
+				else_if = {
+					limit = { has_variable = cwp_former_colony }
+					value = 0.4
+				}
+			}
+			join_power_bloc = scope:cwp_bloc_protector
+		}
+	}
+}

@@ -1,5 +1,7 @@
 ﻿# Cold War Project: join_power_bloc copied from vanilla 1.15.3 09_join_power_bloc.txt, with one added condition: a country
-# under four-power occupation or permanently neutral cannot promise to join (cwp_at_barred_from_blocs).
+# under four-power occupation or permanently neutral cannot promise to join (cwp_at_barred_from_blocs), and three terms of
+# reluctance, the same as for an invitation: states that stand apart from the camps, states foreign to the Non-Aligned
+# Movement, and former colonies toward an empire's bloc (docs/agents/areas/power-blocs.md).
 # Re-diff against vanilla after game updates.
 
 REPLACE:join_power_bloc = {
@@ -104,6 +106,57 @@ REPLACE:join_power_bloc = {
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
 					value = -30
+				}
+
+				# CWP: same term as in invite_to_power_bloc, so that a treaty is no way round it.
+				if = {
+					limit = {
+						scope:target_country = { cwp_bloc_is_superpower_led = yes }
+						cwp_bloc_stands_apart_from = { LEADER = scope:target_country }
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_OUTSIDE_CAMPS"
+						value = -250
+						if = {
+							limit = { cwp_bloc_keeps_neutrality = yes }
+							value = -500
+						}
+						else_if = {
+							limit = {
+								cwp_bloc_capital_in_americas = yes
+								scope:target_country = { cwp_bloc_capital_in_americas = yes }
+							}
+							value = -75
+						}
+						else_if = {
+							limit = { has_variable = cwp_former_colony }
+							value = -300
+						}
+					}
+				}
+
+				# CWP: same term as in invite_to_power_bloc for the Non-Aligned Movement.
+				if = {
+					limit = {
+						scope:target_country.power_bloc ?= { has_identity = identity:identity_cwp_non_aligned }
+						cwp_bloc_nonaligned_by_outlook = no
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_NONALIGNED_OUTLOOK"
+						value = -200
+					}
+				}
+
+				# CWP: a former colony does not go back into a colonial empire's bloc, by treaty either.
+				if = {
+					limit = {
+						has_variable = cwp_former_colony
+						scope:target_country.power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_FORMER_COLONY_EMPIRE"
+						value = -300
+					}
 				}
 
 				### Leverage

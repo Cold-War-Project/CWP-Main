@@ -699,8 +699,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       saves (two different runs). That is an economy matter, and the better lever than a larger bonus.
     - Britain held the rank in one of the two trial runs, from before January 1950 until 13 May 1956, and in none of the
       power bloc saves read. Left alone. (A country keeps its superpower strategy for a while after losing the rank.)
-    - Merging with `claude/project-thread-hk3umk`: take that branch's `cwp_power_bloc_values.txt`,
-      `cwp_power_bloc_modifiers.txt` and `cwp_power_blocs_l_english.yml`, and keep the block in `cwp_ai_effects.txt` once.
+    - Merged with the power bloc branch on 1 January 2027 ([power-blocs.md](power-blocs.md)).
     - Untested in this build. Measure the rank and prestige over average of USA, USSR and Britain every year to
       1962, and whether a country near 20 times flips in and out of the rank.
 
