@@ -68,6 +68,7 @@ PERCENT = ('_mult', '_throughput_add', '_efficiency_add', '_throughput_bonus_add
            '_enactment_success_add', '_conscription_rate_add', '_education_access_add', '_access_price_impact')
 # Documented exceptions: (check, PM) -> reason. Keep each reason a rule, not a balance wish.
 EXCEPTIONS = {
+    ('LEVEL', 'pm_cwp_arcology_company'): "its building stands once in a country",
     ('ICON', 'pmg_dummy'): "engine default group, never shown (vanilla's has no texture either)",
     ('ICON', 'pm_dummy'): "engine default PM, never shown (vanilla's has no texture either)",
     # STEP: the 16 base-group steps above x2 on 3 Dec 2026. Each is a ladder to re-derive (the rung before it is

@@ -87,7 +87,7 @@ gold_mine trade_center power_bloc_statue interstate_highway_system panama_strait
 mosque_of_djenne statue_of_liberty cristo_redentor
 kiel_canal welland_strait st_marys_strait detroit_river wiley_dondero_strait iroquois_strait south_shore_strait cwp_great_dam
 cwp_air_base cwp_nw_weapons_plant cwp_nw_air_base cwp_nw_missile_field cwp_intelligence_directorate cwp_black_site
-cwp_sp_works space_launch_complex commercial_spaceport""".split()
+cwp_arcology cwp_sp_works space_launch_complex commercial_spaceport""".split()
 
 
 def rows(group):
