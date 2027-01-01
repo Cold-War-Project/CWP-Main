@@ -10,9 +10,9 @@ numbers are in the next section. Everything after it was measured or calculated 
 Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
 
 - Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
-- 1,044 blocks change (895 smaller, 149 larger). Filled jobs, calculated: world -3.2%, USA -7.8%, Britain -5.1%, Argentina -12.7%,
+- 1,045 blocks change (897 smaller, 148 larger). Filled jobs, calculated: world -3.2%, USA -7.8%, Britain -5.1%, Argentina -12.7%,
   Switzerland -11.2%, Australia -10.4%, New Zealand -20.8%. Recipe value of the movable buildings at base prices, against the same methods
-  before the cut: USA -6.9%, Britain -5.7%, Argentina -14.2%.
+  before the cut: USA -7.0%, Britain -5.7%, Argentina -14.2%.
 - **Which jobs go** (second version, `feat/american-output-1946`). The first one, 1d5c23da2, took the same share from every ordinary building
   in a state. That left American wood at a predicted 1.31 of the base price and cars at 1.50. Now a building loses less when its good
   is short in the owner's market or when it makes much per worker, and more when the market is glutted (clothes stood at 0.71,
@@ -75,9 +75,10 @@ Small arms stayed at +45 to +61% although New York got 24 levels: households spl
 - **What is missing is output per worker, from the first day.** January 1947 was already 14% low. Moving jobs from glutted to dear industries at the start was calculated and brings nothing at market prices. More output per worker means
   other recipes or jobs per level, and those are Jack's approved classes (labour-density.md), so nothing was changed there.
 - American service sectors start with restaurants (110 services a level instead of 60) and 0.55 times the levels: as many services from about 1.4 million fewer people. Output +2% at base prices, calculated.
-- **Small arms: an obsession.** American culture was obsessed with guns, and in the saves an obsession weighs at least 0.25 in its need whatever the supply, weight or share (without it: about 0.02 to 0.045). So
+- **Small arms: an obsession.** American culture was obsessed with guns, and in the saves an obsession weighs at least 0.25 in its need whatever the supply, weight or share (without it: about 0.02 to 0.06). So
   Americans spent about a fifth of their luxury money on guns, and neither more plants nor a lower weight helped. The obsession is gone from the American culture (cars stay one); the household weight is back at 0.75 and New York's 24
-  extra levels are out again. The Second Amendment, in force from 1946, no longer adds the obsession back. With that demand gone America starts with 30 levels of arms plants instead of 74 (row `x0.4`): about 1,200 guns a week against 780 for the army and roughly 400 for households, so about the base price; a rough estimate.
+  extra levels are out again. The Second Amendment, in force from 1946, no longer adds the obsession back. With that demand gone America starts with 42 levels of arms plants instead of 74 (row `x0.55`): about 1,600 guns a week against 780 for the army and 450 to 600 for households, so about 10 to 15% under the base price; a rough estimate. The army
+  used 1,250 by February 1950, so the price should rise to about base. The same plants make all of America's artillery (needed: about 120 a week in 1946, 290 in 1950): check its price too. The Pashtuns keep their obsession with guns.
 - The log line "Scoped object of type 'building' is not valid" at cwp_invest_on_actions.txt appears twice, once right after the game's own failure to create a skyscraper. It was in e7a6b0dcc's log too and stops nothing.
 
 - Late game: in those runs only 57 to 73% of Americans in the workforce had a paid job in 1991, so the smaller workforce should first
