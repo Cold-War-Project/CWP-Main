@@ -19,7 +19,7 @@ excess levels off.
    third of that share and never more than half: mines, oil and gas, military goods, explosives, medicines, and
    services that a state cannot buy elsewhere. They free few workers, and the rest of the country needs them. A block
    also keeps the levels of a start company, one for each other owner, and, if it is the country's largest of its
-   type, the level that a company type asks for.
+   type, the level that a generic company type asks for, and the five that the engine needs to found any company.
    Never moved: power plants, government, military, ports, railways, trade centers, construction, banks, company
    buildings, monuments, and blocks under an explicit lock (locks.tsv). As with the shares rule, the blame rule does
    not apply. Jobs that the history does not place shrink by the ordinary share, because the game sizes them to the
@@ -61,6 +61,7 @@ SPARED_GOODS = {"explosives", "pharmaceuticals"}      # small industries that mi
 SPARED_SHARE = 1 / 3      # of the ordinary blocks' cut
 SPARED_CAP = 0.5
 SOLDIERS = "bg_military"
+FOUNDING = 5      # levels in one state that the engine needs to found a company
 KEEP_LOSS = 0.10
 GROW = 1.0
 NOTE = re.compile(r"; workforce ([-+]\d+) from (\d+)")
@@ -332,7 +333,7 @@ def cmd_workforce(args):
                     and not rec.touches_deposits(r.building) and not S._locked(bf, r, blame, locks)):
                 keep = least(r)
                 if largest[r.owner, r.building][1] == r.id:
-                    keep = max([keep] + [n for n in asks[r.building] if n <= b])
+                    keep = max([keep, min(b, FOUNDING)] + [n for n in asks[r.building] if n <= b])
                 spare = spared(rec, r, chain)
                 if spare:
                     keep = max(keep, b - int(b * SPARED_CAP))

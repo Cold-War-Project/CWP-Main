@@ -10,17 +10,25 @@ numbers are in the next section. Everything after it was measured or calculated 
 Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
 
 - Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
-- 1,216 blocks change (1,074 smaller, 142 larger). Filled jobs, calculated: world -3.3%, USA -8.0% (65.7 to 60.4 million), Britain
-  -5.5%, Argentina -12.8%, Switzerland -11.2%, Australia -10.4%, New Zealand -20.6%, USSR -0.4%. Value added of the movable
-  buildings: USA -8.9%, Britain -7.0%, Argentina -15.2%.
-- World output: consumer electronics and engines -11%, clippers and wood -9%, steel and tools -6%.
+- 1,123 blocks change (982 smaller, 141 larger). Filled jobs, calculated: world -3.3%, USA -8.0% (65.7 to 60.4 million), Britain
+  -5.4%, Argentina -12.7%, Switzerland -11.4%, Australia -10.4%, New Zealand -20.8%, USSR -0.4%. Value added of the movable
+  buildings: USA -8.9%, Britain -7.0%, Argentina -15.1%. The tool gives every building in a state the same staffing. With each
+  building's own staffing on 1 February the loss is larger: USA about -10%, Argentina -18%.
+- World output: consumer electronics and engines -11%, wood and clippers -9%, clothes -8%, tools and steel -6%.
+- **American shortages to watch**, counted with each building's own staffing: clothes -38%, wood -30% (its industry then needs a fifth more than it makes), engines
+  -25% (from a surplus to just under its industry's needs; engines already sold at 1.16 of the base price), furniture -24%, cars and electronics
+  -21%. These states have no spare workers, so the levels have nowhere to go.
+- Local services are halved in Syria, Nejd, South Australia, Montana, Vermont and some small islands; none goes to zero.
+- New in the tool: the country's largest block of a type keeps 5 levels, because the engine founds a company only on 5 in one state.
 - The offices of this build carry hospital staff that script adds on the first day, 12 to 15% above the history's methods in rich
-  countries. `--measure` now counts such staff as fixed jobs. Every other large building type matches the save.
-- **Don't run `ownership --write` after this pass.** It would move 80 of 53,380 levels between owners, and `workforce` would then want
-  to change 34 blocks, because its minimum depends on how many owners a block has. If ownership must be rewritten: `workforce
-  --undo --write`, `ownership --write`, the American oil well in South Sumatra, then `workforce --write`.
+  countries, and the barracks hold 2,000 a level instead of the 1,000 that the methods give. `--measure` counts both as fixed jobs (column
+  `soldiers`). The other large building types match the save.
+- **Don't run `ownership --write` after this pass.** It would shift a few levels in 1,000 between owners, and `workforce` would then want
+  to change some blocks again, because its minimum depends on how many owners a block has. `--undo` gives back every level, but
+  leaves about 230 blocks with a slightly different split between owners. For the exact old files take `common/history/buildings` of b01685dc5 from git,
+  change the ownership there, then run `workforce --write`.
 - **American output, for the balance before a release.** Without this change the two long runs of the test build had US GDP at 1,255 and
-  1,265 billion in 1950, 0.87 of the real 1,456 (Maddison). With about 9% less value added, expect roughly 0.8, as on 0.3.3. No
+  1,265 billion in 1950, 0.87 of the real 1,456 (Maddison). With 9 to 10% less value added, expect roughly 0.8, as on 0.3.3. No
   blocker for a test build. The tuning belongs in output per worker (methods, throughput), not in more jobs or a larger bonus.
 - Late game: in those runs only 57 to 73% of Americans in the workforce had a paid job in 1991, so the smaller workforce should first
   take away farmers on their own land, and cost the USA less late output than on 0.3.3. A guess until a run shows it.
@@ -28,7 +36,7 @@ Measured on a save of 1 January 1946 of that build; health was already at 0.01 a
 ## What was wrong
 
 The share of people in the workforce is 0.25 (`WORKING_ADULT_RATIO_BASE`) plus the rights-of-women law plus the health
-institution. Our laws gave two to three times vanilla's bonus, and the health bonus isn't in vanilla. Measured in 0.3.3 saves of 1950
+institution, less 0.01 a level of pensions. Our laws gave two to three times vanilla's bonus, and the health bonus isn't in vanilla. Measured in 0.3.3 saves of 1950
 against the ILO's activity rates for 1950 ([International Labour Review 98/4, 1968, table I](https://webapps.ilo.org/public/libdoc/ilo/P/09602/09602(1968-98-4)311-336.pdf)):
 
 | | 0.3.3 | ILO, 1950 |
@@ -142,7 +150,7 @@ The log was clean and the workforce shares matched. What else came out:
 On the test build, compare with b01685dc5's saves of 1 January and 1 February 1946 (US GDP 944.7 on 1 February), not with the 0.3.3 figures below.
 
 1. error.log clean. A women's rights law and the health institution show the new Workforce Ratio.
-2. 1 February to 1 July 1946, against the 0.3.3 saves: filled jobs in the USA near 60 million and US GDP 7 to 11% under 0.3.3; workforce shares above; fewer states short of workers; GDP of the USA, Britain
+2. 1 February to 1 July 1946 (the targets here are 0.3.3's): filled jobs in the USA near 60 million and US GDP 7 to 11% under 0.3.3; workforce shares above; fewer states short of workers; GDP of the USA, Britain
    and Argentina against their 1946 targets; prices of grain, wood, engines, steel and fabric; countries in deficit; radicals and
    standard of living in the USSR, Japan, France, Italy, India, China, Egypt and Indonesia; unemployment in Britain.
 3. Migration: labor is scarcer in the rich countries, so watch pull into the USA.
