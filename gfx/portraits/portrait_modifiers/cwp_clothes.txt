@@ -1919,16 +1919,41 @@ clothes = {
 		}
 	}
 
-	# Stands in for the Sun Yat-sen ("Mao") suit in communist East Asia: vanilla's outfit for Sun Yat-sen is a long gown (seen in the
-	# game, December 2026), and the suit itself is still to be modelled. Outside the communist states the gown is right for Chinese
-	# landowners and country people. Men only: a woman has the tailored suit.
+	# The Zhongshan suit: always, or by lot with the lounge suit (weight 4000; 2000 in Nationalist China, where regional dress halves it).
 	cwp_zhongshan_suit_clothes = {
+		dna_modifiers = {
+			accessory = {
+				mode = add
+				gene = cwp_modern_clothes
+				template = cwp_male_suits_zhongshan
+				range = { 0 1 } # For the randomness to work correctly
+			}
+		}
+		weight = {
+			base = 0
+			modifier = {
+				add = 20000 # outweighs the suits above
+				cwp_portrait_character_zhongshan_always = yes
+			}
+			modifier = {
+				add = 4000
+				cwp_portrait_character_zhongshan_late = yes
+			}
+			modifier = {
+				add = 2000
+				cwp_portrait_character_zhongshan_nationalist = yes
+			}
+		}
+	}
+
+	# The long gown that vanilla gives Sun Yat-sen, for the old order outside the communist states.
+	cwp_chinese_gown_clothes = {
 		dna_modifiers = {
 			accessory = {
 				mode = add
 				gene = outfits
 				template = chinese_common_outfits
-				range = { 0.75 0.8 } # The outfit vanilla gives Sun Yat-sen
+				range = { 0.75 0.8 }
 			}
 			accessory = {
 				mode = add
@@ -1940,27 +1965,149 @@ clothes = {
 		weight = {
 			base = 0
 			modifier = {
-				add = 20000 # outweighs the suits above
+				add = 2000
 				cwp_portrait_character_civilian = yes
-				scope:character ?= {
-					is_adult = yes
-					is_female = no
+				cwp_portrait_character_adult_male = yes
+				cwp_portrait_character_chinese_gown = yes
+			}
+		}
+	}
+
+	cwp_zhongshan_pop_clothes = {
+		dna_modifiers = {
+			accessory = {
+				mode = add
+				gene = cwp_modern_clothes
+				template = cwp_pops_zhongshan
+				range = { 0 1 } # For the randomness to work correctly
+			}
+		}
+		weight = {
+			base = 0
+			modifier = { # Above every other dress
+				add = 3000
+				cwp_portrait_pop_communist_country = yes
+				game_date < 1984.1.1
+				OR = {
+					cwp_portrait_pop_middle = yes
+					cwp_portrait_pop_upper = yes
+					scope:pop ?= { is_pop_type = laborers }
+					scope:pop ?= { is_pop_type = machinists }
+				}
+				scope:pop ?= {
 					culture = {
-						OR = {
-							cwp_portrait_culture_chinese = yes
-							cwp_portrait_culture_korean = yes
-							has_discrimination_trait = heritage_vietnamese
-						}
+						cwp_portrait_culture_chinese = yes
 					}
 				}
-				OR = {
-					cwp_portrait_character_communist_country = yes
-					cwp_portrait_character_chinese_gown = yes
+			}
+			modifier = { # Level with the country dress
+				add = 2000
+				cwp_portrait_pop_communist_country = yes
+				cwp_portrait_era_traditional_dress_trigger = yes
+				cwp_portrait_pop_rural = yes
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_chinese = yes
+					}
 				}
 			}
-			modifier = { # Outside the communist states 2000, level with the other regional dress
-				factor = 0.1
-				cwp_portrait_character_communist_country = no
+			modifier = { # Level with the suits
+				add = 1000
+				cwp_portrait_pop_communist_country = yes
+				game_date >= 1984.1.1
+				game_date < 1990.1.1
+				OR = {
+					cwp_portrait_pop_middle = yes
+					cwp_portrait_pop_upper = yes
+				}
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_chinese = yes
+					}
+				}
+			}
+			modifier = { # Level with the suits
+				add = 1000
+				cwp_portrait_pop_communist_country = yes
+				game_date < 1987.1.1
+				OR = {
+					cwp_portrait_pop_middle = yes
+					cwp_portrait_pop_upper = yes
+				}
+				scope:pop ?= {
+					culture = {
+						has_discrimination_trait = heritage_vietnamese
+					}
+				}
+			}
+			modifier = { # Nationalist officials, level with the suits
+				add = 1000
+				game_date < 1976.1.1
+				cwp_portrait_pop_communist_country = no
+				scope:pop ?= {
+					is_pop_type = bureaucrats
+					owner ?= {
+						c:ROC ?= this
+					}
+					culture = {
+						cwp_portrait_culture_chinese = yes
+					}
+				}
+			}
+		}
+	}
+
+	cwp_zhongshan_korean_pop_clothes = {
+		dna_modifiers = {
+			accessory = {
+				mode = add
+				gene = cwp_modern_clothes
+				template = cwp_pops_zhongshan_korea
+				range = { 0 1 } # For the randomness to work correctly
+			}
+		}
+		weight = {
+			base = 0
+			modifier = {
+				add = 3000
+				cwp_portrait_pop_communist_country = yes
+				game_date < 1985.1.1
+				OR = {
+					cwp_portrait_pop_middle = yes
+					cwp_portrait_pop_upper = yes
+				}
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_korean = yes
+					}
+				}
+			}
+			modifier = { # Level with the suits
+				add = 1000
+				cwp_portrait_pop_communist_country = yes
+				game_date >= 1985.1.1
+				OR = {
+					cwp_portrait_pop_middle = yes
+					cwp_portrait_pop_upper = yes
+				}
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_korean = yes
+					}
+				}
+			}
+			modifier = { # Level with the work clothes
+				add = 1000
+				cwp_portrait_pop_communist_country = yes
+				OR = {
+					scope:pop ?= { is_pop_type = laborers }
+					scope:pop ?= { is_pop_type = machinists }
+				}
+				scope:pop ?= {
+					culture = {
+						cwp_portrait_culture_korean = yes
+					}
+				}
 			}
 		}
 	}
@@ -2759,25 +2906,8 @@ clothes = {
 			base = 0
 			modifier = {
 				add = 1000 # level with the suits
-				game_date < 1990.1.1
-				OR = {
-					game_date < 1960.1.1
-					cwp_portrait_pop_communist_country = yes
-				}
-				OR = {
-					cwp_portrait_pop_middle = yes
-					cwp_portrait_pop_upper = yes
-				}
-				scope:pop ?= {
-					culture = {
-						cwp_portrait_culture_chinese = yes
-					}
-				}
-			}
-			modifier = { # Above the suits: under the communists it stands in for the Zhongshan suit
-				add = 1000
-				cwp_portrait_era_traditional_dress_trigger = yes
-				cwp_portrait_pop_communist_country = yes
+				game_date < 1960.1.1
+				cwp_portrait_pop_communist_country = no
 				OR = {
 					cwp_portrait_pop_middle = yes
 					cwp_portrait_pop_upper = yes
