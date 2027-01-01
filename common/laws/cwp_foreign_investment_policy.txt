@@ -1,0 +1,239 @@
+﻿# Cold War Project: Foreign Investment Policy law group (Economy Rework Phase 9.3).
+# Governs whether foreign governments, investment pools, and companies may construct
+# buildings domestically, inside Special Economic Zones only, outside strategic sectors, or openly.
+
+law_closed_foreign_investment = {
+	group = lawgroup_foreign_investment_policy
+
+	icon = "gfx/interface/icons/law_icons/cwp/closed_foreign_investment.dds"
+
+	progressiveness = -50
+
+	disallowing_laws = {
+		law_laissez_faire
+	}
+
+	on_activate = {
+		custom_tooltip = cwp_fi_closed_enact_tt
+	}
+
+	modifier = {
+		country_leverage_resistance_mult = 0.25
+		building_nationalization_cost_mult = -0.15
+	}
+
+	ai_will_do = {
+		OR = {
+			has_law_or_variant = law_type:law_command_economy
+			has_law_or_variant = law_type:law_isolationism
+			has_law_or_variant = law_type:law_traditionalism
+			ruler ?= {
+				OR = {
+					has_ideology = ideology:ideology_vanguardist
+					has_ideology = ideology:ideology_communist
+					has_ideology = ideology:ideology_cwp_marxist_leninist
+					has_ideology = ideology:ideology_cwp_maoist
+					has_ideology = ideology:ideology_traditionalist
+				}
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+
+		if = {
+			limit = { has_law_or_variant = law_type:law_isolationism }
+			add = 200
+		}
+
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_command_economy
+				NOT = {
+					ruler ?= {
+						OR = {
+							has_ideology = ideology:ideology_cwp_market_socialist
+							has_ideology = ideology:ideology_cwp_neocommunist
+						}
+					}
+				}
+			}
+			add = 100
+		}
+	}
+}
+
+law_sez_only_foreign_investment = {
+	group = lawgroup_foreign_investment_policy
+
+	icon = "gfx/interface/icons/law_icons/cwp/sez_only_foreign_investment.dds"
+
+	progressiveness = 0
+
+	disallowing_laws = {
+		law_isolationism
+	}
+
+	can_enact = {
+		any_scope_state = {
+			is_incorporated = yes
+			is_coastal = yes
+		}
+	}
+
+	on_activate = {
+		custom_tooltip = cwp_fi_sez_only_enact_tt
+	}
+
+	modifier = {
+		country_leverage_resistance_mult = 0.10
+		country_tech_spread_mult = 0.05
+	}
+
+	ai_will_do = {
+		any_scope_state = {
+			is_incorporated = yes
+			is_coastal = yes
+		}
+		OR = {
+			ruler ?= {
+				OR = {
+					has_ideology = ideology:ideology_cwp_market_socialist
+					has_ideology = ideology:ideology_cwp_neocommunist
+					has_ideology = ideology:ideology_modernizer_leader
+				}
+			}
+			has_law_or_variant = law_type:law_command_economy
+			has_law_or_variant = law_type:law_cooperative_ownership
+			any_scope_state = { has_modifier = cwp_econ_sez }
+		}
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+
+		if = {
+			limit = {
+				ruler ?= {
+					OR = {
+						has_ideology = ideology:ideology_cwp_market_socialist
+						has_ideology = ideology:ideology_cwp_neocommunist
+					}
+				}
+			}
+			add = 250
+		}
+
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_closed_foreign_investment
+				any_political_movement = {
+					is_political_movement_type = movement_cwp_reform_communist
+					political_movement_support >= 0.10
+				}
+			}
+			add = 200
+		}
+	}
+}
+
+law_restricted_foreign_investment = {
+	group = lawgroup_foreign_investment_policy
+
+	icon = "gfx/interface/icons/law_icons/cwp/restricted_foreign_investment.dds"
+
+	progressiveness = 25
+
+	disallowing_laws = {
+		law_isolationism
+	}
+
+	on_activate = {
+		custom_tooltip = cwp_fi_restricted_enact_tt
+	}
+
+	modifier = {
+		country_leverage_resistance_mult = 0.05
+		building_nationalization_cost_mult = -0.10
+	}
+
+	ai_will_do = {
+		NOT = { has_law_or_variant = law_type:law_isolationism }
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_interventionism
+					has_law_or_variant = law_type:law_national_champions
+				}
+			}
+			add = 50
+		}
+	}
+}
+
+law_open_foreign_investment = {
+	group = lawgroup_foreign_investment_policy
+
+	icon = "gfx/interface/icons/law_icons/cwp/open_foreign_investment.dds"
+
+	progressiveness = 50
+
+	disallowing_laws = {
+		law_isolationism
+		law_command_economy
+	}
+
+	modifier = {
+		country_tech_spread_mult = 0.10
+		country_leverage_resistance_mult = -0.15
+		building_nationalization_cost_mult = 0.25
+	}
+
+	ai_will_do = {
+		NOR = {
+			has_law_or_variant = law_type:law_isolationism
+			has_law_or_variant = law_type:law_command_economy
+		}
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_laissez_faire
+					has_law_or_variant = law_type:law_free_trade
+					has_law_or_variant = law_type:law_corporate_deregulation
+				}
+			}
+			add = 100
+		}
+	}
+}

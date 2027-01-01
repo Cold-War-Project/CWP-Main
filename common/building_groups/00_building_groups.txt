@@ -1,4 +1,5 @@
-﻿# parent_group = parent_group_key		If set, this group is considered a child of the specified group. Default no parent.
+﻿# Cold War Project: Building Groups (Economy Rework Phase 9.3 ground-up consolidation)
+# parent_group = parent_group_key		If set, this group is considered a child of the specified group. Default no parent.
 # always_possible = yes/no				If yes, building types in this group are always permitted regardless of resources in state. Default no.
 # economy_of_scale = yes/no				If yes, any non-subsistence buildings in or underneath this group will get an economy of scale throughput modifier for each level > 1. Default no.
 # is_subsistence = yes/no				If yes, buildings of types in this group are considered subsistence buildings that follow special rules. Default no.
@@ -11,17 +12,20 @@
 # land_usage = urban/rural				Which type of state resource the building uses. urban = Urbanization, rural = Arable Land. Default no state resource usage.
 #										If unspecified, will return first non-default land usage type found in parent building group tree.
 # cash_reserves_max = number			Maximum amount of £ (per level) that buildings in this group can store into their cash reserves. If unspecified or set to 0, it will use the value from the parent group. Default 0
-# inheritable_construction =  yes/no	If yes, a construction of this building group will survive a state changing hands or a split state merging
-# stateregion_max_level = yes/no		If yes, any building types in this group with the has_max_level property will consider its level restrictions on state-region rather than state level	
+# inheritable_construction = yes/no		If yes, a construction of this building group will survive a state changing hands or a split state merging
+# stateregion_max_level = yes/no		If yes, any building types in this group with the has_max_level property will consider its level restrictions on state-region rather than state level
 # urbanization = number					The amount of urbanization buildings in this group provides per level
 # should_auto_expand = trigger			Under which condition buildings in this group should auto-expand if auto-expand is toggled on (trigger on more specific group or building type overrides)
-# 										If this trigger has any contents at all, the game will think the building is potentially auto-expandable, so do not write triggers that can never evaluate to true here
+#										If this trigger has any contents at all, the game will think the building is potentially auto-expandable, so do not write triggers that can never evaluate to true here
 # min_hiring_rate = X					Minimum value for how much of the building's max staffing level can be hired in a single week (default NDefines::NEconomy::DEFAULT_MIN_HIRING_RATE)
 # max_hiring_rate = X					Maximum value for how much of the building's max staffing level can be hired in a single week (default NDefines::NEconomy::DEFAULT_MAX_HIRING_RATE)
-# proportionality_limit = X				How high is the building's tolerance for pop types being out of proportion? default NDefines::NEconomy::EMPLOYMENT_PROPORTIONALITY_LIMIT)
+# proportionality_limit = X				How high is the building's tolerance for pop types being out of proportion? (default NDefines::NEconomy::EMPLOYMENT_PROPORTIONALITY_LIMIT)
 # hires_unemployed_only = yes			If yes, buildings in this group may only hire from the unemployment pool. Default no.
-# is_shown_in_outliner = yes			If no, buildingtypes in this group will not show up in the outliner, this is for special stuff like the monuments
-# Manufacturing
+# is_shown_in_outliner = yes			If no, building types in this group will not show up in the outliner, this is for special stuff like the monuments
+
+# ============================================================================
+# MANUFACTURING (5 non-overlapping sectors under bg_manufacturing)
+# ============================================================================
 
 bg_manufacturing = {
 	category = urban
@@ -31,9 +35,8 @@ bg_manufacturing = {
 	should_auto_expand = {
 		default_auto_expand_rule = yes
 	}
-	
 	foreign_investment_ai_factor = 0.25
-	# as vanilla 1.15.3; inherited by child groups
+	construction_efficiency_modifier = yes
 	self_investment_chance_modifier = yes
 }
 
@@ -43,7 +46,6 @@ bg_light_industry = {
 	urbanization = 100
 	infrastructure_usage_per_level = 1.5
 	economy_of_scale_ai_factor = 3.0
-	
 	construction_efficiency_modifier = yes
 }
 
@@ -53,101 +55,53 @@ bg_heavy_industry = {
 	urbanization = 100
 	infrastructure_usage_per_level = 2.5
 	economy_of_scale_ai_factor = 5.0
-
 	construction_efficiency_modifier = yes
 }
 
-bg_tank_factory = {
+bg_ship_construction = {
 	parent_group = bg_heavy_industry
+	infrastructure_usage_per_level = 2
+	builds_ships = yes
+	construction_efficiency_modifier = yes
 }
 
-bg_drydocks = {
-	parent_group = bg_heavy_industry
+bg_military_industry = {
+	parent_group = bg_manufacturing
+	lens = heavy_industry
+	urbanization = 100
+	infrastructure_usage_per_level = 2
+	economy_of_scale_ai_factor = 5.0
+	construction_efficiency_modifier = yes
 }
 
-bg_small_arms_manufactories = {
-	parent_group = bg_light_industry
+bg_electronics = {
+	parent_group = bg_manufacturing
+	lens = heavy_industry
+	urbanization = 100
+	infrastructure_usage_per_level = 2
+	economy_of_scale_ai_factor = 5.0
+	construction_efficiency_modifier = yes
 }
 
-bg_munitions_plants = {
-	parent_group = bg_light_industry
+bg_semiconductors = {
+	parent_group = bg_manufacturing
+	lens = heavy_industry
+	urbanization = 60
+	infrastructure_usage_per_level = 3
+	economy_of_scale_ai_factor = 5.0
+	construction_efficiency_modifier = yes
 }
 
-bg_automobile_manufactories = {
-	parent_group = bg_heavy_industry
-}
+# ============================================================================
+# AGRICULTURE, RANCHING, PLANTATIONS & IRRIGATION
+# ============================================================================
 
-bg_motor_industry = {
-	parent_group = bg_heavy_industry
-}
-
-# Agriculture
 bg_agriculture = {
 	category = rural
 	land_usage = rural
 	lens = agriculture
 	economy_of_scale = yes
-	urbanization = 25
-	infrastructure_usage_per_level = 1
-	should_auto_expand = { 
-		default_auto_expand_rule = yes
-	}
-	economy_of_scale_ai_factor = 2.0
-	foreign_investment_ai_factor = 0.75
-
-	construction_efficiency_modifier = yes
-	# as vanilla 1.15.3; inherited by child groups
-	self_investment_chance_modifier = yes
-}
-
-bg_rye_farms = {
-	parent_group = bg_agriculture
-	default_building = building_rye_farm
 	cash_reserves_max = 25000
-}
-
-bg_wheat_farms = {
-	parent_group = bg_agriculture
-	default_building = building_wheat_farm
-	cash_reserves_max = 25000
-}
-
-bg_rice_farms = {
-	parent_group = bg_agriculture
-	default_building = building_rice_farm
-	cash_reserves_max = 25000
-}
-
-bg_maize_farms = {
-	parent_group = bg_agriculture
-	default_building = building_maize_farm
-	cash_reserves_max = 25000
-}
-
-bg_millet_farms = {
-	parent_group = bg_agriculture
-	default_building = building_millet_farm
-	cash_reserves_max = 25000
-}
-
-bg_subsistence_agriculture = {
-	parent_group = bg_agriculture
-	always_possible = yes
-	auto_place_buildings = yes
-	is_subsistence = yes
-	default_building = building_subsistence_farm
-	fired_pops_become_radical = no
-	hires_unemployed_only = yes
-	ignores_productivity_when_hiring = yes
-}
-
-# Ranching
-bg_ranching = {
-	parent_group = bg_agriculture
-	category = rural
-	land_usage = rural
-	lens = agriculture
-	economy_of_scale = yes
 	urbanization = 25
 	infrastructure_usage_per_level = 1
 	should_auto_expand = {
@@ -155,14 +109,50 @@ bg_ranching = {
 	}
 	economy_of_scale_ai_factor = 2.0
 	foreign_investment_ai_factor = 0.75
-
 	construction_efficiency_modifier = yes
+	self_investment_chance_modifier = yes
 }
 
-bg_livestock_ranches = {
-	parent_group = bg_ranching
-	default_building = building_livestock_ranch
+bg_staple_crops = {
+	parent_group = bg_agriculture
+}
+
+bg_subsistence_agriculture = {
+	parent_group = bg_agriculture
+	always_possible = yes
+	auto_place_buildings = yes
+	is_subsistence = yes
+	cash_reserves_max = 0
+	default_building = building_subsistence_farm
+	fired_pops_become_radical = no
+	hires_unemployed_only = yes
+	ignores_productivity_when_hiring = yes
+}
+
+# Stays under bg_agriculture because map_data/state_regions lists building_logging_camp in arable_resources (land_usage = rural).
+bg_logging = {
+	parent_group = bg_agriculture
+	default_building = building_logging_camp
+	lens = forestry
+}
+
+# Root group (as vanilla 1.15.3) so bg_agriculture + bg_ranching modifier pairs never double-stack on Livestock Ranches.
+bg_ranching = {
+	category = rural
+	land_usage = rural
+	lens = agriculture
+	economy_of_scale = yes
 	cash_reserves_max = 25000
+	default_building = building_livestock_ranch
+	urbanization = 25
+	infrastructure_usage_per_level = 1
+	should_auto_expand = {
+		default_auto_expand_rule = yes
+	}
+	economy_of_scale_ai_factor = 2.0
+	foreign_investment_ai_factor = 0.75
+	construction_efficiency_modifier = yes
+	self_investment_chance_modifier = yes
 }
 
 bg_subsistence_ranching = {
@@ -170,17 +160,18 @@ bg_subsistence_ranching = {
 	always_possible = yes
 	auto_place_buildings = yes
 	is_subsistence = yes
+	cash_reserves_max = 0
 	default_building = building_subsistence_pasture
 	fired_pops_become_radical = no
 	hires_unemployed_only = yes
+	ignores_productivity_when_hiring = yes
 }
 
-# Plantations
 bg_plantations = {
 	category = rural
 	land_usage = rural
-	economy_of_scale = yes
 	lens = plantation
+	economy_of_scale = yes
 	cash_reserves_max = 25000
 	urbanization = 25
 	infrastructure_usage_per_level = 1
@@ -189,64 +180,44 @@ bg_plantations = {
 	}
 	economy_of_scale_ai_factor = 3.0
 	foreign_investment_ai_factor = 1.25
-
 	construction_efficiency_modifier = yes
-	# as vanilla 1.15.3; inherited by child groups
 	self_investment_chance_modifier = yes
 }
 
-bg_coffee_plantations = {
-	parent_group = bg_plantations
-	default_building = building_coffee_plantation
+# Root rural group (no land_usage: Irrigation Works does not consume arable land).
+bg_irrigation = {
+	category = rural
+	always_possible = yes
+	lens = agriculture
+	default_building = building_irrigation_works
+	economy_of_scale = yes
+	cash_reserves_max = 25000
+	urbanization = 10
+	infrastructure_usage_per_level = 0.5
+	should_auto_expand = {
+		default_auto_expand_rule = yes
+	}
+	economy_of_scale_ai_factor = 2.0
+	foreign_investment_ai_factor = 0.5
+	construction_efficiency_modifier = yes
+	self_investment_chance_modifier = yes
 }
 
-bg_cotton_plantations = {
-	parent_group = bg_plantations
-	default_building = building_cotton_plantation
-}
-
-bg_tea_plantations = {
-	parent_group = bg_plantations
-	default_building = building_tea_plantation
-}
-
-bg_tobacco_plantations = {
-	parent_group = bg_plantations
-	default_building = building_tobacco_plantation
-}
-
-bg_sugar_plantations = {
-	parent_group = bg_plantations
-	default_building = building_sugar_plantation
-}
-
-bg_banana_plantations = {
-	parent_group = bg_plantations
-	default_building = building_banana_plantation
-}
-
-bg_vineyards = {
-	parent_group = bg_plantations
-	default_building = building_vineyard
-}
-
-# All Resource extraction, basically everything that is capped by resources
+# ============================================================================
+# RESOURCE EXTRACTION (Mining, Fossil Fuels, Fishing)
+# State-region resource blocks are keyed internally by building_group, so each
+# distinct mineral / hydrocarbon building keeps its own leaf group.
+# ============================================================================
 
 bg_extraction = {
 	category = rural
-
 	capped_by_resources = yes
-	
 	economy_of_scale = yes
-	
 	cash_reserves_max = 25000
-
 	construction_efficiency_modifier = yes
-	# as vanilla 1.15.3; inherited by child groups
 	self_investment_chance_modifier = yes
 }
 
-# Mining
 bg_mining = {
 	parent_group = bg_extraction
 	lens = mine
@@ -304,17 +275,35 @@ bg_precious_metals_mining = {
 	depletable_resource = no
 }
 
-
-# Logging
-bg_logging = {
-	parent_group = bg_agriculture
-	default_building = building_logging_camp
-	cash_reserves_max = 25000
-	economy_of_scale_ai_factor = 2.0
-	foreign_investment_ai_factor = 0.75
+bg_fossil_fuels = {
+	parent_group = bg_extraction
+	discoverable_resource = yes
+	depletable_resource = yes
+	lens = mine
+	urbanization = 50
+	infrastructure_usage_per_level = 2
+	should_auto_expand = {
+		default_auto_expand_rule = yes
+	}
+	economy_of_scale_ai_factor = 4.0
+	foreign_investment_ai_factor = 1.0
 }
 
-# Fishing
+bg_oil_rig = {
+	parent_group = bg_fossil_fuels
+	default_building = building_oil_rig
+}
+
+bg_oil_platform = {
+	parent_group = bg_fossil_fuels
+	default_building = building_oil_platform
+}
+
+bg_natural_gas_well = {
+	parent_group = bg_fossil_fuels
+	default_building = building_natural_gas_well
+}
+
 bg_fishing = {
 	parent_group = bg_extraction
 	default_building = building_fishing_wharf
@@ -328,50 +317,15 @@ bg_fishing = {
 	foreign_investment_ai_factor = 0.75
 }
 
-# Fossil Fuels
-bg_fossil_fuels = {
-	category = rural
-	capped_by_resources = yes
-	economy_of_scale = yes
-	discoverable_resource = yes
-	depletable_resource = yes
-	lens = mine
-	cash_reserves_max = 25000
-	urbanization = 50
-	infrastructure_usage_per_level = 2
-	should_auto_expand = {
-		default_auto_expand_rule = yes
-	}
-	construction_efficiency_modifier = yes
-	# vanilla 1.15.3 sets this on bg_extraction, which holds oil; inherited by child groups
-	self_investment_chance_modifier = yes
-}
+# ============================================================================
+# URBAN SERVICES, COMMERCIAL FACILITIES, OWNER BUILDINGS & PUBLIC SERVICES
+# ============================================================================
 
-# Oil Extraction
-bg_oil_rig = {
-	default_building = building_oil_rig
-	parent_group = bg_fossil_fuels
-}
-
-# Offshore Oil Extraction: its own group so platform and rig resource blocks in one state region
-# do not collide (state resources are keyed by building group). Discoverable and depletable from bg_fossil_fuels.
-bg_oil_platform = {
-	default_building = building_oil_platform
-	parent_group = bg_fossil_fuels
-}
-
-# Natural Gas Extraction
-bg_natural_gas_well = {
-	default_building = building_natural_gas_well
-	parent_group = bg_fossil_fuels
-}
-
-# Service
 bg_service = {
 	category = urban
 	land_usage = urban
-	always_possible = yes	
-	auto_place_buildings = yes	
+	always_possible = yes
+	auto_place_buildings = yes
 	is_government_funded = yes
 	default_building = building_urban_center
 	cash_reserves_max = 25000
@@ -392,21 +346,14 @@ bg_urban_facilities = {
 	foreign_investment_ai_factor = 0.25
 }
 
-bg_arts = {
-	parent_group = bg_urban_facilities
-	infrastructure_usage_per_level = 0.5
-}
-
-bg_media = {
-	parent_group = bg_urban_facilities
-}
-
 bg_financial_services = {
 	parent_group = bg_urban_facilities
+	default_building = building_banks
 }
 
 bg_service_sectors = {
 	parent_group = bg_urban_facilities
+	default_building = building_service_sectors
 }
 
 bg_retail = {
@@ -416,7 +363,88 @@ bg_retail = {
 	infrastructure_usage_per_level = 0
 }
 
-# Public Services (Economy Rework Phase 3b.1: half-scale providers)
+bg_offices = {
+	parent_group = bg_urban_facilities
+	default_building = building_office_blocks
+	urbanization = 50
+	infrastructure_usage_per_level = 1
+}
+
+bg_skyscraper = {
+	parent_group = bg_offices
+	default_building = building_skyscraper
+	urbanization = 120
+	infrastructure_usage_per_level = 5
+}
+
+bg_digital = {
+	parent_group = bg_urban_facilities
+	urbanization = 50
+	infrastructure_usage_per_level = 1
+}
+
+bg_media = {
+	parent_group = bg_urban_facilities
+	default_building = building_media_industry
+}
+
+bg_entertainment = {
+	parent_group = bg_urban_facilities
+	urbanization = 50
+	infrastructure_usage_per_level = 1
+}
+
+bg_tourism = {
+	parent_group = bg_urban_facilities
+	default_building = building_hotels
+}
+
+bg_telecommunications = {
+	parent_group = bg_urban_facilities
+	default_building = building_telecommunications
+}
+
+bg_owner_buildings = {
+	parent_group = bg_urban_facilities
+	lens = trade
+	min_productivity_to_hire = 10.0
+	auto_place_buildings = yes
+	owns_other_buildings = yes
+	always_self_owning = yes
+	ignores_productivity_when_hiring = yes
+	proportionality_limit = 1.0
+	economy_of_scale = no
+	default_building = building_financial_district
+	cash_reserves_max = 10000
+	urbanization = 0
+	infrastructure_usage_per_level = 0.1
+	fired_pops_become_radical = no
+	should_auto_expand = {
+		always = no
+	}
+}
+
+bg_financial_districts = {
+	parent_group = bg_owner_buildings
+}
+
+bg_manor_houses = {
+	parent_group = bg_owner_buildings
+	infrastructure_usage_per_level = 0.0
+}
+
+bg_company_headquarter = {
+	parent_group = bg_owner_buildings
+	company_headquarter = yes
+}
+
+bg_company_regional_headquarter = {
+	parent_group = bg_owner_buildings
+	regional_company_headquarter = yes
+	urbanization = 25
+}
+
+# Half-scale local public service providers (Economy Rework Phase 3b)
 bg_public_services = {
 	category = urban
 	lens = development
@@ -447,245 +475,77 @@ bg_police = {
 	default_building = building_police_station
 }
 
-bg_tourism = {
-	parent_group = bg_urban_facilities
-	default_building = building_hotels
-}
-
-bg_telecommunications = {
-	parent_group = bg_urban_facilities
-}
+# ============================================================================
+# POWER GENERATION
+# ============================================================================
 
 bg_power = {
-	# as vanilla 1.15.3; inherited by child groups
-	self_investment_chance_modifier = yes
-	construction_efficiency_modifier = yes
-}
-
-bg_combustion_power = {
-	parent_group = bg_power
 	category = development
-	lens = development	
+	lens = development
 	always_possible = yes
 	economy_of_scale = yes
 	cash_reserves_max = 25000
+	urbanization = 50
+	infrastructure_usage_per_level = 2
 	should_auto_expand = {
 		default_auto_expand_rule = yes
 	}
 	economy_of_scale_ai_factor = 1.5
 	foreign_investment_ai_factor = 0.5
-	infrastructure_usage_per_level = 2
-	urbanization = 50
+	construction_efficiency_modifier = yes
+	self_investment_chance_modifier = yes
+}
+
+bg_combustion_power = {
+	parent_group = bg_power
+	default_building = building_combustion_plant
+}
+
+bg_nuclear_power = {
+	parent_group = bg_power
+	default_building = building_nuclear_power_plant
 }
 
 bg_renewable_power = {
 	parent_group = bg_power
 	category = rural
-	capped_by_resources = yes
-	economy_of_scale = yes
-	construction_efficiency_modifier = yes
 	lens = mine
+	always_possible = no
+	capped_by_resources = yes
 	urbanization = 25
 	infrastructure_usage_per_level = 1
-	should_auto_expand = {
-		default_auto_expand_rule = yes
-	}
 	economy_of_scale_ai_factor = 3.0
 	foreign_investment_ai_factor = 1.0
-	cash_reserves_max = 25000
-	always_possible = no
 }
 
 bg_solar_power = {
 	parent_group = bg_renewable_power
+	default_building = building_solar_farm
 }
 
 bg_wind_power = {
 	parent_group = bg_renewable_power
+	default_building = building_wind_farm
 }
 
 bg_hydroelectric_power = {
 	parent_group = bg_renewable_power
+	default_building = building_hydroelectric_power_plant
 }
 
-bg_tidal_power = {
-	parent_group = bg_renewable_power
-}
+# ============================================================================
+# INFRASTRUCTURE & TRADE
+# ============================================================================
 
-bg_biomass_power = {
-	parent_group = bg_renewable_power
-}
-
-# Civil nuclear power: placeable in any state once the building's technology is known, like combustion plants.
-# Fuel comes through the market (uranium), so no state resource caps it.
-bg_nuclear_power = {
-	parent_group = bg_power
-	category = development
-	lens = development
-	always_possible = yes
-	economy_of_scale = yes
-	cash_reserves_max = 25000
-	should_auto_expand = {
-		default_auto_expand_rule = yes
-	}
-	economy_of_scale_ai_factor = 1.5
-	foreign_investment_ai_factor = 0.5
-	infrastructure_usage_per_level = 2
-	urbanization = 50
-}
-
-bg_electronics = {
-	parent_group = bg_heavy_industry
-	construction_efficiency_modifier = yes
-}
-
-# Government
-bg_government = {
-	category = urban
-	always_possible = yes
-	is_government_funded = yes
-	economy_of_scale = yes
-	lens = development
-	urbanization = 100
-	infrastructure_usage_per_level = 1
-	economy_of_scale_ai_factor = 3.0
-
-	construction_efficiency_modifier = yes
-}
-
-bg_research_institutes = {
-	category = urban
-	is_government_funded = yes
-	economy_of_scale = yes
-	lens = development
-	urbanization = 100
-	infrastructure_usage_per_level = 1
-	economy_of_scale_ai_factor = 2
-}
-
-bg_technology = {
-	parent_group = bg_government
-}
-
-bg_bureaucracy = {
-	parent_group = bg_government
-}
-
-bg_nuclear_research = {
-	parent_group = bg_research_institutes
-}
-
-bg_military_research = {
-	parent_group = bg_research_institutes
-}
-
-bg_humanities_research = {
-	parent_group = bg_research_institutes
-}
-
-bg_military_headquarters = {
-	parent_group = bg_government
-}
-
-bg_civil_defense = {
-	parent_group = bg_government
-}
-
-bg_foreign_service = {
-	parent_group = bg_government
-}
-
-bg_trade = {
-	parent_group = bg_private_infrastructure
-
-	stateregion_max_level = no
-
-	lens = trade
-
-	subsidized = yes
-
-	has_trade_revenue = yes
-
-	economy_of_scale = no
-
-	default_building = building_trade_center
-
-	infrastructure_usage_per_level = 0.5
-}
-
-# Needed for autonomous investment to track investments separately from other ownership buildings
-bg_financial_districts = {
-	parent_group = bg_owner_buildings
-}
-
-# Needed for autonomous investment to track investments separately from other ownership buildings
-bg_manor_houses = {
-	parent_group = bg_owner_buildings
-
-	infrastructure_usage_per_level = 0.0
-}
-
-bg_company_headquarter = {
-	parent_group = bg_owner_buildings
-}
-
-bg_company_regional_headquarter = {
-	parent_group = bg_owner_buildings
-
-	regional_company_headquarter = yes
-
-	urbanization = 25
-}
-
-bg_owner_buildings = {
-	parent_group = bg_urban_facilities
-	
-	min_productivity_to_hire = 10.0
-
-	category = urban
-
-	lens = development
-
-	always_possible = yes
-
-	auto_place_buildings = yes
-
-	owns_other_buildings = yes
-	
-	always_self_owning = yes
-
-	ignores_productivity_when_hiring = yes
-
-	proportionality_limit = 1.0
-
-	economy_of_scale = no
-
-	default_building = building_financial_district
-
-	cash_reserves_max = 10000
-
-	urbanization = 0
-
-	infrastructure_usage_per_level = 0.1
-
-	fired_pops_become_radical = no
-
-	should_auto_expand = {
-		always = no
-	}
-}
-
-# Infrastructure
 bg_infrastructure = {
 	category = development
 	always_possible = yes
 	lens = development
 	stateregion_max_level = yes
+	cash_reserves_max = 25000
 	economy_of_scale_ai_factor = 2.0
 	foreign_investment_ai_factor = 0.75
-
 	construction_efficiency_modifier = yes
-	# as vanilla 1.15.3; inherited by child groups
 	self_investment_chance_modifier = yes
 }
 
@@ -698,9 +558,6 @@ bg_public_infrastructure = {
 bg_construction = {
 	parent_group = bg_public_infrastructure
 	infrastructure_usage_per_level = 1
-	lens = development
-	is_government_funded = yes
-	urbanization = 25
 	economy_of_scale_ai_factor = 5.0
 }
 
@@ -708,16 +565,17 @@ bg_private_infrastructure = {
 	parent_group = bg_infrastructure
 	is_government_funded = no
 	subsidized = yes
-	cash_reserves_max = 25000
 	urbanization = 25
 }
 
-bg_space = {
+bg_trade = {
 	parent_group = bg_private_infrastructure
-}
-
-bg_basic_infrastructure = {
-	parent_group = bg_private_infrastructure
+	stateregion_max_level = no
+	lens = trade
+	has_trade_revenue = yes
+	economy_of_scale = no
+	default_building = building_trade_center
+	infrastructure_usage_per_level = 0.5
 }
 
 bg_canals = {
@@ -727,95 +585,74 @@ bg_canals = {
 	urbanization = 500
 }
 
-bg_monuments = {
-	parent_group = bg_government
-	lens = special
-	inheritable_construction = yes
-}
+# ============================================================================
+# GOVERNMENT & MONUMENTS
+# ============================================================================
 
-# The state panel sorts its sections by category, and bg_government's is urban. The National Highway System belongs
-# beside railways and airports in the Development section.
-bg_national_highways = {
-	parent_group = bg_monuments
+bg_government = {
 	category = development
-	lens = development
-	inheritable_construction = yes
-}
-
-bg_offices = {
-	parent_group = bg_urban_facilities
-	default_building = building_office_blocks
-	urbanization = 50
-	infrastructure_usage_per_level = 1
-}
-
-bg_skyscraper = {
-	parent_group = bg_offices
-	default_building = building_skyscraper
-	urbanization = 120
-	infrastructure_usage_per_level = 5
-}
-
-bg_digital = {
-	parent_group = bg_urban_facilities
-	urbanization = 50
-	infrastructure_usage_per_level = 1
-}
-
-bg_entertainment = {
-	parent_group = bg_urban_facilities
-	urbanization = 50
-	infrastructure_usage_per_level = 1
-}
-
-# Economy Rework Phase 5: Irrigation Works & Strategic Grain Reserve
-bg_irrigation = {
-	category = rural
 	always_possible = yes
-	lens = agriculture
-	default_building = building_irrigation_works
+	is_government_funded = yes
 	economy_of_scale = yes
-	urbanization = 10
-	infrastructure_usage_per_level = 0.5
+	lens = development
+	urbanization = 100
+	infrastructure_usage_per_level = 1
+	economy_of_scale_ai_factor = 3.0
 	construction_efficiency_modifier = yes
-	self_investment_chance_modifier = yes
+}
+
+bg_bureaucracy = {
+	parent_group = bg_government
+	default_building = building_government_administration
+}
+
+bg_technology = {
+	parent_group = bg_government
+	default_building = building_university
 }
 
 bg_grain_reserve = {
 	parent_group = bg_government
-	category = development
-	lens = development
 	default_building = building_strategic_grain_reserve
-	is_government_funded = yes
 	urbanization = 10
 	infrastructure_usage_per_level = 0.5
 }
 
-# Landmarks that only put a model on the map (Capitol Hill, Central Park, Giza...). As vanilla 1.15.3, kept out of the building lists
+bg_monuments = {
+	parent_group = bg_government
+	lens = special
+	inheritable_construction = yes
+	economy_of_scale = no
+}
+
+bg_national_highways = {
+	parent_group = bg_monuments
+	lens = development
+	default_building = building_interstate_highway_system
+}
+
+# Landmarks that only put a model on the map (Capitol Hill, Central Park, Giza...). Kept out of building lists.
 bg_monuments_hidden = {
 	always_possible = yes
 	is_shown_in_outliner = no
 }
 
-# Military
+# ============================================================================
+# MILITARY
+# ============================================================================
+
 bg_military = {
 	category = development
 	always_possible = yes
 	is_military = yes
 	is_government_funded = yes
 	infrastructure_usage_per_level = 0.2
-	# the Development tab, as vanilla 1.15.3; no build tab shows a "military" lens
 	lens = development
 	urbanization = 10
-
 	construction_efficiency_modifier = yes
 }
 
 bg_army = {
-	parent_group = bg_military
-}
-
-bg_air = {
 	parent_group = bg_military
 }
 
@@ -825,68 +662,31 @@ bg_conscription = {
 	fired_pops_become_radical = no
 }
 
-bg_navy = {
-	parent_group = bg_military
-}
-
-bg_wmd = {
-	category = development
-	always_possible = yes
-	is_government_funded = yes
-	infrastructure_usage_per_level = 0.2
-	lens = development
-	urbanization = 10
-}
-
-bg_nuclear_weapons = {
-	parent_group = bg_wmd
-}
-
-bg_chemical_weapons = {
-	parent_group = bg_wmd
-}
-
-bg_biological_weapons = {
-	parent_group = bg_wmd
-}
-
-bg_naval_logistics_center = {
-	parent_group = bg_navy
-	urbanization = 10
-
-	always_possible = yes
+bg_land_logistics_center = {
+	parent_group = bg_army
 	auto_place_buildings = yes
 	ignores_productivity_when_hiring = yes
-
-	can_use_slaves = yes
 	proportionality_limit = 1.0
 	fired_pops_become_radical = no
-
 	infrastructure_usage_per_level = 0.1
-
-	default_building = building_naval_logistics_center
-
+	default_building = building_army_logistics_center
 	should_auto_expand = {
 		always = no
 	}
 }
 
-bg_land_logistics_center = {
-	parent_group = bg_army
-	urbanization = 10
+bg_navy = {
+	parent_group = bg_military
+}
 
-	always_possible = yes
+bg_naval_logistics_center = {
+	parent_group = bg_navy
 	auto_place_buildings = yes
 	ignores_productivity_when_hiring = yes
-
-	can_use_slaves = yes
 	proportionality_limit = 1.0
 	fired_pops_become_radical = no
-
 	infrastructure_usage_per_level = 0.1
-
-	default_building = building_army_logistics_center
-
+	default_building = building_naval_logistics_center
 	should_auto_expand = {
 		always = no
 	}
@@ -894,30 +694,18 @@ bg_land_logistics_center = {
 
 bg_naval_administration = {
 	parent_group = bg_navy
-
 	economy_of_scale = no
-
-	infrastructure_usage_per_level = 0.2
 }
 
 bg_naval_fortification = {
 	parent_group = bg_navy
-
 	economy_of_scale = no
-
-	infrastructure_usage_per_level = 0.2
 }
- 
+
+# ============================================================================
+# COMPATIBILITY STUB
+# ============================================================================
+
 bg_unwanted = {
 	always_possible = no
-}
-
-# Economy Rework Phase 6: Semiconductor Works & Leading-Edge Fab
-bg_semiconductors = {
-	parent_group = bg_heavy_industry
-	lens = heavy_industry
-	economy_of_scale = yes
-	construction_efficiency_modifier = yes
-	urbanization = 60
-	infrastructure_usage_per_level = 3
 }

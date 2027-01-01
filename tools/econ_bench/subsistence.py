@@ -60,8 +60,8 @@ HIGH_STEPS = 8          # "deep cut" countries for the radical-counter metrics (
 FOUR_UNIT_LAWS = {"law_homesteading", "law_peasant_proprietorship"}
 WAGE_POP_TYPES = {"laborers", "machinists"}
 # Groups that are not wage jobs (with their child groups): as cwp_subsistence_wage_job_building.
-EXCLUDED_GROUPS = {"bg_government", "bg_research_institutes", "bg_public_infrastructure", "bg_construction",
-                   "bg_military", "bg_wmd", "bg_monuments", "bg_monuments_hidden", "bg_canals", "bg_owner_buildings"}
+EXCLUDED_GROUPS = {"bg_government", "bg_public_infrastructure", "bg_construction",
+                   "bg_military", "bg_monuments", "bg_monuments_hidden", "bg_canals", "bg_owner_buildings"}
 FARM_GROUPS = {"bg_agriculture", "bg_ranching", "bg_plantations"}
 # Wealth levels above the target (P - (W_low - margin) = 0) the gates tolerate: the lag of pop wealth behind income
 # (the controller tightens only after P settles; the deadband is below the target).

@@ -80,8 +80,27 @@ cwp_state_valid_for_subject_survey = {
 	cwp_state_eligible_for_any_survey = yes
 }
 
+# State scope: true if host Foreign Investment Policy allows a foreign investor to build mines in this state.
+cwp_state_foreign_mining_policy_ok = {
+	exists = owner
+	owner = {
+		NOT = { has_law_or_variant = law_type:law_closed_foreign_investment }
+	}
+	trigger_if = {
+		limit = {
+			owner = {
+				OR = {
+					has_law_or_variant = law_type:law_sez_only_foreign_investment
+					has_law_or_variant = law_type:law_restricted_foreign_investment
+				}
+			}
+		}
+		has_modifier = cwp_econ_sez
+	}
+}
+
 # State scope (root = surveying country): state belongs to a non-subject treaty partner granting root
-# foreign investment rights, not at war with root, and not on State Mining Company.
+# foreign investment rights, not at war with root, not on State Mining Company, and open to foreign mines.
 cwp_state_valid_for_foreign_survey = {
 	exists = owner
 	owner = {
@@ -97,6 +116,7 @@ cwp_state_valid_for_foreign_survey = {
 			}
 		}
 	}
+	cwp_state_foreign_mining_policy_ok = yes
 	cwp_state_eligible_for_any_survey = yes
 }
 
@@ -231,7 +251,11 @@ cwp_country_has_foreign_survey_target = {
 				NOT = { is_subject_of = root }
 				NOT = { has_war_with = root }
 				NOT = { has_law_or_variant = law_type:law_state_mining_company }
-				any_scope_state = { cwp_state_eligible_for_any_survey = yes }
+				NOT = { has_law_or_variant = law_type:law_closed_foreign_investment }
+				any_scope_state = {
+					cwp_state_foreign_mining_policy_ok = yes
+					cwp_state_eligible_for_any_survey = yes
+				}
 			}
 		}
 	}
