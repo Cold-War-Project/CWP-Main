@@ -10,9 +10,9 @@ numbers are in the next section. Everything after it was measured or calculated 
 Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
 
 - Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
-- 1,069 blocks change (921 smaller, 148 larger). Filled jobs, calculated: world -3.2%, USA -7.8%, Britain -5.1%, Argentina -12.7%,
+- 1,045 blocks change (897 smaller, 148 larger). Filled jobs, calculated: world -3.2%, USA -7.8%, Britain -5.1%, Argentina -12.7%,
   Switzerland -11.2%, Australia -10.4%, New Zealand -20.8%. Recipe value of the movable buildings at base prices, against the same methods
-  before the cut: USA -7.8%, Britain -5.7%, Argentina -14.2%.
+  before the cut: USA -7.0%, Britain -5.7%, Argentina -14.2%.
 - **Which jobs go** (second version, `feat/american-output-1946`). The first one, 1d5c23da2, took the same share from every ordinary building
   in a state. That left American wood at a predicted 1.31 of the base price and cars at 1.50. Now a building loses less when its good
   is short in the owner's market or when it makes much per worker, and more when the market is glutted (clothes stood at 0.71,
@@ -58,8 +58,8 @@ and tobacco lose the glut they had. Newly above base, each by less than a fifth:
 logging still asks for some four times the real number of loggers. 
 
 Short in the game of 549ab5276 (July 1946): cars +45%, small arms +48%, radios and TVs +20%. Small arms were at +41% before the smaller workforce too.
-The `add` column of `methods_1946.tsv` puts 24 levels on New York's arms plants (a surplus was the real problem after the war) and 30 on the radio makers of
-Illinois, New Jersey and Pennsylvania: predicted 0.96 and 1.07. Cars stay short on purpose, at about the +26% they had before: 1946 was a seller's
+The `add` column of `methods_1946.tsv` puts 30 levels on the radio makers of
+Illinois, New Jersey and Pennsylvania: predicted 1.07 (the 24 for New York's arms plants are gone, see the run of fff9d5eec). Cars stay short on purpose, at about the +26% they had before: 1946 was a seller's
 market with waiting lists.
 
 **Run of 6f6c5e59f to January 1950** (1 Jan 2027): US GDP 945 billion in February 1946, 1,120 in December, 1,168 in January 1950 (real 1,456; 1,255 in e7a6b0dcc without the smaller
@@ -67,7 +67,19 @@ workforce). So the smaller workforce costs about 7%, close to its first-year 8.5
 glutted goods (performance-trade.md, "Batches of private construction"). Peasants grew from 4.9 to 11.5 million for want of new workplaces; factories were fully staffed.
 
 Small arms stayed at +45 to +61% although New York got 24 levels: households split their luxury spending by what is on offer, so more guns meant more buyers. Their weight in
-`popneed_luxury_items` went from 0.75 to 0.4 (calculated for the USA in January 1950: about +7%; other countries and the start balance tool were not rerun). The log line about Arkansas's oil rigs is the game's own depletion of oil fields.
+`popneed_luxury_items` went from 0.75 to 0.4, which did little (see the next run). The log line about Arkansas's oil rigs is the game's own depletion of oil fields.
+
+**Run of fff9d5eec to February 1950** (1 Jan 2027, with the investor change of performance-trade.md): US GDP 1,191 billion, cars from 164 to 349 levels (+23% of base to -9%), paid jobs still flat at 58.4 million.
+- **Flat jobs are history, not a fault.** Real civilian employment was 57.0 million in 1947 and 58.9 in 1950, farms included (BLS, CPS table 1). The people who stay on farms of their own are what is above history.
+- **Compare with the right year.** Real GDP (Maddison, 1990 dollars): 1,305 in 1946, 1,286 in 1947, 1,340 in 1949, 1,456 as the average of 1950. February 1950 is thus about 11% under 1949, not 18%.
+- **What is missing is output per worker, from the first day.** January 1947 was already 14% low. Moving jobs from glutted to dear industries at the start was calculated and brings nothing at market prices. More output per worker means
+  other recipes or jobs per level, and those are Jack's approved classes (labour-density.md), so nothing was changed there.
+- American service sectors start with restaurants (110 services a level instead of 60) and 0.55 times the levels: as many services from about 1.4 million fewer people. Output +2% at base prices, calculated.
+- **Small arms: an obsession.** American culture was obsessed with guns, and in the saves an obsession weighs at least 0.25 in its need whatever the supply, weight or share (without it: about 0.02 to 0.06). So
+  Americans spent about a fifth of their luxury money on guns, and neither more plants nor a lower weight helped. The obsession is gone from the American culture (cars stay one); the household weight is back at 0.75 and New York's 24
+  extra levels are out again. The Second Amendment, in force from 1946, no longer adds the obsession back. With that demand gone America starts with 42 levels of arms plants instead of 74 (row `x0.55`): about 1,600 guns a week against 780 for the army and 450 to 600 for households, so about 10 to 15% under the base price; a rough estimate. The army
+  used 1,250 by February 1950, so the price should rise to about base. The same plants make all of America's artillery (needed: about 120 a week in 1946, 290 in 1950): check its price too. The Pashtuns keep their obsession with guns.
+- The log line "Scoped object of type 'building' is not valid" at cwp_invest_on_actions.txt appears twice, once right after the game's own failure to create a skyscraper. It was in e7a6b0dcc's log too and stops nothing.
 
 - Late game: in those runs only 57 to 73% of Americans in the workforce had a paid job in 1991, so the smaller workforce should first
   take away farmers on their own land, and cost the USA less late output than on 0.3.3. A guess until a run shows it.

@@ -4,7 +4,8 @@
 
 Sets the production methods that a country's start buildings really ran. A method replaces the one of its own group and
 leaves the other groups alone. `add` puts levels
-on, for goods that ran short. The owner needs the technology in its history file; the step stops if it is missing. A block that has been through carries the
+on, for goods that ran short, or takes them off
+(`x0.55`) where the better method makes as much with fewer people. The owner needs the technology in its history file; the step stops if it is missing. A block that has been through carries the
 note `methods 1946` and is not touched again. Run it before `workforce`, on a tree without workforce notes.
 """
 from __future__ import annotations
@@ -48,7 +49,12 @@ def cmd_methods(args):
                         raise SystemExit(f"{r.owner} lacks {sorted(need)} for {m}")
                     group = next(g for g in blds[r.building] if m in groups[g])
                     new = [p for p in new if p not in groups[group]] + [m]
-            add = sum(int(t["add"] or 0) for t in rows)
+            add = 0
+            for t in rows:
+                if t["add"].startswith("x"):
+                    add += max(1, round(r.levels * float(t["add"][1:]))) - r.levels
+                else:
+                    add += int(t["add"] or 0)
             node = RF.scale_keep_companies(r, r.levels + add) if add else copy.deepcopy(r.node)
             node = E.set_pms(node, new) if new != list(r.pms or []) else node
             spec = re.sub(r"^# start_history \w+ ?", "", note) or "start jobs"
