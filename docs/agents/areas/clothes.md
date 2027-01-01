@@ -1,4 +1,4 @@
-# Clothes for characters
+﻿# Clothes for characters
 
 How to give characters Cold War clothes. So far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a woman's suit, and what soldiers wear in the field:
 
@@ -279,7 +279,22 @@ Every woman's outfit of vanilla was drawn once to choose these (December 2026). 
 
 The numbers inside the gene's template (cloths) are true shares, because `range = { 0 1 }` draws evenly over them; four cloths among seven women agree with that. So are the weights of the blouse patterns in the accessory variation, as far as seen (one patterned blouse in seven).
 
-Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asian ones the sari, Arab ones the black dress. Known gaps: the shalwar kameez (Benazir Bhutto has a sari), the Burmese htamein (Aung San Suu Kyi has the suit), and a headscarf: no Arab or Iranian woman character has one. The women of the pop portraits still wear vanilla's bustle dress when they are clerks, engineers, bureaucrats, academics, capitalists or aristocrats: `cwp_suit_clothes` gives such pops vanilla's `european_civilian_coats`, and `female_outfit_european_common_01` is that template's female half. A template with the same men's coats and our suit for women would mend it (one more gene index).
+Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asian ones the sari, Arab ones the black dress. Known gaps: the shalwar kameez (Benazir Bhutto has a sari), the Burmese htamein (Aung San Suu Kyi has the suit), and a headscarf: no Arab or Iranian woman character has one.
+
+### Women in the portraits of pops
+
+No trigger tells a woman in a pop from a man, so one entry dresses both: what she wears is the `female` list of the template his clothes come from. Vanilla's lists gave her a bodice, a bustle dress or a striped gown of the nineteenth century (seen in Korea in 1946, and the same for every culture). Templates 30 to 43 of `cwp_modern_clothes` repeat vanilla's men's pieces in vanilla's order and have women's clothes of our own choice; the three suit templates and the priest's have a women's list too. **A new entry that can dress a pop takes its clothes from such a template, never straight from vanilla's** (`european_*`, `civilian_coats`, `coats`, `outfits` of uniforms and clergy).
+
+| Pops | She wears |
+|---|---|
+| Townspeople of the West, Japan, Korea, Turkey, Iran, Israel, Southeast Asia and China; Arabs, Africans and the steppe from 1980, half and half with regional dress | the tailored suit. He has the suit of the decade, as the characters do |
+| Workers and farmers of the same peoples | the tailored suit in four plain cloths, a stand-in: there is no frock, overall or later woman's garment yet |
+| Workers and farmers of Southeast Asia, until 1979 (rural folk 1999) | vanilla's `female_outfit_chinese_01_low`, jacket and trousers |
+| South Asia | vanilla's blouse and skirt with the cloth of the sari (`cwp_pops_sari_cloth`; without it the belly is bare), also where he wears a suit |
+| Africa | vanilla's wrapped dresses without the loincloth `female_outfit_african_common_02` |
+| Soldiers, officers, clergy | the tailored suit in dark cloths; Buddhists the robe and shaven head of a nun |
+
+Vanilla's women's outfits were drawn and judged by picture. Fit for the period: `indian_*` with the top layer, `arabic_*`, `central_asian_*`, `korean_common`, `slavic_01_low` (village, to about 1960), `chinese_01_low`, `african_common_01` and `_03`. Not: `european_common`, `european_agitator`, `working_class`, `polynesian_01_high`, `chinese_01_mid`, `chinese_agitator`. Not seen in the game yet.
 
 **Open**
 
@@ -446,7 +461,7 @@ Traps:
   | Chinese, Korean, Vietnamese in a communist state | always the long gown, as a stand-in: **the Zhongshan suit has still to be modelled.** What vanilla gives Sun Yat-sen (`male_outfit_chinese_common_01`) is a gown, seen in the game in December 2026 |
   | Clergy: the historical people in `cwp_portrait_character_clergy_by_name`; of the invented men the rulers and the devout of a theocracy, the devout among Shiites, and agitators of the devout who are not Protestants | cassock, robe or habit of their faith. Everybody else of the devout is a layman (as Adenauer, De Gasperi, Schuman and Mukherjee were) and dresses like any politician of his culture |
 
-  Regional dress ends with 1979, but the devout, the rural folk and the landowners keep it, all but the Chinese gown and the Siamese coat. Business leaders wear no regional dress, but for those of the Arabian peninsula and of South Asia. Clothes and headgear are drawn apart and know nothing of each other, so whoever may draw a hat of his people must not be able to draw a suit: both ask `cwp_portrait_character_regional_dress`, and `cwp_portrait_character_regional_dress_only` keeps the suits away. A new bishop or mullah among the character templates needs a line in the list of clergy. The older suit with waistcoat is only for pops, and for monarchs without the uniforms (DLC). The template numbers have been seen to vary the cloths in the game; that they give the shares exactly has not been counted.
+  Regional dress ends with 1979, but the devout, the rural folk and the landowners keep it, all but the Chinese gown and the Siamese coat. Business leaders wear no regional dress, but for those of the Arabian peninsula and of South Asia. Clothes and headgear are drawn apart and know nothing of each other, so whoever may draw a hat of his people must not be able to draw a suit: both ask `cwp_portrait_character_regional_dress`, and `cwp_portrait_character_regional_dress_only` keeps the suits away. A new bishop or mullah among the character templates needs a line in the list of clergy. The older suit with waistcoat is only for monarchs without the uniforms (DLC). The template numbers have been seen to vary the cloths in the game; that they give the shares exactly has not been counted.
 - The trousers have no shoes and the figure then has bare feet. No portrait camera of the game sees lower than 53 cm above the ground; only the main menu's might.
 - The sleeves are livelier than coat 01's and `ceo_02`'s, but the fine bright network of `male_civilian_coat_european_02` (shiny cloth) is not reached and hardly fits worsted.
 - From three-quarter with crossed arms the sleeve's head is still a little rounder and smoother than on `male_civilian_coat_european_02`, whose fine short creases (under 1.5 cm) in front and behind the upper arm are about twice as steep as ours.
