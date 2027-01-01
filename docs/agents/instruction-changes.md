@@ -34,6 +34,25 @@ New, not replacing anything: `AGENTS.md`, `docs/agents/`, `.claude/tools/forge/c
 | No scripted history (Jack, 2 Dec 2026: outcomes come from game systems; journal entries only guide or track) | **Israel** (Jack, 18 Dec 2026): a custom journal entry (`je_cwp_isr_mandate`) may railroad, creating the Jewish state by script on the coastal plain at the latest by a backstop date (1949.1.1, pushed back at most to 1950.6.1), and researched alternative sites (Crimea or Birobidzhan, Suriname, the East Africa highlands) can host it if the Palestine path closes. Palestine's Jews are vanilla `ashkenazi` and `sephardic`. Every other rule (JE costs, loc style, war support through the script value, no DLC) still applies. Design: [areas/israel.md](areas/israel.md) | In eight long runs Israel never formed (Britain released Palestine whole, or made it English-primary); Jack: "otherwise it's just not going to work" |
 | Mass migrations (Jack, 18 Dec 2026: "Build a general system where possible, but where things get a little spicy, the closer to 1946 they are, ask me for an exception... the top two definitely need a little bit of scripting") | **Scripted mass migrations** (`cwp_mig_`): a general flow system with named exceptions in one section of `cwp_mig_effects.txt`: India's partition exchange, the settler exits of Algeria, Indonesia and Portuguese Africa, the Nationalist retreat to Taiwan, Sakhalin and Kaliningrad. Switches and numbers: [areas/mass-migrations.md](areas/mass-migrations.md). Palestine stays off | The early cases are the best known and the engine's own migration cannot reach their size or direction |
 
+## Rules nobody had decided (audit, Jack, 2026-12-31)
+
+Jack asked for an audit of rules he had never set and approved these changes.
+
+| Rule | Now |
+|---|---|
+| Paradox's meshes never go in the repo, changed or not | Changed ones may. So may selected unchanged vanilla files that serve a purpose and assets from mods whose permission we have (Jack: "as long as we aren't just uploading the entire game") |
+| No real company logos, no airline or maker's marks | Allowed, trademarks included; take one down if its owner complains. Never wholesale copying of other games' or other mods' assets (Jack) |
+| A different licence rule for flags, icons and models | One rule: public domain, CC0, CC BY and CC BY-SA, with credit (`.claude/rules/gui-gfx.md`) |
+| No pictures made with AI | Fine for event pictures and loading screens; other generated art needs a yes first |
+| No copies of whole vanilla windows | Allowed when a fix or feature needs one, with "same-name overwrite" in its first line so the list can be produced after a game patch |
+| The map is vanilla | The default; an approved map project overrides it |
+| AI countries stay out of Katanga and the Arab-Israeli wars | To be opened at low odds, after a test |
+| Screenshots with the game's art stay off GitHub | Allowed |
+
+Kept: about three sub-agents at once (more for a big push Jack calls for), and no new tutorial text unless asked.
+
+Out-of-date text corrected at the same time: new work starts from `dev` (0.3.3), not `CWP2`; nothing lands until Jack says so; game tests are grouped before a release; every thread may push readable branches; portrait genes and skeletons are no longer off limits.
+
 ## Loosened to guidelines (Jack, 2026-12-19)
 
 - JE button rules (cost + benefit + one-line effect, no grind buttons, no duplicate buttons) are guidelines, not hard rules. `check_mod.py` rule 7 (grind) now prints warnings and never fails the run. The grind and duplicate-button guidelines stay strong: violate only in very strong extenuating circumstances (Jack, 2026-12-19, later).

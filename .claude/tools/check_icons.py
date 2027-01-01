@@ -14,7 +14,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ICONS = "gfx/interface/icons/"
-LOGOS = ICONS + "company_icons/cwp/"
+LOGOS = ICONS + "company_icons/"  # our badges, real logos, or the logos the game ships with
 # buildings that share one picture on purpose
 SHARED = {ICONS + "building_icons/st_lawrence_seaway.dds"}
 HOW = {
@@ -51,9 +51,11 @@ def main():
                 continue
             if (kind, key) not in users[icon]:  # a law can be defined twice, once by REPLACE
                 users[icon].append((kind, key))
+            if kind == "company" and icon.startswith(LOGOS) and not icon.startswith(LOGOS + "cwp/"):
+                continue  # a logo of the game's own, or a real one
             if not (ROOT / icon).is_file():
                 findings[kind].append(f"{key}: {icon} is not in the mod (a vanilla picture, or missing)")
-            elif kind == "company" and icon != f"{LOGOS}{key}.dds":
+            elif kind == "company" and icon != f"{LOGOS}cwp/{key}.dds":
                 findings[kind].append(f"{key}: uses {icon}, not a logo of its own")
             elif kind == "building" and icon not in sourced:
                 findings[kind].append(f"{key}: {icon} has no row in icon_sources.csv (old placeholder art?)")

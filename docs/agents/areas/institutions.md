@@ -12,7 +12,7 @@ Audit of `CWP2` @ 067047b1, 2026-11-19. Read-only: nothing below is implemented 
 |---|---|---|
 | Administration | bureaucracy | tax capacity +20, decree cost -5% |
 | Judiciary | judiciary | **authority +10** (others +5); loyalists from legitimacy +5% |
-| Voting | distribution_of_power | votes legitimacy +10, wealth threshold -5 |
+| Voting | distribution_of_power | wealth threshold -5. No legitimacy: see the engine note below the table |
 | Citizenship | citizenship | none |
 | Church and State | church_and_state | none |
 | Free Speech | free_speech | none |
@@ -26,6 +26,8 @@ Audit of `CWP2` @ 067047b1, 2026-11-19. Read-only: nothing below is implemented 
 | Workplace Safety | labor_rights | working conditions -20% |
 | Social Security | welfare | welfare payments +0.2, food security +2% |
 | Border Control | migration | migration restrictiveness +2 |
+
+**Engine note (31 Dec 2026, seen in game on 0.3.3 and later).** An institution can't give legitimacy. `country_legitimacy_govt_total_votes_add` in the Voting institution showed in its tooltip (+30 at level 3), but the legitimacy breakdown counted only the laws. The bonus therefore sits in the voting laws, with vanilla's values (wealth 65, census 85, universal suffrage 110, single party 100). Expect the same of the other `country_legitimacy_*` modifiers in an institution or `institution_modifier`. `law_politicized_bureaucrats` has such a line (incoherence +5% per level), not checked in game. Whether the Judiciary's loyalists and radicals from legitimacy count is not known yet.
 
 Each law adds a further `institution_modifier`, also per level. Examples: public schools +12.5% education access per level, public health insurance -5% mortality and SoL +0.5, universal suffrage voting power +10, multicultural acceptance bonuses.
 
@@ -209,7 +211,7 @@ Run `observer/20261119-2009-4e901e214` (this branch, which also contains `local/
 
 France ends bureaucracy-bound (35.6k made, 35.5k used) and trades levels. The USA's lower GDP and SoL than the x10 run come from a build that also changes 1946 governments (history-1946-governments, the USA's included), on one game each, so they're not attributed to the cap; worth watching in the next staging run. Error lines: menu 6, end 36, none from changed files, all kinds seen in other runs.
 
-**Institution wipes after bankruptcy are engine behaviour, not the AI.** In every bankrupt country (ICL, ALB, NRK, YUG, LEB, SWI, NET...) all institutions sit at exactly 1 within months of declaring bankruptcy (SWI: 1949.2 levels 3-5, bankrupt 1949.6.18, 1949.11 all 1), with no `target`/`growth` on the reset ones. AI cuts go through target/growth at about a level a year, slowed further (vanilla 95%, now 50%: default-and-bankruptcy.md) by `declared_bankruptcy`. The wipes also happen unchanged at the x30 cap. No script, define or on_action in vanilla or the mod does it, so raising `INSTITUTION_SPENDING_DECREASE_SPENDING_RATIO` would not help, and I left it at 2.0. The only softening would be scripted (record levels on `on_country_default`, restore part after), which the coordinator preferred not to do. Fewer early bankruptcies is the real lever (economy thread). Bankrupt by 1949: x10 run XIN, DAI, LEB, ROC, ALB, ICL, NRK, SWI, NET, YUG; base XIN, ICL, YUG, NRK, DAI, ALB, YEM, SWI, PRC.
+**Institution wipes after bankruptcy are engine behaviour, not the AI.** In every bankrupt country (ICL, ALB, NRK, YUG, LEB, SWI, NET...) all institutions sit at exactly 1 within months of declaring bankruptcy (SWI: 1949.2 levels 3-5, bankrupt 1949.6.18, 1949.11 all 1), with no `target`/`growth` on the reset ones. AI cuts go through target/growth at about a level a year, slowed a further 95% by `declared_bankruptcy`. The wipes also happen unchanged at the x30 cap. No script, define or on_action in vanilla or the mod does it, so raising `INSTITUTION_SPENDING_DECREASE_SPENDING_RATIO` would not help, and I left it at 2.0. The only softening would be scripted (record levels on `on_country_default`, restore part after), which the coordinator preferred not to do. Fewer early bankruptcies is the real lever (economy thread). Bankrupt by 1949: x10 run XIN, DAI, LEB, ROC, ALB, ICL, NRK, SWI, NET, YUG; base XIN, ICL, YUG, NRK, DAI, ALB, YEM, SWI, PRC.
 
 **With the AI thread's `fix/ai-admin-affordability`** (branch `feat/institution-capacity-ai-admin`, a merge of both). Their `should_auto_expand` gate (no goods shortage, not in default, not borrowing past 25% scaled debt) and `MONEY_SPENDING_BUREAUCRACY_CRITICAL_THRESHOLD = 0.85` are kept as they are. The only textual conflict was the end of the `NAI` block in `cwp_ai.txt`; both blocks are kept. Our government administration `ai_value` bonuses (taxes over capacity, bureaucracy short) now apply only under the same affordability and input checks. The two don't duplicate each other: `should_auto_expand` governs the building's own automatic expansion, while `ai_value` steers where the AI places government construction, so both paths now agree.
 

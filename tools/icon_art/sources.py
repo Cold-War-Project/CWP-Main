@@ -5,8 +5,8 @@ import collections,csv,os,re
 import glyph_icons
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TABLE=f'{ROOT}/gfx/interface/icons/icon_sources.csv'
-OPEN=('Public domain','CC0','No restrictions','Attribution','CC BY 1','CC BY 2','CC BY 3','CC BY 4','PDM')          # not share-alike, NC or ND
-def allowed(licence): return licence.startswith(OPEN) and not re.search(r'-?SA\b|share.?alike|\bNC\b|\bND\b|non.?commercial|no.?deriv',licence,re.I)
+OPEN=('Public domain','CC0','No restrictions','Attribution','CC BY 1','CC BY 2','CC BY 3','CC BY 4','CC BY-SA','PDM')          # not NC or ND
+def allowed(licence): return licence.startswith(OPEN) and not re.search(r'\bNC\b|\bND\b|non.?commercial|no.?deriv',licence,re.I)
 def glyph_rows(file,glyph,icons,changes='recoloured, embossed, resized'):
     "rows for the game-icons.net glyphs in a glyph spec; the mod's own glyphs need none"
     out=[]
@@ -32,7 +32,7 @@ def credits():
         elif licence.startswith('CC BY') or licence=='Attribution': photos[author].add((title.rsplit('.',1)[0].replace('_',' '),licence))
     block=['$TITLE_PROJECT_ICON_SOURCES$','Production method, mobilization option, law, institution and treaty icons and the emblems on company logos from https://game-icons.net, recoloured, embossed and resized. Licence: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/','Full list with sources: gfx/interface/icons/icon_sources.csv']
     block+=[f'{a}: '+', '.join(sorted(v)) for a,v in sorted(glyphs.items(),key=lambda x:(-len(x[1]),x[0]))]
-    block+=['Technology, building, goods, state trait and journal entry icons from photographs on https://commons.wikimedia.org, cut out or cropped, recoloured and resized; building icons are also repainted, most with a new sky. The licence texts are at https://creativecommons.org/licenses/. Public domain and CC0 pictures are listed in gfx/interface/icons/icon_sources.csv.']
+    block+=['Technology, building, goods, state trait and journal entry icons from photographs on https://commons.wikimedia.org, cut out or cropped, recoloured and resized; building icons are also repainted, most with a new sky. The licence texts are at https://creativecommons.org/licenses/. Our versions of CC BY-SA pictures are under the same licence. Public domain and CC0 pictures are listed in gfx/interface/icons/icon_sources.csv.']
     block+=[f'{a}: '+'; '.join(f'"{t}" ({l})' for t,l in sorted(v)) for a,v in sorted(photos.items(),key=lambda x:x[0].lower())]
     with open(path,'w',encoding='utf-8-sig',newline='') as f: f.write(text[:start]+nl.join(block)+nl*2+text[end:])
 if __name__=='__main__': credits()

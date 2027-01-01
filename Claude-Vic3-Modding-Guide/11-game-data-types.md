@@ -281,6 +281,9 @@ institution_social_security = {        # common/institutions (doc)
 }
 ```
 
+`country_legitimacy_govt_total_votes_add` in an institution shows in the tooltip but is not counted: laws
+count, the institution does not (seen in game, 1.15.3). Vanilla gives no institution a legitimacy modifier; put it in a law.
+
 ## Politics objects
 
 ### Laws — `common/laws` (one file per law group; `readme.md` covers AI weights and imposition)

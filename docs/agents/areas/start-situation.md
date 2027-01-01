@@ -1556,3 +1556,13 @@ Rule: **a claim a government actually asserted over territory another country he
 | PAK on `STATE_KASHMIR` | already there (same effect) | existing |
 
 Not done: an Iraqi claim on `STATE_KHUZESTAN` (Arabistan: the Arab nationalist claim was not asserted officially in 1946, it fails the stated rule; dropped 19 Dec 2026); IND/HND on Aksai Chin (no separate state, India's claim came in the 1950s); a Somali claim on Kenya's northern frontier (`STATE_KENYA`), Djibouti and Ethiopia beyond the Ogaden; an Iraqi claim on Kuwait (1961); Kashmir states in the 14 other princely cases (this map has no separate princely states, so the rule leaves only Kashmir).
+
+## Stray island provinces (30 Dec 2026)
+
+A developer playing the USA got the territorial dispute over the South Atlantic Islands: the start gave the United States half of South Georgia (`xB5100C`), and Argentina claims the whole state. Every split state was checked against `provinces.png`, for pieces with only impassable provinces and for pieces of one or two provinces.
+
+- Corrected: South Georgia is all British (its 4,542 people, mostly Americans, Micronesians and Filipinos, are gone, probably a leftover of an old Pacific split; the releasable North Mariana Islands no longer include the province). Aruba (`x1D9B6B`, was Venezuela) and Bonaire (`xECC061`, was Britain) are Dutch; no people or buildings moved. Christmas Island (`x5C2239`, was Australia) belongs to Singapore, which governed it until 1958; its 1,029 people went with it and its university is gone.
+- Old saves: `cwp_save_repair_south_georgia` hands the American piece to Britain once, when neither country is at war or in a diplomatic play. It does nothing if Britain holds no part of the state by then. The other corrections need a new game.
+- **Left open.** Dominica (`x70F001`) is French and should be British, but Britain's gain would leave the French West Indies too small for their fishing wharf and plantations (caps go by province share), so it needs a re-size. `STATE_NAURU` is American and should be Australian. `STATE_TONGA` (Samoa and Tonga) is all American; only eastern Samoa was. A claim always covers the whole state region, so Indonesia's claim on East Java also covers Singapore's Christmas and Cocos Islands once Singapore is independent.
+- Right as they are, though they look odd: Chile on Easter Island, Britain in Tuvalu, Singapore on the Cocos Islands, Venezuela on Margarita.
+- No script trigger tells an impassable province from a small one, and small claimed pieces such as Gibraltar are real disputes, so the dispute template has no rule against empty pieces.

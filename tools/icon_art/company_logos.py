@@ -6,7 +6,7 @@
 A row whose company is not in the mod yet is drawn all the same, for firms still on another branch.
 The tsv columns are COLUMNS below: emblem, outline, engraving under the enamel, two colours, metal, lettering, what surrounds the badge,
 the kind of nameplate and what sits on top. A generic company has an empty name.
-The badges are the mod's own designs: never copy a firm's real emblem (no lions for Peugeot, no shell for Shell).
+The badges are the mod's own designs. A company may show a real logo instead: point its icon line at a file in company_icons, the game's or ours.
 """
 import csv,glob,hashlib,os,re,subprocess,sys
 import cv2,numpy as np
