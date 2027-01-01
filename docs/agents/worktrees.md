@@ -6,7 +6,7 @@
 |---|---|
 | `CWP2` | Working branch until December 2026, now far behind `dev`. Don't start from it. Created 2026-11-16 from `cwp_rebuild` plus the ports that passed the combined test. Upper case. |
 | `cwp_rebuild` | Maddie96's rebuild (people call it "CWP_Rebuild"). The base `CWP2` grew from; no new PRs. |
-| `dev` | **Base for new work**: the latest release, 0.3.3. Changed only by pull request. (Until December 2026 it held the old MVP for game 1.13, which older notes mean by "dev".) |
+| `dev` | **Base for new work**: version 0.3.4. Changed only by pull request. (Until December 2026 it held the old MVP for game 1.13, which older notes mean by "dev".) |
 | `master` | Default branch on GitHub; follows `dev` at each release. |
 | `rebuild` | Earlier rebuild attempt off master. Ignore. |
 | `<area>/<topic>`, `feat/<topic>`, `fix/<topic>`, `docs/<topic>` | Work branches. Cloud threads push them to `origin` (Jack, 2026-12-14); Forge-only branches live in `~/forge/CWP-Main`. Tested via the staging queue (`origin/<branch>` or the local name), then landed on the next update's branch when Jack says so ([landing-work.md](landing-work.md)). |

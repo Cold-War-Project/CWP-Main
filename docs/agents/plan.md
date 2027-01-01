@@ -1,10 +1,10 @@
 # Cold War Project: current status
 
-Updated 2026-12-31. Keep this page short and current; move finished phases to [archive/](archive/).
+Updated 2027-01-01. Keep this page short and current; move finished phases to [archive/](archive/).
 
 ## Where the project is
 
-- **Base: `dev`**, release 0.3.3 (Jack, 2026-12-26). `CWP2`, the working branch until December, is behind it. Porting from `dev` (phase 1) and feature parity with `master` (phase 2) are done. The project is in integration and release readiness: checking, testing and long observer runs from 1946 to 1990 and beyond.
+- **Base: `dev`**, version 0.3.4, merged on 2027-01-01 (Jack made `dev` the base with 0.3.3, 2026-12-26). `master` and the Steam Workshop item follow when Jack merges and uploads it. `CWP2`, the working branch until December, is behind it. Porting from `dev` (phase 1) and feature parity with `master` (phase 2) are done. The project is in integration and release readiness: checking, testing and long observer runs from 1946 to 1990 and beyond.
 - **How work flows.** Cloud threads branch from `origin/dev`, push a feature branch and tell the coordinator. Fixes are collected on the next update's branch and tested together by the one staging session on Forge when Jack says a release is coming ([maintainers.md](maintainers.md), [landing-work.md](landing-work.md)). Test runs go through `cwp-runs` ([run-requests.md](run-requests.md)).
 - **Release target.** The Steam Workshop item is overwritten when Jack decides to release; `master` becomes the release line again then.
 

@@ -6,7 +6,7 @@ Victoria 3 total conversion set 1946 to 2046, targeting game **1.15.3** (see [do
 
 ## Ground truth
 
-- **Base branch: `dev`**, the latest release (0.3.3). `CWP2` is an older line: do not start from it. Branch from `dev`, one coherent slice per branch, and keep up with it. Never push to `dev`, `next-patch`, `CWP2` or `master`; maintainers land the work.
+- **Base branch: `dev`**, version 0.3.4. `CWP2` is an older line: do not start from it. Branch from `dev`, one coherent slice per branch, and keep up with it. Never push to `dev`, `next-patch`, `CWP2` or `master`; maintainers land the work.
 - **Handing work over.** Push your branch (to a fork if you can't push here) and open a draft pull request against `dev`. In its description say what it changes, which shared files it touches (working rule 2), which screens need an in-game check, what is untested in game, and which independent review it had (working rule 6).
 - **House rules for script are in [`CLAUDE.md`](CLAUDE.md)** and `.claude/rules/<area>.md`: never edit vanilla, verify every name against 1.15, BOM and line endings, `cwp_` prefix, every key needs its loc and references.
 - **The rebuild fixed a crash to desktop.** Before changing override structure (`replace_paths`, `zz_vanilla_*.txt`, same-name overwrites), read [docs/agents/rebuild-crash-fix.md](docs/agents/rebuild-crash-fix.md).

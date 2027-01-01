@@ -17,7 +17,7 @@ Every GDP on screen is shown a thousand times larger than the number in the game
 
 The number is divided by a billion with a hand-written T from a trillion up, and multiplied by a thousand below that. The engine's format has no letter above B, and its numbers end at about 92 trillion.
 
-The bar text of journal entries is shared by all entries, so the three objectives whose bar counts GDP are picked by key (`JE_BARS`). A new entry with GDP in its bar goes on that list.
+The bar text of journal entries is shared by all entries, so the three objectives whose bar counts GDP are picked by key (`JE_BARS`). The two bar texts stand in `localization/english/replace/cwp_fewer_words_l_english.yml` (without the word "Progress"), and the script leaves keys alone that another file of the mod defines, so a new entry must be added there by hand too. A new entry with GDP in its bar goes on that list.
 
 ## Not scaled
 

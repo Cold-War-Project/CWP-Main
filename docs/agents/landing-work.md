@@ -1,6 +1,6 @@
 # Landing work
 
-**Read this first (2026-12-31).** Nothing lands until Jack has seen it and says so, and in-game tests wait until Jack says a release is coming ([maintainers.md](maintainers.md), "Decisions"). The base is `dev` (0.3.3), and work is collected on the next update's branch. Where the steps below name `CWP2` or `next-patch` as the target, read the update's branch.
+**Read this first (2026-12-31).** Nothing lands until Jack has seen it and says so, and in-game tests wait until Jack says a release is coming ([maintainers.md](maintainers.md), "Decisions"). The base is `dev` (0.3.4), and work is collected on the next update's branch. Where the steps below name `CWP2` or `next-patch` as the target, read the update's branch.
 
 **One Forge session, cloud threads** (Jack, 2026-12-14; replaces the 2026-11-17 local-only rule). Only the staging session runs on Forge: it owns the game, the queue and landing. Every other thread works in the cloud and pushes its feature branch to the GitHub remote (`git push -u origin <area>/<topic>`). Pushing a branch emails nobody; **opening a pull request does, so PRs, PR comments and PR edits are only for changes to `dev` or `main`/`master`**. Tested commits reach `CWP2` only through the staging session. Branches that already live in local Forge worktrees stay there until they land.
 
