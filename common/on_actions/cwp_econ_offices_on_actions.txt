@@ -1,0 +1,52 @@
+﻿# Economy Rework Phase 4a: Landmark Skyscraper level allowance, Central Business District, and World's Tallest Building.
+
+on_game_started = { on_actions = { cwp_econ_on_game_started_offices } }
+on_monthly_pulse_state = { on_actions = { cwp_econ_on_monthly_offices_seed } }
+on_yearly_pulse_state = { on_actions = { cwp_econ_on_yearly_offices_state } }
+on_yearly_pulse = { on_actions = { cwp_econ_on_yearly_offices } }
+
+cwp_econ_on_game_started_offices = {
+	effect = {
+		every_state = {
+			limit = { exists = owner }
+			cwp_econ_offices_yearly_state = yes
+		}
+		cwp_econ_worlds_tallest_update = yes
+	}
+}
+
+# Seeds each state's UC-scaled allowance one full month after Phase 3b.2 urbanization repin completes,
+# avoiding inflated pre-repin Day-1 Urban Center levels regardless of on_action execution order.
+cwp_econ_on_monthly_offices_seed = {
+	trigger = {
+		exists = owner
+		NOT = { has_variable = cwp_econ_offices_seeded }
+		has_variable = cwp_econ_pass_started
+	}
+	effect = {
+		if = {
+			limit = { has_variable = cwp_econ_offices_wait_repin }
+			remove_variable = cwp_econ_offices_wait_repin
+			set_variable = cwp_econ_offices_seeded
+			cwp_econ_offices_yearly_state = yes
+		}
+		else = {
+			set_variable = cwp_econ_offices_wait_repin
+		}
+	}
+}
+
+cwp_econ_on_yearly_offices_state = {
+	effect = {
+		if = {
+			limit = { exists = owner }
+			cwp_econ_offices_yearly_state = yes
+		}
+	}
+}
+
+cwp_econ_on_yearly_offices = {
+	effect = {
+		cwp_econ_worlds_tallest_update = yes
+	}
+}

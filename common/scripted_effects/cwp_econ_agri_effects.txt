@@ -1,0 +1,416 @@
+﻿# Economy Rework Phase 5: Irrigation caps, Strategic Grain Reserve, Food Security, Soil Health, Land Reform Shocks, Warming.
+
+# State scope: seed or refresh Irrigation Works max level modifier.
+cwp_econ_agri_refresh_irrigation_cap = {
+	if = {
+		limit = { has_modifier = cwp_econ_irrigation_allowance }
+		remove_modifier = cwp_econ_irrigation_allowance
+	}
+	if = {
+		limit = { cwp_econ_irrigation_cap_levels > 0 }
+		add_modifier = {
+			name = cwp_econ_irrigation_allowance
+			multiplier = cwp_econ_irrigation_cap_levels
+		}
+	}
+}
+
+# State scope, monthly: food security stage progression & Strategic Grain Reserve auto-management.
+cwp_econ_agri_monthly_state = {
+	# 1. Food security price checks (Grain local price vs base)
+	if = {
+		limit = {
+			exists = owner
+			sg:grain = { state_goods_pricier >= 0.20 }
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_food_high_months } }
+			set_variable = { name = cwp_econ_food_high_months value = 1 }
+		}
+		else = {
+			change_variable = { name = cwp_econ_food_high_months add = 1 }
+		}
+		set_variable = { name = cwp_econ_food_calm_months value = 0 }
+	}
+	else = {
+		if = {
+			limit = { has_variable = cwp_econ_food_high_months }
+			set_variable = { name = cwp_econ_food_high_months value = 0 }
+		}
+		if = {
+			limit = {
+				OR = {
+					has_modifier = cwp_econ_food_stress
+					has_modifier = cwp_econ_food_crisis
+					has_modifier = cwp_econ_famine
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_econ_food_calm_months } }
+				set_variable = { name = cwp_econ_food_calm_months value = 1 }
+			}
+			else = {
+				change_variable = { name = cwp_econ_food_calm_months add = 1 }
+			}
+		}
+	}
+
+	# Escalation: Famine (+60% for 6m & >=40% peasants+laborers) > Crisis (+40% for 3m) > Stress (+20% for 3m)
+	if = {
+		limit = {
+			exists = owner
+			has_variable = cwp_econ_food_high_months
+			var:cwp_econ_food_high_months >= 6
+			sg:grain = { state_goods_pricier >= 0.60 }
+			cwp_econ_poor_rural_share >= 0.40
+		}
+		if = { limit = { has_modifier = cwp_econ_food_stress } remove_modifier = cwp_econ_food_stress }
+		if = { limit = { has_modifier = cwp_econ_food_crisis } remove_modifier = cwp_econ_food_crisis }
+		if = { limit = { NOT = { has_modifier = cwp_econ_famine } } add_modifier = { name = cwp_econ_famine } }
+	}
+	else_if = {
+		limit = {
+			exists = owner
+			has_variable = cwp_econ_food_high_months
+			var:cwp_econ_food_high_months >= 3
+			sg:grain = { state_goods_pricier >= 0.40 }
+			NOT = { has_modifier = cwp_econ_famine }
+		}
+		if = { limit = { has_modifier = cwp_econ_food_stress } remove_modifier = cwp_econ_food_stress }
+		if = { limit = { NOT = { has_modifier = cwp_econ_food_crisis } } add_modifier = { name = cwp_econ_food_crisis } }
+	}
+	else_if = {
+		limit = {
+			exists = owner
+			has_variable = cwp_econ_food_high_months
+			var:cwp_econ_food_high_months >= 3
+			NOT = { has_modifier = cwp_econ_food_crisis }
+			NOT = { has_modifier = cwp_econ_famine }
+		}
+		if = { limit = { NOT = { has_modifier = cwp_econ_food_stress } } add_modifier = { name = cwp_econ_food_stress } }
+	}
+
+	# Step-down hysteresis when grain price drops below the higher stage threshold
+	if = {
+		limit = {
+			has_modifier = cwp_econ_famine
+			sg:grain = { state_goods_pricier < 0.50 }
+		}
+		remove_modifier = cwp_econ_famine
+		if = {
+			limit = { sg:grain = { state_goods_pricier >= 0.30 } }
+			add_modifier = { name = cwp_econ_food_crisis }
+		}
+		else_if = {
+			limit = { sg:grain = { state_goods_pricier >= 0.20 } }
+			add_modifier = { name = cwp_econ_food_stress }
+		}
+	}
+	else_if = {
+		limit = {
+			has_modifier = cwp_econ_food_crisis
+			sg:grain = { state_goods_pricier < 0.30 }
+		}
+		remove_modifier = cwp_econ_food_crisis
+		if = {
+			limit = { sg:grain = { state_goods_pricier >= 0.20 } }
+			add_modifier = { name = cwp_econ_food_stress }
+		}
+	}
+
+	# Full recovery after 3 calm months below +20% (6 for famine)
+	if = {
+		limit = {
+			has_modifier = cwp_econ_famine
+			has_variable = cwp_econ_food_calm_months
+			var:cwp_econ_food_calm_months >= 6
+		}
+		remove_modifier = cwp_econ_famine
+		set_variable = { name = cwp_econ_food_calm_months value = 0 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_modifier = cwp_econ_food_crisis
+				has_modifier = cwp_econ_food_stress
+			}
+			has_variable = cwp_econ_food_calm_months
+			var:cwp_econ_food_calm_months >= 3
+		}
+		if = { limit = { has_modifier = cwp_econ_food_crisis } remove_modifier = cwp_econ_food_crisis }
+		if = { limit = { has_modifier = cwp_econ_food_stress } remove_modifier = cwp_econ_food_stress }
+		set_variable = { name = cwp_econ_food_calm_months value = 0 }
+	}
+
+	# 2. Strategic Grain Reserve stock accounting and automatic Price Supports / Crisis Release
+	if = {
+		limit = {
+			exists = owner
+			has_building = building_strategic_grain_reserve
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_grain_stock } }
+			set_variable = { name = cwp_econ_grain_stock value = 0 }
+		}
+		if = {
+			limit = {
+				is_production_method_active = {
+					building_type = building_strategic_grain_reserve
+					production_method = pm_grain_reserve_stockpile
+				}
+			}
+			change_variable = { name = cwp_econ_grain_stock add = b:building_strategic_grain_reserve.level }
+			if = {
+				limit = { var:cwp_econ_grain_stock > 240 }
+				set_variable = { name = cwp_econ_grain_stock value = 240 }
+			}
+		}
+		else_if = {
+			limit = {
+				is_production_method_active = {
+					building_type = building_strategic_grain_reserve
+					production_method = pm_grain_reserve_release
+				}
+			}
+			change_variable = { name = cwp_econ_grain_stock subtract = b:building_strategic_grain_reserve.level }
+			if = {
+				limit = { var:cwp_econ_grain_stock <= 0 }
+				set_variable = { name = cwp_econ_grain_stock value = 0 }
+				activate_production_method = {
+					building_type = building_strategic_grain_reserve
+					production_method = pm_grain_reserve_hold
+				}
+			}
+		}
+		# Automatic switching: Release on crisis/famine if stock > 0; Stockpile under Price Supports / State Procurement when cheap
+		if = {
+			limit = {
+				OR = {
+					has_modifier = cwp_econ_food_crisis
+					has_modifier = cwp_econ_famine
+				}
+				var:cwp_econ_grain_stock > 0
+			}
+			activate_production_method = {
+				building_type = building_strategic_grain_reserve
+				production_method = pm_grain_reserve_release
+			}
+		}
+		else_if = {
+			limit = {
+				owner = {
+					OR = {
+						has_law_or_variant = law_type:law_price_supports
+						has_law_or_variant = law_type:law_state_procurement
+					}
+				}
+				sg:grain = { state_goods_cheaper >= 0.05 }
+				var:cwp_econ_grain_stock < 120
+			}
+			activate_production_method = {
+				building_type = building_strategic_grain_reserve
+				production_method = pm_grain_reserve_stockpile
+			}
+		}
+		else_if = {
+			limit = {
+				owner = { is_ai = yes }
+				NOT = { has_modifier = cwp_econ_food_crisis }
+				NOT = { has_modifier = cwp_econ_famine }
+				sg:grain = {
+					NOT = { state_goods_cheaper >= 0.05 }
+				}
+			}
+			activate_production_method = {
+				building_type = building_strategic_grain_reserve
+				production_method = pm_grain_reserve_hold
+			}
+		}
+	}
+}
+
+# State scope, yearly: Soil Health, Salinity warning, and Irrigation cap refresh.
+cwp_econ_agri_yearly_state = {
+	cwp_econ_agri_refresh_irrigation_cap = yes
+
+	# Soil health (0..100, starts at 75)
+	if = {
+		limit = { NOT = { has_variable = cwp_econ_soil_health } }
+		set_variable = { name = cwp_econ_soil_health value = 75 }
+	}
+	change_variable = { name = cwp_econ_soil_health add = cwp_econ_soil_yearly_drift }
+	if = {
+		limit = { var:cwp_econ_soil_health > 100 }
+		set_variable = { name = cwp_econ_soil_health value = 100 }
+	}
+	else_if = {
+		limit = { var:cwp_econ_soil_health < 0 }
+		set_variable = { name = cwp_econ_soil_health value = 0 }
+	}
+
+	if = { limit = { has_modifier = cwp_econ_soil_fertile } remove_modifier = cwp_econ_soil_fertile }
+	if = { limit = { has_modifier = cwp_econ_soil_worn } remove_modifier = cwp_econ_soil_worn }
+	if = { limit = { has_modifier = cwp_econ_soil_degraded } remove_modifier = cwp_econ_soil_degraded }
+	if = { limit = { has_modifier = cwp_econ_soil_exhausted } remove_modifier = cwp_econ_soil_exhausted }
+
+	if = {
+		limit = { var:cwp_econ_soil_health >= 85 }
+		add_modifier = { name = cwp_econ_soil_fertile }
+	}
+	else_if = {
+		limit = { var:cwp_econ_soil_health < 20 }
+		add_modifier = { name = cwp_econ_soil_exhausted }
+	}
+	else_if = {
+		limit = { var:cwp_econ_soil_health < 40 }
+		add_modifier = { name = cwp_econ_soil_degraded }
+	}
+	else_if = {
+		limit = { var:cwp_econ_soil_health < 60 }
+		add_modifier = { name = cwp_econ_soil_worn }
+	}
+
+	# Salinization check: 10+ years of Irrigation Works on pm_no_drainage triggers Rising Salinity
+	if = {
+		limit = {
+			has_building = building_irrigation_works
+			is_production_method_active = {
+				building_type = building_irrigation_works
+				production_method = pm_no_drainage
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_econ_salinity_years } }
+			set_variable = { name = cwp_econ_salinity_years value = 1 }
+		}
+		else = {
+			change_variable = { name = cwp_econ_salinity_years add = 1 }
+		}
+		if = {
+			limit = {
+				var:cwp_econ_salinity_years >= 10
+				NOT = { has_modifier = cwp_econ_rising_salinity }
+			}
+			add_modifier = { name = cwp_econ_rising_salinity }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_econ_salinity_years }
+		if = {
+			limit = { var:cwp_econ_salinity_years > 0 }
+			change_variable = { name = cwp_econ_salinity_years subtract = 1 }
+		}
+		if = {
+			limit = {
+				var:cwp_econ_salinity_years < 5
+				has_modifier = cwp_econ_rising_salinity
+			}
+			remove_modifier = cwp_econ_rising_salinity
+		}
+	}
+}
+
+# Country scope: track land reform law code (1=estates, 2=tenant, 3=smallholdings, 4=commercialized, 5=collectivized)
+# and apply Chapter 35.2 transition shock modifiers when changed.
+cwp_econ_agri_check_land_reform_shock = {
+	set_local_variable = { name = cur_lr value = 3 }
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_serfdom
+				has_law = law_type:law_latifundias
+				has_law = law_type:law_expanded_latifundias
+			}
+		}
+		set_local_variable = { name = cur_lr value = 1 }
+	}
+	else_if = {
+		limit = { has_law = law_type:law_tenant_farmers }
+		set_local_variable = { name = cur_lr value = 2 }
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_commercialized_agriculture }
+		set_local_variable = { name = cur_lr value = 4 }
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_collectivized_agriculture }
+		set_local_variable = { name = cur_lr value = 5 }
+	}
+
+	if = {
+		limit = { NOT = { has_variable = cwp_econ_last_land_reform } }
+		set_variable = { name = cwp_econ_last_land_reform value = local_var:cur_lr }
+	}
+	else_if = {
+		limit = { NOT = { var:cwp_econ_last_land_reform = local_var:cur_lr } }
+		# Switched to Collectivized Agriculture
+		if = {
+			limit = { local_var:cur_lr = 5 }
+			if = {
+				limit = { var:cwp_econ_last_land_reform = 3 }
+				add_modifier = { name = cwp_econ_land_reform_collectivization_heavy months = 72 is_decaying = yes }
+			}
+			else_if = {
+				limit = { var:cwp_econ_last_land_reform = 2 }
+				add_modifier = { name = cwp_econ_land_reform_collectivization_medium months = 72 is_decaying = yes }
+			}
+			else = {
+				add_modifier = { name = cwp_econ_land_reform_collectivization_light months = 72 is_decaying = yes }
+			}
+		}
+		# Switched away from Collectivized Agriculture to Smallholdings
+		else_if = {
+			limit = {
+				var:cwp_econ_last_land_reform = 5
+				local_var:cur_lr = 3
+			}
+			add_modifier = { name = cwp_econ_land_reform_decollectivization_boost months = 60 is_decaying = yes }
+		}
+		# Any other major transition (redistribution or commercialization)
+		else = {
+			add_modifier = { name = cwp_econ_land_reform_transition months = 24 is_decaying = yes }
+		}
+		set_variable = { name = cwp_econ_last_land_reform value = local_var:cur_lr }
+	}
+}
+
+# Global scope, yearly: accumulate fossil fuel consumption into a slow global warming index (degrees C since 1946).
+cwp_econ_agri_yearly_climate = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_econ_cum_emissions } }
+		set_global_variable = { name = cwp_econ_cum_emissions value = 0 }
+	}
+	every_state = {
+		limit = { exists = owner }
+		change_global_variable = { name = cwp_econ_cum_emissions add = sg:coal.state_goods_consumption }
+		change_global_variable = { name = cwp_econ_cum_emissions add = sg:oil.state_goods_consumption }
+		change_global_variable = { name = cwp_econ_cum_emissions add = sg:natural_gas.state_goods_consumption }
+		change_global_variable = { name = cwp_econ_cum_emissions add = sg:refined_fuel.state_goods_consumption }
+	}
+	# Calibrated from Check B (1946-1966 ~6.47M cumulative fuel -> +0.16C by 1966, ~+0.4C by 1990, ~+1.0C by ~2025)
+	set_global_variable = {
+		name = cwp_econ_warming_c
+		value = {
+			value = global_var:cwp_econ_cum_emissions
+			divide = 40000000
+		}
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_econ_warming_c
+			global_var:cwp_econ_warming_c >= 1.0
+		}
+		every_state = {
+			limit = {
+				exists = owner
+				OR = {
+					has_state_trait = state_trait_sahara_desert
+					has_state_trait = state_trait_arabian_desert
+					has_state_trait = state_trait_australian_desert
+				}
+				NOT = { has_modifier = cwp_econ_climate_heat_stress }
+			}
+			add_modifier = { name = cwp_econ_climate_heat_stress }
+		}
+	}
+}

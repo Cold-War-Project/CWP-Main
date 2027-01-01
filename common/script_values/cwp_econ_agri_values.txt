@@ -1,0 +1,92 @@
+﻿# Economy Rework Phase 5: Irrigation caps, soil health, food security, and warming tunables.
+
+# State scope: Irrigation Works level cap scaled from arable capacity (1 level per 8 arable land, min 2, never below standing).
+cwp_econ_irrigation_cap_levels = {
+	value = arable_land
+	divide = 8
+	floor = yes
+	min = 2
+	max = 40
+	if = {
+		limit = { has_building = building_irrigation_works }
+		min = b:building_irrigation_works.level
+	}
+}
+
+# State scope: yearly soil health drift (-1.0 to +1.25/yr) based on active grain farm cultivation methods.
+cwp_econ_soil_yearly_drift = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				is_production_method_active = { building_type = building_wheat_farm production_method = pm_no_tillage_agriculture_wheat_farm }
+				is_production_method_active = { building_type = building_rice_farm production_method = pm_no_tillage_agriculture_rice_farm }
+				is_production_method_active = { building_type = building_maize_farm production_method = pm_no_tillage_agriculture_maize_farm }
+				is_production_method_active = { building_type = building_millet_farm production_method = pm_no_tillage_agriculture_millet_farm }
+				is_production_method_active = { building_type = building_rye_farm production_method = pm_no_tillage_agriculture_rye_farm }
+			}
+		}
+		add = 1.0
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_production_method_active = { building_type = building_wheat_farm production_method = pm_high_yielding_varieties_wheat_farm }
+				is_production_method_active = { building_type = building_rice_farm production_method = pm_high_yielding_varieties_rice_farm }
+				is_production_method_active = { building_type = building_maize_farm production_method = pm_high_yielding_varieties_maize_farm }
+				is_production_method_active = { building_type = building_millet_farm production_method = pm_high_yielding_varieties_millet_farm }
+				is_production_method_active = { building_type = building_rye_farm production_method = pm_high_yielding_varieties_rye_farm }
+			}
+		}
+		add = -1.0
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_production_method_active = { building_type = building_wheat_farm production_method = pm_early_genetic_modification_wheat_farm }
+				is_production_method_active = { building_type = building_rice_farm production_method = pm_early_genetic_modification_rice_farm }
+				is_production_method_active = { building_type = building_maize_farm production_method = pm_early_genetic_modification_maize_farm }
+				is_production_method_active = { building_type = building_millet_farm production_method = pm_early_genetic_modification_millet_farm }
+				is_production_method_active = { building_type = building_rye_farm production_method = pm_early_genetic_modification_rye_farm }
+			}
+		}
+		add = -0.5
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_production_method_active = { building_type = building_wheat_farm production_method = pm_simple_farming_building_wheat_farm }
+				is_production_method_active = { building_type = building_rice_farm production_method = pm_simple_farming_building_rice_farm }
+				is_production_method_active = { building_type = building_maize_farm production_method = pm_simple_farming_building_maize_farm }
+				is_production_method_active = { building_type = building_millet_farm production_method = pm_simple_farming_building_millet_farm }
+				is_production_method_active = { building_type = building_rye_farm production_method = pm_simple_farming_building_rye_farm }
+			}
+		}
+		add = 0.5
+	}
+	if = {
+		limit = {
+			has_variable = cwp_econ_soil_health
+			var:cwp_econ_soil_health < 50
+		}
+		add = 0.25
+	}
+}
+
+# State scope: share of population who are peasants or laborers (0..1) for famine eligibility.
+cwp_econ_poor_rural_share = {
+	value = 0
+	every_scope_pop = {
+		limit = {
+			OR = {
+				is_pop_type = peasants
+				is_pop_type = laborers
+			}
+		}
+		add = total_size
+	}
+	divide = {
+		value = state_population
+		min = 1
+	}
+}
