@@ -1,0 +1,108 @@
+﻿# Economy Rework Phase 9.1: Economic Planning load, capacity, and coverage script values (Country scope).
+# Follows Implementation Plan v2 Pattern 5 Revised (clean exclusions, complex sectors weighted 2x).
+
+cwp_econ_planning_load = {
+	value = 0
+	every_scope_building = {
+		limit = {
+			NOR = {
+				is_building_group = bg_subsistence_agriculture
+				is_building_group = bg_subsistence_ranching
+				is_building_group = bg_government
+				is_building_group = bg_service
+				is_building_group = bg_owner_buildings
+				is_building_group = bg_military
+				is_building_group = bg_monuments
+				is_building_group = bg_canals
+				is_building_group = bg_construction
+				is_building_group = bg_space
+				is_building_group = bg_public_services
+				is_building_group = bg_monuments_hidden
+				is_building_group = bg_unwanted
+				is_building_group = bg_research_institutes
+				is_building_group = bg_wmd
+			}
+		}
+		add = this.level
+	}
+	every_scope_building = {
+		limit = {
+			OR = {
+				is_building_group = bg_electronics
+				is_building_group = bg_semiconductors
+				is_building_group = bg_offices
+				is_building_group = bg_digital
+				is_building_group = bg_retail
+				is_building_group = bg_entertainment
+			}
+		}
+		add = this.level
+	}
+	min = 1
+}
+
+# Command Economy planning capacity: pm_central_planning covers 6 load/staffed level (1946 USSR: 1343*6=8058 vs 6124 load -> 100%);
+# pm_cybernetic_planning covers 12 load/staffed level (2x control at ~half staff).
+cwp_econ_central_planning_capacity = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_government_administration }
+		if = {
+			limit = { has_active_production_method = pm_central_planning }
+			add = {
+				value = this.level
+				multiply = this.occupancy
+				multiply = 6
+			}
+		}
+		else_if = {
+			limit = { has_active_production_method = pm_cybernetic_planning }
+			add = {
+				value = this.level
+				multiply = this.occupancy
+				multiply = 12
+			}
+		}
+	}
+}
+
+# Indicative Planning capacity: pm_indicative_planning covers 16 load/staffed level (lightweight strategic coordination).
+cwp_econ_indicative_planning_capacity = {
+	value = 0
+	every_scope_building = {
+		limit = {
+			is_building_type = building_government_administration
+			has_active_production_method = pm_indicative_planning
+		}
+		add = {
+			value = this.level
+			multiply = this.occupancy
+			multiply = 16
+		}
+	}
+}
+
+cwp_econ_central_planning_coverage = {
+	value = cwp_econ_central_planning_capacity
+	divide = cwp_econ_planning_load
+	min = 0
+	max = 1
+}
+
+cwp_econ_indicative_planning_coverage = {
+	value = cwp_econ_indicative_planning_capacity
+	divide = cwp_econ_planning_load
+	min = 0
+	max = 1
+}
+
+# Active coverage percentage (0-100) for tooltips and Sector Targeting UI
+cwp_econ_planning_coverage_pct = {
+	value = cwp_econ_indicative_planning_coverage
+	if = {
+		limit = { has_law_or_variant = law_type:law_command_economy }
+		value = cwp_econ_central_planning_coverage
+	}
+	multiply = 100
+	round = yes
+}

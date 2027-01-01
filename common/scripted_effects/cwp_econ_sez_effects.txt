@@ -1,0 +1,86 @@
+﻿# Economy Rework Phase 9.2: Special Economic Zones (SEZ) scripted effects.
+
+cwp_econ_sez_designate = {
+	add_modifier = { name = cwp_econ_sez }
+	owner ?= { cwp_econ_sez_refresh = yes }
+}
+
+cwp_econ_sez_revoke = {
+	if = {
+		limit = { has_modifier = cwp_econ_sez }
+		remove_modifier = cwp_econ_sez
+	}
+	set_variable = { name = cwp_econ_sez_cd days = cwp_econ_param_sez_cooldown_days }
+	owner ?= { cwp_econ_sez_refresh = yes }
+}
+
+cwp_econ_sez_refresh = {
+	if = {
+		limit = { has_modifier = cwp_econ_sez_upkeep }
+		remove_modifier = cwp_econ_sez_upkeep
+	}
+	every_interest_group = {
+		if = {
+			limit = { has_modifier = cwp_econ_sez_opposition }
+			remove_modifier = cwp_econ_sez_opposition
+		}
+	}
+	if = {
+		limit = { cwp_econ_sez_count > 0 }
+		add_modifier = { name = cwp_econ_sez_upkeep multiplier = cwp_econ_sez_upkeep }
+		save_temporary_scope_value_as = { name = cwp_econ_sez_opp value = cwp_econ_sez_opposition }
+		every_interest_group = {
+			limit = { cwp_econ_sez_opposed = yes }
+			add_modifier = { name = cwp_econ_sez_opposition multiplier = scope:cwp_econ_sez_opp }
+		}
+	}
+}
+
+cwp_econ_sez_lapse = {
+	if = {
+		limit = { has_modifier = cwp_econ_sez }
+		remove_modifier = cwp_econ_sez
+	}
+}
+
+cwp_econ_sez_yearly_country = {
+	every_scope_state = {
+		limit = {
+			has_modifier = cwp_econ_sez
+			NOT = { cwp_econ_sez_keeps = yes }
+		}
+		cwp_econ_sez_lapse = yes
+	}
+	while = {
+		limit = { cwp_econ_sez_count > cwp_econ_sez_slots }
+		ordered_scope_state = {
+			limit = { has_modifier = cwp_econ_sez }
+			order_by = {
+				value = 0
+				subtract = state_population
+			}
+			position = 0
+			check_range_bounds = no
+			cwp_econ_sez_lapse = yes
+		}
+	}
+	cwp_econ_sez_refresh = yes
+	if = {
+		limit = {
+			is_ai = yes
+			cwp_econ_sez_ai_wants = yes
+			cwp_econ_sez_free_slots >= 1
+			any_scope_state = { cwp_econ_sez_can_designate = yes }
+		}
+		random = {
+			chance = cwp_econ_sez_ai_chance
+			ordered_scope_state = {
+				limit = { cwp_econ_sez_can_designate = yes }
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
+				cwp_econ_sez_designate = yes
+			}
+		}
+	}
+}
