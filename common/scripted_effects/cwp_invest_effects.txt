@@ -1,6 +1,8 @@
 ﻿# Cold War Project: private investors order several levels at once (docs/agents/areas/performance-trade.md).
 # When a level is queued in a large building that pays, more levels of it are queued with it, so the queue fills with
 # fewer decisions. The pool pays for every level as usual. Building scope. Cheapest checks first.
+# They follow profits: a building that earns too little for its size gets no batch, and about once a week the money goes to
+# one of the country's best earners instead. An industry that has just had a batch waits for the market to react.
 # In a player's country a level that raised the number of government levels in the queue was the player's own order:
 # nothing is added for a day.
 
@@ -30,8 +32,6 @@ cwp_invest_batch_effect = {
 			state = {
 				NOT = { has_variable = cwp_invest_batched }
 			}
-			weekly_profit > 0
-			occupancy >= 0.8
 			owner = {
 				is_construction_paused = no
 				investment_pool_gross_income > 0
@@ -40,16 +40,52 @@ cwp_invest_batch_effect = {
 				construction_queue_private_duration < cwp_invest_queue_weeks
 				NOT = { has_variable = cwp_invest_own_order }
 			}
-			can_queue_building_levels = 10
 		}
 		random = {
 			chance = {
 				value = owner.cwp_invest_batch_chance
 			}
-			state = {
-				set_variable = { name = cwp_invest_batched days = 1 }
+			if = {
+				limit = {
+					weekly_profit >= cwp_invest_fair_profit
+					occupancy >= 0.8
+					can_queue_building_levels = 10
+				}
+				state = {
+					set_variable = { name = cwp_invest_batched days = 1 }
+				}
+				cwp_invest_batch_by_type = yes
 			}
-			cwp_invest_batch_by_type = yes
+			else_if = {
+				limit = {
+					owner = {
+						NOT = { has_variable = cwp_invest_looked }
+					}
+				}
+				owner = {
+					set_variable = { name = cwp_invest_looked days = 7 }
+					random_scope_building = {
+						limit = {
+							level >= 10
+							OR = {
+								is_building_group = bg_manufacturing
+								is_building_group = bg_mining
+								is_building_group = bg_fossil_fuels
+							}
+							weekly_profit >= cwp_invest_high_profit
+							occupancy >= 0.9
+							can_queue_building_levels = 10
+							state = {
+								NOT = { has_variable = cwp_invest_batched }
+							}
+						}
+						state = {
+							set_variable = { name = cwp_invest_batched days = 1 }
+						}
+						cwp_invest_batch_by_type = yes
+					}
+				}
+			}
 		}
 	}
 }
@@ -123,38 +159,73 @@ cwp_invest_batch_by_type = {
 	else_if = { limit = { is_building_type = building_wind_farm } cwp_invest_queue_levels = { TYPE = wind_farm } }
 }
 
-# Building scope: with the level the game queued, 5 levels at a time in buildings of 10 to 19 levels, 10 in those of 20
-# to 99 and 20 in larger ones. $TYPE$: the building key without building_
+# Building scope: 4 more levels in buildings of 10 to 19 levels, 9 in those of 20 to 99 and 19 in larger ones, but no more
+# than about a tenth of the country's industry. In a country with fewer than 500 levels of it, the next batch of the same industry
+# waits half a year, about the time a factory takes to build. $TYPE$: the building key without building_
 cwp_invest_queue_levels = {
-	state = {
-		while = {
-			count = 4
-			start_privately_funded_building_construction = building_$TYPE$
-		}
-	}
 	if = {
 		limit = {
-			level >= 20
-			can_queue_building_levels = 5
-			owner = { construction_queue_private_duration < cwp_invest_queue_weeks }
+			owner = {
+				NOT = { has_variable = cwp_invest_wait_$TYPE$ }
+			}
+		}
+		if = {
+			limit = {
+				owner = {
+					NOT = {
+						country_has_building_type_levels = {
+							target = bt:building_$TYPE$
+							value >= 500
+						}
+					}
+				}
+			}
+			owner = {
+				set_variable = { name = cwp_invest_wait_$TYPE$ days = 180 }
+			}
 		}
 		state = {
 			while = {
-				count = 5
+				count = 4
 				start_privately_funded_building_construction = building_$TYPE$
 			}
 		}
-	}
-	if = {
-		limit = {
-			level >= 100
-			can_queue_building_levels = 10
-			owner = { construction_queue_private_duration < cwp_invest_queue_weeks }
+		if = {
+			limit = {
+				level >= 20
+				can_queue_building_levels = 5
+				owner = {
+					construction_queue_private_duration < cwp_invest_queue_weeks
+					country_has_building_type_levels = {
+						target = bt:building_$TYPE$
+						value >= 90
+					}
+				}
+			}
+			state = {
+				while = {
+					count = 5
+					start_privately_funded_building_construction = building_$TYPE$
+				}
+			}
 		}
-		state = {
-			while = {
-				count = 10
-				start_privately_funded_building_construction = building_$TYPE$
+		if = {
+			limit = {
+				level >= 100
+				can_queue_building_levels = 10
+				owner = {
+					construction_queue_private_duration < cwp_invest_queue_weeks
+					country_has_building_type_levels = {
+						target = bt:building_$TYPE$
+						value >= 190
+					}
+				}
+			}
+			state = {
+				while = {
+					count = 10
+					start_privately_funded_building_construction = building_$TYPE$
+				}
 			}
 		}
 	}

@@ -100,9 +100,16 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   - Script orders as the state, sold to investors when finished: 2.3% faster, under half of the levels sold, companies gained 476 levels against 1,019.
 - Each private level the AI queues makes it weigh every building in every state again, about half of what
   `HandleAutonomousInvestment` costs (59 ms a tick before the higher divisor, vanilla 6). When investors queue a level in a profitable, staffed building of 10 or
-  more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100
+  more levels, `cwp_invest_batch_effect` queues more with it: 5 in all from 10 levels, 10 from 20, 20 from 100 (limits since 1 Jan 2027: next point)
   (timed so far with 3, 5 and 10). The pool pays as usual.
   The game does not say who ordered a level, so the chance is the private share of the queue, and government orders set it off at times.
+- **Batches follow profits since 1 Jan 2027** (not run yet). In the run of 6f6c5e59f the batches copied whatever the AI ordered first, the government's orders too. American electronics went
+  from 45 to 118 levels while their price fell from 1.15 to 0.55 of base, steel gained 63 levels for less value added, and 49 aircraft levels (535 profit a level) took two thirds of the private
+  building work in January 1950. Glass (+42%), cement (+36%), cars and radios got next to nothing. In e7a6b0dcc American factories and mines went from 6,328 to 6,379 levels in three years. Now:
+  - a building needs 800 weekly profit a level for a batch (in 1991 about four fifths of the eligible levels pass, in 1946 two fifths of the world's);
+  - otherwise, at most once a week per country, one factory, mine or well with 1,500 a level gets the batch instead;
+  - a batch stays near a tenth of the country's industry, and an industry under 500 levels waits 180 days for the next one.
+  Script orders still never belong to companies. Check in a run: private queue length, the idle pool, electronics and steel prices, and speed.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
 - **Timed 26 Dec 2026** (05d55c57d; one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):
