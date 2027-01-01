@@ -1,0 +1,181 @@
+﻿# Economy Rework Phase 11: Informal Sector and Second Economy yearly sizing & PM alignment.
+
+# State scope: synchronize building_cwp_informal_sector PM to law and AI tech state
+cwp_informal_sync_pm = {
+	if = {
+		limit = { has_building = building_cwp_informal_sector }
+		if = {
+			limit = { owner ?= { has_law_or_variant = law_type:law_command_economy } }
+			if = {
+				limit = { NOT = { is_production_method_active = { building_type = building_cwp_informal_sector production_method = pm_cwp_informal_second_economy } } }
+				activate_production_method = {
+					building_type = building_cwp_informal_sector
+					production_method = pm_cwp_informal_second_economy
+				}
+			}
+		}
+		else = {
+			if = {
+				limit = {
+					owner ?= {
+						is_ai = yes
+						has_technology_researched = consumer_credit
+					}
+					market ?= {
+						mg:tools ?= {
+							has_potential_supply = yes
+							market_goods_has_goods_shortage = no
+							market_goods_pricier < 0.25
+						}
+					}
+				}
+				if = {
+					limit = { NOT = { is_production_method_active = { building_type = building_cwp_informal_sector production_method = pm_cwp_informal_workshops } } }
+					activate_production_method = {
+						building_type = building_cwp_informal_sector
+						production_method = pm_cwp_informal_workshops
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					OR = {
+						is_production_method_active = { building_type = building_cwp_informal_sector production_method = pm_cwp_informal_second_economy }
+						AND = {
+							owner ?= { is_ai = yes }
+							is_production_method_active = { building_type = building_cwp_informal_sector production_method = pm_cwp_informal_workshops }
+						}
+					}
+				}
+				activate_production_method = {
+					building_type = building_cwp_informal_sector
+					production_method = pm_cwp_informal_street_trade
+				}
+			}
+		}
+	}
+}
+
+# State scope: update Second Economy black-market pressure modifier in Command Economy urban states
+cwp_informal_update_second_economy_pressure = {
+	if = {
+		limit = {
+			is_incorporated = yes
+			has_building = building_urban_center
+			cwp_econ_rural_reach >= cwp_informal_param_min_reach
+			cwp_informal_second_economy_shortage >= 1
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_informal_second_economy_pressure } }
+			add_modifier = { name = cwp_informal_second_economy_pressure }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_informal_second_economy_pressure }
+		remove_modifier = cwp_informal_second_economy_pressure
+	}
+}
+
+# State scope: helper to shrink-recreate or grow building_cwp_informal_sector to an integer rung,
+# passing activate_production_methods under Command Economy so it never briefly instantiates a disallowed PM.
+cwp_informal_apply_rung = {
+	if = {
+		limit = {
+			local_var:cwp_informal_before > local_var:cwp_informal_shrink_a
+			local_var:cwp_informal_before > local_var:cwp_informal_shrink_b
+		}
+		remove_building = building_cwp_informal_sector
+	}
+	if = {
+		limit = { owner ?= { has_law_or_variant = law_type:law_command_economy } }
+		create_building = {
+			building = building_cwp_informal_sector
+			level = $LEVEL$
+			activate_production_methods = { pm_cwp_informal_second_economy }
+		}
+	}
+	else = {
+		create_building = {
+			building = building_cwp_informal_sector
+			level = $LEVEL$
+		}
+	}
+}
+
+# State scope: yearly sizing pass (on_yearly_pulse_state)
+cwp_informal_yearly_state = {
+	cwp_informal_update_second_economy_pressure = yes
+	if = {
+		limit = { cwp_informal_state_qualifies >= 1 }
+		set_local_variable = { name = cwp_informal_pool value = 0 }
+		every_scope_pop = {
+			limit = {
+				OR = {
+					strata = lower
+					is_pop_type = shopkeepers
+				}
+				OR = {
+					is_employed = no
+					pop_employment_building = building_cwp_informal_sector
+				}
+			}
+			change_local_variable = { name = cwp_informal_pool add = workforce }
+		}
+		set_local_variable = {
+			name = cwp_informal_target
+			value = {
+				value = local_var:cwp_informal_pool
+				multiply = cwp_informal_param_absorb_share
+				divide = 1000
+			}
+		}
+		set_local_variable = { name = cwp_informal_before value = 0 }
+		if = {
+			limit = { has_building = building_cwp_informal_sector }
+			set_local_variable = { name = cwp_informal_before value = b:building_cwp_informal_sector.level }
+		}
+		set_local_variable = {
+			name = cwp_informal_shrink_a
+			value = { value = local_var:cwp_informal_target multiply = cwp_informal_param_shrink_slack }
+		}
+		set_local_variable = {
+			name = cwp_informal_shrink_b
+			value = { value = local_var:cwp_informal_target add = 2 }
+		}
+		# Intentional ceiling at 500 levels (500K workers) per state for clean rung sizing
+		if = { limit = { local_var:cwp_informal_target >= 500 } cwp_informal_apply_rung = { LEVEL = 500 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 400 } cwp_informal_apply_rung = { LEVEL = 400 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 320 } cwp_informal_apply_rung = { LEVEL = 320 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 250 } cwp_informal_apply_rung = { LEVEL = 250 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 200 } cwp_informal_apply_rung = { LEVEL = 200 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 160 } cwp_informal_apply_rung = { LEVEL = 160 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 128 } cwp_informal_apply_rung = { LEVEL = 128 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 100 } cwp_informal_apply_rung = { LEVEL = 100 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 80 } cwp_informal_apply_rung = { LEVEL = 80 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 64 } cwp_informal_apply_rung = { LEVEL = 64 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 50 } cwp_informal_apply_rung = { LEVEL = 50 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 40 } cwp_informal_apply_rung = { LEVEL = 40 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 32 } cwp_informal_apply_rung = { LEVEL = 32 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 25 } cwp_informal_apply_rung = { LEVEL = 25 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 20 } cwp_informal_apply_rung = { LEVEL = 20 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 16 } cwp_informal_apply_rung = { LEVEL = 16 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 13 } cwp_informal_apply_rung = { LEVEL = 13 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 10 } cwp_informal_apply_rung = { LEVEL = 10 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 8 } cwp_informal_apply_rung = { LEVEL = 8 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 6 } cwp_informal_apply_rung = { LEVEL = 6 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 5 } cwp_informal_apply_rung = { LEVEL = 5 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 4 } cwp_informal_apply_rung = { LEVEL = 4 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 3 } cwp_informal_apply_rung = { LEVEL = 3 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 2 } cwp_informal_apply_rung = { LEVEL = 2 } }
+		else_if = { limit = { local_var:cwp_informal_target >= 1 } cwp_informal_apply_rung = { LEVEL = 1 } }
+		else_if = {
+			limit = { has_building = building_cwp_informal_sector }
+			remove_building = building_cwp_informal_sector
+		}
+		cwp_informal_sync_pm = yes
+	}
+	else_if = {
+		limit = { has_building = building_cwp_informal_sector }
+		remove_building = building_cwp_informal_sector
+	}
+}

@@ -1,0 +1,113 @@
+﻿# Economy Rework Phase 11: Informal Sector and Second Economy script values.
+
+cwp_informal_param_min_reach = { value = 0.2 }	# Minimum calibrated urban reach to form
+cwp_informal_param_exit_reach = { value = 0.15 }	# Exit hysteresis reach so states on the line do not flicker
+cwp_informal_param_max_gdp_rank = { value = 25 }	# Standard Informal Sector forms outside the 25 richest countries by GDP/capita
+cwp_informal_param_subsistence_full = { value = 0.8 }	# Standard Informal Sector requires subsistence buildings >= 80% full
+cwp_informal_param_absorb_share = { value = 0.5 }	# Share of unemployed + informal pool absorbed into building levels
+cwp_informal_param_shrink_slack = { value = 1.25 }	# Rebuild smaller only when level > 1.25x target and > target + 2
+cwp_informal_param_services_shortage_ratio = { value = 1.15 }	# Command Economy local services demand / production shortage threshold
+cwp_informal_param_staple_pricier = { value = 0.25 }	# Command Economy market staple price threshold (+25% over base)
+
+# State scope: 1 if this Command Economy state faces consumer/services shortages or central-planning strain
+cwp_informal_second_economy_shortage = {
+	value = 0
+	if = {
+		limit = {
+			owner ?= { has_law_or_variant = law_type:law_command_economy }
+			OR = {
+				sg:services ?= { state_goods_has_local_goods_shortage = yes }
+				sg:services ?= {
+					state_goods_consumption > {
+						value = state_goods_production
+						multiply = cwp_informal_param_services_shortage_ratio
+						min = 1
+					}
+				}
+				owner ?= {
+					OR = {
+						has_modifier = cwp_econ_central_planning_strained
+						has_modifier = cwp_econ_central_planning_overloaded
+					}
+				}
+				market ?= {
+					OR = {
+						mg:clothes ?= {
+							OR = {
+								market_goods_has_goods_shortage = yes
+								market_goods_pricier >= cwp_informal_param_staple_pricier
+							}
+						}
+						mg:furniture ?= {
+							OR = {
+								market_goods_has_goods_shortage = yes
+								market_goods_pricier >= cwp_informal_param_staple_pricier
+							}
+						}
+						mg:groceries ?= {
+							OR = {
+								market_goods_has_goods_shortage = yes
+								market_goods_pricier >= cwp_informal_param_staple_pricier
+							}
+						}
+						mg:grain ?= {
+							OR = {
+								market_goods_has_goods_shortage = yes
+								market_goods_pricier >= cwp_informal_param_staple_pricier
+							}
+						}
+					}
+				}
+			}
+		}
+		value = 1
+	}
+}
+
+# State scope: 1 if this state qualifies for building_cwp_informal_sector (dual entry: developing cities OR Command Economy shortages)
+cwp_informal_state_qualifies = {
+	value = 0
+	if = {
+		limit = {
+			is_incorporated = yes
+			has_building = building_urban_center
+			OR = {
+				cwp_econ_rural_reach >= cwp_informal_param_min_reach
+				AND = {
+					has_building = building_cwp_informal_sector
+					cwp_econ_rural_reach >= cwp_informal_param_exit_reach
+				}
+			}
+			OR = {
+				# Path 1: Developing-world urban informal sector (Street Trade / Backyard Workshops)
+				AND = {
+					owner ?= {
+						NOT = { has_law_or_variant = law_type:law_command_economy }
+						gdp_per_capita_ranking > cwp_informal_param_max_gdp_rank
+					}
+					NOT = {
+						any_scope_building = {
+							OR = {
+								is_building_group = bg_subsistence_agriculture
+								is_building_group = bg_subsistence_ranching
+							}
+							occupancy < cwp_informal_param_subsistence_full
+						}
+					}
+				}
+				# Path 2: Command Economy Second Economy under consumer/services shortages or planning strain
+				cwp_informal_second_economy_shortage >= 1
+			}
+		}
+		value = 1
+	}
+}
+
+# State scope: helper values for inspection / tooltips
+cwp_informal_ui_level = {
+	value = 0
+	if = {
+		limit = { has_building = building_cwp_informal_sector }
+		value = b:building_cwp_informal_sector.level
+	}
+}

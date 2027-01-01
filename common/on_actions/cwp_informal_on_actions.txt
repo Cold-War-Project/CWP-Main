@@ -1,0 +1,50 @@
+﻿# Economy Rework Phase 11: Informal Sector and Second Economy on_action hooks.
+
+on_yearly_pulse_state = { on_actions = { cwp_informal_on_yearly_state } }
+on_law_activated = { on_actions = { cwp_informal_on_law_activated } }
+
+cwp_informal_on_yearly_state = {
+	effect = {
+		cwp_informal_yearly_state = yes
+	}
+}
+
+cwp_informal_on_law_activated = {
+	trigger = {
+		owner ?= {
+			OR = {
+				has_law_or_variant = law_type:law_command_economy
+				any_scope_state = {
+					OR = {
+						has_building = building_cwp_informal_sector
+						has_modifier = cwp_informal_second_economy_pressure
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		owner ?= {
+			every_scope_state = {
+				limit = {
+					OR = {
+						has_building = building_cwp_informal_sector
+						has_modifier = cwp_informal_second_economy_pressure
+						owner ?= { has_law_or_variant = law_type:law_command_economy }
+					}
+				}
+				cwp_informal_update_second_economy_pressure = yes
+				if = {
+					limit = {
+						has_building = building_cwp_informal_sector
+						cwp_informal_state_qualifies < 1
+					}
+					remove_building = building_cwp_informal_sector
+				}
+				else = {
+					cwp_informal_sync_pm = yes
+				}
+			}
+		}
+	}
+}
