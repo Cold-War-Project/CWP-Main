@@ -35,13 +35,13 @@ from docks import QUAY, hammerhead
 from models.port_centre_europe import control_tower, grain_silo, plain_house
 from models.port_container import car
 from models.port_docks import bollard, cells, harbour_office, heap, lane, lighthouse, lorry_1950, quay_crane, quay_ladder, roll, shaped_hull, slab, stairs, strut, transit_shed, tug
-from routes import CANALS, SEA, STEP, Route
+from routes import CANALS, SEA, STEP, Route, ease
 
 BED = "canal_kiel"
 DUG = ("st_lawrence",)  # canals the player builds; the others stand in 1946
 PERCENT = {"st_lawrence": (0.0, 90.0, 45.0)}
 SHORT = (0.0, 48.0, 9.6)
-LIMIT = {"st_lawrence": (32000, 17500, 8200), "welland": (11200, 5200, 2200), "st_marys": (8000, 3800, 1900), "detroit_river": (7000, 3400, 1700)}
+LIMIT = {"st_lawrence": (33000, 18500, 9500), "welland": (11200, 5200, 2200), "st_marys": (8000, 3800, 1900), "detroit_river": (7000, 3400, 1700)}
 FREE = 0.17                          # lock walls above the upper water
 WALL, BACK, ISLE = 0.585, 0.98, 0.105  # as in canal_kiel.py
 LAKER = ((0, 0.66, 0.02, 0.40), (0.035, 0.93, 0.06, 0.80), (0.10, 1, 0.14, 1), (0.91, 1, 0.91, 1), (0.955, 0.86, 0.95, 0.80), (0.985, 0.52, 0.977, 0.46), (1, 0.03, 0.990, 0.02))
@@ -66,11 +66,13 @@ class Works(docks.Part):
 
 # Lock walls
 
-def face_wall(p, level, a, b, low, strip="quay"):
+def face_wall(p, level, a, b, low, strip="quay", raw=False):
     """Wall of a chamber: the painted quay as far as it is seen, dark below."""
+    if raw:
+        return p.panel([(*a, low), (*b, low), (*b, QUAY), (*a, QUAY)], "deck", rows=(0.3, 0.64))
     seen = max(low, QUAY - 0.34)
     p.wall_of(a, b, seen, QUAY, strip)
-    if level < 2 and seen > low:
+    if seen > low:
         p.panel([(*a, low), (*b, low), (*b, seen), (*a, seen)], "deck", rows=(0.3, 0.64))
 
 
@@ -90,19 +92,19 @@ def lock(p, level, site, gated=True):
             p.at(0, 0, z)
             lift = low - z
             ring = [(x0, inner), (x1, inner)] if s > 0 else [(x1, -inner), (x0, -inner)]
-            face_wall(p, level, *ring, lift)
+            face_wall(p, level, *ring, lift, raw=not gated)
             for x, there in ((x0, k == 0), (x1, True)):
                 if there:
                     a, b = (x, s * inner), (x, s * back)
-                    face_wall(p, level, *((a, b) if (x == x1) == (s > 0) else (b, a)), lift)
+                    face_wall(p, level, *((a, b) if (x == x1) == (s > 0) else (b, a)), lift, raw=not gated)
             edge = min(0.76, back)
             y0, y1 = sorted((s * inner, s * edge))
             paving(p, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "deck", y0, y1)
             for a, b in ((edge, min(back, 1.02)), (1.02, back)):
                 if b > a + 0.02:
                     y0, y1 = sorted((s * a, s * b))
-                    paving(p, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "asphalt", y0, y1)
-            if level == 0:
+                    paving(p, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "asphalt" if gated else "deck", y0, y1, rows=(0, 1) if gated else (0.3, 0.64))
+            if level == 0 and gated:
                 count = max(2, round((x1 - x0) / 0.55))
                 for i in range(count):
                     x = x0 + (x1 - x0) * (i + 0.5) / count
@@ -125,9 +127,9 @@ def lock(p, level, site, gated=True):
             r = isle[(i + 1) % len(isle)]
             if (k and q[0] == r[0] == x0):
                 continue
-            face_wall(p, level, q, r, low - z)
+            face_wall(p, level, q, r, low - z, raw=not gated)
         paving(p, isle, "deck", -ISLE, ISLE)
-        if level == 0:
+        if level == 0 and gated:
             for i in range(3):
                 for s in (-1, 1):
                     bollard(p, level, x0 + (x1 - x0) * (i + 0.5) / 3, s * (ISLE - 0.02))
@@ -255,9 +257,6 @@ def dam(p, level, x, y0, y1, water, low, drop):
         a, b = y0 + k * step + 0.022, y0 + (k + 1) * step - 0.022
         lift = 0.07 if k % 2 else 0.0
         slab(p, x - 0.05, a, x - 0.02, b, water - drop - 0.05 + lift, water + 0.05 + lift, "stained", sides="rl")
-        if lift and level < 2:  # water that shoots out below an open gate
-            p.panel([(x + 0.20, b, water - drop + 0.006), (x - 0.02, b, water - drop + 0.06), (x - 0.02, a, water - drop + 0.06), (x + 0.20, a, water - drop + 0.006)], "house", rows=(0.70, 0.77))
-            lane(p, x + 0.20, a, x + 0.36, b, water - drop + 0.006, "house", (0.70, 0.77))
     slab(p, x - 0.15, y0 - 0.03, x + 0.02, y1 + 0.03, top, top + 0.018, "deck", "asphalt", rows=(0.3, 0.64))
     p.panel([(x - 0.15, y1, top), (x + 0.02, y1, top), (x + 0.02, y0, top), (x - 0.15, y0, top)], "dark")
     z = top + 0.018
@@ -405,15 +404,15 @@ def ramp(route, p, z, reach, level_to):
     return left + [(-level_to, z)], [(level_to, z)] + right
 
 
-def lift_bridge(p, level, route, water, half=0.10, up=0.34, reach=2.5, rail=False):
+def lift_bridge(p, level, route, water, half=0.10, up=0.34, reach=2.5, rail=False, skew=1.0):
     """Vertical lift bridge: two lattice towers with counterweights, the span halfway up for a ship."""
     z = water + 0.27
-    gap, tall = 0.66, 1.05
+    gap, tall = 0.66 * skew, 1.05
     left, right = ramp(route, p, z, reach, gap + 0.16)
     for points in (left, right):
         roadway(p, level, points, half, rail)
         inner = gap + 0.16
-        bents(p, level, route, [s * x for x in (1.15, 1.5, 1.85) for s in (-1, 1) if (s < 0) == (points is left)], half, points)
+        bents(p, level, route, [s * x for x in (gap + 0.49, gap + 0.84, gap + 1.19) for s in (-1, 1) if (s < 0) == (points is left)], half, points)
     for s in (-1, 1):
         a, b = sorted((s * gap, s * (gap + 0.16)))
         slab(p, a - 0.03, -half - 0.05, b + 0.03, half + 0.05, water - 0.30, z - 0.05, "deck", "deck", rows=(0.3, 0.64))
@@ -593,7 +592,7 @@ def pier(p, level, route, s0, s1, off, top, light=None):
 # The ground: banks with vanilla's grass and stone, and the water
 
 def banks(route, level, step, dry=False):
-    """(points, uvs, quads) of the bed. Across: foot, waterline stones, crest, shoulder, slope, toe, edge that fades out. dry: bare
+    """The bed. Across: foot, waterline stones, crest, shoulder, slope, toe, edge that fades out. dry: bare
     earth with a floor, for the years of digging."""
     rows = []
     for s, lockside in route.sections(step):
@@ -604,12 +603,15 @@ def banks(route, level, step, dry=False):
             if sh.lock:
                 line = [(sh.back - 0.03, crest - 0.06, 0.310), (sh.back - 0.005, crest, 0.305), (sh.back, crest, 0.300), (sh.back + 0.05, crest, 0.292), (sh.back + 0.10, crest, 0.285)]
             else:
-                line = [(o + sh.shift, z, v) for o, z, v in ((0.40, w - 0.10, 0.405), (0.56, w + 0.035, 0.360), (0.70, max(crest, w + 0.04) if crest > SEA else crest, 0.322), (0.82, crest, 0.300), (max(0.83, sh.back - sh.shift), crest, max(0.300 - (sh.back - sh.shift - 0.82) / 4.8, 0.12)))]
+                line = [(o + sh.shift, z, v) for o, z, v in ((0.40, (w if sh.foot is None else sh.foot) - 0.10, 0.405), (0.56, w + 0.035, 0.360), (0.70, max(crest, w + 0.04) if crest > SEA else crest, 0.322), (0.82, crest, 0.300), (max(0.83, sh.back - sh.shift), crest, max(0.300 - (sh.back - sh.shift - 0.82) / 4.8, 0.12)))]
             last = line[-1][0]
+            stand = ease(min(abs(s - route.start), abs(s - route.end)) / 1.3)  # the bank sinks into the shore at its ends
             for off, share, v in ((last + 0.40, 0.45, 0.200), (last + 0.80, 0.0, 0.105), (last + 1.10, None, 0.020)):
                 q = c + n * off * side
-                g = route.ground(*q)
-                line.append((off, g - 0.035 if share is None else max(g + 0.012, g + (crest - g) * share), v))
+                g = [route.ground(*(q + d)) for d in ((0, 0), (0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25))]
+                g = min(g) if share is None else max(g)
+                z = g - 0.035 if share is None else max(g + 0.012, g + (crest - g) * share)
+                line.append((off, z * stand + (g - 0.08) * (1 - stand), v))
             if dry:
                 floor = max(route.ground(*(c + n * off * side)) for off in (-0.5, -0.25, 0, 0.25, 0.5)) + 0.015
                 line = [(0.0, floor, 0.33), (0.38, floor, 0.40)] + [(off, max(z, floor) if off < 0.6 + sh.shift else z, v) for off, z, v in line[1:]]
@@ -633,6 +635,9 @@ def banks(route, level, step, dry=False):
                 ring = [(a, i, s0), (b, i, s1), (b, i + 1, s1), (a, i + 1, s0)]
                 if side < 0:
                     ring = ring[::-1]
+                x, y = np.array([r[k][0] for r, k, _ in ring]).T
+                if i > 2 and x @ np.roll(y, -1) - y @ np.roll(x, -1) < 0:  # folded over inside a sharp bend
+                    continue
                 p.face([(*r[k][0], r[k][1]) for r, k, _ in ring], [(s / run, 1 - r[k][2]) for r, k, s in ring])
     return p
 
@@ -651,6 +656,10 @@ def surface(route, step):
         for i in range(2):
             u0, u1 = s0 * 0.06, s1 * 0.06 + (0.01 if s1 - s0 < 1e-6 else 0)
             p.face([a[i + 1], b[i + 1], b[i], a[i]], [(u0, i * 0.06 + 0.06), (u1, i * 0.06 + 0.06), (u1, i * 0.06), (u0, i * 0.06)])
+    for row, t in ((rows[0][1], 1), (rows[-1][1], -1)):  # closed towards the lake
+        a, b = row[0][:2], row[2][:2]
+        ring = [(*b, SEA - 0.25), (*a, SEA - 0.25), (*a, row[0][2]), (*b, row[2][2])]
+        p.face(ring[::-t], [(0, 0), (0.06, 0), (0.06, 0.02), (0, 0.02)][::-t])
     return p
 
 
@@ -825,14 +834,15 @@ def build(sheet, route, level):
         p.base = (x, y, 0, angle)
         p.at()
         w = route.water(s, 0)
+        skew = 1 / max(abs(math.sin(math.radians(angle) - route.at(s)[1])), 0.6)  # a slanting road needs a longer span
         if kind == "lift":
-            lift_bridge(p, level, route, w)
+            lift_bridge(p, level, route, w, reach=2.5 * skew ** 0.5, skew=skew)
         elif kind == "rail":
             truss_bridge(p, level, route, w, 0.085, 2.9, ((-1.35, -0.62), (-0.62, 0.62), (0.62, 1.35)), 0.25, 0.42, "steel", True)
         elif kind == "suspension":
             suspension_bridge(p, level, route, w)
         else:
-            truss_bridge(p, level, route, w, strip="green" if kind == "green" else "steel")
+            truss_bridge(p, level, route, w, spans=((-0.75 * skew, 0.75 * skew),), strip="green" if kind == "green" else "steel")
     for s0, s1, off, light in route.piers:
         pier(p, level, route, s0, s1, off, SEA + 0.13, light)
     props(p, level, route, name)
