@@ -295,7 +295,7 @@ No trigger tells a woman in a pop from a man, so one entry dresses both: what sh
 | Africa | vanilla's wrapped dresses without the loincloth `female_outfit_african_common_02` |
 | Soldiers, officers, Christian, Jewish and other clergy | the tailored suit in dark cloths. Muslim clergy vanilla's Arab dress, Buddhists the robe and shaven head of a nun |
 
-Vanilla's women's outfits were drawn and judged by picture. Fit for the period: `indian_*` with the top layer, `arabic_*`, `central_asian_*`, `korean_common`, `slavic_01_low` (village, to about 1960), `chinese_01_low`, `african_common_01` and `_03`. Not: `european_common`, `european_agitator`, `working_class`, `polynesian_01_high`, `chinese_01_mid`, `chinese_agitator`. Not judged yet, though pops wear them in villages: `south_american_01_low` and `_high`, `circumpolar_01_high`, `korean_low_01`, `polynesian_01_low`. None of this has been seen in the game yet.
+Vanilla's women's outfits were drawn and judged by picture. Fit for the period: `indian_*` with the top layer, `arabic_*`, `central_asian_*`, `korean_common`, `slavic_01_low` (village, to about 1960), `chinese_01_low`, `african_common_01` and `_03`; in villages also `south_american_01_low`, `circumpolar_01_high` (a fur parka), `korean_low_01` and, for feasts rather than every day, `polynesian_01_low`. Not: `south_american_01_high`, `european_common`, `european_agitator`, `working_class`, `polynesian_01_high`, `chinese_01_mid`, `chinese_agitator`. None of this has been seen in the game yet.
 
 **Open**
 
