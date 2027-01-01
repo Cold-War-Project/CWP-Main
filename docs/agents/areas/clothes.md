@@ -1,4 +1,4 @@
-﻿# Clothes for characters
+# Clothes for characters
 
 How to give characters Cold War clothes. So far: three men's two-button lounge suits (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a woman's suit, and what soldiers wear in the field:
 
@@ -287,14 +287,15 @@ No trigger tells a woman in a pop from a man, so one entry dresses both: what sh
 
 | Pops | She wears |
 |---|---|
-| Townspeople of the West, Japan, Korea, Turkey, Iran, Israel, Southeast Asia and China; Arabs, Africans and the steppe from 1980, half and half with regional dress | the tailored suit. He has the suit of the decade, as the characters do |
-| Workers and farmers of the same peoples | the tailored suit in four plain cloths, a stand-in: there is no frock, overall or later woman's garment yet |
+| Townspeople of the West, Japan, Turkey, Iran, Israel, Southeast Asia and China, Latin America's Indians, the Arctic and Oceania; Koreans by lot with the hanbok until 1979 | the tailored suit. He has the suit of the decade, as the characters do (Chinese under the communists the gown until 1979) |
+| Arab, African and steppe townspeople | dress of their region; from 1980 by lot the tailored suit too |
+| Workers and farmers | where a regional dress applies to him, hers of the same people: East Slavs until 1964, Koreans and Chinese until 1979, Latin Americans, the Arctic, Oceania and villages of Turkey and Iran until 1999, Arabs, Africans, the steppe, South Asia and Latin America's Indians always. Else, or by lot, the tailored suit in four plain cloths, a stand-in: there is no frock, overall or later woman's garment yet |
 | Workers and farmers of Southeast Asia, until 1979 (rural folk 1999) | vanilla's `female_outfit_chinese_01_low`, jacket and trousers |
-| South Asia | vanilla's blouse and skirt with the cloth of the sari (`cwp_pops_sari_cloth`; without it the belly is bare), also where he wears a suit |
+| South Asia, and Hindu and Sikh clergy | vanilla's blouse and skirt with the cloth of the sari (`cwp_pops_sari_cloth`; without it the belly is bare), also where he wears a suit |
 | Africa | vanilla's wrapped dresses without the loincloth `female_outfit_african_common_02` |
-| Soldiers, officers, clergy | the tailored suit in dark cloths; Buddhists the robe and shaven head of a nun |
+| Soldiers, officers, Christian, Jewish and other clergy | the tailored suit in dark cloths. Muslim clergy vanilla's Arab dress, Buddhists the robe and shaven head of a nun |
 
-Vanilla's women's outfits were drawn and judged by picture. Fit for the period: `indian_*` with the top layer, `arabic_*`, `central_asian_*`, `korean_common`, `slavic_01_low` (village, to about 1960), `chinese_01_low`, `african_common_01` and `_03`. Not: `european_common`, `european_agitator`, `working_class`, `polynesian_01_high`, `chinese_01_mid`, `chinese_agitator`. Not seen in the game yet.
+Vanilla's women's outfits were drawn and judged by picture. Fit for the period: `indian_*` with the top layer, `arabic_*`, `central_asian_*`, `korean_common`, `slavic_01_low` (village, to about 1960), `chinese_01_low`, `african_common_01` and `_03`. Not: `european_common`, `european_agitator`, `working_class`, `polynesian_01_high`, `chinese_01_mid`, `chinese_agitator`. Not judged yet, though pops wear them in villages: `south_american_01_low` and `_high`, `circumpolar_01_high`, `korean_low_01`, `polynesian_01_low`. None of this has been seen in the game yet.
 
 **Open**
 
