@@ -10,37 +10,38 @@ common(globals())
 # Places: cm round the body from the middle of the front, or of the back; to the wearer's left more, to the right less; and the height. No fold has
 # its like on the other side: nobody stands evenly.
 FRONT = [
-    # from the shoulder, past the lapel, down to the hem: an open front is one long fall of cloth
-    dict(path=[(14.6, 131.0), (13.4, 121.0), (11.8, 109.0), (11.0, 96.0)], height=0.70, steep=1.0, soft=2.6, grow=0.35, die=0.60),
-    dict(path=[(-13.8, 128.0), (-12.8, 118.0), (-12.0, 106.0), (-12.4, 93.0)], height=0.75, steep=2.6, soft=1.0, grow=0.35, die=0.60),
-    dict(path=[(9.6, 108.0), (9.0, 98.0), (9.4, 86.0), (10.4, 62.0)], height=0.70, steep=1.4, soft=2.4, grow=0.45, die=0.25),
-    dict(path=[(-9.2, 112.0), (-8.8, 101.0), (-9.8, 88.0), (-11.4, 62.0)], height=0.75, steep=2.5, soft=1.3, grow=0.45, die=0.25),
+    # from the shoulder, past the lapel, down to the hem: an open front is one long fall of cloth. No other fold crosses it: where several met, each with
+    # its shade, there was a dark cloud that belonged to none of them
+    dict(path=[(14.8, 131.0), (14.0, 119.0), (12.0, 107.0), (8.8, 95.6)], height=0.94, steep=0.8, soft=1.7, grow=0.30, die=0.60),
+    dict(path=[(9.0, 97.0), (9.0, 90.0), (9.6, 80.0), (10.6, 62.0)], height=0.72, steep=1.4, soft=2.4, grow=0.45, die=0.25, below=98),
+    dict(path=[(-13.8, 128.0), (-13.1, 119.0), (-12.4, 110.0), (-12.7, 99.0)], height=0.60, steep=1.7, soft=0.8, grow=0.30, die=0.60),
+    dict(path=[(-9.0, 99.0), (-9.6, 90.0), (-10.4, 79.0), (-11.6, 62.0)], height=0.76, steep=2.5, soft=1.3, grow=0.45, die=0.25, below=98),
     # the fullness of the chest hangs in front of the arm
-    dict(path=[(17.2, 129.5), (19.0, 121.5), (20.2, 113.0), (19.8, 103.0)], height=0.79, steep=2.8, soft=1.4, grow=0.35, die=0.65),
-    dict(path=[(-18.0, 131.5), (-19.6, 122.5), (-19.8, 113.5), (-18.0, 104.0)], height=0.89, steep=1.3, soft=2.8, grow=0.30, die=0.70),
+    dict(path=[(17.2, 129.5), (18.6, 124.0), (19.6, 118.0), (19.8, 111.0)], height=0.50, steep=2.2, soft=1.1, grow=0.35, die=0.65),
+    dict(path=[(-18.0, 131.5), (-19.4, 125.0), (-20.0, 118.0), (-19.6, 110.0)], height=0.94, steep=1.0, soft=2.2, grow=0.30, die=0.70),
     # from under the arm into the front: the cloth's weight draws it down
-    dict(path=[(20.6, 121.5), (17.4, 113.6), (14.4, 107.4), (11.4, 103.0)], height=0.61, steep=0.8, soft=2.0, grow=0.30, die=0.65),
-    dict(path=[(-21.0, 119.5), (-18.0, 111.0), (-15.2, 104.8), (-12.6, 100.8)], height=0.70, steep=2.0, soft=0.8, grow=0.30, die=0.65),
+    dict(path=[(20.6, 120.5), (18.2, 114.2), (16.2, 110.2), (14.2, 107.6)], height=0.73, steep=0.7, soft=1.6, grow=0.30, die=0.65),
+    dict(path=[(-21.0, 118.5), (-18.8, 111.6), (-16.9, 107.4), (-14.9, 104.6)], height=0.95, steep=1.7, soft=0.7, grow=0.30, die=0.65),
     # the side of the waist
-    dict(path=[(20.5, 104.4), (24.6, 101.8), (29.0, 101.0), (34.0, 102.8)], height=0.66, steep=0.8, soft=2.0, grow=0.40, die=0.55),
-    dict(path=[(-20.0, 101.8), (-24.4, 100.0), (-29.0, 100.4), (-34.0, 103.0)], height=0.66, steep=2.0, soft=0.8, grow=0.40, die=0.55),
+    dict(path=[(20.5, 104.4), (24.6, 101.8), (29.0, 101.0), (34.0, 102.8)], height=0.78, steep=0.8, soft=2.0, grow=0.40, die=0.55),
+    dict(path=[(-20.0, 101.8), (-24.4, 100.0), (-29.0, 100.4), (-34.0, 103.0)], height=0.78, steep=2.0, soft=0.8, grow=0.40, die=0.55),
     # the skirt falls from the hip
-    dict(path=[(19.6, 93.0), (21.4, 85.0), (22.4, 76.0), (22.6, 62.0)], height=0.66, steep=3.0, soft=1.9, grow=0.5, die=0.2),
-    dict(path=[(-20.4, 91.0), (-21.8, 83.0), (-22.4, 75.0), (-22.4, 62.0)], height=0.66, steep=1.8, soft=3.0, grow=0.5, die=0.2),
-    dict(path=[(28.0, 94.0), (29.6, 86.5), (30.4, 77.0), (30.4, 62.0)], height=0.52, steep=2.6, soft=2.0, grow=0.5, die=0.2),
-    dict(path=[(-28.6, 95.0), (-30.2, 86.5), (-31.0, 77.0), (-31.0, 62.0)], height=0.61, steep=2.0, soft=2.8, grow=0.5, die=0.2),
+    dict(path=[(19.6, 93.0), (21.4, 85.0), (22.4, 76.0), (22.6, 62.0)], height=0.78, steep=2.2, soft=1.4, grow=0.5, die=0.2),
+    dict(path=[(-20.4, 91.0), (-21.8, 83.0), (-22.4, 75.0), (-22.4, 62.0)], height=0.78, steep=1.4, soft=2.2, grow=0.5, die=0.2),
+    dict(path=[(28.0, 94.0), (29.6, 86.5), (30.4, 77.0), (30.4, 62.0)], height=0.45, steep=2.6, soft=2.0, grow=0.5, die=0.2),
+    dict(path=[(-28.6, 95.0), (-30.2, 86.5), (-31.0, 77.0), (-31.0, 62.0)], height=0.72, steep=2.0, soft=2.8, grow=0.5, die=0.2),
     # the sleeve's weight pulls at the armhole
-    dict(path=[(20.6, 127.0), (17.0, 121.6), (13.6, 117.4), (10.0, 115.0)], height=0.48, steep=0.8, soft=1.7, grow=0.25, die=0.70),
-    dict(path=[(-20.4, 125.0), (-17.4, 118.0), (-14.6, 113.0), (-11.0, 109.6)], height=0.53, steep=1.7, soft=0.8, grow=0.25, die=0.70),
-    dict(path=[(-19.2, 129.6), (-16.6, 125.4), (-13.8, 122.6), (-10.8, 121.2)], height=0.37, steep=1.5, soft=0.7, grow=0.25, die=0.70),
-    # the waist: it breaks in short slanting folds from the side, which run out before the edge
-    dict(path=[(20.0, 109.4), (16.0, 105.2), (12.0, 102.8), (8.4, 102.6)], height=0.53, steep=0.7, soft=1.8, grow=0.25, die=0.70),
-    dict(path=[(19.4, 101.2), (16.2, 98.0), (12.8, 96.6), (9.2, 97.2)], height=0.44, steep=0.7, soft=1.6, grow=0.25, die=0.70),
-    dict(path=[(-19.8, 106.4), (-16.0, 103.6), (-12.6, 103.0), (-9.0, 104.4)], height=0.51, steep=1.8, soft=0.7, grow=0.25, die=0.70),
-    dict(path=[(-20.2, 99.4), (-16.8, 95.4), (-13.0, 93.6), (-9.8, 94.4)], height=0.48, steep=1.7, soft=0.7, grow=0.25, die=0.70),
+    dict(path=[(20.8, 127.0), (18.6, 122.6), (16.6, 119.6), (14.6, 117.8)], height=0.34, steep=0.7, soft=1.5, grow=0.25, die=0.70),
+    dict(path=[(-20.4, 125.0), (-18.4, 119.4), (-16.6, 115.8), (-14.8, 113.4)], height=0.59, steep=1.5, soft=0.7, grow=0.25, die=0.70),
+    dict(path=[(-19.2, 129.6), (-17.6, 126.4), (-16.0, 124.4), (-14.4, 123.4)], height=0.38, steep=1.3, soft=0.6, grow=0.25, die=0.70),
+    # the waist: it breaks in short slanting folds from the side, which run out before the long fall
+    dict(path=[(20.4, 108.6), (18.0, 104.8), (15.8, 102.4), (13.6, 101.2)], height=0.80, steep=0.7, soft=1.5, grow=0.25, die=0.70),
+    dict(path=[(20.0, 100.6), (17.8, 97.6), (15.8, 96.0), (13.8, 95.6)], height=0.36, steep=0.6, soft=1.4, grow=0.25, die=0.70),
+    dict(path=[(-20.0, 105.2), (-17.8, 101.8), (-15.9, 99.9), (-14.0, 99.2)], height=0.64, steep=1.6, soft=0.7, grow=0.25, die=0.70),
+    dict(path=[(-20.4, 98.0), (-17.6, 94.2), (-15.0, 92.4), (-12.4, 92.4)], height=0.40, steep=1.5, soft=0.7, grow=0.25, die=0.70),
     # drops in the skirt
-    dict(path=[(14.2, 86.0), (15.0, 80.0), (15.6, 74.0), (16.0, 62.0)], height=0.57, steep=0.9, soft=1.9, grow=0.45, die=0.2),
-    dict(path=[(-15.4, 85.4), (-15.8, 79.0), (-16.6, 73.0), (-17.2, 62.0)], height=0.62, steep=1.9, soft=0.9, grow=0.45, die=0.2)]
+    dict(path=[(15.2, 86.0), (15.8, 80.0), (16.3, 74.0), (16.6, 62.0)], height=0.71, steep=0.8, soft=1.6, grow=0.45, die=0.2),
+    dict(path=[(-16.4, 85.4), (-16.9, 79.0), (-17.6, 73.0), (-18.2, 62.0)], height=0.50, steep=1.6, soft=0.8, grow=0.45, die=0.2)]
 BACK = [
     # from the collar over the blades to below the arm
     dict(path=[(4.4, 140.5), (9.0, 134.5), (13.6, 127.5), (17.0, 119.0)], height=0.34, steep=3.2, soft=1.5, grow=0.40, die=0.60),
@@ -83,11 +84,17 @@ def places(J, X):
     return out
 
 
+def faded(x, y, below=None, **k):
+    """One fold. below: it only comes up over the 11 cm under this height; by itself a fold begins at once, and beside the lower button that was a level edge."""
+    t = 1 if below is None else np.clip((below - y) / 11, 0, 1)
+    return fold(np.c_[x, y], **k) * t * t * (3 - 2 * t)              # noqa: F821
+
+
 def trunk(at):
     """All drawn folds at places at (rows, columns, 3): cm from the front's middle, cm from the back's middle, height."""
     S, V, y = np.moveaxis(at, -1, 0).reshape(3, -1)
     h = np.zeros(len(S))
     for folds, x, far in ((FRONT, S, 39.0), (BACK, V, 30.0)):        # far: there they have died away, before they come to where the places jump
         near = np.clip((far - np.abs(x)) / 6, 0, 1)
-        h += near * near * (3 - 2 * near) * sum(fold(np.c_[x, y], **k) for k in folds)      # noqa: F821
+        h += near * near * (3 - 2 * near) * sum(faded(x, y, **k) for k in folds)      # noqa: F821
     return h.reshape(at.shape[:2])

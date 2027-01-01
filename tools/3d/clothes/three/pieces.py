@@ -107,6 +107,7 @@ def tapered(p):
     for Q, n in ((p.P, p.n), p.mesh[:2]):                            # the fine cloth, and the calmer one that the game mesh follows
         Q[low, :p.c0] = (Q[:, :p.c0] * k + (Q - 0.08 * n)[:, p.c0:p.c0 + 1] * (1 - k))[low]
         Q[:p.r0] = Q[:p.r0] * c + (Q - 0.08 * n)[p.r0:p.r0 + 1] * (1 - c)
+        n[p.r0:p.r0 + 3, :p.c0 + 3] = n[p.r0:p.r0 + 3, p.c0 + 3:p.c0 + 4]      # where all its points lie on one spot they have no side of their own: a black nick in the corner
 
 
 def rounded(pieces, wide=0.85, near=1.0, far=3.2):
@@ -144,11 +145,12 @@ def facing(p, deep=0.42):
     i = np.minimum(at.astype(int), a.shape[1] - 2)
     r, f = np.arange(len(a))[:, None], (at - i)[..., None]
     a = a[r, i] * (1 - f) + a[r, i + 1] * f
-    a[0], turned = Q[0, p.c0:p.c0 + wide], p.use[p.r0:, 0].copy()    # here the turned hem ends, and there the turned edge
+    low = np.pad(Q[0, p.c0:], ((0, 1), (0, 0)), mode="edge")         # the turned hem's end, as far round as the row above it
+    a[0], turned = low[i[0]] * (1 - f[0]) + low[i[0] + 1] * f[0], p.use[p.r0:, 0].copy()    # here the turned hem ends, and there the turned edge
     a[turned, 0] = Q[p.r0:, 0][turned]
     a = np.concatenate([np.repeat(a[:, :1], NEAR, 1), a], 1)
     r = p.r[p.r >= p.r0] - p.r0
-    return Piece("facing" + p.name[-2:], "wool", a, grid_normals(a, -p.flip), None, np.r_[0, r[1:]], np.r_[0, NEAR + np.array(FACING) * p.K],      # noqa: F821
+    return Piece("facing" + p.name[-2:], "wool", a, grid_normals(a, -p.flip), None, np.r_[0, r[r > 1]], np.r_[0, NEAR + np.array(FACING) * p.K],      # noqa: F821
                  side=p.side, K=p.K, flip=-p.flip, dense=0.34, turned=turned)
 
 
@@ -164,7 +166,7 @@ def moored(facing, lapel, collar, vest, deep=0.30, behind=0.13):
     wall = np.concatenate([w[u] for w, u in zip(wall, there)])
     wall, y = wall[np.argsort(wall[:, 1])], P[:, NEAR, 1]
     near = np.stack([np.interp(y, wall[:, 1], w) for w in wall.T], 1)
-    k = step((y - wall[0, 1] - 1) / 2)[:, None]                      # noqa: F821
+    k = step((y - wall[0, 1]) / 0.8)[:, None]                        # noqa: F821
     near = P[:, NEAR] + (near - P[:, NEAR]) * k
     f = (np.arange(NEAR) / NEAR)[None, :, None]
     P[:, :NEAR] = near[:, None] * (1 - f) + P[:, NEAR][:, None] * f
@@ -202,7 +204,7 @@ def behind(tie, fronts):
     """The tie lies behind the waistcoat from the start (vest.py)."""
 
 
-def grow(lapel, front, over=18, inside=2):
+def grow(lapel, front, over=18, inside=5):
     """The left lapel starts low and slanted: its first `over` rows run straight from a point on the front's edge to the first full section, turned
     edge and all. Within the roll the front's own turned edge goes on for some lines of the game mesh, or one looks in between the two. (From
     the wide suit, as `settled`.)"""

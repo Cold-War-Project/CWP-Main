@@ -66,14 +66,16 @@ def trunk_folds(J, X, ease=0.045, end=0.15, bend_=25.0, give=0.3, keep=0.5, pull
     long = (ease * (0.25 + waist) * step((136 - y) / 10) + waist_ * np.exp(-((y - 106) / 9) ** 2)) * (1 - 0.8 * edge)      # noqa: F821
     canvas = 1 + canvas_ * front * step((y - 98) / 10) * step((14 - np.abs(x)) / 5) + 2 * edge      # noqa: F821
     d = bend.worn_trunk(J, X, way, held, (lo, hi), W, (0.4 * ease * waist, long), FLEX, bend=bend_, stiff=canvas, give=give, keep=keep, pull=pull, soft=soft) - X      # noqa: F821
-    # nothing holds an open front at the waist: what arms and hat left there were level waves, and stripes aslant down to the hem
-    d = d * (1 - 0.8 * edge[:, None]) * (1 - front * step((23 - np.abs(x)) / 6) * (0.60 * step((122 - y) / 9) + 0.15 * step((100 - y) / 12)))[:, None]      # noqa: F821
+    # nothing holds an open front at the waist: what arms and hat left there were level waves, and stripes aslant down to the hem. Where they crossed the
+    # drawn folds each crossing was a dark cloud. It fades in round the side: cut off there it tore the cloth down the whole side seam
+    d = d * (1 - 0.8 * edge[:, None]) * (1 - step((-3 - z) / 6) * step((26 - np.abs(x)) / 7) * (0.85 * step((126 - y) / 9) + 0.10 * step((100 - y) / 12)))[:, None]      # noqa: F821
     return X + unbanded(J, X, d)
 
 
-def unbanded(J, X, d, at=(112, 134), wide=3.2):
+def unbanded(J, X, d, at=(112, 140), wide=3.2):
     """The worn trunk's offsets d without the creases that run level from armhole to armhole: crossed arms pull the back taut there like a band, and
-    what was left of it was one straight line. at: between these heights the back is evened out up and down; wide: over so many cm."""
+    what was left of it was one straight line. at: between these heights the back is evened out up and down, and
+    past the blades too: half of the crease that the raised right arm leaves at 130 cm on the left stood there as a line; wide: over so many cm."""
     d, k = d.copy(), J.h.nf + J.h.ns
     a, b = (np.r_[J.g[s]["low"][:, k:], J.g[s]["back"][1:]] for s in (1, -1))
     g = np.c_[a, b[:, -2::-1]]                                       # the whole back, from side seam or armhole to the other one

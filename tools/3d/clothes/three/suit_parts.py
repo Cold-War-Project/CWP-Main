@@ -54,20 +54,24 @@ def flap_row(t, high=5.4, r=2.2, share=0.45):
 
 
 def shirt_front(d=None):
-    """The front of the shirt, as far as the waistcoat's opening shows it and a hand's breadth further on both sides. It is made before the waistcoat,
-    which lies on it."""
-    from scipy.ndimage import gaussian_filter, gaussian_filter1d
+    """The front of the shirt, as far as the waistcoat's opening shows it and a hand's breadth further on both sides, at the top over the shoulders' round front:
+    with a raised arm one looks in there past the collar, and saw skin. It is made before the waistcoat, which lies on it."""
+    from scipy.ndimage import gaussian_filter, gaussian_filter1d, minimum_filter
     u, v = np.meshgrid(np.linspace(-1, 1, 97), np.linspace(0, 1, 100))
     high = 145 - SHIRT_LOW
-    X = u * np.minimum(4.2 + vest.v_edge(SHIRT_LOW + v * high), 10.6)
-    Y = SHIRT_LOW + v * (high - 0.55 * np.clip(np.abs(X) - 7, 0, None))
+    X = u * (np.minimum(4.2 + vest.v_edge(SHIRT_LOW + v * high), 10.6) + 7.9 * step((SHIRT_LOW + v * high - 132) / 6))      # noqa: F821
+    Y = SHIRT_LOW + v * (high - 0.55 * np.clip(np.abs(X) - 7, 0, 3.6) - 0.12 * np.clip(np.abs(X) - 10.6, 0, None) - 0.3 * np.clip(np.abs(X) - 15.5, 0, None))
     Z = gaussian_filter1d(shirt_depth(X, Y), 5, axis=0, mode="nearest") + 0.25 * step((130 - Y) / 10)      # noqa: F821
     # long soft folds hanging from the collar points to where the waistcoat holds them
     for x0, y0, x1, y1, w, h in ((3.6, 137, 2.3, 120, 0.9, 0.16), (5.3, 139, 4.2, 124, 1.0, 0.20), (-3.3, 137, -2.0, 119, 0.9, 0.18), (-5.5, 139, -4.0, 125, 1.0, 0.18)):
         t = np.clip((y0 - Y) / (y0 - y1), 0, 1)
         c = x0 + (x1 - x0) * t
         Z -= h * np.sin(np.pi * t) ** 0.7 * np.exp(-((X - c) / w) ** 2)
-    over = np.minimum(Z, skin_depth(X, Y) - 0.6)                     # noqa: F821  in front of the skin
+    skin = skin_depth(X, Y)                                          # noqa: F821
+    across = minimum_filter(skin, (9, 17), mode="nearest")           # between chest and shoulder the body has a hollow: cloth goes straight across
+    k = step((np.abs(X) - 8.5) / 2.5) * step((Y - 130) / 4)          # noqa: F821
+    across = np.minimum(across, -5.0)                                # past the shoulder's top there is none, and the corner went through to the back
+    over = np.minimum(Z, skin * (1 - k) + across * k - 0.6 + 0.2 * k)      # in front of the skin
     Z = np.where(np.abs(X) > 4.5, Z + gaussian_filter(over - Z, 2.0), Z)
     return np.stack([X, Y, Z], -1)
 

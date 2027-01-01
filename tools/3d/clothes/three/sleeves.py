@@ -29,25 +29,25 @@ common(globals(), lines=[
 GAIN = 0.65
 ROUND = 0.105                                                        # cm a degree
 # Long soft folds that the simulation does not give, (degrees round the arm, cm along it): what falls from the shoulder outside on the upper arm, without
-# which it was round and smooth, and what the bent elbow (-90, 25) has pulled, which shows when the arms are crossed.
+# which it was round and smooth, and what the bent elbow (-90, 25) has pulled, which shows when the arms are crossed. None crosses another, and none bends sharply (on the inner side of a bend its height jumps, a nick in the cloth): where four met
+# beside the hand of a crossed arm they were rings like a fingerprint, and at the elbow each crossing closed a small cell.
 LONG = {1: [
-            dict(path=[(-130, 18.0), (-104, 20.0), (-80, 24.0), (-60, 28.0)], height=0.49, steep=0.6, soft=1.6, grow=0.25, die=0.70),
-            dict(path=[(40, 16.0), (16, 19.0), (-10, 21.0), (-36, 21.5)], height=0.45, steep=0.7, soft=1.6, grow=0.30, die=0.70),
-            dict(path=[(66, 5.0), (44, 10.0), (14, 15.0), (-26, 19.0)], height=0.49, steep=1.0, soft=2.8, grow=0.35, die=0.65),
-            dict(path=[(-100, 8.5), (-74, 12.5), (-46, 16.5), (-14, 20.5)], height=0.48, steep=2.6, soft=1.0, grow=0.40, die=0.60),
-            dict(path=[(22, 4.5), (6, 8.5), (-16, 12.0), (-44, 14.5)], height=0.30, steep=0.9, soft=2.2, grow=0.40, die=0.60),
-            dict(path=[(-84, 25.5), (-50, 28.5), (-18, 33.0), (4, 39.5)], height=0.47, steep=0.7, soft=1.9, grow=0.22, die=0.78),
-            dict(path=[(-74, 22.5), (-44, 21.0), (-18, 17.5), (-4, 13.5)], height=0.42, steep=0.6, soft=1.6, grow=0.25, die=0.75),
-            dict(path=[(-104, 27.5), (-84, 32.0), (-64, 37.0), (-52, 42.0)], height=0.31, steep=0.6, soft=1.5, grow=0.25, die=0.75)],
+            dict(path=[(-134, 17.5), (-116, 18.5), (-98, 20.0), (-80, 21.5)], height=0.62, steep=1.0, soft=1.9, grow=0.55, die=0.70),
+            dict(path=[(66, 5.0), (46, 9.0), (22, 12.5), (-6, 14.5)], height=0.46, steep=1.0, soft=2.8, grow=0.35, die=0.65),
+            dict(path=[(-100, 8.5), (-78, 12.0), (-58, 15.0), (-38, 17.0)], height=0.80, steep=2.6, soft=1.0, grow=0.40, die=0.60),
+            dict(path=[(-84, 25.5), (-50, 28.5), (-18, 32.0), (4, 36.5)], height=0.74, steep=0.9, soft=2.4, grow=0.22, die=0.78),
+            # across the arm, few and uneven, as on the game's coats
+            dict(path=[(112, 15.5), (72, 17.5), (30, 20.5), (-8, 22.0)], height=0.72, steep=0.8, soft=2.1, grow=0.25, die=0.65),
+            dict(path=[(118, 23.5), (82, 25.0), (46, 28.0), (16, 30.0)], height=0.86, steep=0.9, soft=2.4, grow=0.25, die=0.65),
+            dict(path=[(112, 33.5), (82, 34.5), (54, 37.0), (34, 39.0)], height=0.50, steep=0.8, soft=2.0, grow=0.30, die=0.60)],
         -1: [
-             dict(path=[(-126, 21.0), (-100, 22.0), (-76, 19.5), (-58, 15.0)], height=0.51, steep=1.6, soft=0.6, grow=0.25, die=0.70),
-             dict(path=[(48, 17.5), (22, 19.0), (-4, 22.0), (-28, 25.0)], height=0.41, steep=0.7, soft=1.6, grow=0.30, die=0.70),
-             dict(path=[(72, 7.0), (42, 11.5), (8, 15.0), (-32, 17.5)], height=0.50, steep=2.6, soft=1.0, grow=0.35, die=0.65),
-             dict(path=[(-92, 6.0), (-80, 11.0), (-60, 16.0), (-34, 20.0)], height=0.47, steep=1.0, soft=2.8, grow=0.40, die=0.60),
-             dict(path=[(-18, 3.5), (-6, 8.0), (12, 12.0), (38, 15.0)], height=0.29, steep=2.2, soft=0.9, grow=0.40, die=0.60),
-             dict(path=[(-78, 24.5), (-42, 26.5), (-6, 31.0), (20, 37.0)], height=0.57, steep=0.7, soft=2.0, grow=0.22, die=0.78),
-             dict(path=[(-98, 26.5), (-72, 30.5), (-46, 35.5), (-28, 41.0)], height=0.37, steep=0.6, soft=1.6, grow=0.25, die=0.75),
-             dict(path=[(-86, 22.5), (-62, 19.0), (-46, 15.0), (-40, 10.5)], height=0.35, steep=1.5, soft=0.6, grow=0.25, die=0.75)]}
+             dict(path=[(-128, 20.0), (-102, 20.5), (-78, 19.0), (-56, 16.5)], height=0.62, steep=1.9, soft=1.0, grow=0.55, die=0.70),
+             dict(path=[(72, 7.0), (45, 9.6), (18, 12.0), (-10, 14.2)], height=0.50, steep=2.6, soft=1.0, grow=0.35, die=0.65),
+             dict(path=[(-94, 5.0), (-78, 7.2), (-62, 9.4), (-46, 11.6)], height=0.58, steep=1.0, soft=2.8, grow=0.40, die=0.60),
+             dict(path=[(-78, 24.5), (-42, 26.5), (-6, 30.0), (20, 34.5)], height=0.84, steep=0.9, soft=2.4, grow=0.22, die=0.78),
+             dict(path=[(108, 17.5), (70, 19.5), (30, 19.5), (-10, 18.0)], height=0.62, steep=2.1, soft=0.8, grow=0.25, die=0.65),
+             dict(path=[(118, 25.5), (80, 27.5), (40, 26.5), (4, 24.0)], height=0.90, steep=0.9, soft=2.4, grow=0.25, die=0.65),
+             dict(path=[(114, 36.0), (90, 37.0), (66, 38.2), (42, 39.6)], height=0.52, steep=0.8, soft=2.0, grow=0.30, die=0.60)]}
 
 
 def eased(d, much, size, least=0.0):
@@ -99,6 +99,10 @@ def folded(J, X, P, N, s, k=2):
     d = eased(d, between(a, -165, -20, 25) * between(t, 9, 37, 4), (0.8, 7.0))
     # in the crook small crumbs lay between the creases
     d = eased(d, between(a, 25, 165, 25) * between(t, 15, 33, 3), (1.5, 1.7), 0.09)
+    # from above the elbow to the middle of the forearm the creases crossed in a net of small cells, which looked like wet satin: the large ones across the arm stay
+    d = eased(d, between(a, -120, 110, 30) * between(t, 15, 42, 4), (1.3, 3.6), 0.05)
+    # and an upright ridge broke the crease at the elbow into two such cells: evened out round the arm it goes through
+    d = eased(d, between(a, -75, 135, 30) * between(t, 15, 36, 4), (0.9, 7.0))
     at = np.c_[(a * ROUND).ravel(), t.ravel()]
     h = sum(fold(at, **dict(f, path=[(x * ROUND, y) for x, y in f["path"]])) for f in LONG[s]).reshape(t.shape)
     d += (h * step((t - 2.5) / 4))[..., None] * N[::k, ::k]          # noqa: F821

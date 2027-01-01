@@ -33,21 +33,17 @@ R_BUTTON = 0.78
 # The pockets' welts: the lower corner next to the middle, the one further out, how high; on both sides.
 WELTS = ((3.3, 96.9), (12.6, 98.2), 2.0), ((3.5, 112.3), (11.2, 113.3), 1.9)
 # What a worn waistcoat shows: short pulls from button to button, a soft bow over the belly where he sits down, the cloth's fall from the arm.
-FOLDS = [dict(path=[(0.9, 112.2), (3.6, 113.4), (7.4, 115.4), (11.8, 118.6)], height=0.43, steep=0.7, soft=1.5, grow=0.22, die=0.7),
-         dict(path=[(1.0, 107.8), (4.2, 107.3), (8.4, 107.9), (13.0, 110.0)], height=0.17, steep=0.6, soft=1.4, grow=0.22, die=0.7),
-         dict(path=[(0.9, 103.2), (3.8, 102.0), (7.6, 101.6), (12.4, 102.6)], height=0.53, steep=0.6, soft=1.3, grow=0.22, die=0.7),
-         dict(path=[(0.9, 98.8), (3.2, 97.2), (6.2, 94.9), (9.6, 93.0)], height=0.18, steep=0.6, soft=1.4, grow=0.25, die=0.7),
-         dict(path=[(-1.9, 116.6), (-4.4, 118.3), (-7.4, 121.2), (-10.4, 125.2)], height=0.38, steep=1.5, soft=0.7, grow=0.25, die=0.7),
-         dict(path=[(-1.9, 107.6), (-4.8, 108.8), (-8.6, 109.3), (-13.0, 108.6)], height=0.17, steep=1.3, soft=0.6, grow=0.25, die=0.7),
-         dict(path=[(-1.9, 103.0), (-4.6, 101.4), (-8.4, 100.5), (-13.0, 101.0)], height=0.52, steep=0.6, soft=1.4, grow=0.22, die=0.7),
-         dict(path=[(-1.9, 98.6), (-4.4, 98.0), (-7.8, 96.4), (-11.0, 94.0)], height=0.24, steep=0.6, soft=1.4, grow=0.25, die=0.7),
-         dict(path=[(2.6, 127.0), (4.6, 122.4), (6.6, 118.4), (8.2, 114.8)], height=0.35, steep=0.8, soft=1.7, grow=0.35, die=0.65),
-         dict(path=[(-3.2, 129.0), (-5.0, 124.6), (-6.2, 120.2), (-6.9, 116.0)], height=0.29, steep=1.7, soft=0.8, grow=0.35, die=0.65),
+FOLDS = [dict(path=[(0.9, 112.2), (3.6, 113.6), (7.4, 116.2), (11.8, 120.4)], height=0.34, steep=0.7, soft=1.5, grow=0.22, die=0.7),
+         dict(path=[(1.0, 107.8), (4.2, 107.0), (8.4, 107.2), (13.0, 109.0)], height=0.26, steep=0.6, soft=1.6, grow=0.30, die=0.65),
+         dict(path=[(0.9, 103.4), (3.8, 101.8), (7.6, 100.6), (12.4, 100.8)], height=0.35, steep=0.6, soft=1.3, grow=0.22, die=0.7),
+         dict(path=[(0.9, 98.8), (3.2, 96.8), (6.2, 94.1), (9.6, 91.8)], height=0.18, steep=0.6, soft=1.4, grow=0.25, die=0.7),
+         dict(path=[(-1.9, 116.6), (-4.4, 118.6), (-7.4, 122.0), (-10.4, 126.6)], height=0.38, steep=1.5, soft=0.7, grow=0.25, die=0.7),
+         dict(path=[(-1.9, 103.0), (-4.2, 104.2), (-7.6, 104.6), (-12.4, 103.4)], height=0.24, steep=1.5, soft=0.6, grow=0.22, die=0.7),
+         dict(path=[(-1.9, 98.8), (-4.6, 97.6), (-8.0, 97.8), (-12.6, 99.8)], height=0.36, steep=0.6, soft=1.5, grow=0.25, die=0.7),
+         dict(path=[(2.6, 127.0), (4.6, 122.4), (6.6, 118.4), (8.2, 114.8)], height=0.30, steep=0.8, soft=1.7, grow=0.35, die=0.65),
+         dict(path=[(-3.2, 129.0), (-5.0, 124.6), (-6.2, 120.2), (-6.9, 116.0)], height=0.33, steep=1.7, soft=0.8, grow=0.35, die=0.65),
          # short ones between the buttons, and from under the arm
-         dict(path=[(1.0, 110.4), (2.8, 109.8), (5.0, 110.2), (7.2, 111.4)], height=0.11, steep=0.5, soft=0.9, grow=0.25, die=0.7),
-         dict(path=[(1.0, 101.2), (3.0, 100.0), (5.4, 99.2), (8.0, 99.2)], height=0.28, steep=0.5, soft=1.0, grow=0.25, die=0.7),
-         dict(path=[(-1.9, 112.2), (-3.8, 112.9), (-6.0, 114.4), (-8.4, 117.0)], height=0.30, steep=1.0, soft=0.5, grow=0.25, die=0.7),
-         dict(path=[(-1.9, 105.4), (-3.6, 104.9), (-5.8, 105.2), (-8.6, 106.0)], height=0.07, steep=0.5, soft=0.9, grow=0.25, die=0.7)]
+         dict(path=[(-1.9, 112.2), (-3.8, 113.0), (-6.0, 114.8), (-8.4, 117.8)], height=0.24, steep=1.0, soft=0.5, grow=0.25, die=0.7)]
 
 
 def v_edge(y):

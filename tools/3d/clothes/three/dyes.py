@@ -16,7 +16,7 @@ common(globals())
 
 # The common worsted's nap stood out wherever light came from the side, as pale specks on dark cloth, and on light cloth the edge of the shade was
 # furry: a lower one for all, and nothing of metal in it
-SMOOTH, NAP_HEIGHT, MATTER, GLOSS = "cwp_wool_three_worsted", 0.40, 0.14, 0.5
+SMOOTH, SMOOTH_NAP, MATTER, GLOSS = "cwp_wool_three_worsted", "cwp_wool_sharkskin", 0.14, 0.5      # the second: the common file with the low nap
 # The common silk throws so much light back that a fold of the tie, seen from the side, had a pale stripe down its whole length: these are duller
 SILKS, DULL = "cwp_silk_three_", (1.0, 0.10, 0.60, 0.66)            # the second list: of no account, gloss, metal, roughness
 GLEN = "cwp_wool_three_glen"                                         # the common check, smooth
@@ -50,12 +50,8 @@ SETS = [("rib", "poplin", 6), ("dots", "poplin", 3), ("club", "poplin", 2), ("ne
 
 
 def smooth(folder):
-    """The common worsted with a lower nap."""
-    h, size, props = worsted()                                       # noqa: F821
-    d = 2 * size / N                                                 # noqa: F821
-    gx, gy = ((np.roll(h, -1, a) - np.roll(h, 1, a)) * NAP_HEIGHT / d for a in (1, 0))
-    k = 1 / np.sqrt(1 + gx ** 2 + gy ** 2)
-    dds.save(str(folder / (SMOOTH + "_normal.dds")), np.stack([-gx * k, -gx * k, np.ones_like(h), gy * k], -1) * 127.5 + 127.5, "DXT5")      # noqa: F821
+    """What light does on the common worsted with its low nap (SMOOTH_NAP)."""
+    _, _, props = worsted()                                          # noqa: F821
     dds.save(str(folder / (SMOOTH + "_properties.dds")), (props * [1, GLOSS, 0, 1] + [0, 0, 0, MATTER]) * 255, "DXT5")      # noqa: F821
 
 
@@ -108,7 +104,7 @@ def variations():
     t += "# r = wool, g = tie, b = shirt, a = white, not worn here; one row of the palette is one combination of all.\n"
     for name, colours in ((SMOOTH, FOLDER + "/cwp_silk_rib"), (GLEN, FOLDER + "/cwp_wool_glen"), (CHALK, f"{HOME}/{CHALK}")):      # noqa: F821
         t += f'\npattern_textures = {{\n\tname = "{name}"\n\tcolormask = "{colours}_masks.dds"\n'
-        t += f'\tnormal = "{HOME}/{SMOOTH}_normal.dds"\n\tproperties = "{HOME}/{SMOOTH}_properties.dds"\n}}\n'
+        t += f'\tnormal = "{FOLDER}/{SMOOTH_NAP}_normal.dds"\n\tproperties = "{HOME}/{SMOOTH}_properties.dds"\n}}\n'
     for tie in dict.fromkeys(s[0] for s in SETS):
         figure, weave, _ = OWN["cwp_silk_" + tie]                    # noqa: F821
         t += f'\npattern_textures = {{\n\tname = "{SILKS}{tie}"\n\tcolormask = "{FOLDER}/cwp_{figure}_masks.dds"\n'      # noqa: F821

@@ -29,7 +29,7 @@ APART = 0.35                                                         # so far th
 LOOSE = dict(gaunt=0.30, thin=0.30, fat=0.7, infant=0.6, thick=0.15, old=0.35)               # cm
 UNDER = dict(fat=0.7, infant=0.5, old=0.4, thick=0.3)               # cm
 INWARD = dict(fat=(3.0, 80), thick=(0.8, 80), infant=(5.0, 85))        # cm, and round which height
-FILLED = dict(fat=0.8, infant=0.8, thick=0.3, old=0.2)               # so much of the folds over the belly goes; two builds together add up
+FILLED = dict(fat=0.35, infant=0.35, thick=0.15, old=0.1)               # so much of the folds over the belly goes; two builds together add up
 PAIRS = [dict(zip(two, much)) for two in (("fat", "old"), ("thick", "fat"), ("old", "gaunt"), ("thin", "old"), ("infant", "thick")) for much in ((0.7, 0.7), (1, 1))]      # body shapes that come together
 WORKERS = 2                                                          # searches for the texture layout side by side
 
@@ -73,7 +73,7 @@ def turned_under(p, rc):
     if p.name.startswith("sleeve"):
         return r > len(p.P) - 3
     if not hasattr(p, "core"):
-        return (c < p.c0 - e) | (r < p.r0 - e) if p.name == "front_l" else np.zeros(r.shape, bool)      # its edge and its hem
+        return (c < p.c0 - e) | (r < p.r0 - e) if p.name.startswith("front") else np.zeros(r.shape, bool)      # its edge and its hem
     return (r < p.r0 - e) | (c < p.c0 - e) | (r > p.r0 + p.core[0] - 1 + e) | (c > p.c0 + p.core[1] - 1 + e)
 
 
@@ -96,7 +96,12 @@ def build(pieces, J, X):
     join(parts, pieces)                                              # noqa: F821
     whole = [i for i, p in enumerate(pieces) if p.kind != "button"]
     settle([parts[i] for i in whole], [pieces[i] for i in whole])    # noqa: F821
-    charts(parts, pieces)                                            # noqa: F821
+    lined(parts, pieces)
+    broader(parts, pieces)
+    for d, p in zip(parts, pieces):                                  # in the corner of edge and hem all rows lie on one spot: counted as the hem's inside, it painted the outside black
+        if p.name.startswith("front"):
+            r, c = d["rc"].T
+            d["rc"][:, 0] = np.where((r < p.r0) & (c <= p.c0), p.r0, r)
     show = [~(p.at(p.hide[..., None].astype(float), *d["rc"].T)[:, 0] > 0.5)[d["tri"]].all(1) for d, p in zip(parts, pieces)]
     dens = [p.dense for p in pieces]                                 # texture: more room where the camera looks
     scale, place = pack([d["flat"] * k for d, k in zip(parts, dens)], [d["tri"][s] for d, s in zip(parts, show)])
@@ -145,6 +150,57 @@ def seen(G, show):
     G["seam"] = np.unique(G["seam"], return_inverse=True)[1].ravel()
     G["tri"] = inv.reshape(-1, 3)
     return G
+
+
+def lined(parts, pieces, deep=0.35, over=0.7, below=92):
+    """Settled by itself, a facing of few points came to lie in the folds of its front instead of behind them, and its foot ended above the turned hem, so
+    that one saw the background between the two. Below the waist it goes behind the front again, and its border in between front and turned edge, `over`
+    of the way from the end of the turned edge to the fold."""
+    of = {p.name: (d, p) for d, p in zip(parts, pieces)}
+    for s in "lr":
+        (f, p), (d, _) = of["front_" + s], of["facing_" + s]
+        (r, c), t, P = f["rc"].T, f["tri"], f["P"]
+        plain = (r >= p.r0) & (c >= p.c0)
+        low = (r == 0) & (c <= np.unique(c[r > 0])[3])               # the turned hem's corner hung out below the slanting edge, a black nick in it
+        out = unit(f["N"][(c == p.c0) & (r == np.unique(r)[2])][0])      # noqa: F821
+        P[low] += np.array([0, 0.28, 0]) - 0.15 * out
+        q, low, (i, j) = d["P"], step((below - d["P"][:, 1]) / 4)[:, None], d["rc"].T      # noqa: F821
+        corner, share, _ = onto(q, P, t[plain[t].all(1)])            # noqa: F821
+        foot, n = (P[corner] * share[..., None]).sum(1), unit((f["N"][corner] * share[..., None]).sum(1))      # noqa: F821
+        gone = np.maximum(((q - foot) * n).sum(1) + deep, 0)[:, None]
+        rim = (i == 0) | (j == 0)
+        d["N"] = unit(d["N"] * (1 - low) - n * low)                # noqa: F821
+        q = q - n * gone * low * ~rim[:, None]
+        edges = np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0)
+
+        def nearest(q, line):
+            e = edges[line[edges].all(1)]
+            a, b = P[e[:, 0]], P[e[:, 1]] - P[e[:, 0]]
+            k = np.clip(((q[:, None] - a) * b).sum(-1) / np.maximum((b * b).sum(-1), 1e-9), 0, 1)
+            at = a + k[..., None] * b
+            far = np.linalg.norm(at - q[:, None], axis=2)
+            return at[np.arange(len(q)), far.argmin(1)], far.min(1)
+
+        end, far = nearest(q, (r == r.min()) | (c == c.min()))       # where the turned hem and the turned edge end
+        fold, _ = nearest(end, ((r == np.unique(r)[1]) & (c > 0)) | ((c == np.unique(c)[1]) & (r > 0)))      # the lines next to them
+        end[(i == 0) & (j == 0)] = fold[(i == 0) & (j == 0)] = P[(r == 0) & (c == 0)][0] - 0.12 * out      # the corner of the two
+        to = end + (fold - end) * over
+        d["P"] = q + (to - q) * (rim & (far < 2.5))[:, None] * low
+
+
+def broader(parts, pieces, much=2.6):
+    """The layout, with more room for the turned edge of an open front, which one sees: its rounding was a strip less than a texel wide, and by how the
+    rest happened to lie it got teeth and dark dashes. For the layout alone it is so much broader than in truth."""
+    true = [d["P"] for d in parts]
+    for d, p in zip(parts, pieces):
+        if p.name.startswith("front"):
+            r, c = d["rc"].T
+            edge = np.stack([np.interp(r, np.arange(len(p.P)), np.nan_to_num(p.P[:, p.c0, k])) for k in range(3)], 1)
+            k = 1 + (much - 1) * step((edge[:, 1:2] - 73) / 4)          # noqa: F821  not at the hem, whose own turned edge lies there
+            d["P"] = np.where((c < p.c0)[:, None], edge + (d["P"] - edge) * k, d["P"])
+    charts(parts, pieces)                                            # noqa: F821
+    for d, P in zip(parts, true):
+        d["P"] = P
 
 
 def pack(charts, tris, seeds=range(16)):
@@ -226,6 +282,8 @@ def on_the_cloth(G, W, name):
     m = name == "shirt_front"
     k = tucked(V[m])
     W[m] = W[m] * (1 - k) + ride(onto(V[m], V, part("vest_l", "vest_r")), W) * k      # noqa: F821
+    k = step((np.abs(V[m, 0]) - 10.6) / 3)[:, None]                  # noqa: F821  past the waistcoat's shoulder with the jacket over it
+    W[m] = W[m] * (1 - k) + ride(onto(V[m], V, part("front_l", "front_r")), W) * k      # noqa: F821
     x, y, z = V.T                                                    # the seam of the trousers' seat goes with the jacket over it: it came out when a leg stood back
     k = starts(name, "trousers") * step((y - 76) / 5) * step((6 - np.abs(x)) / 4) * step(z / 6)      # noqa: F821
     m = k > 0
@@ -321,20 +379,25 @@ def order(G, name, q, n, key):
         tri, coat = G["tri"], np.isin(name, ("vest_l", "vest_r"))
         y, z = G["stand"][:, 1:].T
         low = starts(name, "shirt_front", "tie_blade") | starts(name, "trousers") & (y > 84) & (z < 2)
+        beside, near = np.arange(len(q)), step((y - 92) / 6)         # noqa: F821  the turned edge of an open front looks sideways: lifted along its own normal it was thrown across the waistcoat, so it goes with the cloth beside it
+        for f in ("front_l", "front_r"):
+            m, c = name == f, G["rc"][:, 1]
+            edge, cloth = np.flatnonzero(m & (c <= 5)), np.flatnonzero(m & (c > 5))
+            beside[edge] = cloth[cKDTree(G["stand"][cloth]).query(G["stand"][edge])[1]]
         G["order"], past = [], step((np.abs(G["stand"][:, 0]) - border(y) - 2) / 2.5)      # noqa: F821
         for upper, lower in ((coat, low), (np.isin(name, TRUNK), coat)):
             up, T, down, L = np.where(upper)[0], tri[upper[tri[:, 0]]], np.where(lower)[0], tri[lower[tri[:, 0]]]
-            G["order"].append((up, T, down, L, cast(q[up] + 2 * n[up], -n[up], q, L, 6.0) - 2, cast(q[down], n[down], q, T, 6.0), onto(q[down], q, T)[0], past * (lower is coat)))      # noqa: F821
+            G["order"].append((up, T, down, L, cast(q[up] + 2 * n[up], -n[up], q, L, 6.0) - 2, cast(q[down], n[down], q, T, 6.0), onto(q[down], q, T)[0], past * (lower is coat), (beside, near * (beside != np.arange(len(q))))))      # noqa: F821
     return G["order"]
 
 
 def raised(at, P, n, key, A, apart=APART):
     """Offsets that lift an outer layer of `order` where points P have an inner one closer under it than on the plain build, and closer than `apart`.
     Where nobody sees the inner one it gives way instead."""
-    up, T, down, L, was, rise, t, past = at
+    up, T, down, L, was, rise, t, past, (beside, edge) = at
     need = np.zeros(len(P))
     now = cast(P[up] + 5 * n[up], -n[up], P, L, 9.0) - 5             # noqa: F821  below 0: it has come through
-    need[up] = np.where((was < 3) & (now < 3.9), np.clip(np.minimum(was, apart) - now, 0, 5), 0) * (1 - past[up])
+    need[up] = np.where((was < 3) & (now < 3.9), np.clip(np.minimum(was, apart) - now, 0, 5), 0) * (1 - past[up]) * (1 - edge[up])
     now = cast(P[down] - 5 * n[down], n[down], P, T, 11.0) - 5       # noqa: F821
     lack = np.where((rise < 3) & (now < 5.9), np.clip(np.minimum(rise, apart) - now, 0, 5), 0)
     np.maximum.at(need, t.ravel(), np.repeat(lack * (1 - past[down]), 3))
@@ -347,7 +410,8 @@ def raised(at, P, n, key, A, apart=APART):
     on[up] = True
     w = w[key] * on
     w[down] -= 1.1 * lack * past[down]
-    return n * w[:, None]
+    d = n * w[:, None]
+    return d + (d[beside] - d) * edge[:, None]
 
 
 def layered(G, name, q, d, n, key, A):
@@ -444,6 +508,13 @@ def shapes(G, pieces):
     sewn = [(m, onto(q[m], q, base)) for m, base in borders(G, name)]      # noqa: F821
     discs = [(name == n, onto(q[name == n], q, tri[np.isin(name[tri[:, 0]], base)])) for n, base in BUTTONS]      # noqa: F821
     x, y, z = G["stand"].T
+    wide = np.flatnonzero((name == "shirt_front") & (np.abs(G["stand"][:, 0]) > 10.6))      # the shirt past the opening is as stout as the jacket over it, or it comes through
+    over = onto(q[wide], q, tri[starts(name[tri[:, 0]], "front")])   # noqa: F821
+    share = step((np.abs(G["stand"][wide, 0]) - 10.6) / 3)[:, None]  # noqa: F821
+    feet = []                                                        # below the waist a facing's border stays at the edge and hem of its front
+    for s in "lr":
+        m = np.flatnonzero((name == "facing_" + s) & (y < 90) & ((G["rc"][:, 0] == 0) | (G["rc"][:, 1] == 0)))
+        feet.append((m, onto(q[m], q, tri[name[tri[:, 0]] == "front_" + s])))      # noqa: F821
     thigh = starts(name, "trousers") * step((y - 68) / 9) * step(-z / 6)      # noqa: F821
     A = smoother(key, tri)                                           # noqa: F821
     together(G, name, q, N0, key, A)                # noqa: F821
@@ -457,11 +528,16 @@ def shapes(G, pieces):
             P[m] = q[m] + stiff(q[m], ride(at, P) - ride(at, q))
         if s in LOOSE:                                               # round a stout man's side the jacket bends more than a flap of few triangles can: it bit through its far end
             P += N0 * (LOOSE[s] * starts(name, "flap") * step((np.abs(x) - 13) / 5))[:, None]      # noqa: F821
+        P[wide] += (q[wide] + ride(over, P) - ride(over, q) - P[wide]) * share
+        if s == "fat":                                               # with crossed arms its corner came out at the shoulder
+            P[wide] -= N0[wide] * 0.8 * step((np.abs(G["stand"][wide, 0]) - 13.5) / 3)[:, None]      # noqa: F821
         if s in UNDER:                                               # the waistcoat's far end, which nobody sees, stays well under the jacket
             P -= N0 * (UNDER[s] * np.isin(name, ("vest_l", "vest_r")) * step((np.abs(x) - border(y) - 2.5) / 3.5))[:, None]      # noqa: F821
         if s in INWARD:                                              # the hanging hand goes through the skirt of a stout man; between skirt and thigh one saw its fingers
             on = starts(name, "facing")
             P[on] += (N0 * (INWARD[s][0] * np.exp(-((y - INWARD[s][1]) / 9) ** 4) * step((np.abs(x) - 9) / 5))[:, None])[on]      # noqa: F821
+        for m, at in feet:
+            P[m] = q[m] + ride(at, P) - ride(at, q)
         G["shapes"][s] = (P, unit(G["n"] + vertex_normals(P, tri, key) - N0))      # noqa: F821
 
 

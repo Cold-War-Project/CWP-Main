@@ -21,7 +21,7 @@ FORM = 0.36
 MOST = 0.42                                                          # so much lighter at most: beside the armpit and on the upper arm steep folds shone as if wet
 
 common(globals(), DART=((12.4, 122.6), (12.2, 108.0), (12.6, 93.5)), LAPEL_HOLE=LAPEL_HOLE, INSIDE=(0, 0), SOFT=0.26,
-       DRAWN=dict(fine=3.7, relief=2.75, close=0.8, held=0.45, deepest=0.50),      # the sleeves' folds are deep enough to bear more paint
+       DRAWN=dict(fine=2.4, relief=2.75, close=1.1, held=0.45, deepest=0.50),      # the sleeves' folds are deep enough to bear more paint
        PLAIN=[((9.2, 79, -0.5), (11.0, 46, 1.4), 5.7, 4.8), ((-9.2, 79, -0.5), (-11.0, 46, 1.4), 5.7, 4.8), ((-4.5, 91, -1), (4.5, 91, -1), 7.2, 7.2),
               ((0, 97, -3.6), (0, 122, -4.2), 8.6, 9.6), ((0, 134, -1.5), (0, 156, -4.6), 5.2, 5.4), ((0, 164, -4), (0, 171, -3), 8.4, 8.2)],
        lines=[
@@ -39,7 +39,7 @@ common(globals(), DART=((12.4, 122.6), (12.2, 108.0), (12.6, 93.5)), LAPEL_HOLE=
      "        f = P.sheet['lapel_' + tag]\n"
      "        buttonhole(P, f, *(f.at_xyz(x * s, y) for x, y in LAPEL_HOLE))\n"),
     ('    for name in ("button_0", "button_1"):\n        holes(P, P.sheet[name])\n',
-     '    for i in range(2):\n        holes(P, P.sheet["button_%d" % i])\n    for i in range(6):\n        holes(P, P.sheet["vest_button_%d" % i], vest.R_BUTTON)\n    for tag in "lr":\n        waistcoat(P, P.sheet["vest_" + tag])\n    drape(P, P.sheet["back"])\n    for tag in "lr":\n        drape(P, P.sheet["front_" + tag], 0.26, 0.24, 0.24, 0.44)\n'),
+     '    for i in range(2):\n        holes(P, P.sheet["button_%d" % i])\n    for i in range(6):\n        holes(P, P.sheet["vest_button_%d" % i], vest.R_BUTTON)\n    for tag in "lr":\n        waistcoat(P, P.sheet["vest_" + tag])\n    drape(P, P.sheet["back"])\n    for tag in "lr":\n        drape(P, P.sheet["front_" + tag], 0.42, 0.08, 0.12, 0.44)\n'),
     # deeper shade than on the other lounge suits, as on the game's own coats, with a wide soft part along the seams, and violet in the depth
     ("    shade = (0.16 + 0.84 * far ** 1.25) * (0.42 + 0.58 * near ** 1.1) * (1 - 0.42 * np.clip(valley, 0, 1)) * (1 + 0.10 * crown) * (1 + 0.42 * lit) * (1 - inner) * dark * hand\n",
      "    hand = hand + 0.018 * noise(tx, rng, 75 * px)\n"
@@ -91,7 +91,7 @@ def waistcoat(P, s):
     P.lit[s.m] += 0.16 * bump(inside - 0.09, 0.07)                   # noqa: F821
     P.h[s.m] -= 0.015 * bump(inside - 0.28, 0.07)                    # noqa: F821
     P.dark[s.m] += 0.07 * bump(inside - 0.28, 0.06)                  # noqa: F821
-    drape(P, s, 0.33, 0.32, 0.27, 0.48)
+    drape(P, s, 0.38, 0.12, 0.16, 0.44)
 
 
 def laps(tx, names, kind, V, T, coarse, out, below, above, reach=5.0, much=0.85, least=0):
