@@ -1,0 +1,206 @@
+﻿# Cold War Project: same-name overwrite of the vanilla 1.15.3 file (docs/agents/areas/window-speed.md).
+# Only change: each of the four tabs refreshes at most 10 times a second (lines marked CWP), where vanilla has no limit.
+types politics_panel_types
+{
+	type politics_panel = fullscreen_block_window {
+		name = "politics_panel"
+
+		blockoverride "back_button_fullscreen" {
+			back_button_large = {
+				visible = "[Not(GetVariableSystem.Exists('politics_overview_exile_pool'))]"
+				position = { 11 15 }
+				parentanchor = top|left
+				onclick = "[InformationPanelBar.OpenPreviousPanel]"
+				input_action = "back"
+			}
+
+			back_button_large = {
+				visible = "[GetVariableSystem.Exists('politics_overview_exile_pool')]"
+				position = { 11 15 }
+				parentanchor = top|left
+				onclick = "[GetVariableSystem.Clear('politics_overview_exile_pool')]"
+				input_action = "back"
+			}
+		}
+
+		blockoverride "animation_state_block" {
+			state = {
+				name = _show
+				start_sound = {
+					soundeffect = "event:/SFX/UI/SideBar/politics"
+				}
+				start_sound = {
+					soundeffect = "snapshot:/Dynamic/mute_world_80"
+				}
+				start_sound = {
+					soundeffect = "snapshot:/Dynamic/mute_vfx_war_100"
+
+				}
+			}
+
+			state = {
+				name = _hide
+				start_sound = {
+					soundeffect = "event:/SFX/UI/SideBar/politics_stop"
+				}
+			}
+		}
+
+		blockoverride "window_header_name"
+		{
+			text = "POLITICS_PANEL_HEADER"
+		}
+
+		blockoverride "fixed_top"
+		{
+			tab_buttons = {
+				blockoverride "first_button" {
+					text = "OVERVIEW"
+				}
+				blockoverride "first_button_tooltip" {
+					tooltip = "OVERVIEW"
+				}
+				blockoverride "first_button_click" {
+					onclick = "[InformationPanel.SelectTab('default')]"
+				}
+				blockoverride "first_button_visibility" {
+					visible = "[InformationPanel.IsTabSelected('default')]"
+				}
+				blockoverride "first_button_visibility_checked" {
+					visible = "[Not( InformationPanel.IsTabSelected('default') )]"
+				}
+				blockoverride "first_button_selected" {
+					text = "OVERVIEW"
+				}
+				blockoverride "first_button_name" {
+					name = "tutorial_highlight_politics_tab"
+				}
+
+				blockoverride "second_button" {
+					text = "GOVERNMENT"
+				}
+				blockoverride "second_button_tooltip" {
+					tooltip = "GOVERNMENT"
+				}
+				blockoverride "second_button_click" {
+					onclick = "[InformationPanel.SelectTab('interest_groups')]"
+				}
+				blockoverride "second_button_visibility" {
+					visible = "[InformationPanel.IsTabSelected('interest_groups')]"
+				}
+				blockoverride "second_button_visibility_checked" {
+					visible = "[Not( InformationPanel.IsTabSelected('interest_groups') )]"
+				}
+				blockoverride "second_button_selected" {
+					text = "GOVERNMENT"
+				}
+				blockoverride "second_button_name" {
+					name = "tutorial_highlight_interest_groups_tab"
+				}
+
+				blockoverride "third_button" {
+					text = "LAWS"
+				}
+				blockoverride "third_button_tooltip" {
+					tooltip = "LAWS"
+				}
+				blockoverride "third_button_click" {
+					onclick = "[InformationPanel.SelectTab('laws')]"
+				}
+				blockoverride "third_button_visibility" {
+					visible = "[InformationPanel.IsTabSelected('laws')]"
+				}
+				blockoverride "third_button_visibility_checked" {
+					visible = "[Not( InformationPanel.IsTabSelected('laws') )]"
+				}
+				blockoverride "third_button_selected" {
+					text = "LAWS"
+				}
+				blockoverride "third_button_name" {
+					name = "tutorial_highlight_laws_tab"
+				}
+
+				blockoverride "fourth_button" {
+					text = "INSTITUTIONS"
+				}
+				blockoverride "fourth_button_tooltip" {
+					tooltip = "INSTITUTIONS"
+				}
+				blockoverride "fourth_button_click" {
+					onclick = "[InformationPanel.SelectTab('institutions')]"
+				}
+				blockoverride "fourth_button_visibility" {
+					visible = "[InformationPanel.IsTabSelected('institutions')]"
+				}
+				blockoverride "fourth_button_visibility_checked" {
+					visible = "[Not( InformationPanel.IsTabSelected('institutions') )]"
+				}
+				blockoverride "fourth_button_selected" {
+					text = "INSTITUTIONS"
+				}
+				blockoverride "fourth_button_name" {
+					name = "tutorial_highlight_institutions_tab"
+				}
+			}
+		}
+
+		blockoverride "entire_content_area" {
+
+			politics_panel_overview_content = {
+				visible = "[InformationPanel.IsTabSelected('default')]"
+				max_update_rate = 10 # CWP
+				using = default_fade_in_out
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+			}
+
+			politics_panel_government = {
+				visible = "[InformationPanel.IsTabSelected('interest_groups')]"
+				max_update_rate = 10 # CWP
+				using = default_fade_in_out
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+			}
+
+			fullscreen_scrollarea = {
+				visible = "[InformationPanel.IsTabSelected('laws')]"
+				max_update_rate = 10 # CWP
+				using = default_fade_in_out
+				blockoverride "scrollarea_content" {
+					politics_panel_laws_content = {
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = expanding
+					}
+				}
+			}
+
+			fullscreen_scrollarea = {
+				visible = "[InformationPanel.IsTabSelected('institutions')]"
+				max_update_rate = 10 # CWP
+				using = default_fade_in_out
+				blockoverride "scrollarea_content" {
+					politics_panel_institutions_content = {
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = expanding
+					}
+				}
+			}
+		}
+
+		### LAWS SEARCH RESULTS (floating above content)
+		search_bar_results = {
+			parentanchor = top
+			position = { 806 265 }
+			visible = "[InformationPanel.IsTabSelected('laws')]"
+			datacontext = "[PoliticsPanel.GetSearchBar]"
+
+			blockoverride "result_tooltip" {
+				visible = "[Not(StringIsEmpty(SearchResult.GetKey))]"
+				datacontext = "[GetLawType(SearchResult.GetKey)]"
+				tooltipwidget = {
+					FancyTooltip_LawType = {}
+				}
+			}
+		}
+	}
+}

@@ -10,7 +10,7 @@ Every GDP on screen is shown a thousand times larger than the number in the game
 
 | Output | Holds |
 |---|---|
-| `gui/topbar.gui`, `map_list_panel.gui`, `power_bloc_panel.gui`, `strategic_region_panel.gui`, `market_states_panel.gui`, `politics_panel_types.gui` (the GDP graph) | Same-name overwrites of the vanilla files; only the lines that show GDP differ |
+| `gui/topbar.gui`, `map_list_panel.gui`, `power_bloc_panel.gui`, `strategic_region_panel.gui`, `market_states_panel.gui`, `politics_panel_types.gui` (the GDP graph) | Same-name overwrites of the vanilla files; only the lines that show GDP differ, and in `map_list_panel.gui` one `CWP-BEGIN` block ([window-speed.md](window-speed.md)), so after a game patch take that file from vanilla by hand first |
 | `localization/english/replace/interface/cwp_gdp_dollars_l_english.yml` | Vanilla texts that call a data function |
 | `localization/english/replace/interface/cwp_gdp_dollars_engine_l_english.yml` | Vanilla texts the engine fills in (rankings, breakdowns, trigger tooltips): `$VAL$` is turned back into a number with `'(CFixedPoint)$VAL\|q$'` |
 | Our own texts | Changed where they stand (the Cold War entry, ideology drift) |
