@@ -78,13 +78,14 @@ class Shape:
         low, high = pos.min(0), pos.max(0)
         mid = (low + high) / 2
         mesh = holder.add(name).set("lod", "i", [0]).add("mesh")
-        for key, values in (("p", pos), ("n", self.n), ("ta", self.t), ("u0", self.uv)):
+        # a collision shape has positions only, as in vanilla
+        for key, values in (("p", pos), ("n", self.n), ("ta", self.t), ("u0", self.uv))[:None if textures else 1]:
             mesh.set(key, "f", np.array(values).ravel().tolist())
         mesh.set("tri", "i", self.tri)
         mesh.set("boundingsphere", "f", [*mid.tolist(), float(np.linalg.norm(pos - mid, axis=1).max())])
         mesh.add("aabb").set("min", "f", low.tolist()).set("max", "f", high.tolist())
-        material = mesh.add("material").set("shader", "s", ["standard"])
-        for key, texture in zip(("diff", "n", "spec"), textures):
+        material = mesh.add("material").set("shader", "s", ["standard" if textures else "Collision"])
+        for key, texture in zip(("diff", "n", "spec"), textures or ()):
             material.set(key, "s", [texture])
         assert len(pos) < 65536
         return len(self.tri) // 3
@@ -152,6 +153,20 @@ def build(name, locks, route):
     port = ["cwp_port_01_%s.dds" % k for k in ("diffuse", "normal", "properties")]
     faces = stone.add_to(holder, SHAPE % (name, "stone"), port)
     faces += water.add_to(holder, SHAPE % (name, "water"), ["nodiffuse.dds", "nonormal.dds", "nospec.dds"])
+    # no trees here: the building's clear_collision_mesh_area goes by this shape (the left bank, the right bank with its huts)
+    clear = Shape()
+    left, right_side, low, high = -half - 0.7, half + 1.4, 0.05, 1.5
+    for i in range(len(line) - 1):
+        j = i + 1
+        for a, b, look in (
+            ((left, high), (right_side, high), (0, 1, 0)), ((left, low), (right_side, low), (0, -1, 0)),
+            ((left, high), (left, low), flat(-right[i])), ((right_side, high), (right_side, low), flat(right[i])),
+        ):
+            clear.quad(at(i, *a), at(j, *a), at(j, *b), at(i, *b), [(0, 0), (1, 0), (1, 1), (0, 1)], look)
+    for i, way in ((0, -1), (len(line) - 1, 1)):
+        clear.quad(at(i, left, high), at(i, right_side, high), at(i, right_side, low), at(i, left, low),
+                   [(0, 0), (1, 0), (1, 1), (0, 1)], flat(way * along[i]))
+    clear.add_to(holder, SHAPE % (name, "col"), None)
     root.add("locator")
     print("%s: %d triangles, %.0f map units long, centre %.2f %.2f" % (name, faces, walked[-1], *centre))
     return pdxdata.serialise(root), centre
