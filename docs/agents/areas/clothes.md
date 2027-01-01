@@ -7,7 +7,7 @@ How to give characters Cold War clothes. So far: four men's two-button lounge su
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. Its first version was seen in the game without error lines (December 2026); its sleeves were made anew since, **untested in game**.
 - `cwp_male_suit_padded_01`, 1980 to 2004, five cloths: broad padded shoulder, low button and notch, medium lapels, longer opening, wider tie, fuller trousers with pleats. **Untested in game.** "The suit of 1980 to 2004" below.
 - `cwp_male_suit_double_01`, worn by about one man in three to 1957 and about one in ten from 1980 to 2004, six cloths: double-breasted, six buttons of which two close, broad peaked lapels, square shoulder. **Untested in game.** "The double-breasted suit" below.
-- `cwp_male_suit_three_01`, for conservatives, businessmen and older men to 1957 and older conservatives to 1979, six cloths: open single-breasted jacket over a waistcoat of the same cloth with six buttons, the last one open. **Untested in game.** "The three-piece suit" below.
+- `cwp_male_suit_three_01`, for conservatives, businessmen and older men to 1957 and old conservatives to 1979, six cloths: open single-breasted jacket over a waistcoat of the same cloth with six buttons, the last one open. **Untested in game.** "The three-piece suit" below.
 - `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, straight skirt and one of two blouses, with a round collar or with a bow. Its first version was seen in the game on seven women without error lines (December 2026); the neckline is new since then and untested there. What is different about it, how it is made and what is open: "The woman's suit" below.
 - `cwp_male_suit_zhongshan_01`, 1946 to about 1987, six plain matt cloths: the Zhongshan (Mao) suit, a closed tunic with turn-down collar, five buttons and four patch pockets, and straight trousers. **Untested in game.** "The Zhongshan suit" below.
 - `cwp_male_suit_safari_01`, about 1965 to 1990 in Africa, South and Southeast Asia, six plain light cloths: straight unlined jacket with a broad open collar over the bare throat, four buttons, four patch pockets, and straight trousers. **Untested in game.** "The safari suit" below.
@@ -302,7 +302,7 @@ Skin that `poke.py` counts: 260 on the plain, 175 on the fat build. The review (
 
 ## The three-piece suit
 
-Folder `tools/3d/clothes/three/`, lists and palettes written by its own `dyes.py` (`run.py three dyes MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_three_01_<cloth>`, index 5 in the gene; shares: `charcoal` 62, `navy` 55, `mid_grey` 42, `chalk_stripe` 38, `glen_check` 30, `brown` 28. Years from general knowledge, without a source: conservatives, bankers and older men about 1946 to 1955; older conservative men again in the 1970s.
+Folder `tools/3d/clothes/three/`, lists and palettes written by its own `dyes.py` (`run.py three dyes MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_three_01_<cloth>`, index 5 in the gene; shares: `charcoal` 62, `navy` 55, `mid_grey` 42, `chalk_stripe` 38, `glen_check` 30, `brown` 28. Years from general knowledge, without a source: conservatives, bankers and older men about 1946 to 1957; old conservatives kept it to the end of the 1970s.
 
 What it taught, for any open front over another garment:
 
@@ -573,7 +573,7 @@ Traps:
 
   | Character (civilian man) | Wears |
   |---|---|
-  | Until 1957: businessmen, industrialists, landowners and the devout, and everybody from the age of 55, unless in regional dress only | the three-piece suit joins the draw as an equal (`cwp_portrait_character_three_piece_suit`): beside the suit alone half and half. From 1958 to 1979 only those of these groups who are 55 or older. Upper strata pops with a suit to 1957 half and half too |
+  | Until 1957: businessmen, industrialists, landowners and the devout, and everybody from the age of 55, unless in regional dress only | the three-piece suit joins the draw as an equal (`cwp_portrait_character_three_piece_suit`): beside the suit alone half and half. From 1958 to 1979 only those of these groups who are 65 or older. Upper strata pops with a suit to 1957 too, level with everything else they draw (gown, fur-lined overcoat). Shares in the rows below shrink where it joins |
   | No regional dress, until 1957 | in twelve about seven the two-button suit, four the double-breasted, one the three-piece |
   | No regional dress, 1980 to 2004 | the padded suit; one in eight the two-button suit, one in ten the double-breasted |
   | No regional dress, from 2025 | two-button suit |
