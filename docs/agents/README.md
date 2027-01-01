@@ -154,6 +154,8 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/war-room-look.md` | Drawing any window, icon or map texture: the war room theme (skin and map), its switch, the rule of the look, which words were cut from the screens, what to do after a game patch |
 | `areas/gdp-display.md` | GDP shown a thousand times larger (1990 dollars): the script that writes it, what is not scaled, what a launch must check. Read before writing text or an interface that shows GDP. |
 | `areas/world-firsts.md` | World firsts (`cwp_first`): who wins each of the five, the bonuses, why the satellite is left to the space program |
+| `areas/default-and-bankruptcy.md` | Why the penalties for default and bankruptcy stay as in vanilla, and how institutions lose their effects at a bankruptcy |
+| `areas/oddities.md` | Strange but true stories (`cwp_odd`): rare player-only events, their gates, sources and tone |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 
