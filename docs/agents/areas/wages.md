@@ -34,4 +34,6 @@ took 76% of private value added, against about 50% in the USA. New content that 
 - Canada and the Netherlands go from 75 to 105 points; Canada paid 60% more in 1993 in a test at 100.
 - Pensions weigh less: the target falls by more than 10% in 6 of about 120 countries in 1991 (Libya and Madagascar most).
 - A sudden fall of the target can crash pay: a country that bans strikes again loses 40 points at once.
-- The major update's `cwp_rising_expectations_wages` works on the same target, so refit the numbers there.
+- Major update: `cwp_rising_expectations_wages` takes 10 points off for each point of extra expected standard of living (60 at
+  most). It undoes what the extra expectation itself adds to the target, so it was left as it is when these laws joined. The
+  target factor there is 0.75, not 0.85. Without labor laws and at six points the target is at its lowest, as before.
