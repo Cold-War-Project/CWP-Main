@@ -10,9 +10,9 @@ numbers are in the next section. Everything after it was measured or calculated 
 Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
 
 - Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
-- 1,062 blocks change (917 smaller, 145 larger). Filled jobs, calculated: world -3.2%, USA -8.0%, Britain -5.1%, Argentina -12.7%,
+- 1,064 blocks change (919 smaller, 145 larger). Filled jobs, calculated: world -3.2%, USA -8.0%, Britain -5.1%, Argentina -12.7%,
   Switzerland -11.2%, Australia -10.4%, New Zealand -20.8%. Recipe value of the movable buildings at base prices, against the same methods
-  before the cut: USA -7.5%, Britain -5.7%, Argentina -14.2%.
+  before the cut: USA -7.6%, Britain -5.7%, Argentina -14.2%.
 - **Which jobs go** (second version, `feat/american-output-1946`). The first one, 1d5c23da2, took the same share from every ordinary building
   in a state. That left American wood at a predicted 1.31 of the base price and cars at 1.50. Now a building loses less when its good
   is short in the owner's market or when it makes much per worker, and more when the market is glutted (clothes stood at 0.71,
@@ -76,18 +76,19 @@ Small arms stayed at +45 to +61% although New York got 24 levels: households spl
   other recipes or jobs per level, and those are Jack's approved classes (labour-density.md), so nothing was changed there.
 - **Small arms: an obsession.** American culture was obsessed with guns, and in the saves an obsession weighs at least 0.25 in its need whatever the supply, weight or share (without it: about 0.02 to 0.06). So
   Americans spent about a fifth of their luxury money on guns, and neither more plants nor a lower weight helped. The obsession is gone from the American culture (cars stay one); the household weight is back at 0.75 and New York's 24
-  extra levels are out again. The Second Amendment, in force from 1946, no longer adds the obsession back. With that demand gone The next run
-  settled how many arms plants that takes (below). The Pashtuns keep their obsession with guns.
+  extra levels are out again. The Second Amendment, in force from 1946, no longer adds the obsession back. The next run
+  settled how many arms plants America needs without that demand (below). The Pashtuns keep their obsession with guns.
 - The log line "Scoped object of type 'building' is not valid" at cwp_invest_on_actions.txt appears twice, once right after the game's own failure to create a skyscraper. It was in e7a6b0dcc's log too and stops nothing.
 
 **Run of 21fc57bcc to February 1950** (1 Jan 2027, with the fix for small arms and restaurants in all American service sectors at 0.55 times the levels): US GDP 1,125 billion in January 1947, 1,220 in February 1950; paid jobs 58.0 million.
-- **Restaurants don't last.** By January 1947 the AI had switched them off in 203 of 266 levels, so services fell from 36,000 to 24,000 a week and rose from 0.81 to 1.14 of base (1.26 in 1950). The row is out again.
+- **Restaurants don't last.** By January 1947 the AI had switched them off in 203 of 266 levels, so services stood at 24,000 a week and 1.14 of base there (1.26 in 1950), against 36,000 and 0.81 in fff9d5eec's January 1947. The row is out again.
 - **Services are a local good, sold only in their own state, and the 1946 start had them in the wrong states.** In February 1946 (6f6c5e59f) New Jersey, Massachusetts, Connecticut, Pennsylvania and Puerto Rico got the lowest possible price (0.25)
-  for half of all American services, while Ohio, Texas, Missouri, Florida and eight more states paid the highest (1.75). `methods_1946.tsv` now moves levels between states by what each one bought in four saves (about 200 to 320 services a week per
-  million people; 190 to 250 where the price stood at its limit, a guess): New Jersey 57 to 18, Massachusetts 53 to 19, New York 34 to 57, Ohio 7 to 26, California 19 to 34, Texas 9 to 19. 484 levels in all, 465 in the builds before 21fc57bcc.
-  The cut of 30 levels in New Jersey left nobody without work in that run.
+  for nearly half of all American services, while Ohio, Texas, Missouri, Florida and six more states paid the highest (1.75). `methods_1946.tsv` now moves levels between states by what each one bought in four saves (about 200 to 320 services a week per
+  million people; 190 to 250 where the price stood at its limit, a guess): New Jersey 48 to 18, Massachusetts 48 to 19, New York 34 to 57, Ohio 7 to 26, California 19 to 34, Texas 9 to 19. 481 levels in all, 465 before 21fc57bcc.
+  New Jersey, Massachusetts and Connecticut were set by hand above their need, to spare jobs: expected 0.5 to 0.7 of base. When New Jersey went from 48 to 27 nobody ended up unemployed, but peasants rose from about 6 to 10% of its workforce.
+  The workforce pass takes the added jobs from others in the same state, mostly in goods that are cheap (shipyards 152 to about 134, textiles 341 to about 318 against 21fc57bcc): watch ships and clothes.
 - **Small arms: +25% in February 1950.** 42 plants made 1,790 a week with Japan's and Germany's; the army and forts took 1,412 (756 in January 1947), households about 1,000. Nobody builds arms plants, so the start now has 50 (row `x0.65`):
-  expected about 15% under base in 1947 and 10% over in 1950. Artillery: 206 made, 291 needed in 1950; expected about +10%.
+  expected about 5% over base in 1947 and 10% in 1950. Artillery: 206 made, 291 needed in 1950, so about +10%; but near the lowest price in 1947 (about 245 made, 123 needed), so check that the plants keep making it.
 - Car plants: 169 to 206 levels (164 to 349 in fff9d5eec), price +12%. Which industry investors pick is partly chance.
 
 - Late game: in those runs only 57 to 73% of Americans in the workforce had a paid job in 1991, so the smaller workforce should first
