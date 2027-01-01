@@ -28,11 +28,12 @@ def lock(s, kind, gates, drop, left=0.98, right=0.98, way=None, ajar=-1):
                            left=SimpleNamespace(back=left, arm=False), right=SimpleNamespace(back=right, arm=kind != "twin"))
 
 
-SINGLE, FLIGHT, LADDER = (-0.85, 0.85), (-1.50, 0.0, 1.50), (-2.20, -0.75, 0.75, 2.20)
+SINGLE, FLIGHT, LADDER = (-0.85, 0.85), (-1.50, 0.0, 1.50), (-3.60, -1.80, 0.0, 1.80, 3.60)
 ACROSS = None  # a bridge square to the canal; else the direction of the road in degrees, as in the map's road network
 CANALS = {
     "st_lawrence": dict(
-        locks=(lock(24.3, "twin", LADDER, 0.40, way=-1), lock(34.5, "dam", SINGLE, 0.32, 1.62, 1.05), lock(85.0, "power", SINGLE, 0.25, 1.62, 1.05),
+        nudge=(0.6, 23.0, 28.0),  # to the left at first, along the bottom of the valley
+        locks=(lock(22.6, "twin", LADDER, 0.40, way=-1), lock(34.5, "dam", SINGLE, 0.32, 1.62, 1.05), lock(85.0, "power", SINGLE, 0.25, 1.62, 1.05),
                lock(139.5, "twin", FLIGHT, 0.17, 1.62, way=1), lock(157.5, "dam", SINGLE, 0.20, 1.62, 1.05)),
         bridges=((40.6, "truss", 8), (92.0, "green", 117), (163.6, "truss", 135), (166.2, "lift", 108)),
         piers=(),
@@ -42,15 +43,16 @@ CANALS = {
                (145.0, "light", 1), (148.5, "landing", -1), (148.7, "coaster", -1), (152.5, "laker", 1), (161.0, "light", -1))),
     "welland": dict(
         locks=(lock(0.3, "twin", (-1.35, 0.0, 1.35), 0.40, way=-1), lock(8.65, "twin", (-1.35, 0.0, 1.35), 0.40, 1.62, way=1)),
-        bridges=((4.5, "lift", ACROSS),),
+        bridges=((4.75, "lift", ACROSS),),
         piers=((-4.0, -2.3, 0.62, -1), (-3.7, -2.3, -0.62, None), (11.2, 13.0, 0.62, 1), (11.2, 12.7, -0.62, None)),
-        props=((3.0, "silo", 1), (3.0, "coaster", 1), (5.9, "laker", -1))),
+        props=((3.35, "silo", 1), (3.35, "coaster", 1), (5.95, "laker", -1))),
     "st_marys": dict(
         locks=(lock(11.3, "twin", (-1.0, 1.0), 0.12, 1.75, way=1, ajar=0),),
         bridges=((8.1, "rail", 90),),
         piers=((14.0, 15.6, 0.62, 1), (14.0, 15.2, -0.62, None)),
         props=((2.0, "light", 1), (3.6, "laker", 1), (5.4, "landing", 1), (6.5, "pylon", 1), (6.9, "tug", -1), (13.4, "light", -1))),
     "detroit_river": dict(
+        tail=(9.3, ((-0.95, -1.15), (-1.35, -2.45), (-1.45, -5.0))),  # bends into Lake Erie, in steps from the point at 9.3
         locks=(),
         bridges=((4.9, "suspension", ACROSS),),
         piers=((-1.1, 0.5, 0.62, -1),),
@@ -97,6 +99,11 @@ class Route:
         route = json.loads((HERE / "routes.json").read_text())[name]
         line, at = smooth(route, 5 if len(route) > 10 else 1)
         line = np.stack([line[:, 0], MAP_H - line[:, 1]], 1)
+        if "tail" in plan:
+            cut, steps = plan["tail"]
+            root = np.array([np.interp(cut, at, line[:, k]) for k in (0, 1)])
+            line = np.concatenate([line[at < cut - 0.2], [root], root + np.array(steps)])
+            at = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
         ahead = 4.0  # the line goes on into the lakes at either end
         first, last = (line[0] - line[1]) / np.linalg.norm(line[0] - line[1]), (line[-1] - line[-2]) / np.linalg.norm(line[-1] - line[-2])
         line = np.concatenate([[line[0] + first * ahead], line, [line[-1] + last * ahead]])
@@ -105,6 +112,11 @@ class Route:
         self.line = np.stack([np.interp(self.s, at, line[:, k]) for k in (0, 1)], 1)
         for _ in range(3):  # rounds the corners left between the points
             self.line[1:-1] = (self.line[:-2] + 2 * self.line[1:-1] + self.line[2:]) / 4
+        if "nudge" in plan:
+            off, a, b = plan["nudge"]
+            way = np.gradient(self.line, axis=0)
+            way /= np.linalg.norm(way, axis=1)[:, None]
+            self.line += np.stack([-way[:, 1], way[:, 0]], 1) * np.array([off * ease((b - s) / (b - a)) for s in self.s])[:, None]
         self.sites = plan["locks"]
         for site in self.sites:
             site.half = (site.gates[-1] - site.gates[0]) / 2 + 0.42
@@ -112,8 +124,12 @@ class Route:
         way = np.gradient(self.line, axis=0)
         self.way = way / np.linalg.norm(way, axis=1)[:, None]
         land = np.array([self.ground(*q) >= 1.70 for q in self.line])
-        inland = np.flatnonzero(np.convolve(land, np.ones(5), "same") == 5)
-        self.start, self.end = max(self.s[inland[0]] - 1.5, self.s[0]), min(self.s[inland[-1]] + 1.5, self.s[-1])
+        i = j = len(land) // 2
+        while i > 0 and land[i - 2:i].any():  # out from the middle to the first open water
+            i -= 1
+        while j < len(land) - 1 and land[j + 1:j + 3].any():
+            j += 1
+        self.start, self.end = max(self.s[i] - 1.5, self.s[0]), min(self.s[j] + 1.5, self.s[-1])
         for site in self.sites:  # a lock may stand out in the lake
             self.start, self.end = min(self.start, site.s - site.half - 2.4), max(self.end, site.s + site.half + 2.4)
         self._levels()
@@ -163,37 +179,40 @@ class Route:
         return base[0] + math.cos(r) * x - math.sin(r) * y, base[1] + math.sin(r) * x + math.cos(r) * y
 
     def _levels(self):
-        """Water a little above all the land it covers, falling only at the gates inside a lock."""
+        """Water a little above the land it covers. Inside a lock it falls only at the gates; between two locks, or a lock
+        and a lake, it slopes gently from the level of the one to that of the other, and over any rise on the way."""
         offs = np.arange(-1.0, 1.01, 0.25)
         land = np.array([[self.ground(*(c + n * o)) for o in offs] for c, n in map(self.frame, self.s)])
-        bed = land[:, 2:7].max(1)
-        r = 5
-        top = np.array([land[max(0, i - r):i + r + 1].max() for i in range(len(land))])
-        pad = np.pad(top, r, "edge")
-        level = np.convolve(pad, np.ones(2 * r + 1) / (2 * r + 1), "valid") + 0.055
-        level = np.maximum(level, SEA + 0.015)
-        for end in (self.start, self.end):  # meets the lake
-            level = np.minimum(level, np.maximum(SEA + 0.015 + 0.10 * np.maximum(np.abs(self.s - end) - 0.6, 0), bed + 0.04))
+        bed = land[:, 1:8].max(1)
         for site in self.sites:
+            if site.right.arm:
+                near = np.abs(self.s - site.s) < site.half + 1.6
+                bed[near] = land[near].max(1)
+        r = 2
+        top = np.array([bed[max(0, i - r):i + r + 1].max() for i in range(len(bed))])
+        level = np.convolve(np.pad(top, r, "edge"), np.ones(2 * r + 1) / (2 * r + 1), "valid") + 0.045
+        lake = SEA + 0.015
+        marks = [(self.start, lake)]
+        for site in sorted(self.sites, key=lambda q: q.s):
             x = self.s - site.s
             if site.way is None:
                 near = lambda a, b: level[(x > a) & (x < b)].mean()
                 site.way = 1 if near(-4, -1) >= near(1, 4) else -1
             x = x * site.way
-            pools = len(site.gates)
-            edges = [-site.half, *site.gates[1:], site.half]
-            site.hi = max(max(bed[(x >= a - 0.1) & (x <= b + 0.1)].max() + 0.045, SEA + 0.015) + k * site.drop for k, (a, b) in enumerate(zip(edges, edges[1:])))
-            site.lo = site.hi - (pools - 1) * site.drop
+            edges = [-site.half - 1.1, *site.gates[1:], site.half + 1.1]
+            site.hi = max(max(bed[(x >= a - 0.1) & (x <= b + 0.1)].max() + 0.045, lake) + k * site.drop for k, (a, b) in enumerate(zip(edges, edges[1:])))
+            site.lo = site.hi - (len(site.gates) - 1) * site.drop
             site.deck = site.hi + 0.17
             spots = [self.ground(*(c + n * o)) for c, n in map(self.frame, site.s + np.linspace(-site.half, site.half, 9)) for o in (-1, -0.5, 0, 0.5, 1)]
             site.foot = min(min(spots), site.lo - 0.10) - 0.12
-        for site in self.sites:
-            x = (self.s - site.s) * site.way
-            pool = np.where(x < 0, site.hi, site.lo) - 0.05 * np.maximum(np.abs(x) - site.half, 0)
-            for other in self.sites:  # only as far as the next locks
-                if other is not site:
-                    pool[(self.s - other.s) * np.sign(other.s - site.s) > 0] = 0
-            level = np.maximum(level, pool)
+            ends = (site.hi, site.lo) if site.way > 0 else (site.lo, site.hi)
+            marks += [(site.s - site.half, ends[0]), (site.s + site.half, ends[1])]
+        marks.append((self.end, lake))
+        for (a, u), (b, v) in zip(marks[::2], marks[1::2]):
+            here = (self.s >= a) & (self.s <= b)
+            fall = max(0.05, abs(u - v) / (b - a))
+            level[here] = np.maximum(level[here], np.maximum(u - fall * (self.s[here] - a), v - fall * (b - self.s[here])))
+        level[(self.s < self.start + GRID) | (self.s > self.end - GRID)] = lake
         self.level = level
 
     def water(self, s, tag=0):
@@ -216,7 +235,7 @@ class Route:
         cuts.append((self.end, None))
         for (a, site), (b, _) in zip(cuts, cuts[1:]):
             if not site:
-                if b - a > 8 and self.start in (a, b) or self.end in (a, b) and b - a > 8:  # finer where the banks run out into a lake
+                if b - a > 8 and (a == self.start or b == self.end):  # finer where the banks run out into a lake
                     tip = np.arange(0, 2.6, 0.5)
                     first, last = (a, b - 2.5) if self.end == b else (a + 2.5, b)
                     n = max(1, round((last - first) / step))
@@ -239,7 +258,7 @@ class Route:
             mine = site.left if side * site.way > 0 else site.right
             pool = min(pool, len(site.gates) - 2)
             crest = site.deck - pool * site.drop + 0.004
-            return SimpleNamespace(crest=crest, back=mine.back, lock=not mine.arm, shift=mine.back - WET if mine.arm else 0.0, wet=mine.back if mine.arm else 0.59)
+            return SimpleNamespace(crest=crest, back=mine.back, lock=not mine.arm, shift=mine.back - WET if mine.arm else 0.0, wet=mine.back if mine.arm else 0.59, foot=site.lo if mine.arm else None)
         crest, shift, back = float(np.interp(s, self.s, self.level)) + 0.095, 0.0, 0.82
         for site in self.sites:
             far = abs(s - site.s) - site.half
@@ -255,4 +274,4 @@ class Route:
             far = abs(s - end)
             if far < 2.2:
                 crest = (SEA - 0.06) * (1 - ease(far / 2.2)) + crest * ease(far / 2.2)
-        return SimpleNamespace(crest=crest, back=back, lock=False, shift=shift, wet=WET + shift)
+        return SimpleNamespace(crest=crest, back=back, lock=False, shift=shift, wet=WET + shift, foot=None)

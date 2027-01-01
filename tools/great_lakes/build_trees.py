@@ -11,7 +11,6 @@ none stood in a canal in 1.15.3, so look again when a route or the game changes.
 routes.py moves a route, a lock or a bridge, and after a game update.
 """
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -38,6 +37,8 @@ def cleared():
                 edge = max(route.shore(s, side).back + route.shore(s, side).shift, *(site_edge(q, s, side) for q in route.sites), 0) if route.sites else 0.82
                 if any(abs(s - t) < 1.1 and side == k for t, k in landings):
                     edge = max(edge, 1.30)
+                if route.shore(s, side).crest - route.ground(*(c + n * side * (edge + 0.4))) > 0.2:
+                    edge += 0.55  # a high embankment: its slope too
                 if edge > 0.9:
                     spots += [(*(c + n * side * off), CROWN) for off in np.arange(0.5, edge + 0.01, 0.25)]
         for s, _, angle in route.bridges:
