@@ -134,6 +134,8 @@ def import_mesh(path):
             continue
         for shape in holder.children:
             for part in (c for c in shape.children if c.name == "mesh"):
+                if part.get("n") is None:  # a collision shape: positions only
+                    continue
                 pos = np.array(part.get("p")).reshape(-1, 3)[:, [0, 2, 1]]
                 nor = np.array(part.get("n")).reshape(-1, 3)[:, [0, 2, 1]]
                 uv = np.array(part.get("u0")).reshape(-1, 2)
