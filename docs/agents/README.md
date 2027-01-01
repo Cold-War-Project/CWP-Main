@@ -52,6 +52,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |
 | `areas/southern-dictatorships.md` | Spain, Portugal and other lone dictatorships (`cwp_eur_iso_`, `cwp_eur_suc_`): why a cabinet change no longer replaces the dictator, the isolation entry, the succession entry and how it feeds the transition to democracy |
 | `areas/subject-types.md` | Subject types: which exist, how each is created, tributaries and vassals disabled, recognition rules left live |
+| `areas/great-lakes.md` | The Great Lakes as sea, the St. Lawrence Seaway and its canals, how ship routes work, launch steps |
 | `areas/great-dams.md` | Great dams (`cwp_dam_`): the site list, patron financing and withdrawal, downstream protests, rushed-work failure |
 | `areas/epidemics.md` | Epidemics (`cwp_ep_`): what emerges when, the death arithmetic, simulated tolls and endings, console events |
 | `areas/guest-workers.md` | Guest workers (`cwp_gw_`): the Labor Recruitment treaty article, the monthly flows and the counted stock, remittances, the recruitment stop |
