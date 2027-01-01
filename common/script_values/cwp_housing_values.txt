@@ -1,0 +1,74 @@
+﻿# Economy Rework Phase 12 (Slice 12.2): Housing outcomes & Housing/Commercial Property Boom-Crash script values.
+
+cwp_housing_param_shortage_ratio = { value = 1.25 }	# Local consumption / production ratio triggering Housing Shortage
+cwp_housing_param_crisis_ratio = { value = 1.50 }	# Local consumption / production ratio triggering Severe Housing Crisis
+cwp_housing_param_surplus_ratio = { value = 0.85 }	# Local consumption / production ratio triggering Affordable Housing
+cwp_housing_param_boom_ratio = { value = 1.20 }	# Local housing demand ratio that builds Housing Boom heat
+cwp_housing_param_boom_cool_ratio = { value = 1.02 }	# Cooling demand ratio that triggers a Housing Crash from an active boom
+cwp_housing_param_boom_min_reach = { value = 0.40 }	# Minimum urban reach for Housing Boom/Crash cycles
+cwp_housing_param_boom_min_levels = { value = 10 }	# Minimum combined Housing levels for Housing Boom/Crash cycles
+cwp_housing_param_boom_heat_trigger = { value = 2 }	# Consecutive heated years before Housing Boom ignites
+cwp_housing_param_boom_max_age = { value = 4 }	# Maximum years a Housing Boom lasts before overbuilding bursts it
+cwp_housing_param_boom_days = { value = 5 multiply = 365 }	# 5-year safety buffer so leap years never let boom expire before the 4th yearly pulse bursts it
+cwp_housing_param_crash_days = { value = 4 multiply = 365 }
+cwp_housing_param_mortgaged_crash_days = { value = 5 multiply = 365 }
+cwp_housing_param_cycle_cd_days = { value = 6 multiply = 365 }
+
+cwp_housing_param_office_min_levels = { value = 25 }	# Minimum Office Blocks levels for Commercial Property Boom/Crash (major hubs)
+cwp_housing_param_office_min_reach = { value = 0.70 }	# Minimum urban reach for Commercial Property Boom/Crash
+cwp_housing_param_office_boom_chance = { value = 55 }	# Per-state ignition chance so hubs in the same market do not crash in lockstep
+cwp_housing_param_office_boom_pricier = { value = 0.20 }	# Professional Services >= +20% over base builds Office Boom heat
+cwp_housing_param_office_cool_pricier = { value = 0.05 }	# Professional Services cooling <= +5% bursts active Office Boom
+cwp_housing_param_office_heat_trigger = { value = 2 }
+cwp_housing_param_office_max_age = { value = 4 }
+cwp_housing_param_banking_strain_max = { value = 5 }	# Cap on national Property Credit Crunch multiplier (-5% banks each -> max -25%)
+
+# State scope: combined Private + Social Housing levels
+cwp_housing_state_levels = {
+	value = 0
+	if = {
+		limit = { has_building = building_private_housing }
+		add = b:building_private_housing.level
+	}
+	if = {
+		limit = { has_building = building_social_housing }
+		add = b:building_social_housing.level
+	}
+}
+
+# State scope: local housing demand / supply ratio (1.0 = balanced, >1.25 = shortage, <0.85 = surplus)
+cwp_housing_demand_ratio = {
+	value = 1
+	if = {
+		limit = {
+			sg:housing ?= {
+				state_goods_consumption > 0
+			}
+		}
+		value = sg:housing.state_goods_consumption
+		divide = {
+			value = sg:housing.state_goods_production
+			min = 1
+		}
+	}
+}
+
+# Country scope: weighted count of active property/office crashes driving national banking strain (0..5)
+cwp_housing_crash_exposure = {
+	value = 0
+	every_scope_state = {
+		if = {
+			limit = { has_modifier = cwp_housing_crash_mortgaged }
+			add = 2
+		}
+		else_if = {
+			limit = { has_modifier = cwp_housing_crash }
+			add = 1
+		}
+		if = {
+			limit = { has_modifier = cwp_office_crash }
+			add = 1
+		}
+	}
+	max = cwp_housing_param_banking_strain_max
+}

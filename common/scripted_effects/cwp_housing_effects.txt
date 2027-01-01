@@ -1,0 +1,327 @@
+﻿# Economy Rework Phase 12 (Slice 12.2): Yearly Housing outcomes, Housing Boom/Crash, Commercial Property Boom/Crash, and AI mortgage adoption.
+
+# Country scope: refresh national Property Credit Crunch banking contagion (0..5 x -5% bank throughput)
+cwp_housing_refresh_banking_strain = {
+	if = {
+		limit = { has_modifier = cwp_housing_banking_strain }
+		remove_modifier = cwp_housing_banking_strain
+	}
+	set_local_variable = { name = cwp_h_exp value = cwp_housing_crash_exposure }
+	if = {
+		limit = { local_var:cwp_h_exp > 0 }
+		add_modifier = {
+			name = cwp_housing_banking_strain
+			multiplier = local_var:cwp_h_exp
+		}
+	}
+}
+
+# State scope: update Housing Shortage / Crisis / Affordable Housing outcomes
+cwp_housing_update_outcomes = {
+	if = {
+		limit = {
+			is_incorporated = yes
+			cwp_econ_rural_reach >= 0.20
+			sg:housing ?= { state_goods_consumption > 10 }
+		}
+		set_local_variable = { name = cwp_h_ratio value = cwp_housing_demand_ratio }
+		if = {
+			limit = { local_var:cwp_h_ratio >= cwp_housing_param_crisis_ratio }
+			if = { limit = { has_modifier = cwp_housing_shortage } remove_modifier = cwp_housing_shortage }
+			if = { limit = { has_modifier = cwp_housing_affordable } remove_modifier = cwp_housing_affordable }
+			if = { limit = { NOT = { has_modifier = cwp_housing_crisis } } add_modifier = { name = cwp_housing_crisis } }
+		}
+		else_if = {
+			limit = { local_var:cwp_h_ratio >= cwp_housing_param_shortage_ratio }
+			if = { limit = { has_modifier = cwp_housing_crisis } remove_modifier = cwp_housing_crisis }
+			if = { limit = { has_modifier = cwp_housing_affordable } remove_modifier = cwp_housing_affordable }
+			if = { limit = { NOT = { has_modifier = cwp_housing_shortage } } add_modifier = { name = cwp_housing_shortage } }
+		}
+		else_if = {
+			limit = {
+				local_var:cwp_h_ratio <= cwp_housing_param_surplus_ratio
+				cwp_housing_state_levels >= 3
+			}
+			if = { limit = { has_modifier = cwp_housing_crisis } remove_modifier = cwp_housing_crisis }
+			if = { limit = { has_modifier = cwp_housing_shortage } remove_modifier = cwp_housing_shortage }
+			if = { limit = { NOT = { has_modifier = cwp_housing_affordable } } add_modifier = { name = cwp_housing_affordable } }
+		}
+		else = {
+			if = { limit = { has_modifier = cwp_housing_crisis } remove_modifier = cwp_housing_crisis }
+			if = { limit = { has_modifier = cwp_housing_shortage } remove_modifier = cwp_housing_shortage }
+			if = { limit = { has_modifier = cwp_housing_affordable } remove_modifier = cwp_housing_affordable }
+		}
+	}
+	else = {
+		if = { limit = { has_modifier = cwp_housing_crisis } remove_modifier = cwp_housing_crisis }
+		if = { limit = { has_modifier = cwp_housing_shortage } remove_modifier = cwp_housing_shortage }
+		if = { limit = { has_modifier = cwp_housing_affordable } remove_modifier = cwp_housing_affordable }
+	}
+}
+
+# State scope: emergent Housing Boom -> Crash cycle (never dated; driven by sustained rent spikes and overbuilding)
+cwp_housing_update_boom_cycle = {
+	if = {
+		limit = { has_modifier = cwp_housing_boom }
+		if = {
+			limit = { owner ?= { has_law_or_variant = law_type:law_cwp_state_housing } }
+			remove_modifier = cwp_housing_boom
+			if = { limit = { has_variable = cwp_housing_boom_age } remove_variable = cwp_housing_boom_age }
+			if = { limit = { has_variable = cwp_housing_boom_heat } remove_variable = cwp_housing_boom_heat }
+		}
+		else = {
+			if = {
+				limit = { has_variable = cwp_housing_boom_age }
+				change_variable = { name = cwp_housing_boom_age add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_housing_boom_age value = 1 }
+			}
+			if = {
+				limit = {
+					OR = {
+						cwp_housing_demand_ratio <= cwp_housing_param_boom_cool_ratio
+						var:cwp_housing_boom_age >= cwp_housing_param_boom_max_age
+					}
+				}
+				remove_modifier = cwp_housing_boom
+				remove_variable = cwp_housing_boom_age
+				if = { limit = { has_variable = cwp_housing_boom_heat } remove_variable = cwp_housing_boom_heat }
+				set_variable = { name = cwp_housing_cycle_cd days = cwp_housing_param_cycle_cd_days }
+				if = {
+					limit = {
+						has_building = building_private_housing
+						is_production_method_active = {
+							building_type = building_private_housing
+							production_method = pm_mortgaged_home_ownership
+						}
+					}
+					add_modifier = {
+						name = cwp_housing_crash_mortgaged
+						days = cwp_housing_param_mortgaged_crash_days
+						is_decaying = yes
+					}
+				}
+				else = {
+					add_modifier = {
+						name = cwp_housing_crash
+						days = cwp_housing_param_crash_days
+						is_decaying = yes
+					}
+				}
+				owner ?= { cwp_housing_refresh_banking_strain = yes }
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			is_incorporated = yes
+			cwp_econ_rural_reach >= cwp_housing_param_boom_min_reach
+			cwp_housing_state_levels >= cwp_housing_param_boom_min_levels
+			NOT = { has_modifier = cwp_housing_crash }
+			NOT = { has_modifier = cwp_housing_crash_mortgaged }
+			NOT = { has_variable = cwp_housing_cycle_cd }
+			owner ?= { NOT = { has_law_or_variant = law_type:law_cwp_state_housing } }
+		}
+		if = { limit = { has_variable = cwp_housing_boom_age } remove_variable = cwp_housing_boom_age }
+		if = {
+			limit = { cwp_housing_demand_ratio >= cwp_housing_param_boom_ratio }
+			if = {
+				limit = { has_variable = cwp_housing_boom_heat }
+				change_variable = { name = cwp_housing_boom_heat add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_housing_boom_heat value = 1 }
+			}
+			if = {
+				limit = { var:cwp_housing_boom_heat >= cwp_housing_param_boom_heat_trigger }
+				remove_variable = cwp_housing_boom_heat
+				set_variable = { name = cwp_housing_boom_age value = 0 }
+				add_modifier = {
+					name = cwp_housing_boom
+					days = cwp_housing_param_boom_days
+				}
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_housing_boom_heat }
+			remove_variable = cwp_housing_boom_heat
+		}
+	}
+	else = {
+		if = { limit = { has_variable = cwp_housing_boom_heat } remove_variable = cwp_housing_boom_heat }
+		if = { limit = { has_variable = cwp_housing_boom_age } remove_variable = cwp_housing_boom_age }
+	}
+}
+
+# State scope: emergent Commercial Property (Office) Boom -> Crash cycle (1973-74 UK / 1990 Japan pattern)
+cwp_housing_update_office_cycle = {
+	if = {
+		limit = { has_modifier = cwp_office_boom }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_building = building_office_blocks }
+					owner ?= { has_law_or_variant = law_type:law_command_economy }
+				}
+			}
+			remove_modifier = cwp_office_boom
+			if = { limit = { has_variable = cwp_office_boom_age } remove_variable = cwp_office_boom_age }
+			if = { limit = { has_variable = cwp_office_boom_heat } remove_variable = cwp_office_boom_heat }
+		}
+		else = {
+			if = {
+				limit = { has_variable = cwp_office_boom_age }
+				change_variable = { name = cwp_office_boom_age add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_office_boom_age value = 1 }
+			}
+			if = {
+				limit = {
+					OR = {
+						var:cwp_office_boom_age >= cwp_housing_param_office_max_age
+						market ?= {
+							mg:professional_services ?= {
+								market_goods_pricier <= cwp_housing_param_office_cool_pricier
+							}
+						}
+					}
+				}
+				remove_modifier = cwp_office_boom
+				remove_variable = cwp_office_boom_age
+				if = { limit = { has_variable = cwp_office_boom_heat } remove_variable = cwp_office_boom_heat }
+				set_variable = { name = cwp_office_cycle_cd days = cwp_housing_param_cycle_cd_days }
+				add_modifier = {
+					name = cwp_office_crash
+					days = cwp_housing_param_crash_days
+					is_decaying = yes
+				}
+				owner ?= { cwp_housing_refresh_banking_strain = yes }
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			is_incorporated = yes
+			cwp_econ_rural_reach >= cwp_housing_param_office_min_reach
+			has_building = building_office_blocks
+			b:building_office_blocks.level >= cwp_housing_param_office_min_levels
+			b:building_office_blocks.occupancy >= 0.90
+			NOT = { has_modifier = cwp_office_crash }
+			NOT = { has_variable = cwp_office_cycle_cd }
+			owner ?= { NOT = { has_law_or_variant = law_type:law_command_economy } }
+		}
+		if = { limit = { has_variable = cwp_office_boom_age } remove_variable = cwp_office_boom_age }
+		if = {
+			limit = {
+				market ?= {
+					mg:professional_services ?= {
+						market_goods_pricier >= cwp_housing_param_office_boom_pricier
+					}
+				}
+			}
+			if = {
+				limit = { has_variable = cwp_office_boom_heat }
+				change_variable = { name = cwp_office_boom_heat add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_office_boom_heat value = 1 }
+			}
+			if = {
+				limit = { var:cwp_office_boom_heat >= cwp_housing_param_office_heat_trigger }
+				remove_variable = cwp_office_boom_heat
+				random = {
+					chance = cwp_housing_param_office_boom_chance
+					set_variable = { name = cwp_office_boom_age value = 0 }
+					add_modifier = {
+						name = cwp_office_boom
+						days = cwp_housing_param_boom_days
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_office_boom_heat }
+			remove_variable = cwp_office_boom_heat
+		}
+	}
+	else = {
+		if = { limit = { has_variable = cwp_office_boom_heat } remove_variable = cwp_office_boom_heat }
+		if = { limit = { has_variable = cwp_office_boom_age } remove_variable = cwp_office_boom_age }
+	}
+}
+
+# State scope: combined yearly state pass
+cwp_housing_yearly_state = {
+	cwp_housing_update_outcomes = yes
+	cwp_housing_update_boom_cycle = yes
+	cwp_housing_update_office_cycle = yes
+}
+
+# Country scope: refresh national Property Credit Crunch banking contagion & AI mortgage adoption
+cwp_housing_yearly_country = {
+	cwp_housing_refresh_banking_strain = yes
+	# AI adopts Mortgaged Home Ownership once upgraded past Tenements & Cottages with Consumer Credit and healthy Financial Services
+	if = {
+		limit = {
+			is_ai = yes
+			has_technology_researched = consumer_credit
+			NOT = { has_law_or_variant = law_type:law_cwp_state_housing }
+		}
+		every_scope_state = {
+			limit = { has_building = building_private_housing }
+			if = {
+				limit = {
+					OR = {
+						has_modifier = cwp_housing_crash_mortgaged
+						is_production_method_active = {
+							building_type = building_private_housing
+							production_method = pm_tenements_and_cottages
+						}
+						market ?= {
+							mg:financial_services ?= {
+								OR = {
+									market_goods_has_goods_shortage = yes
+									market_goods_pricier >= 0.40
+								}
+							}
+						}
+					}
+				}
+				if = {
+					limit = {
+						is_production_method_active = {
+							building_type = building_private_housing
+							production_method = pm_mortgaged_home_ownership
+						}
+					}
+					activate_production_method = {
+						building_type = building_private_housing
+						production_method = pm_private_rental
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					cwp_econ_rural_reach >= 0.40
+					market ?= {
+						mg:financial_services ?= {
+							has_potential_supply = yes
+							market_goods_has_goods_shortage = no
+							market_goods_pricier < 0.25
+						}
+					}
+					is_production_method_active = {
+						building_type = building_private_housing
+						production_method = pm_private_rental
+					}
+				}
+				activate_production_method = {
+					building_type = building_private_housing
+					production_method = pm_mortgaged_home_ownership
+				}
+			}
+		}
+	}
+}
