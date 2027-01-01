@@ -110,7 +110,7 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   - otherwise, at most once a week per country, a random factory, mine or well that makes 1,000 a level and passes the same price test gets the batch. In a player's country too: it is the investors' own money;
   - the second and third steps of a batch need 90 and 190 levels of the industry in the country, and an industry under 500 levels waits 60 days for its next batch.
   The numbers are in `cwp_invest_values.txt`. In e7-1991 about a third of the world's levels in eligible buildings pass profit and price (42% at a limit of 85%, 29% at 95%), so a long run must show that rich countries don't pile up
-  idle pools; if they do, lower `cwp_invest_glut` or `cwp_invest_wait_days` first. Script orders still never belong to companies. Also check electronics and steel prices, and speed.
+  idle pools; if they do, raise `cwp_invest_glut` or lower `cwp_invest_wait_days` first (watch Britain, Italy and France). Script orders still never belong to companies. Also check electronics and steel prices, and speed.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
 - **Timed 26 Dec 2026** (05d55c57d; one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):
