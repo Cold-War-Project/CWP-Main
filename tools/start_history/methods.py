@@ -3,8 +3,8 @@
   python3 -m tools.start_history methods [--table TSV] [--write]
 
 Sets the production methods that a country's start buildings really ran. A method replaces the one of its own group and
-leaves the other groups alone; levels stay. The
-owner needs the technology in its history file; the step stops if it is missing. A block that has been through carries the
+leaves the other groups alone. `add` puts levels
+on, for goods that ran short. The owner needs the technology in its history file; the step stops if it is missing. A block that has been through carries the
 note `methods 1946` and is not touched again. Run it before `workforce`, on a tree without workforce notes.
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ import re
 from . import emit as E
 from . import gamedata as GD
 from . import parse as P
+from . import refill as RF
 
 TABLE = os.path.join(os.path.dirname(__file__), "methods_1946.tsv")
 NOTE = "methods 1946"
@@ -47,9 +48,11 @@ def cmd_methods(args):
                         raise SystemExit(f"{r.owner} lacks {sorted(need)} for {m}")
                     group = next(g for g in blds[r.building] if m in groups[g])
                     new = [p for p in new if p not in groups[group]] + [m]
-            node = E.set_pms(copy.deepcopy(r.node), new)
+            add = sum(int(t["add"] or 0) for t in rows)
+            node = RF.scale_keep_companies(r, r.levels + add) if add else copy.deepcopy(r.node)
+            node = E.set_pms(node, new) if new != list(r.pms or []) else node
             spec = re.sub(r"^# start_history \w+ ?", "", note) or "start jobs"
-            changes[r.id] = (node, r.owner, f"{spec}; {NOTE}")
+            changes[r.id] = (node, r.owner, f"{spec}; {NOTE}" + (f" {add:+d}" if add else ""))
         if changes:
             count += len(changes)
             data = E.emit_file(bf, changes)

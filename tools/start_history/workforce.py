@@ -192,6 +192,7 @@ def measure_markets(args, rec):
             ids[tag[i]] = field(b, "market")
             members[field(b, "market")].append((float(field(b, "market_capital", default=0) or 0), tag[i]))
     side = re.compile(r"(\d+)=\{\s*value=([-\d.]+)")
+    mixed = collections.defaultdict(lambda: [0.0, 0.0])
     sold = collections.defaultdict(lambda: [0.0] * 6)      # sales, sold, supply, needs, recipe supply, recipe needs
 
     def where(t, good):
@@ -217,6 +218,14 @@ def measure_markets(args, rec):
             (g, v), = outs.items()
             sold[where(t, g)][0] += sales
             sold[where(t, g)][1] += v
+        elif outs:      # only for goods that nobody makes alone: all goods of the building at one price
+            worth = sum(v * rec.goods.get(g, {}).get("cost", 0) for g, v in outs.items())
+            for g, v in outs.items():
+                mixed[where(t, g)][0] += sales * v * rec.goods.get(g, {}).get("cost", 0) / worth if worth else 0.0
+                mixed[where(t, g)][1] += v
+    for key, x in mixed.items():
+        if not sold[key][1]:
+            sold[key][:2] = x
     for bf in P.parse_all(args.root):
         for r in bf.rows:
             if r.building and r.levels:

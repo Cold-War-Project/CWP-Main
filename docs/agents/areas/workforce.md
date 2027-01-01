@@ -10,9 +10,9 @@ numbers are in the next section. Everything after it was measured or calculated 
 Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
 
 - Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
-- 1,070 blocks change (920 smaller, 150 larger). Filled jobs, calculated: world -3.2%, USA -7.8%, Britain -5.1%, Argentina -12.7%,
+- 1,069 blocks change (921 smaller, 148 larger). Filled jobs, calculated: world -3.2%, USA -7.8%, Britain -5.1%, Argentina -12.7%,
   Switzerland -11.2%, Australia -10.4%, New Zealand -20.8%. Recipe value of the movable buildings at base prices, against the same methods
-  before the cut: USA -7.6%, Britain -5.7%, Argentina -14.2%.
+  before the cut: USA -7.8%, Britain -5.7%, Argentina -14.2%.
 - **Which jobs go** (second version, `feat/american-output-1946`). The first one, 1d5c23da2, took the same share from every ordinary building
   in a state. That left American wood at a predicted 1.31 of the base price and cars at 1.50. Now a building loses less when its good
   is short in the owner's market or when it makes much per worker, and more when the market is glutted (clothes stood at 0.71,
@@ -52,10 +52,17 @@ puts that right from `methods_1946.tsv`, one row a fact with its source:
 
 Calculated, against the first version: American value added +4% at base prices and +11% at predicted prices; against the build without the smaller
 workforce, -11% and -14%. Predicted prices on the American market (save / first version / now): wood 1.12 / 1.31 / 0.96, cars 1.25 / 1.50 / 1.25, iron 1.23 /
-1.20 / 1.19, coal 1.19 / 1.25 / 1.22, electronics 1.17 / 1.14 / 1.12, paper 1.04 / 1.21 / 1.17, chemicals 0.92 / 1.19 / 1.12, engines 0.89 / 1.10 / 1.11,
-tools 1.03 / 1.16 / 1.05, clothes 0.71 / 1.10 / 1.04. Clothes, sugar
-and tobacco lose the glut they had. Newly above base, each by less than a fifth: paper, chemicals, engines and consumer electronics (1.10). American
-logging still asks for some four times the real number of loggers. **Not run.** US GDP in 1950 is probably still under the real figure: how far depends on how fast
+1.20 / 1.18, coal 1.19 / 1.25 / 1.22, electronics 1.17 / 1.14 / 1.14, paper 1.04 / 1.21 / 1.16, chemicals 0.92 / 1.19 / 1.12, engines 0.89 / 1.10 / 1.11,
+tools 1.03 / 1.16 / 1.06, clothes 0.71 / 1.10 / 1.06. Clothes, sugar
+and tobacco lose the glut they had. Newly above base, each by less than a fifth: paper, chemicals, engines and consumer electronics (1.07). American
+logging still asks for some four times the real number of loggers. 
+
+Short in the game of 549ab5276 (July 1946): cars +45%, small arms +48%, radios and TVs +20%. Small arms were at +41% before the smaller workforce too.
+The `add` column of `methods_1946.tsv` puts 24 levels on New York's arms plants (a surplus was the real problem after the war) and 30 on the radio makers of
+Illinois, New Jersey and Pennsylvania: predicted 0.96 and 1.07. Cars stay short on purpose, at about the +26% they had before: 1946 was a seller's
+market with waiting lists.
+
+**Not run.** US GDP in 1950 is probably still under the real figure: how far depends on how fast
 owners take up the new car, engine and refinery methods, which only a run shows. If it falls short, look at output per worker in textiles,
 services and plantations, the largest employers with the least output.
 
