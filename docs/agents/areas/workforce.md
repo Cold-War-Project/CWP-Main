@@ -10,9 +10,9 @@ numbers are in the next section. Everything after it was measured or calculated 
 Measured on a save of 1 January 1946 of that build; health was already at 0.01 a level there, so only the women's rights laws change.
 
 - Workforce: world 50.0% to 42.1%, USA 55 to 45%, USSR 60 to 50%, Britain and France 55 to 45%.
-- 1,064 blocks change (919 smaller, 145 larger). Filled jobs, calculated: world -3.2%, USA -8.0%, Britain -5.1%, Argentina -12.7%,
+- 1,068 blocks change (926 smaller, 142 larger). Filled jobs, calculated: world -3.3%, USA -8.1%, Britain -5.1%, Argentina -12.7%,
   Switzerland -11.2%, Australia -10.4%, New Zealand -20.8%. Recipe value of the movable buildings at base prices, against the same methods
-  before the cut: USA -7.6%, Britain -5.7%, Argentina -14.2%.
+  before the cut: USA -7.5%, Britain -5.7%, Argentina -14.2%.
 - **Which jobs go** (second version, `feat/american-output-1946`). The first one, 1d5c23da2, took the same share from every ordinary building
   in a state. That left American wood at a predicted 1.31 of the base price and cars at 1.50. Now a building loses less when its good
   is short in the owner's market or when it makes much per worker, and more when the market is glutted (clothes stood at 0.71,
