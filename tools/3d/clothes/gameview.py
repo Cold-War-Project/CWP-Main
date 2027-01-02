@@ -275,7 +275,7 @@ def fill(batch, c):
 def entity(batch, c, name, kind, pal=None, row=0.0, palette=0, folder=None, pattern=0):
     folder, tree, e = wear_file(folder, name) if folder else find_asset(name)
     if first(e, "pdxmesh") not in [first(p, "name") for p in every(tree, "pdxmesh")]:      # an entity of ours on a mesh of the game's
-        folder, tree, _ = find_asset(first(e, "pdxmesh"), [Path(ROOT)])
+        folder, tree, _ = find_asset(first(e, "pdxmesh"), [Path(ROOT), *GARMENTS])
     px = next(p for p in every(tree, "pdxmesh") if first(p, "name") == first(e, "pdxmesh"))
     files = {first(b, "id"): folder / first(b, "type") for b in every(px, "blend_shape")}
     moved = [(files[first(a, "blend_shape")], c.shapes[first(a, "name")[8:]]) for a in every(e, "attribute")
