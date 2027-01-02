@@ -30,8 +30,9 @@ def credits():
     for _,title,author,licence,_,page,_ in rows()[1:]:
         if 'game-icons.net' in page: glyphs[author].add(title)
         elif licence.startswith('CC BY') or licence=='Attribution': photos[author].add((title.rsplit('.',1)[0].replace('_',' '),licence))
-    block=['$TITLE_PROJECT_ICON_SOURCES$','Production method, mobilization option, law, institution and treaty icons and the emblems on company logos from https://game-icons.net, recoloured, embossed and resized. Licence: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/','Full list with sources: gfx/interface/icons/icon_sources.csv']
+    block=['$TITLE_PROJECT_ICON_SOURCES$','Production method, mobilization option, law, institution and treaty icons and the emblems on the drawn company badges from https://game-icons.net, recoloured, embossed and resized. Licence: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/','Full list with sources: gfx/interface/icons/icon_sources.csv']
     block+=[f'{a}: '+', '.join(sorted(v)) for a,v in sorted(glyphs.items(),key=lambda x:(-len(x[1]),x[0]))]
+    block+=['The logos of real companies are trademarks of their owners and are shown only to name those companies. Each one\'s source is in gfx/interface/icons/icon_sources.csv; most come from https://commons.wikimedia.org, set on a sign, aged and resized, and those under a CC licence are credited below.']
     block+=['Technology, building, goods, state trait and journal entry icons from photographs on https://commons.wikimedia.org, cut out or cropped, recoloured and resized; building icons are also repainted, most with a new sky. The licence texts are at https://creativecommons.org/licenses/. Our versions of CC BY-SA pictures are under the same licence. Public domain and CC0 pictures are listed in gfx/interface/icons/icon_sources.csv.']
     block+=[f'{a}: '+'; '.join(f'"{t}" ({l})' for t,l in sorted(v)) for a,v in sorted(photos.items(),key=lambda x:x[0].lower())]
     with open(path,'w',encoding='utf-8-sig',newline='') as f: f.write(text[:start]+nl.join(block)+nl*2+text[end:])

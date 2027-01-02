@@ -2,7 +2,6 @@
 
   python3 real_logos.py <folder with originals> [key ...]     draw all, or only the named companies, set their icon lines and record the sources
   python3 real_logos.py --fetch <folder>                      download the originals that are missing (slow: Wikimedia rations downloads)
-  python3 real_logos.py --sheet <out.png>                     contact sheet of every real firm's icon
 
 One row per firm in real_logos.tsv. `source` is a file name on Wikimedia Commons, `en:` + a file name on the English Wikipedia,
 or `game:` + the name of one of the base game's historical company icons, which is then used as it is.
@@ -51,7 +50,7 @@ def shape_mask(shape,w,h):
 def options(row):
     """scale=.. size of the logo on its ground; bg keep the picture's own background (default: a plain border colour is made clear); hole also clear that colour inside the logo
     crop=x0,y0,x1,y1 part of the picture, in shares; rot=.. degrees; tol=.. how near the border colour still counts as background; aspect=.. width by height of the ground; clean no wear
-    poly=x,y,x,y,.. keep only this outline of the picture, in shares (emblems cut from photos); hull=#colour put a solid piece of this colour behind the logo's outline; rim=steel/brass/..; color keep the logo's colours on a plate"""
+    poly=x,y,x,y,.. keep only this outline of the picture, in shares (emblems cut from photos), or poly=ellipse; hull=#colour put a solid piece of this colour behind the logo's outline; rim=steel/brass/..; color keep the logo's colours on a plate"""
     o={}
     for w in row['opts'].split(): k,_,v=w.partition('='); o[k]=v or True
     return o
@@ -59,7 +58,7 @@ def load(path,row):
     "logo as premultiplied-free RGB and alpha, trimmed to its content"
     o=options(row); im=Image.open(path); im=im.convert('RGBA')
     if 'crop' in o: a=[float(x) for x in o['crop'].split(',')]; im=im.crop((int(a[0]*im.width),int(a[1]*im.height),int(a[2]*im.width),int(a[3]*im.height)))
-    if 'poly' in o: from PIL import ImageDraw,ImageFilter; v=[float(x) for x in o['poly'].split(',')]; k=Image.new('L',im.size); ImageDraw.Draw(k).polygon([(v[i]*im.width,v[i+1]*im.height) for i in range(0,len(v),2)],fill=255); im.putalpha(k.filter(ImageFilter.GaussianBlur(1)))
+    if 'poly' in o: from PIL import ImageDraw,ImageFilter; k=Image.new('L',im.size); v=[0,0,1,1] if o['poly']=='ellipse' else [float(x) for x in o['poly'].split(',')]; d=ImageDraw.Draw(k); d.ellipse((0,0,im.width-1,im.height-1),fill=255) if o['poly']=='ellipse' else d.polygon([(v[i]*im.width,v[i+1]*im.height) for i in range(0,len(v),2)],fill=255); im.putalpha(k.filter(ImageFilter.GaussianBlur(1)))
     if 'rot' in o: im=im.rotate(float(o['rot']),Image.BICUBIC,expand=True)
     k=900/max(im.size)
     if k>1: im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS)
@@ -119,7 +118,7 @@ def draw(row,path):
                             img=img*(1-.4*np.clip(1-np.abs(np.hypot(GX*N-X,GY*N-Y)-13)/5,0,1))[...,None]; img=over(img,metal('steel',seed+6)*(.75+.5*relief(s,3,2)),s)
     shadow=np.roll(blur(outer,13),9,0)*.62; a=outer+shadow*(1-outer); img=np.clip(img,0,255)*outer[...,None]
     s=cv2.resize(np.dstack([img,a*255]),(256,256),interpolation=cv2.INTER_AREA); s[...,:3]/=np.maximum(s[...,3:]/255,1e-3); return Image.fromarray(np.clip(s,0,255).astype(np.uint8),'RGBA')
-def original(folder,source): return os.path.join(folder,re.sub('[/ ]','_',source))
+def original(folder,source): return os.path.join(folder,re.sub('[/ ]','_',source.removeprefix('en:')))
 def fetch(folder,rows):
     "one request at a time, about one a minute; never raise the pace"
     os.makedirs(folder,exist_ok=True)
