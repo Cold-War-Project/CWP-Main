@@ -374,6 +374,15 @@ REPLACE:invite_to_power_bloc = {
 						}
 						value = -100
 					}
+					# CWP (2 Jan 2027): a quarrel with the chair does not take a member out of a loose movement (Indonesia
+					# left India's in 1955 and 1958 in two runs).
+					else_if = {
+						limit = {
+							is_in_same_power_bloc = scope:actor
+							scope:actor.power_bloc ?= { has_identity = identity:identity_cwp_non_aligned }
+						}
+						value = -100
+					}
 				}
 				else = {
 					value = -50
@@ -527,6 +536,39 @@ REPLACE:invite_to_power_bloc = {
 				}
 			}
 
+			# CWP (2 Jan 2027): a member of its own camp's superpower-led bloc does not trade that protection for a lesser
+			# power's bloc. In run ee82ac86e the Netherlands dropped out of the US-led bloc and were left without one on
+			# the day France's empire bloc was dissolved, so they had most likely been drawn into it: it led by about 190
+			# leverage in 1950. Mirrors the +200 for staying.
+			if = {
+				limit = {
+					NOT = { is_in_same_power_bloc = scope:actor }
+					scope:actor = { NOT = { cwp_bloc_is_superpower_led = yes } }
+					cwp_bloc_protected_member = yes
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_LEAVE_PROTECTION"
+					value = -200
+				}
+			}
+
+			# CWP (2 Jan 2027): a communist state does not join the bloc of the superpower it stands against, whatever its
+			# leverage (Chile, a council republic, joined the US-led bloc in 1978 in run ee82ac86e).
+			if = {
+				limit = {
+					NOT = { is_in_same_power_bloc = scope:actor }
+					cwp_cw_is_communist_state = yes
+					scope:actor = {
+						cwp_bloc_is_superpower_led = yes
+						NOT = { cwp_cw_is_communist_state = yes }
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_OPPOSED_CAMP"
+					value = -400
+				}
+			}
+
 			# CWP: a bloc that no Cold War camp leader leads draws members from near home (power blocs, 19 Dec 2026):
 			# in the 1991 runs a Japan-led bloc gathered Palestine, Transjordan, Iraq, Libya, Lebanon and Algeria.
 			# A target that is neither the leader's neighbour nor in a strategic region where the leader has an
@@ -621,6 +663,16 @@ REPLACE:invite_to_power_bloc = {
 						"relations(scope:actor)" < relations_threshold:friendly
 					}
 					value = 0
+				}
+				# CWP (2 Jan 2027): a country hostile to a superpower does not join its bloc, so a member that broke
+				# with it (cwp_bloc.6) is not drawn back by leverage at once.
+				if = {
+					limit = {
+						NOT = { is_in_same_power_bloc = scope:actor }
+						scope:actor = { cwp_bloc_is_superpower_led = yes }
+						"relations(scope:actor)" <= relations_threshold:hostile
+					}
+					value = -200
 				}
 				if = {
 					limit = {

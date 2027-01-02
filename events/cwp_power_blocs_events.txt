@@ -183,3 +183,161 @@ cwp_bloc.5 = {
 		custom_tooltip = cwp_bloc.5.a_tt
 	}
 }
+
+# A member breaks with its superpower's bloc, or stays in it for now (2 Jan 2027; asked by cwp_bloc_break_update three months
+# after the situation begins, then yearly). Root = an independent communist state, either in the Western superpower's bloc
+# or on hostile terms with the communist superpower that leads its own.
+cwp_bloc.6 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_bloc.6.t_west
+				trigger = { cwp_bloc_communist_in_west = yes }
+			}
+			triggered_desc = {
+				desc = cwp_bloc.6.t_east
+				trigger = { always = yes }
+			}
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_bloc.6.d_west
+				trigger = { cwp_bloc_communist_in_west = yes }
+			}
+			triggered_desc = {
+				desc = cwp_bloc.6.d_east
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		OR = {
+			cwp_bloc_communist_in_west = yes
+			cwp_bloc_communist_quarrel = yes
+		}
+	}
+
+	immediate = {
+		power_bloc = { power_bloc_leader = { save_scope_as = cwp_bloc_break_leader } }
+	}
+
+	option = {
+		name = cwp_bloc.6.a
+		# Checked again when chosen: the window can stay open while the bloc changes.
+		trigger = {
+			is_in_same_power_bloc = scope:cwp_bloc_break_leader
+			is_power_bloc_leader = no
+			is_subject = no
+		}
+		leave_power_bloc = yes
+		if = {
+			limit = {
+				scope:cwp_bloc_break_leader = { cwp_cw_is_communist_state = no }
+				exists = global_var:cwp_cw_east_leader
+			}
+			change_relations = { country = global_var:cwp_cw_east_leader value = 20 }
+		}
+		else_if = {
+			limit = {
+				scope:cwp_bloc_break_leader = { cwp_cw_is_communist_state = yes }
+				exists = global_var:cwp_cw_west_leader
+			}
+			change_relations = { country = global_var:cwp_cw_west_leader value = 20 }
+		}
+		hidden_effect = {
+			save_scope_as = cwp_bloc_break_member
+			scope:cwp_bloc_break_leader = { trigger_event = { id = cwp_bloc.7 popup = yes } }
+		}
+		# 64% at the first question, 72% at the second, 79% from the third; 45, 54 and 63% for a government on friendly terms
+		# with the leader and without communists at its head. So most are out within about two years.
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = {
+					has_variable = cwp_bloc_break_asks
+					var:cwp_bloc_break_asks >= 2
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_bloc_break_asks
+					var:cwp_bloc_break_asks >= 3
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = { scope:cwp_bloc_break_leader = { relations:root <= relations_threshold:poor } }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_bloc.6.b
+		default_option = yes
+		custom_tooltip = cwp_bloc.6.b_tt
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 1 } }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { scope:cwp_bloc_break_leader = { relations:root >= relations_threshold:friendly } }
+				add = 15
+			}
+			modifier = {
+				trigger = { cwp_country_has_communist_leadership = no }
+				add = 15
+			}
+		}
+	}
+}
+
+# A communist member has left the bloc. Root = the bloc's leader, scope:cwp_bloc_break_member = the country that left.
+cwp_bloc.7 = {
+	type = country_event
+	placement = scope:cwp_bloc_break_member
+	duration = 3
+
+	title = cwp_bloc.7.t
+	desc = cwp_bloc.7.d
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		exists = scope:cwp_bloc_break_member
+	}
+
+	option = {
+		name = cwp_bloc.7.a
+		default_option = yes
+		change_relations = { country = scope:cwp_bloc_break_member value = -20 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = cwp_bloc.7.b
+		change_relations = { country = scope:cwp_bloc_break_member value = 20 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = { base = 40 }
+	}
+}
