@@ -31,6 +31,22 @@ cwp_ai_small_states_yearly = {
 				remove_building = building_naval_fortification
 			}
 		}
+		# Oil wells that stand idle for want of tools, engines, steel or vehicles go back to what needs none of them. The AI
+		# moves them on by itself once it can buy those (ai.md item 37).
+		if = {
+			limit = {
+				cwp_ai_is_tiny_oil_state = yes
+				cwp_transit_runs_own_market = yes
+			}
+			every_scope_state = {
+				limit = {
+					has_building = building_oil_rig
+					b:building_oil_rig = { occupancy < 0.25 }
+				}
+				cwp_ai_well_method = { METHOD = pm_cwp_free_flowing_wells }
+				cwp_ai_well_method = { METHOD = pm_cwp_wellhead_delivery }
+			}
+		}
 		# Without a trade center nothing comes in or goes out, and nothing in so small a market makes the AI build the first one:
 		# Qatar, Brunei and the Trucial States had none from 1962 to 1991.
 		if = {
@@ -44,5 +60,17 @@ cwp_ai_small_states_yearly = {
 				}
 			}
 		}
+	}
+}
+
+# State scope
+cwp_ai_well_method = {
+	if = {
+		limit = {
+			can_activate_production_method = { building_type = building_oil_rig production_method = $METHOD$ }
+			# a method that is already in use would be added a second time
+			NOT = { is_production_method_active = { building_type = building_oil_rig production_method = $METHOD$ } }
+		}
+		activate_production_method = { building_type = building_oil_rig production_method = $METHOD$ }
 	}
 }
