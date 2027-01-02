@@ -202,12 +202,17 @@ Soviet figures for January 1962, money by the week:
 | Sectors, points used | 77 (77 in 1956 too), 1,563 | 64, 898 |
 | Orders waiting | 155, 57 weeks of work | 138, 87 weeks of work |
 
-Money and orders were there, builders weren't. The target for planned economies stops at a point for each 420,000 of GDP (1,509 and 1,071 here, before the 1.25 of some strategies), close to what the USSR made. That cap was sized for 2,000 a week a point. By 1962 a point cost 930 to 1,400, so it
-allowed about 15% of GDP, not the quarter it was meant to. In ee82ac86e the slump of the 1950s made it worse: the country first paid off 101 million and then saved 207 million, with few sectors.
+Money and orders were there, so builders were most likely what was missing. Both runs used about all the points their sectors make (worked out from the methods and the speed in the queue; `country_construction_add` isn't in a save). Why no sectors were added:
 
-**Change** (`wanted_construction_output`): the floor that lets market economies with a full treasury build with their surplus now counts for planned economies too: what they build now plus what the surplus pays for, at most half as much again. It needs more than the reserve limit in hand and a shortage of builders, and ends at a point for each 300,000 of GDP.
-For the USSR of 1962 that is about 2,100 and 1,350 points (calculated). `cwp_builders_outgrow_budget` still stops orders the budget can't carry. East Germany (1,036 points at 116B GDP) is over the cap already and gets nothing more.
+- **The rule for this was switched off by the planner.** `cwp_ai_idle_treasury_construction_backstop` stops at 60 waiting orders, and the planner orders more while the treasury is full: 128 and 120 waiting in March 1950, 70 in January 1956, 158 and 141 in 1962.
+- **The game's own AI had no place left.** It stops queuing at 1 plus 5% of the points (section B), about 79 and 46 places. Which buildings it counts isn't known.
+- **The target** was about what 52f082ad3 already made (1,180 points, or 1,490 with the 1.25 of its strategy, against 1,563), and somewhat above it in ee82ac86e (880 or 1,110 against 898). Worked out, not read.
 
-- **Pass:** Soviet sectors grow between 1956 and 1970 while the treasury is over its limit, and there is no lasting debt.
-- **Watch:** cement, glass and steel prices in the Soviet market, and whether the treasury falls under its limit and sectors are cut and rebuilt.
+In ee82ac86e the slump of the 1950s made it worse: the country first paid off 101 million and then saved 207 million, with few sectors.
+
+**Change:** the two rules that let market economies build with a full treasury (section B) now count for planned economies too: `cwp_builders_spend_idle_treasury` orders a batch from 1.5 times the reserve limit, and the floor in `wanted_construction_output` keeps the AI from cutting it. Both end at one point for each 300,000 of GDP (`cwp_builders_may_add_from_treasury`), 2,113 and 1,500 points for the USSR of 1962, and `cwp_builders_outgrow_budget` still blocks orders the budget can't carry.
+In 1962 a batch would be 18 to 20 sectors, about a quarter more builders, and the next one waits until those stand. East Germany (1,036 points at 116B GDP) is far over the limit, so nothing changes there. The reserve limit isn't in the save; an older run had 194 million at about three times the limit, so both treasuries should be above 1.5.
+
+- **Pass:** over 77 Soviet sectors by 1962 while the treasury is over its limit, no lasting debt, and a smaller hoard.
+- **Watch:** cement, glass and steel prices in the Soviet market; batches stuck behind the 57 to 87 weeks of waiting orders; sectors cut when the treasury falls under its limit.
 - **Not done:** the slump itself (debt between 1950 and 1956) is unexplained, for lack of a save in between.
