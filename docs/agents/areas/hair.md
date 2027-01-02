@@ -48,7 +48,7 @@ Original men's haircuts, moustaches and eyebrows of the Cold War, made by code i
 
 ## Wanted, not modelled yet
 
-In this order: headscarf for women (Muslim countries, the Soviet countryside, Africa's headwrap); a big Afro for men; men's long 1970s hair with sideburns; sideburns alone; a woman's permed set of the 1950s and a bouffant of the 1960s; a bob and a permed 1980s cut; a sari-era plait; cornrows or braids; a trimmed full beard with its moustache in one piece; stubble.
+In this order: headscarf for women (since January 2027 characters have vanilla's, see Headscarves in clothes.md; models of our own are still wanted); a big Afro for men; men's long 1970s hair with sideburns; sideburns alone; a woman's permed set of the 1950s and a bouffant of the 1960s; a bob and a permed 1980s cut; a sari-era plait; cornrows or braids; a trimmed full beard with its moustache in one piece; stubble.
 
 ## What a launch must check
 
