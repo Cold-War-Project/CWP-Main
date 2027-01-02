@@ -42,7 +42,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
   | our wide suit, all in one mesh | 6,570 | 11,479 | 2048 | jacket 14.5, sleeves 12.5, back 9.0, lapel 16.7, tie 18.1; trousers 11.6 in front, 7.3 behind, 3.2 where no camera looks |
   | our Zhongshan suit, all in one mesh | 6,624 | 11,519 | 2048 | fronts 14.7, collar 18.4, breast pockets 16.9, sleeves 12.6, back 9.1; trousers 11.8 in front, 7.3 behind, 3.2 where no camera looks |
   | our safari suit, all in one mesh | 6,641 | 11,493 | 2048 | fronts 14.6, collar 18.3, breast pockets 16.8, side pockets 14.6, sleeves 12.6, back 9.1; trousers 11.7 in front, 7.3 behind, 3.2 where no camera looks |
-  | our double-breasted suit, all in one mesh | 6,658 | 11,547 | 2048 | fronts 14.4, lapels 16.6, collar 15.9, sleeves 12.4, back 9.0, tie 18.0; trousers 11.5 in front, 7.2 behind, 3.2 where no camera looks |
+  | our double-breasted suit, all in one mesh | 6,662 | 11,546 | 2048 | fronts 14.5, lapels 16.6, collar 15.9, sleeves 12.5, back 9.0, tie 18.0; trousers 11.5 in front, 7.2 behind, 3.2 where no camera looks |
   | our three-piece suit, all in one mesh | 6,712 | 11,540 | 2048 | fronts and waistcoat 14.2, lapels 16.3, collar 15.6, sleeves 12.2, back 8.8, tie 17.7; trousers 11.4 in front, 7.1 behind, 3.1 where no camera looks |
   | our suit of 1980 to 2004, all in one mesh | 6,618 | 11,561 | 2048 | fronts 14.3, lapels 16.4, sleeves 12.3, back 8.8, tie 17.8; trousers 11.4 in front, 7.1 behind, 3.1 where no camera looks |
 
@@ -296,11 +296,15 @@ What it taught, for any front closed in two layers:
 - A fine piece lying on a coarser one takes its weights from that one's triangles, as the last step of all.
 - Where something comes through, let the cloth out only in the body shape concerned; at the skirt move it straight forward. Body shapes add up, so give each only a share of a rounding. Measure front edge and lapel as one outline. Count what comes through collar and lapels too.
 - A tie's folds need their gentle side towards his left, or pale slivers show below the knot. The two-button, narrow and wide suits still have them.
+- **Folds** (redone in January 2027): a few deep ones of unlike size instead of many soft ones, or navy stays flat. A wide, low hollow gets painted as two dark strokes, a stain: paint only its lower side. A second fold beside a first should be a ridge with its steep side down; as another hollow it looks like a claw mark.
+- Never interpolate positions across a seam where they jump from one side of the body to the other. At the centre back seam the columns beside it picked up the front's folds and stood out by up to 0.9 cm. Do each half by itself (`q` in `pieces.py`).
+- Grid rows without width have no normal of their own, and a normal of zero length is NaN in the game's shader, which our renderer hides. Give them their neighbour's. `double/export.py` refuses a mesh with one.
 - Set painted contrast by measuring it against vanilla's coats. Dark and light cloths alike use the smoother worsted; the older nap shows as a furry edge against the light.
 
-Skin that `poke.py` counts: 260 on the plain, 175 on the fat build. The review (January 2027) found nothing that had to be mended; the folds in front, the calmer sleeves, buttons and edge on stout builds are newer than it. The search for the texture layout takes long but always ends the same; `layout.pkl` in the work folder only saves repeating it. Open:
+Skin that `poke.py` counts: 258 on the plain, 167 on the fat, 313 on the infant build. A second review (January 2027) of the new folds and sleeves found nothing that had to be mended; the even back seam, the cloth below the left flap and the fold on the right forearm are newer than it. The search for the texture layout takes long but always ends the same; `layout.pkl` in the work folder only saves repeating it. Open:
 
-- The front is still calmer than `male_civilian_coat_european_02`'s, and navy nearly flat; the relief is weaker than on both vanilla coats. The elbow of crossed arms is a little too round.
+- Between the buttons and on the right skirt the relief is about half of `male_civilian_coat_european_02`'s, and navy is the quietest cloth. Crossed arms are softer than that coat's.
+- With raised arms (`sack_idle`) the fold on the right forearm is carried more by paint than by relief.
 - In `sack_idle` the belly covers part of a button on `fat`; on `infant` the trousers show before the front.
 - On plain and thin builds the front edge turns by about 30 degrees at one point below the lapel.
 - Seen from behind, dark cloth has a pale grainy rim on the shoulder.
