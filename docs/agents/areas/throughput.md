@@ -7,19 +7,19 @@ Jack, 2 January 2027, on a proposal to cut jobs per building level by 8 to 10%: 
 | | Learning Curve | Overtime |
 |---|---|---|
 | Where | single factories (`bg_manufacturing`) | single factories, mines, oil and gas wells |
-| Follows | practice: +5% for each year at 90% staff or more; -5% for a year that ends under 75%; -10% when a production method changes | the price: 0.5 points for each percent above base, from 3% up; a plant that makes two goods goes by the dearer one |
+| Follows | practice, looked at once a year: +5% at 90% staff or more, -5% under 75%; up to -10% at once when a production method changes, and no gain for 180 days | the price: 0.5 points for each percent above base, from 3% up; a plant that makes two goods goes by the dearer one |
 | Limit | +20% | +30%, and only at 80% staff or more |
 | Renewed | once a year, and at once when a method changes | twice a year, lasts 190 days |
 | Player acts by | keeping plants staffed, and weighing a new method against the practice it costs | nothing: it softens shortages, in war most of all |
 
-- **Start.** Factories begin 1946 at +15%, practised from war work, except in states with 10 or more devastation, which begin at nothing. New factories begin at nothing.
-- **Changes of method** within 180 days of the first count as one (`cwp_prod_new_methods`), so switching three method groups together costs 10%, not 30%. The AI and Auto-modernize pay the same price as a player.
+- **Start.** Factories begin 1946 at +15%, practised from war work, except in states that history damages, which begin at nothing (`devastation < 0.05`: the trigger reads 0 to 1). New factories begin at nothing; new levels join at their factory's step, and can hold it back for a year while they hire.
+- **Changes of method** within 180 days of the first count as one (`cwp_prod_new_methods`), so switching three method groups together costs 10%, not 20%. The AI and Auto-modernize pay the same price as a player.
 - **Four modifiers, not one with a multiplier:** script can't read a modifier's multiplier, and buildings can't hold variables.
 - **On the building, not the state:** the game shows a state's modifier in the throughput breakdown only as "+20% from Michigan" (seen in e5ddabe67).
 - Learning by doing in wartime plants is well documented (Wright 1936 on aircraft; the Liberty ships). From memory, not checked against the texts.
 - **Overtime at half a point a percent.** The bonus lowers the price it follows. A full point from 10% up would switch on and off every half year.
 
-No country modifiers, no loops over pops. `running_cost.py cwp_prod` puts the whole at under 0.4 million statements a year, 0.25 of it the one-time start, which the tool counts as if it ran every month.
+No country modifiers, no loops over pops. `running_cost.py cwp_prod` puts the whole at under 0.4 million statements a year, 0.25 of it the one-time start, which the tool counts as if it ran every month. It knows 15 buildings a country where history has about 60, so the yearly pass is several times dearer than it says, and it leaves out changes of method.
 
 ## The gap it closes
 
@@ -47,9 +47,9 @@ It lifts all countries about equally, so it doesn't narrow the gaps between them
 ## What a launch must check
 
 1. error.log: no lines from `cwp_prod_*` files.
-2. After 1 February 1946, an American factory's throughput breakdown names Learning Curve at +15%, and one in Poland or the Ruhr doesn't have it. Its text fits the tooltip.
-3. Change a method of that factory: Learning Curve drops to +5%, and New Methods appears for 180 days. Change a second method: nothing more is lost.
-4. A year later a fully staffed American factory that kept its methods shows +20%.
+2. After 1 February 1946, an American factory's throughput breakdown names Learning Curve at +15% (+20% if the country's yearly pulse has passed: each country has its own day), and one in Poland or the Ruhr has none, or +5%. Its text fits the tooltip, and the building panel's row holds the icons of Learning Curve, New Methods and Overtime together.
+3. Change a method of that factory: Learning Curve drops by 10%, and New Methods appears for 180 days. Change a second method: nothing more is lost.
+4. By February 1947 a fully staffed American factory that kept its methods shows +20%. A factory in a state that changed hands still has its step, and a law or technology that forces a method out doesn't set factories back more than a change by hand.
 5. Run to 1950: US GDP (1,170B in January 1947 and 1,277B in February 1950 with Mass Production; 1,125 and 1,220 without either; real 1,286 and about 1,340), and the countries above.
 6. Run to 1991: USA at most 1.25 times real GDP (1.15 before); Britain, France and Italy no further up than without.
 7. Time per year against the same build with `cwp_prod_half_yearly`, `cwp_prod_yearly` and `cwp_prod_method_changed` switched off. Start both from a new campaign's save: saves of e5ddabe67 still carry Mass Production.
