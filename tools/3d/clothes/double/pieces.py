@@ -22,12 +22,12 @@ common(globals(), FRONT=FRONT, FLAP_LINES=FLAP_LINES, SIDE=np.array([34, 40, 47,
     ("    on_top.append(X[edge[np.abs(X[edge[:, 0], 1] - LOW_BUTTON_Y).argmin(), :5]])      # so does the open buttonhole\n", ""),
     ("    S = folds.round_the_body(J, X)\n", "    S = folds.places(J, X)\n"),
     (("        at = refine(S[g][..., None], K)[..., 0]\n", "        depth = 0.42 if s > 0 else 0.36\n"),
-     "        at = np.concatenate([refine(S[s][g], K), P[..., 1:2]], -1)\n        big, small = folds.trunk(at) * folds.calm(P, on_top), np.zeros(at.shape[:2])\n"),
+     "        at = np.concatenate([refine(S[s][g], K), P[..., 1:2]], -1)\n        big, small = folds.trunk(at, folds.calm(P, on_top))\n"),
     # the left front's edge goes down into the right one: when he bends, one saw in between the two from the side
     ("        depth = 0.42 if s > 0 else 0.36\n", "        depth = dict(r0=0.42, c0=1.15) if s > 0 else 0.36\n"),
     (("    q = np.stack([refine(S[g][..., None], K)[..., 0], P[..., 1]], -1)\n", "    Q, m, use, r0, c0, mesh = folded(P, n, big, small, flip, (\"r0\",), 0.40)\n"),
      "    q = np.concatenate([refine(np.where((np.arange(g.shape[1]) <= h.nb)[None, :, None], S[1][g], S[-1][g]), K), P[..., 1:2]], -1)\n"
-     "    big, small = folds.trunk(q) * folds.calm(P, on_top), np.zeros(q.shape[:2])\n"),
+     "    big, small = folds.trunk(q, folds.calm(P, on_top))\n"),
     ("    half = np.r_[nf - FRONT[::-1], 33, 40]\n    C = lines(half * K, (80 - half) * K)\n", "    half = np.r_[nf - FRONT[::-1], nf + 7, nf + 14]\n    C = lines(half * K, (2 * h.nb - half) * K)\n"),
     ("        t = np.clip(np.arange(len(L)) / 34.0, 0, 1)[:, None, None]   # its lower end sinks into the front edge\n        L = L + np.array([0, 0, 1.2]) * (1 - t) ** 2\n", ""),
     ("    for i in (0, 1):\n        P = parts[\"button_%d\" % i]\n", "    for i in range(6):\n        P = parts[\"button_%d\" % i]\n"),
@@ -51,6 +51,8 @@ def build(d, parts):
     give_way(by["shirt_front"], by["tie_blade"])
     turned_up(by["front_l"])
     rounded(pieces)
+    for k in ("front_l", "front_r"):                                 # where no flap, lapel or button presses on it, for the painter
+        by[k].bare = folds.calm(np.nan_to_num(by[k].P), [v for n, v in parts.items() if n.startswith(CALM)])      # noqa: F821
     return pieces
 
 
