@@ -22,7 +22,8 @@ from ride import glued, poses
 BUTTONS = [("button_%d" % i, ("front_l",) if i < 5 else ("front_r",)) for i in range(6)]
 RIDES = [("flap_l", ("front_l", "back")), ("flap_r", ("front_r", "back")), ("welt", ("front_l",))]      # what moves with the cloth below it
 TRUNK = "front_l", "front_r", "back"
-LET_OUT = dict(fat=[((15.7, 124.2, 5.7), 3.7, 0.95), ((14.5, 132.7, -12.0), 3.3, 0.75)])      # where a body shape needs more room in a pose: place, how far round it, cm
+LET_OUT = dict(fat=[((15.7, 124.2, 5.7), 3.7, 0.95), ((14.5, 132.7, -12.0), 3.3, 0.75), ((17.8, 80.6, -7.2), 5.0, 0.6)],      # where a body shape needs more room in a pose: place, how far round it, cm
+               infant=[((16.5, 69.0, -7.0), 5.5, 0.7), ((19.0, 68.0, 0.0), 4.5, 0.9)])
 LIFTED = dict(fat=[("lapel", (12.8, 137.3, -11.5), 2.6, 0.45), ("collar", (6.8, 146.0, 4.0), 2.5, 0.20)])      # and what lies on the jacket, where that came through its edge
 FIRM = (3.3, 4.8), (3.3, 7.0)                                        # the cloth stays stiff so many cm round a button, and is soft again there: lower rows, top row
 ROUND = 1.1                                                          # how much of the corner between front edge and lapel a stout man has cut round
@@ -312,7 +313,8 @@ def plumb(q, d, on, wide=11.0, low=98.0, high=115.0):
 
 def let_out(s, q, d, n, shell, sleeve):
     """A body shape can have room enough while it stands and still come through in a pose. There its jacket is let out a little: fat, behind the armpit,
-    for hands on the back, and before the shoulder, for hands held up, trunk and sleeve alike; infant, over the thighs, for knees that bend."""
+    for hands on the back, and before the shoulder, for hands held up, trunk and sleeve alike, and at the side of the thigh, for a leg put forward;
+    infant, over the thighs, for knees that bend, and at the hem, where the skirt's drops lie close to them."""
     x, y, z = q.T
     k = np.zeros(len(q))
     for (a, b, c), far, much in LET_OUT.get(s, ()):
@@ -320,7 +322,7 @@ def let_out(s, q, d, n, shell, sleeve):
     d = d + n * (k * shell)[:, None]
     if s == "infant":                                                # straight forward, so that the front's edge stays straight
         fold = np.exp(-((np.abs(x) - 12) ** 2 + (y - 91) ** 2) / 36)      # where the hip bends it most
-        d[:, 2] -= (1.5 * step((103 - y) / 12) * step((y - 68) / 14) + 0.9 * fold) * step((-1 - z) / 6) * (shell & ~sleeve)      # noqa: F821
+        d[:, 2] -= (1.5 * step((103 - y) / 12) * step((y - 68) / 14) + 1.5 * fold) * step((-1 - z) / 6) * (shell & ~sleeve)      # noqa: F821
     return d
 
 

@@ -23,10 +23,10 @@ SHADOW, PLAID = "cwp_wool_double_shadow", "cwp_wool_double_plaid"     # the comm
 CHALK = "cwp_wool_double_chalk"                                      # the game's stripes are 8 mm apart; on this suit they were twice that
 STRIPES, WIDTH = 8, 1.5                                              # so many on a tile of 13.5 cm, so many mm wide
 # weave; the wool's colour, its figure's and its second figure's, as they shall look
-WOOLS = dict(navy=(SMOOTH, (0.101, 0.113, 0.151)),
-             navy_stripe=(CHALK, (0.093, 0.104, 0.140), (0.318, 0.328, 0.362)),
+WOOLS = dict(navy=(SMOOTH, (0.131, 0.146, 0.196)),
+             navy_stripe=(CHALK, (0.122, 0.136, 0.183), (0.366, 0.376, 0.412)),
              charcoal=(SMOOTH, (0.186, 0.187, 0.197)),
-             mid_grey=(SMOOTH, (0.318, 0.322, 0.334)),
+             mid_grey=(SMOOTH, (0.341, 0.338, 0.343)),
              brown=(SHADOW, (0.222, 0.174, 0.142), (0.262, 0.210, 0.174)),
              glen_check=(PLAID, (0.400, 0.402, 0.406), (0.196, 0.200, 0.212), (0.235, 0.285, 0.385)))
 NAVY, GOLD, SILVER, WINE, INK = (0.082, 0.100, 0.198), (0.455, 0.392, 0.275), (0.540, 0.540, 0.560), (0.270, 0.065, 0.090), (0.070, 0.080, 0.140)
