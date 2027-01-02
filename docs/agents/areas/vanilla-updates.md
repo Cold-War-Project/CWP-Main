@@ -39,6 +39,8 @@ A local git repo (not part of CWP-Main) holding the text files of the installed 
 
 **Palestine split overwrites (3 Dec 2026, [palestine-map.md](palestine-map.md)):** re-diff `common/strategic_regions/west_south_asia_strategic_regions.txt`, `common/geographic_regions/06_old_strategic_regions.txt` and `gfx/map/map_object_data/generated_map_object_locators_{city,farm,mine,wood}.txt` against each new vanilla version (the only changes: `STATE_COASTAL_PLAIN` in two region lists, and the hub locator entries for ids 406 and 2011).
 
+**All copies of vanilla windows:** `git grep -il "same-name overwrite" -- gui` lists them. Compare every one with the new vanilla file after a patch.
+
 **Companies panel overwrite (24 Dec 2026, [companies.md](companies.md)):** `gui/companies_panel.gui` is vanilla's 1.15.3 file plus the prestige goods filter fix and the faster lists. After a patch, take the new vanilla file and put back every piece marked `CWP` (and the constants at the top; the Global tab's rows sit in a fixed-size widget).
 **Monarch portrait (23 Dec 2026, [constitutional-monarchy.md](constitutional-monarchy.md)):** `gui/00_cwp_head_of_state.gui` replaces one type of vanilla's `gui/character_panel.gui`, `heir_and_favorite_character_portraits`. After each game update compare that type with vanilla's (everything except the block marked "Cold War Project addition" must match), and check that `gui/politics_panel_overview.gui` still uses it. Neither vanilla file is copied into the mod.
 

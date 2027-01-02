@@ -11,14 +11,14 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | [worktrees.md](worktrees.md) | Starting work: which branch is for what, and reading `dev` and `master` without checking them out (everyone); *(maintainers)* the Forge worktree section |
 | [forge-testing.md](forge-testing.md) | *(maintainers)* Launching the game, error.log, observer runs, performance, baselines |
 | [run-requests.md](run-requests.md) | *(maintainers)* You need a test run (smoke, observe or A/B measure): request it with `cwp-runs` instead of queueing your own game |
-| [landing-work.md](landing-work.md) | *(maintainers)* Getting your branch tested and onto CWP2 (pushed feature branches, staging queue, PRs only for dev/main) |
+| [landing-work.md](landing-work.md) | *(maintainers)* Getting your branch tested and into a release (pushed feature branches, staging queue, PRs only for dev/main) |
 | [privacy.md](privacy.md) | Before your first commit: what must never reach the public repo, and the automatic hooks (`.claude/tools/privacy_setup.sh`) |
 | [instruction-changes.md](instruction-changes.md) | You work the old Windows way, or wonder why `CLAUDE.md` / `.claude/` differ from Maddie's originals |
 | [je-gui-purposes.md](je-gui-purposes.md) | What each journal entry GUI element (title, reason, status, bars, buttons, outcomes) is for in vanilla, the rule an auditor checks, and CWP's deliberate deviations |
 | [je-design-patterns.md](je-design-patterns.md) | Designing a journal entry: shapes beyond bars, condition lists, missions, twists |
 | [rebuild-crash-fix.md](rebuild-crash-fix.md) | Before changing override structure (`replace_paths`, `zz_vanilla_*.txt`, same-name overwrites): what the rebuild changed to stop the crash, and what must not be undone |
 | `areas/<area>.md` | The area or feature you are changing: its rules, decisions and open calls. Read only the ones your task touches |
-| `areas/event-art.md` | Event pictures: the no-photographs rule, still format and sizes, which events still need a painting (`event-art-needed.tsv`) |
+| `areas/event-art.md` | Any new event or picture request: pictures and flavor text by region and era, the catalogue (`event-pictures.tsv`), the no-photographs rule, still format and sizes, which events still need a painting (`event-art-needed.tsv`) |
 | `areas/outcome-variance.md` | Any mainline journal entry: target share per ending (`outcome-targets.tsv`), the `cwp_record_ending` ledger every ending must call, how AARs count endings |
 | `areas/je-neglect.md` | Any journal entry: what it costs to ignore it, the shared `cwp_neglect` effect, and which entries cost nothing on purpose |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
@@ -44,7 +44,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
-| `areas/default-and-bankruptcy.md` | What default and bankruptcy cost at home, and the second bankruptcy |
+| `areas/default-and-bankruptcy.md` | Why the penalties for default and bankruptcy stay as in vanilla, and how institutions lose their effects at a bankruptcy |
 | `areas/deposits.md` | Deposits as bank funding with a floating price: owner buildings make no goods, the urban center rule (x0.08), bank intake, the funding rule for 1946 bank levels, what the first runs must show |
 | `areas/goods.md` | Goods and their consumers: the rule that every good has a consumer in the era it is first produced (P1-8), the scan, and the known gaps |
 | `areas/infamy.md` | What aggression costs: the territorial integrity premium and minimums, decay, the effects of each infamy level, which war goals are free on purpose, launch checks |
@@ -55,6 +55,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/major-unions.md` | Major pan-national unions (`cwp_union_`): one union awake at a time, candidacy from its journal entry, stances, lead, rarity calibration, the human-only `all_formable_nations` sandbox |
 | `areas/gdp-display.md` | GDP shown a thousand times larger (1990 dollars): the script that writes it, what is not scaled, what a launch must check. Read before writing text or an interface that shows GDP. |
 | `areas/oddities.md` | Strange but true stories (`cwp_odd`): rare player-only events, their gates, sources and tone |
+| `areas/world-firsts.md` | World firsts (`cwp_first`): who wins each of the six, the bonuses, the seam with the space program |
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 

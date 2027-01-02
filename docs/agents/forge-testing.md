@@ -125,7 +125,7 @@ While such a runner holds the lock, `vic-click` and `vic-key` refuse to act for 
 
 ## GUI screenshot checks (batched)
 
-Every GUI-facing change is screenshot-checked in game before it lands (Jack, 2026-11-18). To keep game slots for economy runs, checks share one launch:
+Every GUI-facing change is screenshot-checked in game before it is released (Jack, 2026-11-18). To keep game slots for economy runs, checks share one launch:
 
 1. Book: write `~/forge/gui-checks/book/<your-name>.sh`. Header lines `# branch: <local branch>` (repeatable; merged on top of CWP2) and optionally `# needs-game: yes` (start a 1946 observer game first). The body uses `shot <label>`, `console "<cmd>"`, `click X Y`, `key KEY` and must finish in 4 minutes. **Use click coordinates, not F-key shortcuts:** Xfce grabs F-keys (F4 opens its Application Finder and hides the game). `key F4` is sent straight to the game window instead, but the game may ignore synthetic keys, so check the screenshot.
 2. A batch runs every booking in one launch: `cwp-vic job gui-batch-$(date +%H%M) -- cwp-gui-batch run` (takes the lock with priority, ~15 min). It also runs **automatically every hour at :20** (systemd --user timer `cwp-gui-batch-hourly`, installed by Jack 2026-11-18; it does nothing when there are no bookings). Start one by hand only if you can't wait.

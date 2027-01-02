@@ -44,6 +44,48 @@ cwp_occ_occupier_is_communist = {
 	overlord ?= { has_law = law_type:law_council_republic }
 }
 
+# The communist occupier means to keep this country as a people's democracy: every country it occupies alone, unlike
+# the four-power questions (Austria), where neutrality is a real way out. Also true after the takeover has failed.
+cwp_occ_meant_for_bloc = {
+	cwp_occ_occupier_is_communist = yes
+	cwp_sov_is_four_power_question = no
+}
+
+# The communists have failed to take the state, so neutrality is the most their patron can still get. While the
+# people's democracy entry runs they must be losing; once it has ended they must not hold the state.
+cwp_occ_takeover_failed = {
+	custom_tooltip = {
+		text = cwp_occ_no_labour_or_communists_tt
+		cwp_communists_in_government = no
+	}
+	trigger_if = {
+		limit = { has_journal_entry = je_cwp_peoples_democracy }
+		custom_tooltip = {
+			text = cwp_occ_control_below_40_tt
+			has_variable = cwp_sov_control_current_var
+			var:cwp_sov_control_current_var < 40
+		}
+		custom_tooltip = {
+			text = cwp_occ_opposition_40_tt
+			cwp_sov_opposition_clout >= 0.4
+		}
+	}
+	trigger_else = {
+		custom_tooltip = {
+			text = cwp_occ_not_communist_state_tt
+			cwp_cw_is_communist_state = no
+			NOT = { has_law = law_type:law_single_party_state }
+		}
+	}
+}
+
+# A Treaty of Friendship with a country the occupier means to keep makes it a satellite, as the people's democracy entry
+# does. The Korean halves become sovereign: their trusteeship promised independence, and the Korean content needs it.
+cwp_occ_friendship_makes_satellite = {
+	cwp_occ_meant_for_bloc = yes
+	NOT = { country_has_primary_culture = cu:korean }
+}
+
 # Gates every request: elapsed time only gates when the question can be raised.
 cwp_occ_request_gate = {
 	custom_tooltip = {
@@ -103,7 +145,8 @@ cwp_occ_friendship_ready = {
 	cwp_occ_request_gate = yes
 }
 
-# A state treaty: any occupier may withdraw in exchange for permanent neutrality (Austria 1955).
+# A state treaty: any occupier may withdraw in exchange for permanent neutrality (Austria 1955). A communist occupier
+# hears it from a country it means to keep only once its communists have failed there, and can still step in (cwp_occ.1).
 cwp_occ_state_treaty_ready = {
 	custom_tooltip = {
 		text = cwp_occ_neutrality_pledged_tt
@@ -119,6 +162,10 @@ cwp_occ_state_treaty_ready = {
 	custom_tooltip = {
 		text = cwp_occ_relations_tt
 		overlord ?= { relations:root >= relations_threshold:neutral }
+	}
+	trigger_if = {
+		limit = { cwp_occ_meant_for_bloc = yes }
+		cwp_occ_takeover_failed = yes
 	}
 	cwp_occ_request_gate = yes
 }

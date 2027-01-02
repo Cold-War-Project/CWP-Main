@@ -4,7 +4,7 @@
 Usage (from the mod root):
     python3 -I tools/flags/render.py [--work ~/forge/flag-work] [coa_key ...]
 
-For each manifest row with a public-domain/CC0 licence and a sha256, the SVG in
+For each manifest row with a licence we use (fetch_svg.py) and a sha256, the SVG in
 <work>/svg/<coa_key>.svg is checked against the recorded sha256, wrapped in a static
 HTML page that shows it through an <img> element (no script runs), and screenshotted by
 snap Firefox in headless mode at exactly 768x512. Snap confinement needs the page, the
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -29,7 +30,7 @@ ROOT = HERE.parent.parent
 MANIFEST = HERE / "sources.tsv"
 OUT = ROOT / "gfx/coat_of_arms/textured_emblems"
 W, H = 768, 512
-OK = ("pd", "public domain", "cc0", "cc-zero")
+OK = re.compile(r"pd|public domain|cc-zero|cc0|cc[ -]by([ -]sa)?([ -]\d|$)")  # no NC, no ND
 
 PAGE = ("<!doctype html><html><head><style>html,body{margin:0;padding:0;width:%dpx;height:%dpx;"
         "overflow:hidden;background:#000}img{display:block;width:%dpx;height:%dpx}</style></head>"
@@ -44,7 +45,7 @@ def rows():
 
 def licence_ok(lic: str) -> bool:
     lic = lic.strip().lower()
-    return bool(lic) and not lic.startswith(("skip", "missing")) and (lic in OK or lic.startswith(("cc0", "public domain", "pd")))
+    return bool(lic) and not lic.startswith(("skip", "missing")) and bool(OK.match(lic))
 
 
 def render(work: Path, key: str) -> Path:

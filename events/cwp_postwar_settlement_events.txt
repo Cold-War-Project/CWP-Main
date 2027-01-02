@@ -10,12 +10,31 @@ cwp_occ.1 = {
 	desc = {
 		first_valid = {
 			triggered_desc = {
+				desc = cwp_occ.1.d.friendship_bloc
+				trigger = {
+					scope:cwp_occ_subject = {
+						var:cwp_occ_request_var ?= flag:friendship
+						cwp_occ_friendship_makes_satellite = yes
+					}
+				}
+			}
+			triggered_desc = {
 				desc = cwp_occ.1.d.friendship
 				trigger = { scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:friendship } }
 			}
 			triggered_desc = {
 				desc = cwp_occ.1.d.reunion
 				trigger = { scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:reunion } }
+			}
+			triggered_desc = {
+				desc = cwp_occ.1.d.state_treaty_bloc
+				trigger = {
+					scope:cwp_occ_subject = {
+						var:cwp_occ_request_var ?= flag:state_treaty
+						cwp_occ_meant_for_bloc = yes
+						cwp_occ_takeover_failed = yes
+					}
+				}
 			}
 			triggered_desc = {
 				desc = cwp_occ.1.d.state_treaty
@@ -91,6 +110,10 @@ cwp_occ.1 = {
 				trigger = { influence < 0 }
 				add = 3
 			}
+			modifier = { # no communist power lets a country it means to keep go for nothing
+				trigger = { scope:cwp_occ_subject = { cwp_occ_meant_for_bloc = yes } }
+				factor = 0
+			}
 		}
 	}
 
@@ -104,32 +127,108 @@ cwp_occ.1 = {
 		scope:cwp_occ_subject = {
 			add_modifier = { name = cwp_occ_permanent_neutrality }
 		}
+		# Two scales. Where neutrality is a real way out (Austria 1955): 8, up to 23. In a country a communist occupier
+		# means to keep: 2, and what adds to it is what loosened Moscow's grip in life: a war elsewhere, a shortage of
+		# influence, good relations, a thaw after the old leader, or having given up on holding its allies by force.
 		ai_chance = {
-			base = 8
+			base = 2
 			modifier = {
-				trigger = { influence < 0 }
+				trigger = { scope:cwp_occ_subject = { cwp_occ_meant_for_bloc = no } }
+				add = 6
+			}
+			modifier = {
+				trigger = {
+					influence < 0
+					scope:cwp_occ_subject = { cwp_occ_meant_for_bloc = no }
+				}
 				add = 10
 			}
 			modifier = {
-				trigger = { scope:cwp_occ_subject = { relations:root >= relations_threshold:cordial } }
+				trigger = {
+					scope:cwp_occ_subject = {
+						cwp_occ_meant_for_bloc = no
+						relations:root >= relations_threshold:cordial
+					}
+				}
 				add = 5
 			}
-			# The communists failed to take the state and the opposition is strong: a neutral country is the
-			# best the occupier can get (Austria 1955, Finland). Reads the people's democracy entry.
+			modifier = {
+				trigger = {
+					influence < 0
+					scope:cwp_occ_subject = { cwp_occ_meant_for_bloc = yes }
+				}
+				add = 2
+			}
+			modifier = {
+				trigger = {
+					is_at_war = yes
+					scope:cwp_occ_subject = { cwp_occ_meant_for_bloc = yes }
+				}
+				add = 2
+			}
 			modifier = {
 				trigger = {
 					scope:cwp_occ_subject = {
-						cwp_sov_opposition_clout > 0.4
-						OR = {
-							has_modifier = cwp_sov_democracy_survives
-							AND = {
-								has_variable = cwp_sov_control_current_var
-								var:cwp_sov_control_current_var < 40
-							}
-						}
+						cwp_occ_meant_for_bloc = yes
+						relations:root >= relations_threshold:cordial
 					}
 				}
-				add = 15
+				add = 3
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						has_variable = cwp_ebloc_destalinized_var
+						cwp_ebloc_reformer_ruler = yes
+					}
+					scope:cwp_occ_subject = { cwp_occ_meant_for_bloc = yes }
+				}
+				add = 5
+			}
+			modifier = {
+				trigger = {
+					has_variable = cwp_ebloc_sinatra_var
+					scope:cwp_occ_subject = { cwp_occ_meant_for_bloc = yes }
+				}
+				add = 30
+			}
+		}
+	}
+
+	option = { # Step in: no neutrality for a country we mean to keep (Bucharest, February 1945)
+		name = cwp_occ.1.i
+		trigger = {
+			scope:cwp_occ_subject = {
+				var:cwp_occ_request_var ?= flag:state_treaty
+				cwp_occ_meant_for_bloc = yes
+			}
+			is_at_war = no
+			NOT = { has_variable = cwp_ebloc_sinatra_var }
+		}
+		custom_tooltip = cwp_occ_step_in_tt
+		change_relations = { country = scope:cwp_occ_subject value = -20 }
+		hidden_effect = {
+			scope:cwp_occ_subject = {
+				remove_variable = cwp_occ_pending_var
+				remove_variable = cwp_occ_neutrality_var
+				set_variable = { name = cwp_occ_refused_var days = 730 }
+				trigger_event = { id = cwp_occ.4 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						has_variable = cwp_ebloc_destalinized_var
+						cwp_ebloc_reformer_ruler = yes
+					}
+				}
+				add = -6
 			}
 		}
 	}
@@ -140,10 +239,17 @@ cwp_occ.1 = {
 			scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:friendship }
 		}
 		default_option = yes
-		# The 1948 treaties were between sovereign states: the occupation ends and a mutual-assistance pact
-		# follows a day later (cwp_occ.3). Satellite status is sovietization's path, not this one.
-		cwp_occ_release = yes
-		trigger_event = { id = cwp_occ.3 days = 1 }
+		# A country a communist occupier means to keep becomes its satellite, or this treaty would be an easy way out of the
+		# bloc. Otherwise the occupation ends and a mutual-assistance pact follows a day later (cwp_occ.3).
+		if = {
+			limit = { scope:cwp_occ_subject = { cwp_occ_friendship_makes_satellite = yes } }
+			scope:cwp_occ_subject = { change_subject_type = subject_type_puppet }
+			change_relations = { country = scope:cwp_occ_subject value = 20 }
+		}
+		else = {
+			cwp_occ_release = yes
+			trigger_event = { id = cwp_occ.3 days = 1 }
+		}
 		ai_chance = { base = 20 }
 	}
 
@@ -185,6 +291,15 @@ cwp_occ.1 = {
 		change_relations = { country = scope:cwp_occ_subject value = -30 }
 		ai_chance = {
 			base = 3
+			modifier = {
+				trigger = {
+					scope:cwp_occ_subject = {
+						var:cwp_occ_request_var ?= flag:state_treaty
+						cwp_occ_meant_for_bloc = yes
+					}
+				}
+				add = 7
+			}
 			# A Western occupier does not hand a state to a cabinet with communists in it.
 			modifier = {
 				trigger = {
@@ -253,6 +368,93 @@ cwp_occ.3 = {
 				{
 					article = defensive_pact
 				}
+			}
+		}
+	}
+}
+
+# The occupier answers a neutral country's request with an ultimatum. Root = the occupied country. The occupier's option
+# (cwp_occ.1.i) has already voided the pledge and closed the question for two years; here the government chooses how it takes it.
+cwp_occ.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_occ.4.t
+	desc = cwp_occ.4.d
+	flavor = cwp_occ.4.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		is_subject_type = subject_type_military_occupation
+	}
+
+	option = { # Swear in the communists' ministers
+		name = cwp_occ.4.a
+		default_option = yes
+		ig:ig_trade_unions ?= {
+			if = {
+				limit = {
+					is_in_government = no
+					is_insurrectionary = no
+				}
+				add_ruling_interest_group = yes
+			}
+		}
+		je:je_cwp_peoples_democracy ?= {
+			add_progress = { value = 15 name = cwp_sov_control_bar }
+		}
+		if = {
+			limit = { has_modifier = cwp_sov_democracy_survives }
+			remove_modifier = cwp_sov_democracy_survives
+		}
+		# A takeover that had failed starts again. A concluded entry opens by its own conditions if the game keeps an
+		# inactive copy; the 1958 test save showed none, so script adds it then.
+		if = {
+			limit = {
+				has_variable = cwp_sov_settled_var
+				NOT = { has_law = law_type:law_single_party_state }
+				NOT = { has_journal_entry = je_cwp_peoples_democracy }
+			}
+			custom_tooltip = cwp_occ_takeover_reopens_tt
+			hidden_effect = {
+				remove_variable = cwp_sov_settled_var
+				remove_variable = cwp_sov_uprising_pending_var
+				set_variable = cwp_sov_reopened_var
+				if = {
+					limit = {
+						NOT = { has_inactive_journal_entry = je_cwp_peoples_democracy }
+					}
+					add_journal_entry = { type = je_cwp_peoples_democracy }
+				}
+			}
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Refuse, and govern with foreign troops in the streets
+		name = cwp_occ.4.b
+		add_modifier = {
+			name = cwp_sov_soviet_intervention
+			years = 5
+		}
+		add_radicals = { value = 0.1 }
+		je:je_cwp_peoples_democracy ?= {
+			add_progress = { value = 5 name = cwp_sov_control_bar }
+			add_progress = { value = 15 name = cwp_sov_resistance_bar }
+		}
+		overlord ?= {
+			change_relations = { country = root value = -30 }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { government_legitimacy >= 50 }
+				add = 3
 			}
 		}
 	}
