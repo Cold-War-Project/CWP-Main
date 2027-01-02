@@ -29,7 +29,7 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 
 **The rule was replaced on 24 December** after the run of 60269e37e, where it left India and China with over half their GDP in idle money: [economy-overhaul-builders.md](economy-overhaul-builders.md), B. This section keeps the evidence of the build before.
 
-Two parts, both for a market economy with more money than its reserve limit, a surplus, a GDP of at least 2 million, work queued for half as many builders again and no patrimonial elite:
+Two parts, both for a market economy (since 2 January 2027 a planned one too, up to a limit: section E of the builders file) with more money than its reserve limit, a surplus, a GDP of at least 2 million, work queued for half as many builders again and no patrimonial elite:
 
 1. **A batch of sectors** (`cwp_builders_spend_idle_treasury`), from 1.5 times the limit and with a tenth of its income left over.
 2. **A floor under the target**, the last step of `wanted_construction_output` in `common/ai_strategies/00_default_strategy.txt`: what the country builds now plus the points its surplus would pay for (2250 a week each), at most half as much again. The addition is zero at the limit and full at 1.5 times. It keeps the AI from cutting the added sectors while the treasury is over its limit and the budget in surplus.

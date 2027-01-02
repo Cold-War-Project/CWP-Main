@@ -63,7 +63,7 @@ Both had interventionism in 1958, no debt, no patrimonial elite and 24 or more i
 - **The AI's own queue** was full (68 government levels in India against 1 + 5% of its points = 35), so it added no sectors either.
 - **Later pieces of this branch don't solve it.** Investors' savings (`cwp_takeoff_savings_idle`) need a pool of a tenth of GDP; India's and China's held 0 to 4%. Development planning adds projects to a queue that is too long already. China had left Traditionalism by itself in this run. Turkey is no poor farming country, so none of these reach it.
 
-**Rule** (`cwp_builders_spend_idle_treasury`, monthly, AI market economies; replaces the market half of `cwp_ai_idle_treasury_construction_backstop`): from 1.5 times the reserve limit, with a tenth of the income left over and room for half as many points again, the country orders a batch of sectors. Its size is what the surplus above that tenth pays for (22,500 a week for each sector), at most a tenth more points and 20 sectors, one for each state, the most populous first. The next batch waits until this one stands, and at least six months. The floor under the target and `cwp_takeoff_savings_idle` use the same test of room instead of `has_wasted_construction`.
+**Rule** (`cwp_builders_spend_idle_treasury`, monthly, AI market economies (since 2 January 2027 planned ones too, section E); replaces the market half of `cwp_ai_idle_treasury_construction_backstop`): from 1.5 times the reserve limit, with a tenth of the income left over and room for half as many points again, the country orders a batch of sectors. Its size is what the surplus above that tenth pays for (22,500 a week for each sector), at most a tenth more points and 20 sectors, one for each state, the most populous first. The next batch waits until this one stands, and at least six months. The floor under the target and `cwp_takeoff_savings_idle` use the same test of room instead of `has_wasted_construction`.
 
 **Replayed on the saves** (sectors ordered):
 
@@ -182,5 +182,38 @@ At the numbers of January 1958 these free about 750,000 a week, 15% of income: s
 **Rule** (`cwp_ai_offices_blocked`, `can_build_government` of the offices): an AI with 20 levels waiting, or with five and half a year of government work or any debt, orders no more offices, unless it is short of bureaucracy and can afford them. This also stalls the offices of an AI's new capital for that time. Debt counts since the run to 1963: in debt the engine can stop government building altogether (28 small countries on 1 January 1948), and each reading of the queue's duration then writes "The total construction speed is zero". China stays poor: private investors had 27 million waiting in 1960 with 31 points a week to build with, the offices it has still cost half its income, and it is still under Traditionalism with a land tax.
 
 - **Pass (new campaign, to 1960):** the USSR never over 5% of its credit limit in debt for two years running; its sectors grow no faster than rule 1 allows (points at most about a quarter above the affordable ones); `pm_cwp_state_farm` on at most one Soviet state more for each year; no building with the same method twice in `production_methods`; China with under 30 offices queued and more industry every year from 1955.
+- **Run of ee82ac86e, January 1956: the USSR in debt again** (one run; the same build line without debt in 52f082ad3). In March 1950 it was inside the spread of three other runs (GDP 355B against 339 to 367B) but lost 0.57 million a week (the others: from a gain of 0.17 to a loss of 0.43 million). By 1956
+  it owed 101 of 311 million, had paused construction (5 sectors instead of 77) and made 376B instead of 466B. Taxes stood at "very high": income tax brought 0.54 million a week more than in 52f082ad3, while state dividends brought 3.35 million less, because mines and factories paid about twice the wages
+  (2,200 against 1,140) on a smaller output. LIKELY, NOT SHOWN: the high tax itself pushes wages up, as buildings aim at a living standard after tax, so a planned economy that raises taxes loses more in dividends than it gains. No save exists between 1950 and 1956, so what came first is unknown.
+  **By 1962 the debt was gone and taxes were back to normal, so the tax idea is dropped.** What lasted is slow building afterwards, and 52f082ad3 has the same fault: section E.
 - **Watch:** East Germany (633 points in 1952, 265 affordable, debt 33%) should stop building sectors too; a USSR that piles up money again instead (over 1.5 times its limit); Chinese tax losses from too little bureaucracy.
 - **Not confirmed:** that the queue's estimated duration counts offices waiting behind others, that automatic expansion obeys `can_build_government`, and that `net_fixed_income` leaves out construction (the game's tutorial says so).
+
+## E. Planned economies save instead of building (2 January 2027, not run in game)
+
+Soviet figures for January 1962, money by the week:
+
+| | 52f082ad3 | ee82ac86e |
+|---|---|---|
+| GDP (real: about 900B, from memory, not checked) | 634B | 450B |
+| Treasury | 292M | 207M |
+| Left over | 2.8M of 8.3M income | 1.9M of 6.1M |
+| Construction | 1.46M, about 12% of GDP | 1.27M, about 15% |
+| Sectors, points used | 77 (77 in 1956 too), 1,563 | 64, 898 |
+| Orders waiting | 155, 57 weeks of work | 138, 87 weeks of work |
+
+Money and orders were there, so builders were most likely what was missing. Both runs used about all the points their sectors make (worked out from the methods and the speed in the queue; `country_construction_add` isn't in a save). Why no sectors were added:
+
+- **The rule for this was switched off by the planner.** `cwp_ai_idle_treasury_construction_backstop` stops at 60 waiting orders, and the planner orders more while the treasury is full: 128 and 120 waiting in March 1950, 158 and 141 in 1962 (three of them no longer valid).
+- **The game's own AI had no place left.** It stops queuing at 1 plus 5% of the points (section B), about 79 and 46 places. Which buildings it counts isn't known.
+- **The target** was about what 52f082ad3 already made (1,180 points, or 1,490 with the 1.25 of its strategy, against 1,563), and somewhat above it in ee82ac86e (880 or 1,110 against 898). Worked out, not read.
+
+In ee82ac86e the slump of the 1950s made it worse: the country first paid off 101 million and then saved 207 million, with few sectors.
+
+**Change:** the two rules that let market economies build with a full treasury (section B) now count for planned economies too: `cwp_builders_spend_idle_treasury` orders a batch from 1.5 times the reserve limit, and the floor in `wanted_construction_output` keeps the AI from cutting it. Both end at one point for each 300,000 of GDP (`cwp_builders_may_add_from_treasury` for orders), 2,113 and 1,500 points for the USSR of 1962, and `cwp_builders_outgrow_budget` still blocks orders the budget can't carry.
+In 1962 a batch would be 18 to 20 sectors, about a quarter more builders, and the next one waits until those stand. East Germany (1,036 points at 116B GDP) is far over the limit, so it orders nothing. The reserve limit isn't in the save; an older run had 194 million at about three times the limit, so both treasuries should be above 1.5.
+
+- **Pass:** over 77 Soviet sectors by 1962 while the treasury is over its limit, no lasting debt, and a smaller hoard.
+- **Watch:** cement, glass and steel prices in the Soviet market; batches stuck behind the 57 to 87 weeks of waiting orders (the next batch waits for them); sectors cut when the treasury falls under its limit.
+- **Not confirmed:** whether the game checks `can_build_government` again on waiting orders. If it did, `cwp_builders_growing_var` would make a whole batch invalid a month after it was ordered, so a state that is already building a sector now always passes. In the saves read, all queued sectors were valid and that variable was nowhere set.
+- **Not done:** the slump itself (debt between 1950 and 1956) is unexplained, for lack of a save in between.
