@@ -130,20 +130,31 @@ cwp_pkg_propose_chance = {
 	}
 }
 
-# Country scope (a bloc leader): the AI's wish to start or end its call for discipline.
+# Country scope (a bloc leader): the AI's wish to start or end its call for discipline. It gives up a call that splits
+# its bloc, and then waits five years (cwp_pkg_whip_pause).
 cwp_pkg_whip_chance = {
 	value = 0
 	if = {
 		limit = { has_variable = cwp_pkg_whip }
 		if = {
-			limit = { influence < 0 }
+			limit = {
+				OR = {
+					influence < 0
+					var:cwp_pkg_breaks >= 12
+					power_bloc ?= { current_cohesion_percentage < 0.5 }
+				}
+			}
 			add = 50
 		}
 	}
 	else_if = {
 		limit = {
 			influence > 200
-			power_bloc ?= { num_power_bloc_members >= 4 }
+			NOT = { has_variable = cwp_pkg_whip_pause }
+			power_bloc ?= {
+				num_power_bloc_members >= 4
+				current_cohesion_percentage >= 0.75
+			}
 		}
 		add = 2
 		if = {
