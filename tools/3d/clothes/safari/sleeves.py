@@ -28,20 +28,21 @@ common(globals(), lines=[
 ROUND = 0.105                                                        # cm a degree
 # Long soft folds that the simulation does not give, (degrees round the arm, cm along it): few, across the arm, uneven in depth and distance, left and
 # right unlike each other. None crosses another: creases in a zigzag closed a net of small light and dark cells on light cloth, like blotched wet satin,
-# and where several met beside the hand of a crossed arm they were rings like a fingerprint.
+# and where several met beside the hand of a crossed arm they were rings like a fingerprint. None starts on the elbow's point, and the one beside it rises
+# slowly: with its full height there the elbow was a hard spur in the outline of a hanging arm.
 LONG = {1: [dict(path=[(68, 5.0), (46, 9.0), (20, 12.4), (-8, 14.4)], height=0.40, steep=1.0, soft=2.8, grow=0.35, die=0.65),
             dict(path=[(-100, 8.0), (-80, 11.4), (-60, 14.4), (-40, 16.6)], height=0.80, steep=2.6, soft=1.0, grow=0.40, die=0.60),
             dict(path=[(-136, 17.0), (-118, 18.4), (-100, 20.2), (-82, 22.0)], height=0.66, steep=1.0, soft=1.9, grow=0.55, die=0.70),
             dict(path=[(114, 15.0), (74, 17.4), (32, 20.2), (-6, 21.6)], height=0.95, steep=1.7, soft=1.3, grow=0.25, die=0.65),
             dict(path=[(120, 22.6), (84, 24.6), (48, 27.4), (16, 29.2)], height=1.20, steep=1.8, soft=1.3, grow=0.25, die=0.65),
-            dict(path=[(-88, 25.4), (-54, 28.2), (-22, 31.8), (2, 36.0)], height=0.90, steep=0.9, soft=2.3, grow=0.22, die=0.78),
+            dict(path=[(-52, 28.4), (-28, 30.4), (-4, 33.0), (14, 36.6)], height=0.75, steep=0.9, soft=2.3, grow=0.50, die=0.60),
             dict(path=[(112, 32.0), (84, 33.2), (56, 35.6), (36, 37.8)], height=0.50, steep=0.8, soft=2.0, grow=0.30, die=0.60)],
         -1: [dict(path=[(74, 7.4), (46, 10.2), (18, 12.4), (-10, 14.0)], height=0.46, steep=2.5, soft=1.0, grow=0.35, die=0.65),
              dict(path=[(-94, 5.4), (-78, 7.8), (-62, 10.2), (-46, 12.4)], height=0.62, steep=1.0, soft=2.8, grow=0.40, die=0.60),
              dict(path=[(-130, 20.6), (-104, 20.8), (-80, 19.2), (-58, 16.8)], height=0.72, steep=1.9, soft=1.0, grow=0.55, die=0.70),
              dict(path=[(110, 18.0), (72, 19.8), (32, 19.6), (-8, 18.2)], height=0.90, steep=2.0, soft=1.0, grow=0.25, die=0.65),
              dict(path=[(120, 24.6), (82, 26.8), (42, 26.2), (6, 23.8)], height=1.20, steep=1.2, soft=1.9, grow=0.25, die=0.65),
-             dict(path=[(-80, 24.4), (-44, 26.8), (-8, 30.2), (18, 34.6)], height=0.95, steep=0.9, soft=2.3, grow=0.22, die=0.78),
+             dict(path=[(-46, 27.2), (-22, 28.8), (4, 31.4), (26, 35.0)], height=0.95, steep=0.9, soft=2.3, grow=0.50, die=0.60),
              dict(path=[(116, 33.8), (92, 35.0), (68, 36.4), (44, 38.2)], height=0.46, steep=0.8, soft=2.0, grow=0.30, die=0.60)]}
 GAIN = 0.70                                                          # all that is narrower than the arm so much deeper: the game's coats have deeper creases than the simulation gives
 
@@ -107,6 +108,8 @@ def folded(J, X, P, N, s, k=2):
     d = eased(d, step((t - 8) / 6), (0.7, 0.7))                      # noqa: F821  (and worsted has no edge)
     # on the inside of the forearm a round dimple was left between the last folds, a dark smudge that belonged to none of them when the arms are crossed
     d = eased(d, between(a, 45, 135, 20) * between(t, 33, 44, 3), (2.6, 4.0))
+    if s < 0:                                                        # where two folds end in his right crook a pit was left, a small closed dark oval: most of it is filled
+        d += 0.55 * np.exp(-((a - 122) * ROUND / 1.9) ** 2 - ((t - 27.0) / 1.9) ** 2)[..., None] * N[::k, ::k]
     return refine(d, k, True)[:, :-1]                                # noqa: F821
 
 
