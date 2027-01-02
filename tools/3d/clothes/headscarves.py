@@ -1,7 +1,8 @@
-"""A headwrap and a headscarf in cloths of our own: python3 headscarves.py MOD_ROOT
+"""A headwrap, a headscarf and a kerchief in cloths of our own: python3 headscarves.py MOD_ROOT
 
-The game's African headwrap comes in plain cloth only, its draped headscarf only with gold lace. Mesh, textures and masks stay the
-game's and are named, not copied. Written here for both: the entity, the accessory, the variation and its palette."""
+The game's African headwrap comes in plain cloth only, its draped headscarf only with
+gold lace, its kerchief in the colours of the Slavic countryside. Mesh, textures and masks stay the
+game's and are named, not copied. Written here for each: the entity, the accessory, the variation and its palette."""
 import struct
 import sys
 from pathlib import Path
@@ -22,7 +23,9 @@ GARMENTS = [
          what="The game's headwrap in printed and woven cotton",
          patterns=("african_cotton_pattern_01", "african_cotton_pattern_02", "african_cotton_pattern_04")),  # strip weave, wheels, knots
     dict(name="cwp_female_headscarf_plain_01", game="arabic_common_03", folder="arabic/common_03", fat=True, scale=0.25, rows=PLAIN,
-         what="The game's draped headscarf in plain cotton", patterns=(COTTON,))]
+         what="The game's draped headscarf in plain cotton", patterns=(COTTON,)),
+    dict(name="cwp_female_kerchief_white_01", game="slavic_common_01", folder="slavic/female_headgear_slavic_common_01", fat=False, scale=0.25,
+         rows=[((214, 212, 206),) * 4], tag="slavic_common_01", what="The game's kerchief in white cotton", patterns=(COTTON,))]
 BY = "Written by tools/3d/clothes/headscarves.py."
 
 
@@ -53,7 +56,7 @@ entity = {{
         accessories += f'''
 # {g["what"]}
 {name} = {{
-	set_tags = "no_hair"
+	set_tags = "{g.get("tag", "no_hair")}"
 	entity = {{ required_tags = "" shared_pose_entity = head entity = "{name}_entity" }}
 }}
 '''

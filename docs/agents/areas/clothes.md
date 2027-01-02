@@ -391,7 +391,7 @@ Skin that `poke.py` counts: 301 on the plain, 249 on the fat build. The second r
 - The belly of the `fat` body sags by 5 cm, its sides by 1. A jacket that follows the skin sags with it: the pocket flaps slope and the lowest button slides away from the others. Below the waist ours sinks by one measure all round (`levelled` in `gamemesh.py`). Vanilla's coats sag by up to 8 cm; the men's suits follow the skin too and could use the same function. With her hands on her hips the row of buttons still bends, but that is her trunk: 12 to 14 degrees, 16 to 17 on vanilla's military coat (`general_vs_left_handships`).
 - A thin turned edge is seen from its side and takes its colour from one of the smallest texture levels (the game's portrait shader samples without anisotropy). There wool, white blouse and undyed lining are mixed, and on dark cloth that shows as light specks along pocket flaps and lapels at portrait size. So blouse, buttons and lining keep some 12 pixels from the wool in the layout (`ROOM` in `gamemesh.py`), and in the mask's levels from the fifth on everything is wool but what is wholly blouse (`save_mask` in `bake.py`). The men's suits are packed and saved without this.
 
-**Who wears it.** `cwp_female_tailored_suit_clothes` in `portrait_modifiers/cwp_clothes.txt`, weight 4000, for adult civilian women who do not wear a dress of their region (`cwp_portrait_character_female_regional_dress`), and `cwp_female_uniform_clothes` for women generals and officers, who have no uniform of their own yet. The suit has no last year, although the cut is one of the 1940s and 1950s, because there is nothing newer. No woman character draws vanilla's long European dress any more.
+**Who wears it.** `cwp_female_tailored_suit_clothes` in `portrait_modifiers/cwp_clothes.txt`, weight 4000, for adult civilian women who do not wear a dress of their region (`cwp_portrait_character_female_regional_dress`), its twin `cwp_female_round_collar_suit_clothes` (gene index 51) for whoever may draw a draped headscarf, and `cwp_female_uniform_clothes` for women generals and officers, who have no uniform of their own yet. The suit has no last year, although the cut is one of the 1940s and 1950s, because there is nothing newer. No woman character draws vanilla's long European dress any more.
 
 A weight is a rank, not a share ("How often it is worn" below). So:
 
@@ -577,19 +577,22 @@ Women characters covered their head nowhere until January 2027. They do now, wit
 
 | Woman character, civilian | Covers her head with |
 |---|---|
-| In the plain black dress (Arabian peninsula; Arab countrywomen and landowners; African Muslims of the old order; Muslims under a theocracy) | always: two in three the black hijab `female_headgear_arabic_low_tier_01`, else the draped scarf in plain cotton |
+| Muslim in the plain black dress (Arabian peninsula; Arab countrywomen and landowners; African Muslims of the old order; Muslims under a theocracy; invented Arab queens). Christian Arabs wear the dress bareheaded, West Africans until 1979 the headwrap | always: two in three the black hijab `female_headgear_arabic_low_tier_01`, else the draped scarf in plain cotton |
 | Invented Muslim of the devout in the tailored suit, not in a communist country; Samia Suluhu Hassan | always the draped scarf, one in five with vanilla's gold lace (`female_headgear_arabic_common_03`) |
 | Other invented Muslim in the suit: of the rural folk in any year; from 1980 every Arab, African and Southeast Asian | the same, half of them |
 | In the sari, with the Indian cosmetics: Muslim of the old order or under a theocracy; Khaleda Zia, Sheikh Hasina | always a loose veil, brown or white (`female_headgear_indian_high_01`, `_02`); Benazir Bhutto always the white one |
-| In the sari: other Muslims, and the rural folk of every faith | the same, half of them |
-| African, not Ethiopian, where no row above holds; old order, Ellen Johnson Sirleaf and Joyce Banda always | headwrap, half of them; two in three in a print |
-| East Slav of the rural folk or the devout, until 1964 | kerchief (`female_headgear_slavic_common_01`), half of them |
+| In the sari: other Muslims, and the rural folk of every faith in the north and west of South Asia | the same, half of them |
+| African, not Ethiopian, where no row above holds; old order, Ellen Johnson Sirleaf, Joyce Banda and Wangari Maathai always; Winnie Mandela like the others | headwrap, half of them; two in three in a print |
+| East Slav of the rural folk or the devout, until 1964, with the Slavic cosmetics | kerchief (`female_headgear_slavic_common_01`), half of them |
+| Hebe de Bonafini, with the same cosmetics | the kerchief in white |
 
-`tools/3d/clothes/headscarves.py` writes the two pieces in cloths of our own, like the priest's cassock only an entity, an accessory, a variation and a palette on vanilla's mesh: `cwp_female_headwrap_print_01` (strip weave, wheels and knots from vanilla's African patterns in six colourings; vanilla's own wrap is plain in eight colours) and `cwp_female_headscarf_plain_01` (seven plain colours without the lace).
+`tools/3d/clothes/headscarves.py` writes three pieces in cloths of our own, like the priest's cassock only an entity, an accessory, a variation and a palette on vanilla's mesh: `cwp_female_headwrap_print_01` (strip weave, wheels and knots from vanilla's African patterns in six colourings; vanilla's own wrap is plain in eight colours) and `cwp_female_headscarf_plain_01` (seven plain colours without the lace), and `cwp_female_kerchief_white_01`.
 
 - The bow of the second blouse comes through a draped scarf. Whoever may draw one therefore wears a suit from the template `cwp_female_suits_round_collar`.
 - Vanilla's two face veils with a gold tube and the headdress with coins are of the nineteenth century and stay unused; there is no niqab.
-- Drawn in `gameview.py` with the tailored suit: the headwraps, the draped scarf, the hijab. **Not drawn, to be seen in game**: the kerchief and women's hair under it, the veils on the sari, hijab and scarf on the black dress, the scarf on a heavy face.
+- Drawn in `gameview.py` with the tailored suit: the headwraps, the draped scarf, the hijab, the kerchief on a bald head. **Not drawn, to be seen in game**: women's hair under the kerchief, the veils on the sari, hijab and scarf on the black dress, the scarf on a heavy face.
+- The tags: `no_hair` takes the hair away, `headgear` and `slavic_common_01` ask for a version of the hairstyle for under a hat. Queen Victoria's hair, which many leaders' DNA names, has none, so Bhutto and Hasina get `arabic_hairstyles` (`cwp_veiled_leaders_hair`). Vanilla's `female_hair_indian_03`, common in South Asia, has none either: look at it under the veil.
+- Known gaps: Central Asian women in steppe dress go bareheaded; no niqab; the Mothers' kerchief was tied under the chin, vanilla's is tied behind.
 - Pops still get vanilla's headgear. The years and shares are from general knowledge, not checked against a source.
 
 ## What is open
