@@ -45,7 +45,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/interest-rates.md` | Anything that changes the interest on government debt: how the rate adds up, the rule that keeps it above zero, rates by rank and decade |
 | `areas/africa-after-independence.md` | Border claims, breakaway regions, one-party states, the OAU and resource states after decolonization (`cwp_afr_`) |
 | `areas/decade-chronicle.md` | The decade page for players (`cwp_chron_`): causes, past pages, how another feature reports a story, debug events |
-| `areas/throughput.md` | Output per worker, throughput bonuses or GDP levels: Mass Production and Overtime (`cwp_prod_`), what they follow, their expected effect |
+| `areas/throughput.md` | Output per worker, throughput bonuses or GDP levels: Learning Curve and Overtime (`cwp_prod_`), what they follow, their expected effect |
 | `areas/power-grid.md` | Electricity shared between connected states (`cwp_grid_`): how the lines are sized and paid, what a launch must check |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
 | `areas/south-asia.md` | South Asia after independence (`cwp_sa_`): princely states, language states, minorities, succession, army, the majority province, buffer states, river waters |

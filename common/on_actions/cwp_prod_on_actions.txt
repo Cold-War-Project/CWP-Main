@@ -1,26 +1,43 @@
-﻿# Cold War Project: output per worker that follows the market (docs/agents/areas/throughput.md).
+﻿# Cold War Project: output per worker that follows the market and the staff's practice (docs/agents/areas/throughput.md).
 
 on_half_yearly_pulse_country = {
 	on_actions = { cwp_prod_half_yearly }
 }
 
 cwp_prod_half_yearly = {
+	trigger = { exists = market }
+	effect = { cwp_prod_set_overtime = yes }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_prod_yearly }
+}
+
+# Waits for the start below: a country whose year turns before it would have its factories learn twice.
+cwp_prod_yearly = {
+	trigger = { has_global_variable = cwp_prod_started }
 	effect = {
-		if = {
-			limit = { exists = market }
-			cwp_prod_update = yes
-		}
-		else = {
-			every_scope_state = {
-				limit = { has_modifier = cwp_prod_mass_production }
-				remove_modifier = cwp_prod_mass_production
-				remove_variable = cwp_prod_mass_points
-			}
+		every_scope_building = {
+			limit = { is_building_group = bg_manufacturing }
+			cwp_prod_learn = yes
 		}
 	}
 }
 
-# The first month sets everyone at once: GDP and prices are not there yet on the first day.
+# Root = building.
+on_production_method_changed = {
+	on_actions = { cwp_prod_method_changed }
+}
+
+cwp_prod_method_changed = {
+	trigger = {
+		is_building_group = bg_manufacturing
+		NOT = { has_modifier = cwp_prod_new_methods }
+	}
+	effect = { cwp_prod_learning_setback = yes }
+}
+
+# The first month sets everyone at once: prices and staff are not there yet on the first day.
 on_monthly_pulse = {
 	on_actions = { cwp_prod_first_month }
 }
@@ -33,8 +50,11 @@ cwp_prod_first_month = {
 	effect = {
 		set_global_variable = cwp_prod_started
 		every_country = {
-			limit = { exists = market }
-			cwp_prod_update = yes
+			cwp_prod_start_learning = yes
+			if = {
+				limit = { exists = market }
+				cwp_prod_set_overtime = yes
+			}
 		}
 	}
 }
