@@ -351,7 +351,9 @@ pm_clerical_oversight = {
 pm_anchorage = {
 	texture = "gfx/interface/icons/production_method_icons/other/anchorage.dds"
 
-	scoring_override = low_pop_method # AI will activate this method for states with low population
+	# Vanilla's override for this method: AI ports in a market area without an active world market hub. low_pop_method belongs to
+	# small-scale trading, and its limit (PRODUCTION_METHOD_LOW_POP_THRESHOLD) is higher here than ports should have.
+	scoring_override = world_market_hub_status
 
 	building_modifiers = {
 		workforce_scaled = {
@@ -794,16 +796,22 @@ pm_trade_center = {
 pm_small_scale_trading = {
 	texture = "gfx/interface/icons/production_method_icons/trade_quantity_1.dds"
 	is_hidden_when_unavailable = yes
+	# Vanilla's override, which the mod had lost: the AI uses this method in states with few people
+	# (PRODUCTION_METHOD_LOW_POP_THRESHOLD in cwp_ai.txt).
+	scoring_override = low_pop_method
 
+	# One trade moves a whole lot (traded_quantity), here about twice vanilla's. A market of 100,000 people can't take 17 clothes
+	# or 10 ammunition a week: the price falls to the floor and the center loses money on the import. A quarter of a lot is half
+	# of vanilla's regular lot, as vanilla's small-scale trading is (docs/agents/areas/ai.md item 36).
 	building_modifiers = {
 		workforce_scaled = {
-			goods_input_merchant_marine_add = 3
-			# balance: inputs 150 (merchant_marine 3x50); outputs 0 (none); weekly productivity 0.000
+			goods_input_merchant_marine_add = 2
+			# balance: inputs 100 (merchant_marine 2x50); outputs 0 (none); weekly productivity 0.000
 		}
 	}
 	state_modifiers = {
 		unscaled = {
-			state_trade_quantity_mult = -0.5
+			state_trade_quantity_mult = -0.75
 		}
 	}
 }

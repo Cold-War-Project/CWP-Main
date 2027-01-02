@@ -702,6 +702,45 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     - Merged with the power bloc branch on 1 January 2027 ([power-blocs.md](power-blocs.md)).
     - Untested in this build. Measure the rank and prestige over average of USA, USSR and Britain every year to
       1962, and whether a country near 20 times flips in and out of the rank.
+36. Gulf states and microstates that never got going (branch `claude/project-thread-ipanep`, 2027-01-02). Run 52f082ad3 to
+    1991, saves of 1950 to 1991: Kuwait's GDP per head was 80 against India's 901, and 9 of the 22 countries under a million
+    people went bankrupt in 1989-90. Untested in game.
+    - **Trade in lots too big.** One trade moves `traded_quantity` units, about twice vanilla's. In a market of 100,000 people
+      an import of 10 ammunition or 17 clothes drops the price to the floor, so the trade center loses money, lays off, and
+      keeps capacity for a single trade. Six saves, own market, regular trading: under 50,000 GDP the median import lost 152 a
+      lot and 82% of the centers were under a tenth staffed; above 500,000 GDP it earned 57-59 and 5-17% were. On small-scale
+      trading (8 cases under 50,000 GDP) the losers fell from 76% to 38%, but 75% were still as good as empty, so half lots are
+      not the cure and quarter lots are a guess from the cause, not a shown one. The AI also kept leaving that method, because the mod had lost vanilla's
+      `scoring_override = low_pop_method`. It is back, lots are a quarter (were half), and the AI's limit is 150,000 people
+      (`PRODUCTION_METHOD_LOW_POP_THRESHOLD`, vanilla 50,000). Ports had the same override and would have followed, so
+      `pm_anchorage` takes the one vanilla gives it; the 9 to 11 AI ports in states under 50,000 people that use it will leave
+      it for breakbulk. The limit counts a state's people, so Denmark's Schleswig-Holstein (13 of 148 levels in 1991) and
+      Switzerland's Lombardy (5 of 254) trade in quarter lots too. 21 of the 22 start centers on small-scale trading belong to larger states
+      and start on regular trading, which the AI chose within years anyway; a player there now starts with it.
+    - **No trade center at all** in Qatar, Brunei and the Trucial States from 1962 to 1991; their ports lacked ships 75% short.
+      `cwp_ai_small_states_yearly` gives an AI country under 1 million GDP, with its own market and a way to the world, one
+      level in its capital. Not under Isolationism.
+    - **Oil wells.** In 1956, in the British market, Kuwait's 9 wells (one of them staffed) sold 277 oil a week and it had a GDP
+      of 322,000. It left in December 1957: 335,000, then 9,000. In 1962 no well stood: `cwp_ai_empty_building_cleanup` takes
+      down state-owned plants that stand empty for three years (likely the cause; no save in between). In 1991 three wells had
+      54 workers. A closed well orders no engines, steel or tools and sells too little to fill one lot, so it can't start again.
+      One staffed level sells about 285 oil: 8,500 a week at 1991 world prices against inputs of about 2,500 at base prices,
+      but 2,900 against 5,200 or more at Kuwait's own, before trade runs. So tiny oil states keep idle wells, and
+      `ai_strategy_oil_entrepot` subsidizes rigs and platforms as `should_have` (was `wants_to_have`), which the AI drops when
+      money runs out. What makes it affordable is the next point but one: offices took 2,310 of Kuwait's 2,654 a week.
+      Qatar and the Trucial States have no well, and this builds them none.
+    - **Coast forts.** Vanilla's wish for them doesn't look at money: 2,054 a week for Bermuda with a GDP of 450 a week. Now one
+      per 2 million GDP up to 10 million, except at war or on a strait; an independent AI country under 2 million takes down
+      what stands.
+    - **Offices for 17 institutions.** Every country has 100 bureaucracy and each state 100 tax capacity, enough for a million
+      people. But vanilla charges at least 10 bureaucracy for an institution level, however few the people. That is 70 for its 7
+      institutions and 170 for our 17, so New Caledonia (100,000 people) used about 180 and paid 4,418 a week for two offices. The
+      floor is now 3 (`MINIMUM_INVESTMENT_COST`), for everyone, players too; larger countries pay by population as before. By
+      that count 11 of the 17 such countries with offices in 1991 use 50 to 72 (the rest have more levels), and an AI country under 1 million people and 1
+      million GDP that uses at most 75 closes its offices and orders none. Above that the game's AI wants spare bureaucracy.
+    - **Measure** for KUW QAT BHN ABU BRU TNG BMD BAH FJI NCD SLM MLT in 1956, 1962, 1970, 1991: GDP per head, staff of wells
+      and trade centers, trade center income per trade, bankruptcies, bureaucracy (must not go under 0), and whether subsidized
+      wells bankrupt Kuwait before they earn, infrastructure and port staff of Bahrain and Qatar. World trade volume and US and Soviet GDP within 5% of 52f082ad3.
 
 ## Workshop AI mods
 

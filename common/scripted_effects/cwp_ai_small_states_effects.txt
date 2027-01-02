@@ -1,0 +1,48 @@
+﻿# Cold War Project: very small AI countries. Called from common/on_actions/cwp_ai_small_states_on_actions.txt.
+# Why and the numbers: docs/agents/areas/ai.md item 36.
+
+# Country scope, once a year
+cwp_ai_small_states_yearly = {
+	if = {
+		limit = {
+			is_ai = yes
+			gdp < 2000000
+		}
+		# Offices whose bureaucracy nobody uses
+		if = {
+			limit = { cwp_ai_needs_no_offices = yes }
+			every_scope_state = {
+				limit = { has_building = building_government_administration }
+				remove_building = building_government_administration
+			}
+		}
+		# Coast forts beyond wanted_naval_fortification_levels (00_default_strategy.txt), which is 0 under 2 million GDP in
+		# peacetime, away from straits. Whether the game's AI takes down what stands is not known.
+		if = {
+			limit = {
+				is_at_war = no
+				is_subject = no
+			}
+			every_scope_state = {
+				limit = {
+					has_building = building_naval_fortification
+					NOT = { any_scope_strait = {} }
+				}
+				remove_building = building_naval_fortification
+			}
+		}
+		# Without a trade center nothing comes in or goes out, and nothing in so small a market makes the AI build the first one:
+		# Qatar, Brunei and the Trucial States had none from 1962 to 1991.
+		if = {
+			limit = { cwp_ai_small_market_without_trade = yes }
+			capital = {
+				create_building = {
+					building = building_trade_center
+					activate_production_methods = { pm_trade_center pm_small_scale_trading }
+					level = 1
+					reserves = 0.5
+				}
+			}
+		}
+	}
+}
