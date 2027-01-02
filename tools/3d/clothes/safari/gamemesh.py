@@ -18,7 +18,7 @@ import neck
 from form import covered
 from garment import common
 from pieces import INSIDE
-from ride import glued, poses
+from ride import glued, moved, poses
 
 # A sleeve is sewn to the trunk at its armhole only. Joined wherever two borders come near each other, a sleeve that hung beside the side
 # seam was sewn to that as well, 4 cm further down, and a raised arm pulled the jacket's side open.
@@ -49,6 +49,58 @@ def starts(names, *k):
 
 def ride(at, d):
     return (d[at[0]] * at[1][..., None]).sum(1)
+
+
+def smooth_wrist(G, name, cm=9.0):
+    """Which way the four-cornered places near a sleeve's end are cut in two. The sleeve turns with the hand there, and a crossed arm wrings the mesh: along
+    some diagonals it broke into dents of up to 140 degrees, which the game's shading of corners (SSAO) drew as short dark strokes beside the cuff, whatever
+    the textures were. Of two diagonals the one is taken that dents less over all of the game's poses, its four neighbours counted too."""
+    A, much = poses()
+    for k in ("sleeve_l", "sleeve_r"):
+        rows = G["rc"][:, 0]
+        low = rows[name == k].max() - INSIDE - 3                     # the turned edge; 6 rows are about 1 cm
+        on = (name == k) & (rows >= low - 6 * cm) & (rows <= low)
+        pick = np.where(on[G["tri"]].all(1))[0]
+        ids, T = np.unique(G["tri"][pick], return_inverse=True)
+        T, flat = T.reshape(-1, 3), G["flat"][ids]
+        P = moved(A, G["W"][ids], G["stand"][ids]).transpose(1, 0, 2)      # point, pose, xyz
+        face = lambda a, b, c: unit(np.cross(P[b] - P[a], P[c] - P[a]))      # noqa: F821
+        turn = lambda a, b, c: cross2(flat[b] - flat[a], flat[c] - flat[a])      # noqa: F821
+        way = np.sign(np.median([turn(*t) for t in T]))
+
+        def dent(a, f, g, e):
+            """Of an edge at point a between the faces f and g, e the far corner of g: how sharply it bends inwards, squared, over the poses."""
+            inwards = ((P[e] - P[a]) * f).sum(-1) > 0
+            return float((much * inwards * np.arccos(np.clip((f * g).sum(-1), -1, 1)) ** 2).sum())
+        before, done = None, 0
+        for _ in range(20):
+            at = {(t[i], t[(i + 1) % 3]): (j, t[(i + 2) % 3]) for j, t in enumerate(T.tolist()) for i in range(3)}
+            F = [face(*t) for t in T]
+            whole = sum(dent(a, F[i], F[at[b, a][0]], at[b, a][1]) for (a, b), (i, _) in at.items() if a < b and (b, a) in at)
+            before = whole if before is None else before
+            used, gains = set(), []
+            for (a, b), (i, c) in at.items():
+                if a > b or (b, a) not in at:
+                    continue
+                j, e = at[b, a]
+                if (c, e) in at or (e, c) in at or min(way * turn(a, e, c), way * turn(e, b, c)) < 0.12 * np.linalg.norm(flat[c] - flat[e]) ** 2 * 0.5:
+                    continue                                         # no proper four-cornered place
+                f, g = face(a, e, c), face(e, b, c)
+                near = [(at[y, x], new, old, x) for x, y, new, old in ((c, a, f, F[i]), (b, c, g, F[i]), (a, e, f, F[j]), (e, b, g, F[j])) if (y, x) in at]
+                was = dent(a, F[i], F[j], e) + sum(dent(x, old, F[n], o) for (n, o), new, old, x in near)
+                now = dent(c, f, g, b) + sum(dent(x, new, F[n], o) for (n, o), new, old, x in near)
+                if now < was - 1e-3:
+                    gains.append((was - now, i, j, a, b, c, e, [n for (n, _), *_ in near]))
+            for gain, i, j, a, b, c, e, near in sorted(gains, key=lambda x: (-x[0], x[1:3])):
+                if used & {i, j, *near}:
+                    continue
+                T[i], T[j] = (a, e, c), (e, b, c)
+                used |= {i, j, *near}
+                done += 1
+            if not used:
+                break
+        G["tri"][pick] = ids[T]
+        print("  %s: %d diagonals near its end turned, its dents over all poses %.0f before, %.0f after" % (k, done, before, whole))
 
 
 def edge_in(parts, pieces):
@@ -138,6 +190,7 @@ def build(pieces, J, X):
     G["p"] = np.einsum("vij,vj->vi", B[:, :3, :3], G["stand"]) + B[:, :3, 3]
     G["W"], G["n"] = W, back(G["stand_n"], W, M)                     # noqa: F821
     elbows(G, pieces)                                                # noqa: F821
+    smooth_wrist(G, name)
     pattern(G, pieces)                                               # noqa: F821
     shapes(G, pieces, name, line)
     return seen(G, np.concatenate(show))
