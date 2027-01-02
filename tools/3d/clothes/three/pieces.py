@@ -28,7 +28,9 @@ common(globals(), FRONT=np.array([0, 4, 8, 12, 16, 21, 26]), FLAP_LINES=FLAP_LIN
      "        at = np.concatenate([refine(S[s][g], K), P[..., 1:2]], -1)\n        big, small = folds.trunk(at) * folds.calm(P, on_top), np.zeros(at.shape[:2])\n"),
     ("        depth = 0.42 if s > 0 else 0.36\n", "        depth = 0.42\n"),
     (("    q = np.stack([refine(S[g][..., None], K)[..., 0], P[..., 1]], -1)\n", "    Q, m, use, r0, c0, mesh = folded(P, n, big, small, flip, (\"r0\",), 0.40)\n"),
-     "    q = np.concatenate([refine(np.where((np.arange(g.shape[1]) <= h.nb)[None, :, None], S[1][g], S[-1][g]), K), P[..., 1:2]], -1)\n"
+     # each half by itself: in the seam the places jump from his one side to the other, and on what lay between the two the fronts' folds stood as thorns
+     "    q = [refine(S[s][g[:, c]], K) for s, c in ((1, slice(h.nb + 1)), (-1, slice(h.nb, None)))]\n"
+     "    q = np.concatenate([np.concatenate([q[0], q[1][:, 1:]], 1), P[..., 1:2]], -1)\n"
      "    big, small = folds.trunk(q) * folds.calm(P, on_top), np.zeros(q.shape[:2])\n"),
     ("    for i in (0, 1):\n        P = parts[\"button_%d\" % i]\n", "    for name in [k for k in parts if 'button_' in k]:\n        P = parts[name]\n"),
     ('out.append(Piece("button_%d" % i, "button"', 'out.append(Piece(name, "button"'),

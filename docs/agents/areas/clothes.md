@@ -324,7 +324,7 @@ What it taught, for any open front over another garment:
 - Taper a turned edge at a round corner of the hem, or it leaves a nick.
 - "90 degrees" in the bake's log means normals of zero length in collapsed rows.
 
-Skin that `poke.py` counts: 301 on the plain, 249 on the fat build. The second review (January 2027) found nothing that had to be mended. Open:
+Skin that `poke.py` counts: 301 on the plain, 249 on the fat build. The second review (January 2027) found nothing that had to be mended; the even centre back seam is newer than it (the cause is under "The double-breasted suit"). Open:
 
 - Under both pocket flaps three to five upright folds stand close together and look slightly pleated, clearest in mid grey.
 - Forearm and upper arm are smoother than `male_civilian_coat_european_02`'s when the arm is bent. Navy is the quietest cloth, its waistcoat rather flat in `politician_environment`.
