@@ -155,7 +155,11 @@ def deep(P, s, hollow, under, edge, most, rest):
     high, bend, lean, there, wall = on_grid(heights(p), s.tx.rc[s.m]).T      # noqa: F821
     quiet = shine = 1.0
     if p.name.startswith("front"):                                  # cloth that hangs opens more and more, and light falls into its folds: the shade dies away towards the hem
-        quiet = 1 - 0.65 * smooth(84, 71, s.tx.P[s.m][:, 1])         # noqa: F821
+        x, y, _ = s.tx.P[s.m].T
+        quiet = 1 - 0.65 * smooth(84, 71, y)                         # noqa: F821
+        # below the front end of his left flap the cloth lies in one wide hollow, too low to be seen as a fold: its two sides were two short dark
+        # strokes, a stain. There it keeps the soft shade of its lower side alone
+        wall = wall * (1 - smooth(9.5, 11, x) * smooth(77, 82, y) * smooth(93, 91, y))      # noqa: F821
     if p.name.startswith("sleeve"):
         from sleeves import place
         cm, angle, _, _ = place(s.tx.P[s.m], p.side)

@@ -26,7 +26,9 @@ common(globals(), FRONT=FRONT, FLAP_LINES=FLAP_LINES, SIDE=np.array([34, 40, 47,
     # the left front's edge goes down into the right one: when he bends, one saw in between the two from the side
     ("        depth = 0.42 if s > 0 else 0.36\n", "        depth = dict(r0=0.42, c0=1.15) if s > 0 else 0.36\n"),
     (("    q = np.stack([refine(S[g][..., None], K)[..., 0], P[..., 1]], -1)\n", "    Q, m, use, r0, c0, mesh = folded(P, n, big, small, flip, (\"r0\",), 0.40)\n"),
-     "    q = np.concatenate([refine(np.where((np.arange(g.shape[1]) <= h.nb)[None, :, None], S[1][g], S[-1][g]), K), P[..., 1:2]], -1)\n"
+     # each half by itself: in the seam the places jump from his one side to the other, and on what lay between the two the fronts' folds stood as thorns
+     "    q = [refine(S[s][g[:, c]], K) for s, c in ((1, slice(h.nb + 1)), (-1, slice(h.nb, None)))]\n"
+     "    q = np.concatenate([np.concatenate([q[0], q[1][:, 1:]], 1), P[..., 1:2]], -1)\n"
      "    big, small = folds.trunk(q, folds.calm(P, on_top))\n"),
     ("    half = np.r_[nf - FRONT[::-1], 33, 40]\n    C = lines(half * K, (80 - half) * K)\n", "    half = np.r_[nf - FRONT[::-1], nf + 7, nf + 14]\n    C = lines(half * K, (2 * h.nb - half) * K)\n"),
     ("        t = np.clip(np.arange(len(L)) / 34.0, 0, 1)[:, None, None]   # its lower end sinks into the front edge\n        L = L + np.array([0, 0, 1.2]) * (1 - t) ** 2\n", ""),
@@ -130,6 +132,8 @@ def moored(facing, lapel, collar, shirt, deep=0.45, behind=0.13):
     k = (np.clip((np.arange(last + 1) - first) / (last - first), 0, 1) ** 1.3)[None, :, None]
     P += k * (far + deep)[:, None, None] * n[:, None]
     facing.n = grid_normals(P, facing.flip)                          # noqa: F821
+    none = np.linalg.norm(P[:, 0] - P[:, NEAR], axis=-1) < 0.1       # below the roll the near border has no width and so no normal of its own: the front's
+    facing.n[none, :NEAR] = facing.n[none, NEAR:NEAR + 1]
     print("  %s: %d rows, %d of %d fine ones end in the shirt, %.1f to %.1f cm further down" % (facing.name, len(facing.r), hit.sum(), len(hit), far.min(), far.max()))
 
 

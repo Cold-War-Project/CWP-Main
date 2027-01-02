@@ -2,8 +2,8 @@
 again (bend.py), and what creases on the way stays as far as worsted keeps it. The cloth is stiff and has some length to spare: so it makes few creases
 across the crook, large ones that run into each other. Softer cloth made a net of small cells there, which looked like wet satin, and folds drawn by hand
 looked like gills. Drawn are only those the movement leaves too low: hollows that spread from the elbow, which give the crossed arm its corner and
-flat planes, long drags over the upper arm, from the armpit and from behind the shoulder, and the low point of the elbow. `run.py double sleeves` does
-this part alone again."""
+flat planes, long drags over the upper arm, from the armpit and from behind the shoulder, a roll along his right forearm, and the low point of the
+elbow. `run.py double sleeves` does this part alone again."""
 import numpy as np
 
 import bend
@@ -42,13 +42,16 @@ HOLLOWS = {1: [
     dict(path=[(44, 22.6), (8, 23.0), (-34, 24.6)], wide=1.8, deep=0.24, at=0.45),
     dict(path=[(70, 36.0), (26, 36.6), (-14, 39.6)], wide=2.6, deep=0.24, at=0.45)]}
 # Long drags over the upper arm, as `folds.pleat` takes them: one from the armpit in front outwards, one from behind the shoulder forwards to the crook. They
-# meet at an angle, with flat planes between them: without the second the upper arm was a smooth ball when the arms are crossed. The last one is the point of the
+# meet at an angle, with flat planes between them: without the second the upper arm was a smooth ball when the arms are crossed. His right forearm, in front
+# then, has a third one from the elbow's point towards the cuff, whose steep side looks down and so has a shade of its own: without it the arm was a plain
+# tube. As a second hollow beside the first it was a claw mark, and a dark stroke without a fold when the arms are raised. The last one is the point of the
 # elbow, low and wide: a higher one stood out like a beak on the hanging arm.
 LONG = {1: [([(132, 5.0, 0, 0.8), (92, 7.4, 0.36, 1.1), (44, 11.4, 0.42, 1.2), (-4, 16.6, 0, 0.9)], 1, dict(flat=3.2, steep=1.5)),
             ([(-126, 5.6, 0, 0.8), (-90, 8.8, 0.50, 1.1), (-52, 12.2, 0.66, 1.2), (-16, 15.4, 0.40, 1.0), (10, 18.0, 0, 0.8)], -1, dict(flat=3.4, steep=1.7)),
             ([(-124, 23.8, 0, 0.9), (-98, 24.1, 0.34, 1.0), (-72, 24.3, 0.34, 1.0), (-46, 24.9, 0, 0.9)], 1, dict(flat=3.2, steep=3.0, dip=0.35, hangs=True))],
         -1: [([(118, 4.0, 0, 0.8), (78, 6.4, 0.36, 1.1), (36, 10.0, 0.40, 1.1), (2, 13.6, 0, 0.8)], 1, dict(flat=3.0, steep=1.5)),
              ([(-122, 4.2, 0, 0.8), (-82, 7.6, 0.62, 1.1), (-38, 11.8, 0.84, 1.25), (4, 16.2, 0.56, 1.1), (36, 19.4, 0, 0.8)], -1, dict(flat=3.6, steep=1.7)),
+             ([(-102, 24.8, 0, 0.8), (-87, 27.6, 0.52, 0.9), (-66, 32.8, 0.80, 1.1), (-48, 38.2, 0.50, 1.0), (-37, 42.6, 0, 0.8)], -1, dict(flat=3.2, steep=2.0, dip=0.2)),
              ([(-116, 23.4, 0, 0.9), (-90, 23.9, 0.40, 1.0), (-62, 24.3, 0.40, 1.0), (-36, 25.0, 0, 0.9)], 1, dict(flat=3.4, steep=3.0, dip=0.35, hangs=True))]}
 POCKET = {1: (-45, 65, 29.5, 0.75), -1: (-45, 75, 30.0, 0.70)}      # see `folded`: degrees from, to, cm down to, and how much of it goes
 
