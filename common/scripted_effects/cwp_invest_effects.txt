@@ -1,8 +1,8 @@
 ﻿# Cold War Project: private investors order several levels at once (docs/agents/areas/performance-trade.md).
 # When a level is queued in a large building that pays, more levels of it are queued with it, so the queue fills with
 # fewer decisions. The pool pays for every level as usual. Building scope. Cheapest checks first.
-# They follow profits and prices: no batch for a building that earns little or whose goods are in glut. At most once a week a
-# factory, mine or well of the country that does pay gets it instead.
+# They follow profits and prices: at most once a week investors first look for a factory, mine or well whose goods are short. Then the
+# building itself gets the batch, unless it earns little or its goods are in glut; then another one that pays.
 # In a player's country a level that raised the number of government levels in the queue was the player's own order:
 # nothing is added for a day.
 
@@ -44,49 +44,67 @@ cwp_invest_batch_effect = {
 			chance = {
 				value = owner.cwp_invest_batch_chance
 			}
+			# First, once a week: goods that are short
 			if = {
 				limit = {
-					weekly_profit >= cwp_invest_fair_profit
-					occupancy >= 0.8
-					can_queue_building_levels = 10
-				}
-				cwp_invest_batch_by_type = yes
-			}
-			# No batch here (poor profit, a glut, or the industry has just had one): look elsewhere in the country
-			if = {
-				limit = {
-					NOT = { has_local_variable = cwp_invest_ordered }
 					owner = {
 						NOT = { has_variable = cwp_invest_looked }
 					}
 				}
 				owner = {
 					set_variable = { name = cwp_invest_looked days = 7 }
-					while = {
-						count = 4
-						if = {
-							limit = {
-								NOT = { has_local_variable = cwp_invest_ordered }
-							}
-							random_scope_building = {
-								limit = {
-									level >= 10
-									OR = {
-										is_building_group = bg_manufacturing
-										is_building_group = bg_mining
-										is_building_group = bg_fossil_fuels
-									}
-									weekly_profit >= cwp_invest_high_profit
-									occupancy >= 0.9
-									can_queue_building_levels = 10
-									state = {
-										NOT = { has_variable = cwp_invest_batched }
-									}
-								}
-								cwp_invest_batch_by_type = yes
-							}
+				}
+				set_local_variable = { name = cwp_invest_looking value = 1 }
+				set_local_variable = { name = cwp_invest_short_only value = 1 }
+				cwp_invest_look_elsewhere = yes
+				remove_local_variable = cwp_invest_short_only
+			}
+			if = {
+				limit = {
+					NOT = { has_local_variable = cwp_invest_ordered }
+					weekly_profit >= cwp_invest_fair_profit
+					occupancy >= 0.8
+					can_queue_building_levels = 10
+				}
+				cwp_invest_batch_by_type = yes
+			}
+			# No batch here (poor profit, a glut, or the industry has just had one): any other that pays
+			if = {
+				limit = {
+					NOT = { has_local_variable = cwp_invest_ordered }
+					has_local_variable = cwp_invest_looking
+				}
+				cwp_invest_look_elsewhere = yes
+			}
+		}
+	}
+}
+
+# Building scope: up to three random factories, mines or wells of the country that pay well; the first that passes gets the batch
+cwp_invest_look_elsewhere = {
+	owner = {
+		while = {
+			count = 3
+			if = {
+				limit = {
+					NOT = { has_local_variable = cwp_invest_ordered }
+				}
+				random_scope_building = {
+					limit = {
+						level >= 10
+						OR = {
+							is_building_group = bg_manufacturing
+							is_building_group = bg_mining
+							is_building_group = bg_fossil_fuels
+						}
+						weekly_profit >= cwp_invest_high_profit
+						occupancy >= 0.9
+						can_queue_building_levels = 10
+						state = {
+							NOT = { has_variable = cwp_invest_batched }
 						}
 					}
+					cwp_invest_batch_by_type = yes
 				}
 			}
 		}
@@ -162,7 +180,8 @@ cwp_invest_batch_by_type = {
 	else_if = { limit = { is_building_type = building_wind_farm } cwp_invest_order_levels = { TYPE = wind_farm } }
 }
 
-# Building scope: a batch only for goods that are not in glut. $TYPE$: the building key without building_; $GOOD$: its main product.
+# Building scope: a batch only for goods that are not in glut. While cwp_invest_short_only is set: only for goods that are short.
+# $TYPE$: the building key without building_; $GOOD$: its main product.
 # Power plants and railways skip this step, because local goods have no market price.
 cwp_invest_queue_levels = {
 	if = {
@@ -170,6 +189,10 @@ cwp_invest_queue_levels = {
 			owner = {
 				market ?= {
 					NOT = { mg:$GOOD$ ?= { market_goods_cheaper > cwp_invest_glut } }
+					trigger_if = {
+						limit = { has_local_variable = cwp_invest_short_only }
+						mg:$GOOD$ ?= { market_goods_pricier > cwp_invest_short }
+					}
 				}
 			}
 		}
@@ -177,7 +200,7 @@ cwp_invest_queue_levels = {
 	}
 }
 
-# Building scope: 4 more levels in buildings of 10 to 19 levels, 9 in those of 20 to 99 and 19 in larger ones, if the country's
+# Building scope: 4 more levels in buildings of 10 to 19 levels (9 if the goods are short), 9 in those of 20 to 99 and 19 in larger ones, if the country's
 # industry is large enough. Under 500 levels of it in the country, the same industry waits before its next batch, because
 # prices react only when the new levels work.
 cwp_invest_order_levels = {
@@ -213,7 +236,10 @@ cwp_invest_order_levels = {
 		}
 		if = {
 			limit = {
-				level >= 20
+				OR = {
+					level >= 20
+					has_local_variable = cwp_invest_short_only
+				}
 				can_queue_building_levels = 5
 				owner = {
 					construction_queue_private_duration < cwp_invest_queue_weeks

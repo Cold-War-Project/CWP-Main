@@ -111,6 +111,11 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   - the second and third steps of a batch need 90 and 190 levels of the industry in the country, and an industry under 500 levels waits 60 days for its next batch.
   The numbers are in `cwp_invest_values.txt`. In e7-1991 about a third of the world's levels in eligible buildings pass profit and price (42% at a limit of 85%, 29% at 95%), so a long run must show that rich countries don't pile up
   idle pools; if they do, raise `cwp_invest_glut` or lower `cwp_invest_wait_days` first (watch Britain, Italy and France). Script orders still never belong to companies. Also check electronics and steel prices, and speed.
+- **Short goods first since 2 Jan 2027** (not run yet). In the run of 52f082ad3 American glass went from base price (July 1946) to +44% (March 1950) and iron ore from +6 to +22%. Construction sectors tripled (61 to 188) and with them their glass
+  (6,100 to 17,600 a week, 32,000 a week used in all), but glassworks went only from 117 to 120 levels and iron mines from 185 to 186, although glassworks earned more a level (3,900 in February 1949) than radio makers (3,500), which
+  gained 107. Two reasons: the building the AI had just picked always went before the search, and glassworks cost 800 to build against 600. Now the weekly search comes first and takes only goods more than 20% over base
+  (`cwp_invest_short`), with 9 levels at once from 10 levels up; after it come the AI's own pick and then any other that pays. Three tries each instead of four. Calculated from that run's saves: an American
+  glassworks is found in about one week of five. Check glass, iron ore and radio prices, and speed. The 1946 start is left alone: glass and iron were at or near base then.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
 - **Timed 26 Dec 2026** (05d55c57d; one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):
