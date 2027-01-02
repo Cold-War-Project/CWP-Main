@@ -26,7 +26,9 @@
 #   cwp_pkg_breaks, cwp_pkg_last_break   on that leader: how many times members broke ranks, and who did last
 #   cwp_pkg_whipped_by            on a player's country: the leader that calls on it
 #   cwp_pkg_whipped               on an AI member, for a moment: it followed its leader or waits for it
-#   cwp_pkg_rebuked               timed: this month's break has been counted
+#   cwp_pkg_rebuked               timed: this year's break has been counted
+#   cwp_pkg_bloc_shaken           timed, on the leader: the bloc has paid its cohesion for this month's breaks
+#   cwp_pkg_whip_pause            timed, on an AI leader: it gave up its call and makes no new one yet
 
 ########## Monthly ##########
 
@@ -895,6 +897,10 @@ cwp_pkg_end_whip = {
 		limit = { has_modifier = cwp_pkg_whip_modifier }
 		remove_modifier = cwp_pkg_whip_modifier
 	}
+	if = {
+		limit = { is_ai = yes }
+		set_variable = { name = cwp_pkg_whip_pause years = 5 }
+	}
 }
 
 # No scope, monthly: a country that no longer leads a bloc in the UN stops calling for discipline. Players among the
@@ -1082,15 +1088,25 @@ cwp_pkg_check_package_ranks = {
 	}
 }
 
-# Country scope (the member), scope:cwp_pkg_leader = its bloc leader. Counted once a month per member, because many
-# ballots can close together.
+# Country scope (the member), scope:cwp_pkg_leader = its bloc leader. Counted once a year per member and charged to the
+# bloc once a month, because many ballots close together and most applicants try again every year. Relations stop
+# falling at poor: 234 breaks in the run of 936ecc7ab took most of the US-led bloc to -100 by 1956.
 cwp_pkg_break_ranks = {
 	if = {
 		limit = { NOT = { has_variable = cwp_pkg_rebuked } }
-		set_variable = { name = cwp_pkg_rebuked months = 1 }
+		set_variable = { name = cwp_pkg_rebuked years = 1 }
 		save_scope_as = cwp_pkg_breaker
-		change_relations = { country = scope:cwp_pkg_leader value = -10 }
-		power_bloc ?= { add_cohesion_number = -2 }
+		if = {
+			limit = { "relations(scope:cwp_pkg_leader)" > relations_threshold:poor }
+			change_relations = { country = scope:cwp_pkg_leader value = -10 }
+		}
+		if = {
+			limit = {
+				scope:cwp_pkg_leader = { NOT = { has_variable = cwp_pkg_bloc_shaken } }
+			}
+			power_bloc ?= { add_cohesion_number = -2 }
+			scope:cwp_pkg_leader = { set_variable = { name = cwp_pkg_bloc_shaken months = 1 } }
+		}
 		scope:cwp_pkg_leader = {
 			change_variable = { name = cwp_pkg_breaks add = 1 }
 			set_variable = { name = cwp_pkg_last_break value = scope:cwp_pkg_breaker }

@@ -157,6 +157,14 @@ Changes below are untested in game.
 
 Check in the next long run: communist members of the US-led bloc gone within about two years of turning (a few may take longer), the Netherlands inside it in 1956, the movement's cohesion 35 or more in 1956 and 1962, and no second leak of members to a small bloc. Look at `cwp_bloc.6` and `cwp_bloc.7` on screen.
 
+## Read of the run of 936ecc7ab to 1962 (2 January 2027)
+
+- **The US-led bloc fell from cohesion 100 (March 1950) to 4 (January 1956 and 1962).** The AI of the USA made its standing call for bloc discipline in UN votes (`cwp_pkg_whip_button`, un-package-deals.md) on 9 April 1946 and never withdrew it. Every member that voted the other way lost 10 relations with the USA and took 2 cohesion from the bloc, as often as once a month: 234 times by January 1956, 655 by January 1962. Eleven of 22 members stood at -81 or worse in 1956; France and Britain, permanent members and so exempt, at 58 and 80. The AI starts a call by chance, so the US-led bloc was spared in the runs of 52f082ad3 and ee82ac86e; the rules were the same there. Nothing in the bloc changes of that build lowers relations.
+- **Fixed in the UN rules**: a member pays once a year and not below poor, the bloc once a month, and the AI gives up a call that splits its bloc.
+- **The military treaty identity** counts the worst relations with the leader at half weight while a superpower leads (`cwp_superpower_bloc`), so that one quarrel of any origin cannot sink the alliance.
+
+Check in the next long run: US-led cohesion 50 or more in 1956 and 1962, no mass fall of members' relations with the USA, and `cwp_pkg_breaks` on the USA below about 30.
+
 ## Bloc emblems (22 Dec 2026)
 
 Ported from `dev` on Jack's word ("Ship the emblems"): `pb_commie`, `pb_free` and `pb_france_1` in `gfx/coat_of_arms/colored_emblems/`, drawn by the templates in `common/coat_of_arms/coat_of_arms/cwp_power_blocs.txt` and picked in the `power_bloc` list of `template_lists/coa_templates.txt`. The weights make a bloc almost always (over 99%) show its emblem: one led by the USA shows the torch, one led by France the RF fasces (`pb_france_1`), and one led by any communist state the hammer and sickle. Before this the USA and France drew random emblems and the USSR vanilla's bear. Britain keeps vanilla's lion.

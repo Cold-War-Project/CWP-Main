@@ -29,7 +29,8 @@ A bloc leader in the UN switches a standing call on or off (`cwp_pkg_whip_button
 
 - AI members copy the leader's yes or no. They wait for it: three weeks on an application (seven if the leader is a player), two months on a package. If it abstains they are free.
 - The chance to follow is 97%, less 15 or 30 below 50% or 25% cohesion, and less 10 or 40 for relations below cordial or poor (`cwp_pkg_loyalty_chance`). A member that does not follow votes on its own reasons, so it breaks ranks only if those differ.
-- Voting the opposite way costs the member 10 relations with the leader and the bloc 2 cohesion, once a month per member at most. Abstaining costs nothing. Players are never made to vote.
+- Voting the opposite way costs the member 10 relations with the leader, once a year at most and only while they are above poor (-20), and the bloc 2 cohesion, once a month at most for the whole bloc. Abstaining costs nothing. Players are never made to vote.
+- An AI leader calls for discipline only at 75% cohesion or more. It ends the call at negative influence, after 12 breaks or below 50% cohesion, and makes no new one for five years. Until 2 January 2027 it never gave up: each member paid every month, with 20 or more applications a year, so the US call of April 1946 (run 936ecc7ab) counted 234 breaks by January 1956, took most members to -100 and the US-led bloc to 4 cohesion. India's call sank its Non-Aligned Movement the same way (run 52f082ad3: 188 breaks by 1962).
 - Permanent members are exempt, so a leader cannot borrow a second veto.
 
 ## Hooks in shared files
