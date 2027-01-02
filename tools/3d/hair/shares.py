@@ -17,6 +17,7 @@ MOD = Path(__file__).resolve().parents[3]
 PM = MOD / "gfx/portraits/portrait_modifiers"
 WEIGHT, CLERGY = 500, 2000        # above everyday hair (100); shaven monks have 1100, Sikhs and bearded clergy 2000
 LIMIT = 255        # the numbers of one template may not add up to more, or the game logs an error and may never pick the last ones
+SAFE = 253         # the most that the game has taken without an error; 255 itself gave one
 TOP = 127          # the game's own genes end at index 125; not known what lies beyond 127
 
 # ---------------------------------------------------------------- the pieces
@@ -446,7 +447,7 @@ def pieces(mix, own, names):
     out = [("empty" if k == "none" else names.get(k) or own % k, v) for k, v in mix]
     from math import gcd
     w = [v for _, v in out]
-    if all(v == int(v) for v in w) and sum(w) // gcd(*map(int, w)) <= LIMIT:
+    if all(v == int(v) for v in w) and sum(w) // gcd(*map(int, w)) <= SAFE:
         d = gcd(*map(int, w))
         return [(n, int(v) // d) for n, v in out]
     top = LIMIT - len(w)
@@ -454,7 +455,7 @@ def pieces(mix, own, names):
 
 
 def template(name, index, his, hers=(("empty", 1),), children=False):
-    assert index <= TOP and all(sum(x for _, x in r) <= LIMIT for r in (his, hers)), name
+    assert index <= TOP and all(sum(x for _, x in r) <= SAFE for r in (his, hers)), name
     t = "\t\t\t%s = {\n\t\t\t\tindex = %d\n" % (name, index)
     for sex, r in (("male", his), ("female", hers)):
         t += "\t\t\t\t%s = {\n%s\t\t\t\t}\n" % (sex, "".join("\t\t\t\t\t%d = %s\n" % (x, n) for n, x in r))

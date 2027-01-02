@@ -30,6 +30,8 @@ common(globals(), HEMS=ROWS, UP_FRONT=UP, FRONT=ROUND, FACING=(), SLEEVE_TRIANGL
     ('            both.append(extended(a, flip, ("r1",), 0.16, 1.0, n=m))\n', '            both.append(funnel(*extended(a, flip, ("r1",), 0.16, 1.0, n=m), s=s))\n'),
     ("big, small = folds.trunk(at, s, waist=0.6) * quiet, ", "big, small = np.zeros(at.shape[:2]), "),      # creases() gives all of the folds: what was drawn, as cloth
     ("big = np.c_[folds.trunk(q[:, :half + 1], 1, waist=0.7), folds.trunk(q[:, half + 1:], -1, waist=0.7)]", "big = np.zeros(P.shape[:2])"),
+    # a sleeve's last stretch is smooth, so next to nothing was left of its mesh there, and with crossed arms its end had a long straight corner
+    ("        rc, tri = thin.tube(low, SLEEVE_TRIANGLES,", "        seen = seen * (1 + 5 * np.clip((np.arange(len(seen))[:, None] - (na - 9) * K) / (4 * K), 0, 1))\n        rc, tri = thin.tube(low, SLEEVE_TRIANGLES,"),
     ("(3 if SLEEVE_END else 2, 5)", "(2, 5, 5 + INSIDE)"),
     (("    # ------------------------------------------------ lapels and collar\n", "    # ------------------------------------------------ trousers: every part of a leg"),
      "    out += round_the_neck(parts) + pockets(parts) + buttons(parts)\n    on_its_lines(out)\n"),

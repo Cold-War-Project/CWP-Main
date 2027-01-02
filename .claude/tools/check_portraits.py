@@ -8,7 +8,7 @@ Finds what the game logs as "Can't find accessory ... in gene template" and the 
   - the accessory must stand in the template's `male` list. The game looks names up only there, so a woman's garment is
     drawn with `range = { a b }` instead (seen in the game's log on 31 December 2026; vanilla never names one either);
   - every cwp_ accessory in our own genes is defined in gfx/portraits/accessories;
-  - the numbers of one list in our own templates add up to 255 at most.
+  - the numbers of one list in our own templates add up to 253 at most (255 logs "weight sum exceeds 255", 253 does not: seen in the game).
 Vanilla's templates: .claude/reference/vanilla-gene-templates.txt (generated, names only).
 """
 import glob
@@ -102,8 +102,8 @@ def check():
             known.setdefault(gene, {})[name] = {a for _, a, _ in lists['male']}
             for k in ('male', 'female', 'boy', 'girl'):
                 numbers = [int(n) for n, _, _ in lists[k] if n and n.isdigit()]
-                if sum(numbers) > 255:
-                    found.append((where[gene, name], lists[k][0][2], f"template '{name}': the numbers add up to {sum(numbers)}, 255 at most"))
+                if sum(numbers) > 253:
+                    found.append((where[gene, name], lists[k][0][2], f"template '{name}': the numbers add up to {sum(numbers)}, 253 at most"))
                 for _, a, ln in lists[k]:
                     if isinstance(a, str) and a.startswith('cwp_') and a not in defined:
                         found.append((where[gene, name], ln, f"accessory '{a}' is not defined in gfx/portraits/accessories"))
