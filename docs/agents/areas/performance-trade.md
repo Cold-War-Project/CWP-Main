@@ -122,7 +122,7 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   the shortage should shrink, not vanish. Check glass, iron ore and radio prices, idle pools and queue length. The 1946 start is left alone: glass and iron were at or near base then.
   **Run of fe3400146 to March 1950:** the search works but is slow. American glassworks went from 117 to 137 levels, all staffed (9 each in Minnesota and Oklahoma), with 18 more in the queue (9 being built in California, 9 waiting in Texas): four orders in three years.
   A level needs 800 points at no more than 25 a week, so 32 weeks after it starts. Meanwhile construction's own glass rose from 5,600 to 20,400 a week, so glass stood at +43%. Iron ore +14% (206 mines instead of 186), no measurable cost in speed.
-  The 46 extra glassworks at the 1946 start (start-situation.md, "American construction") make about 5,800 a week: calculated, glass near +10% in 1947 and +15 to 25% in 1950. So nothing more was added; look at glass in the run of ee82ac86e first.
+  The 46 extra glassworks at the 1946 start (start-situation.md, "American construction") make about 5,800 a week: calculated, glass near +10% in 1947 and +15 to 25% in 1950. So nothing more was added. **Run of ee82ac86e, which has them:** glass +7% in February 1947, +17% in March 1950, +26% in January 1956.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
 - **Timed 26 Dec 2026** (05d55c57d; one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):
