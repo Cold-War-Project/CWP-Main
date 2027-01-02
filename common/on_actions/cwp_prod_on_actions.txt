@@ -5,9 +5,18 @@ on_half_yearly_pulse_country = {
 }
 
 cwp_prod_half_yearly = {
-	trigger = { exists = market }
 	effect = {
-		cwp_prod_update = yes
+		if = {
+			limit = { exists = market }
+			cwp_prod_update = yes
+		}
+		else = {
+			every_scope_state = {
+				limit = { has_modifier = cwp_prod_mass_production }
+				remove_modifier = cwp_prod_mass_production
+				remove_variable = cwp_prod_mass_points
+			}
+		}
 	}
 }
 
@@ -17,7 +26,10 @@ on_monthly_pulse = {
 }
 
 cwp_prod_first_month = {
-	trigger = { NOT = { has_global_variable = cwp_prod_started } }
+	trigger = {
+		NOT = { has_global_variable = cwp_prod_started }
+		global_gdp > 0
+	}
 	effect = {
 		set_global_variable = cwp_prod_started
 		every_country = {
