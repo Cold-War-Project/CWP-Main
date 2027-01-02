@@ -306,7 +306,8 @@ if __name__=='__main__':
         new=[k for k in types if k not in rows]; rows.update({k:default_row(k,types[k][1]) for k in new}); write(rows); print(len(new),'rows added:',*new)
     else:
         from concurrent.futures import ProcessPoolExecutor
-        icons,keys=sys.argv[1],sys.argv[2:] or list(rows); os.makedirs(f'{ROOT}/{OUT}',exist_ok=True)
+        real={l.split('\t')[0] for l in open(f'{HERE}/real_logos.tsv',encoding='utf-8')}            # these firms show their real logo: real_logos.py
+        icons,keys=sys.argv[1],sys.argv[2:] or [k for k in rows if k not in real]; os.makedirs(f'{ROOT}/{OUT}',exist_ok=True)
         with ProcessPoolExecutor() as p: list(p.map(job,[(rows[k],icons) for k in keys]))
         sources.replace([r for k in keys for r in sources.glyph_rows(f'{OUT}{k}.dds',rows[k]['glyph'],icons)],[f'{OUT}{k}.dds' for k in keys])
         for k in keys:
