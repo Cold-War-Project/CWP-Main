@@ -194,7 +194,7 @@ At the numbers of January 1958 these free about 750,000 a week, 15% of income: s
 - **Watch:** East Germany (633 points in 1952, 265 affordable, debt 33%) should stop building sectors too; a USSR that piles up money again instead (over 1.5 times its limit); Chinese tax losses from too little bureaucracy.
 - **Not confirmed:** that the queue's estimated duration counts offices waiting behind others, that automatic expansion obeys `can_build_government`, and that `net_fixed_income` leaves out construction (the game's tutorial says so).
 
-## E. Planned economies save instead of building (2 January 2027, not run in game)
+## E. Planned economies save instead of building (2 January 2027, run to 1962)
 
 Soviet figures for January 1962, money by the week:
 
@@ -220,5 +220,9 @@ In 1962 a batch would be 18 to 20 sectors, about a quarter more builders, and th
 
 - **Pass:** over 77 Soviet sectors by 1962 while the treasury is over its limit, no lasting debt, and a smaller hoard.
 - **Watch:** cement, glass and steel prices in the Soviet market; batches stuck behind the 57 to 87 weeks of waiting orders (the next batch waits for them); sectors cut when the treasury falls under its limit.
+- **Run of 037d71760 to February 1962: passed** (one run). Sectors 64 from 1950 to 1955, 66 in 1956, 116 in 1962; never in debt; GDP 574B. Nothing to change:
+  - *1950 to 1956 the rule was rightly off.* The budget lost up to 0.46 million a week until 1953 and never had the tenth of its income left over that an order needs (0.33 of 5.0 million in 1956). The treasury of 45 to 83 million was a normal reserve: the limit isn't in the save, estimated at a fifth of GDP (about 85 million in 1956).
+  - *In 1962 the rule is at its end.* Construction cost 2.9 million a week, 27% of GDP, and used 2,024 points against a ceiling of 1,913. 0.6 million a week was left over, 8% of income. The 206 million are 1.8 times the estimated limit.
+  - *The debt of ee82ac86e looks like chance on a thin margin.* Both runs stood alike in March 1950 (83 million, losing 0.46 and 0.57 million a week). Here state dividends rose from 3.3 to 4.0 million by 1956 and the treasury turned at 45 million in 1953; there GDP fell from 365B to 355B around 1952 and 1953. Why it fell isn't known.
 - **Not confirmed:** whether the game checks `can_build_government` again on waiting orders. If it did, `cwp_builders_growing_var` would make a whole batch invalid a month after it was ordered, so a state that is already building a sector now always passes. In the saves read, all queued sectors were valid and that variable was nowhere set.
 - **Not done:** the slump itself (debt between 1950 and 1956) is unexplained, for lack of a save in between.
