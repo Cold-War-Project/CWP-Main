@@ -158,7 +158,7 @@ def company(r, factors, icons, regions):
     b = lambda keys: [f"\t\tbuilding_{SHORT[k]}" for k in keys]
     hq = [f"cwp_company_hq_state = {{ STATE = {s} }}" for s in r["hq"]]
     n = levels(r["main"], factors)
-    badge = f"{BADGES}/{r['key']}.dds"  # drawn by tools/icon_art/company_logos.py; a vanilla icon until the file is there
+    badge = f"{BADGES}/{r['key']}.dds"  # made by tools/icon_art/real_logos.py or company_logos.py; a vanilla icon until the file is there
     icon = badge if os.path.exists(badge) else icons.get(r["key"]) or \
         f"gfx/interface/icons/company_icons/{pick(ICON, r['core'][0], 'basic_home_goods')}.dds"
     single = len(r["core"]) == 1

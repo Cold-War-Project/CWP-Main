@@ -308,6 +308,7 @@ if __name__=='__main__':
         from concurrent.futures import ProcessPoolExecutor
         real={l.split('\t')[0] for l in open(f'{HERE}/real_logos.tsv',encoding='utf-8')}            # these firms show their real logo: real_logos.py
         icons,keys=sys.argv[1],sys.argv[2:] or [k for k in rows if k not in real]; os.makedirs(f'{ROOT}/{OUT}',exist_ok=True)
+        if real&set(keys): sys.exit('these firms have a real logo; take their row out of real_logos.tsv first: '+' '.join(sorted(real&set(keys))))
         with ProcessPoolExecutor() as p: list(p.map(job,[(rows[k],icons) for k in keys]))
         sources.replace([r for k in keys for r in sources.glyph_rows(f'{OUT}{k}.dds',rows[k]['glyph'],icons)],[f'{OUT}{k}.dds' for k in keys])
         for k in keys:

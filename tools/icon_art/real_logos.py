@@ -134,10 +134,17 @@ def fetch(folder,rows):
                 time.sleep(int(e.headers.get('retry-after') or 10)+8)
 def table():
     with open(TABLE,encoding='utf-8',newline='') as f: return {r['key']:r for r in csv.DictReader(f,delimiter='\t')}
+def firm(key):
+    "the firm's name as the game shows it"
+    for d,_,fs in os.walk(f'{ROOT}/localization/english'):
+        for f in fs:
+            m=re.search(rf'^ {key}: *"([^"]+)"',open(f'{d}/{f}',encoding='utf-8-sig').read(),re.M)
+            if m: return m[1]
+    return key[8:]
 def logo_row(r):
     host='en.wikipedia.org' if r['source'].startswith('en:') else 'commons.wikimedia.org'; name=r['source'].split(':',1)[-1] if host[:2]=='en' else r['source']; licence=r['licence'] or 'Trademark'
     url={'CC0':'https://creativecommons.org/publicdomain/zero/1.0/'}.get(licence) or ('https://creativecommons.org/licenses/'+'/'.join(licence[3:].lower().split()[:2])+'/' if licence.startswith('CC BY') else 'https://creativecommons.org/publicdomain/mark/1.0/' if licence.startswith('Public') else '')
-    return [f"{OUT}{r['key']}.dds",name,r['author'] or r['key'][8:],licence,url,f'https://{host}/wiki/File:'+name.replace(' ','_'),'company logo: '+('cropped, ' if 'crop' in r['opts'] or 'poly' in r['opts'] else '')+'set on a sign, aged, resized']
+    return [f"{OUT}{r['key']}.dds",name,r['author'] or firm(r['key']),licence,url,f'https://{host}/wiki/File:'+name.replace(' ','_'),'company logo: '+('cropped, ' if 'crop' in r['opts'] or 'poly' in r['opts'] else '')+('' if r['look']=='cut' else 'set on a '+{'sign':'sign','plate':'metal plate','paper':'paper label','panel':'panel'}[r['look']]+', ')+'aged, resized']
 def icon(row): return GAME+row['source'][5:]+'.dds' if row['source'].startswith('game:') else f"{OUT}{row['key']}.dds"
 def job(a): from to_dds import save; row,folder=a; save(draw(row,original(folder,row['source'])),f"{ROOT}/{OUT}{row['key']}.dds")
 if __name__=='__main__':
@@ -149,7 +156,7 @@ if __name__=='__main__':
         folder,keys=sys.argv[1],sys.argv[2:] or list(rows); types=B.company_types(); os.makedirs(f'{ROOT}/{OUT}',exist_ok=True); mine=[k for k in keys if not rows[k]['source'].startswith('game:')]
         gone=[k for k in mine if not os.path.exists(original(folder,rows[k]['source']))]; mine=[k for k in mine if k not in gone]
         with ProcessPoolExecutor() as p: list(p.map(job,[(rows[k],folder) for k in mine]))
-        sources.replace([logo_row(rows[k]) for k in mine],[f'{OUT}{k}.dds' for k in mine])
+        sources.replace([logo_row(rows[k]) for k in mine],[f'{OUT}{k}.dds' for k in keys if k not in gone])
         for k in keys:
             if k not in mine and k not in gone and os.path.exists(f'{ROOT}/{OUT}{k}.dds'): os.remove(f'{ROOT}/{OUT}{k}.dds')            # the drawn badge it had before
             if k in types and k not in gone: B.point_icon(k,types[k][0],icon(rows[k]))
