@@ -239,7 +239,11 @@ Folder `tools/3d/clothes/safari/`, lists and palettes written by its own `dyes.p
 
 What it taught:
 
-- **Few, uneven folds.** Vanilla's coat has one or two strong folds on each part with quiet cloth between. Folds of nearly equal size everywhere, with relief and broad paint adding up, match the measured contrast and still look like blotched sateen, most on light cloth in `ruler_environment`. So do not aim at a contrast figure alone, and let every dark place sit in a fold one can see. On the sleeves let a deep crease follow a low one, or they look like a lattice.
+- **Few, uneven folds.** Vanilla's coat has one or two strong folds on each part with quiet cloth between. Folds of nearly equal size everywhere, with relief and broad paint adding up, match the measured contrast and still look like blotched sateen, most on light cloth in `ruler_environment`. So do not aim at a contrast figure alone, and let every dark place sit in a fold one can see.
+- **Sleeves on light cloth** (redone in January 2027): no zigzag and no folds that cross. Crossings close to small cells when the arm hangs and to rings beside the hand when the arms cross. About seven long folds on each arm, uneven in depth and spacing, left and right different.
+- Never start a fold on the elbow's point: it makes a spur in the outline, worst at -35, the event camera's angle. Start it about 30 degrees round the arm and let it rise slowly. Measure how far the outline stands out of a line between the points 3 cm above and below, beside a game coat in the same pose (hanging at -35: coat 02 about 0.2 cm, ours 0.5), and judge sleeves with the whole elbow in the picture, at 35 to both sides and from behind.
+- Before repainting a dark mark, draw it with the normal map, without it, and the paint alone. What stays without the normal map comes from the mesh and its corner shading.
+- Where the sleeve's end turns with the hand, choose each quad's diagonal over all poses (`smooth_wrist` in `gamemesh.py`), not by the standing figure. Do not spread the hand's turn further up: over 13 cm the counted skin went from 4 to 1,300. A smooth sleeve loses mesh at its end, so give its last 9 cm more. Shade what is turned in at an open end, or it looks like a thick ring.
 - Keep a light dye below about 0.45 to 0.5, or it burns out to white silk.
 - Collar and lapel in one grid: the fold points for the notch and the collar's point lie above the line of the collar's front edge, or the cells turn over and the notch crumples. Count the turned cells. Fairing pulls the notch together; put the edge back afterwards. Keep baked contact shade off the collar's face at the notch (`notch` in `bake.py`), or it shows as a black smear.
 - Hide the front's edge within about 2.6 cm of the collar's fold and turn the fold in by 0.6 cm: at 1.1 cm it came through the strip inside the collar, at 0.4 cm holes opened.
@@ -247,7 +251,9 @@ What it taught:
 - A turned edge at the hem needs the bone weights of its face, or it shows as a black line when a leg moves. Even out the weights under a breast pocket, or its flap is pulled to a point by a raised arm.
 - The bare V shows where the game's body and head meshes meet (y about 140). On old men the two age differently and a slit of up to 0.15 cm opens; a small skin-coloured patch behind it closes it. Vanilla's own open necks show the same line.
 
-Skin that `poke.py` counts: 4 on the plain, 41 on the fat build, at most 25 on the others. The review (January 2027) had the blotches, the notch and doubled files mended, and they were; the shoulder is newer than it. Open:
+Skin that `poke.py` counts: 4 on the plain, 36 on the fat build, at most 25 on the others. The first review (January 2027) had the blotches, the notch and doubled files mended, a later one the sleeves, and they were; the last mend of the elbows is newer than it. Open:
+
+- Crossed arms are a little smoother than the game's coats, and the lower forearm is plainer.
 
 - Relief between the buttons is about two thirds of `male_civilian_coat_european_02`'s. Dark blue is quieter than the light cloths.
 - In `sack_idle` a side pocket on `fat` is partly covered. On `infant` at full strength the right front passes before the left and the trousers through the hem in some poses; no grown man reaches it.
@@ -302,7 +308,7 @@ Skin that `poke.py` counts: 260 on the plain, 175 on the fat build. The review (
 
 ## The three-piece suit
 
-Folder `tools/3d/clothes/three/`, lists and palettes written by its own `dyes.py` (`run.py three dyes MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_three_01_<cloth>`, index 5 in the gene; shares: `charcoal` 62, `navy` 55, `mid_grey` 42, `chalk_stripe` 38, `glen_check` 30, `brown` 28. Years from general knowledge, without a source: conservatives, bankers and older men about 1946 to 1957; old conservatives kept it to the end of the 1970s.
+Folder `tools/3d/clothes/three/`, lists and palettes written by its own `dyes.py` (`run.py three dyes MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_three_01_<cloth>`, index 5 in the gene; shares: `charcoal` 12, `navy` 11, `mid_grey` 8, `chalk_stripe` 8, `glen_check` 6, `brown` 6. The first numbers added up to exactly 255, and the game logged "weight sum exceeds 255"; 253 is fine (the hair genes). Keep a list well below that, about 100. Years from general knowledge, without a source: conservatives, bankers and older men about 1946 to 1957; old conservatives kept it to the end of the 1970s.
 
 What it taught, for any open front over another garment:
 
@@ -595,7 +601,6 @@ Traps:
   | Clergy: the historical people in `cwp_portrait_character_clergy_by_name`; of the invented men the rulers and the devout of a theocracy, the devout among Shiites, and agitators of the devout who are not Protestants | cassock, robe or habit of their faith. Everybody else of the devout is a layman (as Adenauer, De Gasperi, Schuman and Mukherjee were) and dresses like any politician of his culture |
 
   Regional dress ends with 1979, but the devout, the rural folk and the landowners keep it, all but the Chinese gown and the Siamese coat. Business leaders wear no regional dress, but for those of the Arabian peninsula and of South Asia. Clothes and headgear are drawn apart and know nothing of each other, so whoever may draw a hat of his people must not be able to draw a suit: both ask `cwp_portrait_character_regional_dress`, and `cwp_portrait_character_regional_dress_only` keeps the suits away. A new bishop or mullah among the character templates needs a line in the list of clergy. The older suit with waistcoat is only for monarchs without the uniforms (DLC). The template numbers have been seen to vary the cloths in the game; that they give the shares exactly has not been counted.
-- The safari suit's sleeves on light cloth are not yet vanilla's: small closed cells of light and dark below the elbow when the arms hang, rings beside the hand when they are crossed. To be mended under the same names.
 - The trousers have no shoes and the figure then has bare feet. No portrait camera of the game sees lower than 53 cm above the ground; only the main menu's might.
 - The sleeves are livelier than coat 01's and `ceo_02`'s, but the fine bright network of `male_civilian_coat_european_02` (shiny cloth) is not reached and hardly fits worsted.
 - From three-quarter with crossed arms the sleeve's head is still a little rounder and smoother than on `male_civilian_coat_european_02`, whose fine short creases (under 1.5 cm) in front and behind the upper arm are about twice as steep as ours.
