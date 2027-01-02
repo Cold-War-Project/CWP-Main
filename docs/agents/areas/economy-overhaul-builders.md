@@ -185,6 +185,29 @@ At the numbers of January 1958 these free about 750,000 a week, 15% of income: s
 - **Run of ee82ac86e, January 1956: the USSR in debt again** (one run; the same build line without debt in 52f082ad3). In March 1950 it was inside the spread of three other runs (GDP 355B against 339 to 367B) but lost 0.57 million a week (the others: from a gain of 0.17 to a loss of 0.43 million). By 1956
   it owed 101 of 311 million, had paused construction (5 sectors instead of 77) and made 376B instead of 466B. Taxes stood at "very high": income tax brought 0.54 million a week more than in 52f082ad3, while state dividends brought 3.35 million less, because mines and factories paid about twice the wages
   (2,200 against 1,140) on a smaller output. LIKELY, NOT SHOWN: the high tax itself pushes wages up, as buildings aim at a living standard after tax, so a planned economy that raises taxes loses more in dividends than it gains. No save exists between 1950 and 1956, so what came first is unknown.
-  It earned 0.94 million a week more than it spent in January 1956, so it can pay the debt off in about two years. If the 1962 save shows it still in debt at very high taxes, keep AI planned economies from "very high" taxes.
+  **By 1962 the debt was gone and taxes were back to normal, so the tax idea is dropped.** What lasted is slow building afterwards, and 52f082ad3 has the same fault: section E.
 - **Watch:** East Germany (633 points in 1952, 265 affordable, debt 33%) should stop building sectors too; a USSR that piles up money again instead (over 1.5 times its limit); Chinese tax losses from too little bureaucracy.
 - **Not confirmed:** that the queue's estimated duration counts offices waiting behind others, that automatic expansion obeys `can_build_government`, and that `net_fixed_income` leaves out construction (the game's tutorial says so).
+
+## E. Planned economies save instead of building (2 January 2027, not run in game)
+
+Soviet figures for January 1962, money by the week:
+
+| | 52f082ad3 | ee82ac86e |
+|---|---|---|
+| GDP (real: about 900B, from memory, not checked) | 634B | 450B |
+| Treasury | 292M | 207M |
+| Left over | 2.8M of 8.3M income | 1.9M of 6.1M |
+| Construction | 1.46M, about 12% of GDP | 1.27M, about 15% |
+| Sectors, points used | 77 (77 in 1956 too), 1,563 | 64, 898 |
+| Orders waiting | 155, 57 weeks of work | 138, 87 weeks of work |
+
+Money and orders were there, builders weren't. The target for planned economies stops at a point for each 420,000 of GDP (1,509 and 1,071 here, before the 1.25 of some strategies), close to what the USSR made. That cap was sized for 2,000 a week a point. By 1962 a point cost 930 to 1,400, so it
+allowed about 15% of GDP, not the quarter it was meant to. In ee82ac86e the slump of the 1950s made it worse: the country first paid off 101 million and then saved 207 million, with few sectors.
+
+**Change** (`wanted_construction_output`): the floor that lets market economies with a full treasury build with their surplus now counts for planned economies too: what they build now plus what the surplus pays for, at most half as much again. It needs more than the reserve limit in hand and a shortage of builders, and ends at a point for each 300,000 of GDP.
+For the USSR of 1962 that is about 2,100 and 1,350 points (calculated). `cwp_builders_outgrow_budget` still stops orders the budget can't carry. East Germany (1,036 points at 116B GDP) is over the cap already and gets nothing more.
+
+- **Pass:** Soviet sectors grow between 1956 and 1970 while the treasury is over its limit, and there is no lasting debt.
+- **Watch:** cement, glass and steel prices in the Soviet market, and whether the treasury falls under its limit and sectors are cut and rebuilt.
+- **Not done:** the slump itself (debt between 1950 and 1956) is unexplained, for lack of a save in between.
