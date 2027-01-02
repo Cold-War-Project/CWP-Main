@@ -104,6 +104,13 @@ Points per level and inputs are read from `common/production_methods/13_construc
 (Chinese Civil War thread), as are the Java enclave rows. The S1 report (before/after per country, cuts) is in
 the start-audit notes.
 
+**American construction, 2 Jan 2027** (not run yet). The division by 3 left the USA with 57 levels, which bought goods for 6% of what its buildings earned in the year after the start; most other large countries stood at 15 to 30%. Measured in two runs of
+52f082ad3: the American investment pool held 41 weeks of its own spending in July 1946 and 100 in February 1947, because builders, not money, were short. The AI doubled the sectors during 1947 (69 to 132), and the pool was used up
+(4 weeks) only by 1956. In March 1950 it held 36 weeks in one run, 80 in the other. Fixed investment was 11.9% of real American GDP in 1946 and 15.1% in 1947 (BEA, FRED series A007RE1A156NBEA); construction goods came to about 4.5% of game GDP.
+`methods_1946.tsv` now gives the USA 120 levels, 163 glassworks (were 117), 81 cement plants (were 63), and 21 more levels of steel and tools, in place of a few jobs in other trades. Expected, calculated: up to 5% more GDP in early 1947, less later, since the AI reached 130 levels by 1948
+anyway and about 230 by 1956. The government pays about half at first (some 0.5 million a week more, against a surplus of about 0.45 million and 50 million in hand): check that the AI doesn't close sectors in 1946. Britain and the
+Netherlands also start low (4 to 5%), but Britain is above history in 1950 already, so both stay.
+
 Findings to carry forward:
 
 - The save's literacy is about half of real 1946 literacy for developed countries (GBR, SWE, CAN, AST 46%, JAP
