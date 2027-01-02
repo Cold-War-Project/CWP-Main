@@ -90,6 +90,11 @@ Nobody else qualifies: Britain, West Germany, Japan, Canada and France held unde
 - **Pools wait for workers** where nobody is left to hire: South Africa in 1991 (1 billion, no peasants, no jobless, all 13 private projects under way), Turkey.
 - **Joblessness sits where the pools are empty:** China, Indonesia, Sri Lanka, East Bengal, Portugal and the Philippines held 0 to 5 weeks (the Philippines 32). In the worst states (Henan, Shandong, West Java, Luzon, Ceylon) every subsistence farm is full, so
   people beyond what the land holds become jobless laborers. They need factories or emigration, not freer spending of pools. Argentina differs: its subsistence farms stand empty beside jobless people; not explained.
+- **The American pool of 1991 in ee82ac86e: 6,251 million, 92% of GDP (91 million in 1980). No fault, nothing changed.** In 52f082ad3 it held 172 million and spent the same 9.4 million a week. Two things differ from 1980:
+  - *More comes in.* By 1980 America had banned strikes and dropped pensions (52f082ad3: social partnership and pensions). Average pay was 1,723 a year in 1991 against 3,446, and buildings' profits 170 million a week against 66 (72 in 1980). That is what "labor laws set pay" is meant to do ([wages.md](wages.md)).
+  - *Less goes out.* Investors had 315 projects open, each at its limit of 50 points a week, and used 15,750 points, about as many as in 1980. Cheap glass, cement, steel and tools brought a point from about 1,040 down to 590 a week. Builders weren't missing: 2,007 sectors, most of them idle. Of 164 American plants that pay well, 112 make goods in glut, so they get no batch, and 16 (all mines) goods that are short.
+  - Workers were scarce (0.5 million unemployed) but 12.8 million still lived off the land. A player isn't hurt: the money isn't theirs and nothing breaks. Making investors spend it would only lift a country that is already too rich.
+  - Japan (1,277 million; poor laws, low pay) and a USSR on cooperative ownership (4,260 million) look the same.
 - Left alone on purpose: draining the pools of Japan, France or Britain faster would lift countries whose GDP in 1991 is already about twice history.
 
 ## C. The Soviet Union hardly grew
