@@ -1,6 +1,6 @@
 # Output per worker: Learning Curve and Overtime (`cwp_prod_`)
 
-Jack, 2 January 2027, on a proposal to cut jobs per building level by 8 to 10%: "Use throughput bonuses. Figure out a way to put them where it makes sense. Dynamic though, not just flat." Jobs per level stay as they are. He kept Overtime and, from four options, chose the Learning Curve in place of a first version's Mass Production (a bonus from the size of the market). **Overtime ran cleanly to February 1950 in e5ddabe67. The Learning Curve passed a hand check in 9ddf39b86 with four steps of 5% and a start at +15%; its ten steps of 2% have not run in the game.**
+Jack, 2 January 2027, on a proposal to cut jobs per building level by 8 to 10%: "Use throughput bonuses. Figure out a way to put them where it makes sense. Dynamic though, not just flat." Jobs per level stay as they are. He kept Overtime and, from four options, chose the Learning Curve in place of a first version's Mass Production (a bonus from the size of the market). **Run twice to March 1950 and once to 1991 in 52f082ad3, with a clean log. Kept as it is: no measurable cost, and no visible effect on GDP in 1950.**
 
 ## What it does
 
@@ -22,21 +22,28 @@ Jack, 2 January 2027, on a proposal to cut jobs per building level by 8 to 10%: 
 
 No country modifiers, no loops over pops. `running_cost.py cwp_prod` puts the whole at under 0.4 million statements a year, 0.25 of it the one-time start, which the tool counts as if it ran every month. It knows 15 buildings a country where history has about 60, so the yearly pass is several times dearer than it says, and it leaves out changes of method.
 
-## The gap it closes
+## What it did in the game
 
-GDP in the run of 21fc57bcc, February 1950, against Maddison's average for 1950 (so a year of growth too strict): USA 0.84, France 0.84, Canada 0.86, Brazil 0.87, Australia 1.00, Japan 1.11, Britain 1.16, USSR 0.64, Italy 0.62, Poland 0.66, Spain 0.62, Argentina 0.68, Mexico 0.68. Against 1949 the USA is 9% short.
+**The early American gap did not close.** US GDP in billions, with real figures from Maddison (1990 dollars):
 
-Calculated gain in real output, both bonuses together (value added at base prices; staffing, trade, new building and AI choices stand still). **Halve it:** the same calculation gave +9 to 10% for the USA with Mass Production, and the run gave +4.7% GDP.
+| | February 1947 | 1 March 1950 |
+|---|---|---|
+| 52f082ad3, run 1 and run 2 | 1,121 and 1,155 | 1,231 and 1,240 |
+| 21fc57bcc, neither bonus (January 1947, February 1950) | 1,125 | 1,220 |
+| e5ddabe67, Overtime and Mass Production (same dates) | 1,170 | 1,277 |
+| Real | 1,286 | about 1,340 |
 
-| Save | USA | Britain | USSR | France | W. Germany | Italy | Japan | Canada |
-|---|---|---|---|---|---|---|---|---|
-| February 1950 | +6% | +6% | +5% | +4% | +5% | +4% | +3% | +10% |
-| 1962 (older branch) | +8% | +6% | +8% | +9% | +6% | +8% | +7% | +9% |
-| 1991 (same run) | +10% | +6% | +9% | +7% | +4% | +7% | +8% | +4% |
+- **Within chance.** 1.3% above the run without the bonuses, and two runs of the same commit differ by up to 3% for the USA and about 10% for mid-size countries. One run can't show an effect of 3%.
+- **Why so little:** American factories had 194% throughput against 179% without, and made 4% more at base prices, but earned 2% less at market prices. Cheaper goods probably eat the gain.
+- **Calculations from a save overstate it.** `sim.py` gave +6% real output for the USA with these numbers, and +9 to 10% with Mass Production, where the run gave 4.7% GDP.
+- **The USA against real GDP:** 0.88 in 1947, 0.92 in 1950, 0.86 in 1956, 0.99 in 1962, 0.96 in 1970, 1.07 in 1980 and in 1991. In 1991 Britain stands at 2.3, France at 1.85 and Italy at 1.4; earlier builds without the bonuses were as far over or further.
+- **Practice.** American factories averaged +12.1% in 1950, British +6.5%, Soviet +3.5%. By July 1946 about 44% of American levels had lost their starting practice, because the AI changes many starting methods in the first months.
+- **How flat it gets.** Share of all factory levels at +20%: 32% in 1956, 56% in 1962, 58% in 1970, 53% in 1980, 33% in 1991; in the USA 76% in 1962. It falls again when new methods arrive in the 1980s.
+- **Speed.** July to December 1949: 72.0 seconds with the scripts, 70.9 with their effects emptied.
 
-1950 replays the real changes of method and staffing from the half-yearly saves of e5ddabe67 (5 to 27% of American factory levels changed a method in a half year). 1962 and 1991 assume staffed factories at 90% of the limit, which the slower steps should no longer reach, so those two rows are upper bounds.
+**Don't raise it to close the gap:** what lifts the early years makes it flat. Sparing factories from the setback during 1946 would put about two thirds of American levels at the limit by 1950 (estimated) for perhaps 1% of GDP. Gains of 1% a year, or a limit of +30%, would leave 41 to 45% at the limit in 1970 (estimated).
 
-It lifts undamaged countries more in the first years and all about equally later, so it doesn't narrow the gaps of Italy or the USSR, and it may not fade by 1991. If the USA passes 1.25 times real GDP there, let plants with computer control or robots learn only half as much: that takes about a third off in 1991 and nothing before 1962. The scripts are in the project files, `throughput/`.
+Japan's GDP falls around 1950 (from 167 to 125 billion between February 1949 and March 1950 in run 1) when it leaves the American market on regaining sovereignty. It recovers, and the bonuses are not the cause. The scripts are in the project files, `throughput/`.
 
 ## Looked at and not used
 
@@ -45,15 +52,10 @@ It lifts undamaged countries more in the first years and all about equally later
 - **Bonuses from schooling, power or institution levels.** They grow in every rich country until 1990.
 - **State-wide throughput from production methods:** grows with each level (economy.md, "State modifiers on production methods").
 
-## What a launch must check
+## Checks
 
-1. error.log: no lines from `cwp_prod_*` files.
-2. After 1 February 1946, an American factory's throughput breakdown names Learning Curve at +10% (+12% if the country's yearly pulse has passed: each country has its own day), and one in Poland or the Ruhr has none, or +2%. Its text fits the tooltip, and the building panel's row holds the icons of Learning Curve, New Methods and Overtime together.
-3. Change a method of that factory: Learning Curve drops to nothing or +2%, and New Methods appears for 180 days. Change a second method: nothing more is lost.
-4. By February 1947 a fully staffed American factory that kept its methods shows +12%. A factory in a state that changed hands still has its step, and a law or technology that forces a method out doesn't set factories back more than a change by hand.
-5. Spread, from a save: how many factory levels stand at each step in 1950, 1970 and 1991. If more than two thirds stand at +20%, it is a flat bonus again.
-6. Run to 1950: US GDP (1,170B in January 1947 and 1,277B in February 1950 with Mass Production; 1,125 and 1,220 without either; real 1,286 and about 1,340), and the countries above.
-7. Run to 1991: USA at most 1.25 times real GDP (1.15 before); Britain, France and Italy no further up than without.
-8. Time per year against the same build with `cwp_prod_half_yearly`, `cwp_prod_yearly` and `cwp_prod_method_changed` switched off. Start both from a new campaign's save: saves of e5ddabe67 still carry Mass Production.
+Seen in the game (9ddf39b86 and 52f082ad3): Learning Curve, New Methods and Overtime are named in the breakdown and fit; a changed method costs 10% and a second change nothing; war-damaged factories start at nothing.
+
+Not checked: whether a factory keeps its step when its state changes hands, and whether a law or technology that forces a method out sets factories back.
 
 Levers: the steps in `cwp_prod_modifiers.txt`, the starting step in `cwp_prod_start_learning`, `multiply = 50` in `cwp_prod_work_overtime`.
