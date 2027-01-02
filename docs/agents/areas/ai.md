@@ -741,6 +741,36 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     - **Measure** for KUW QAT BHN ABU BRU TNG BMD BAH FJI NCD SLM MLT in 1956, 1962, 1970, 1991: GDP per head, staff of wells
       and trade centers, trade center income per trade, bankruptcies, bureaucracy (must not go under 0), and whether subsidized
       wells bankrupt Kuwait before they earn, infrastructure and port staff of Bahrain and Qatar. World trade volume and US and Soviet GDP within 5% of 52f082ad3.
+37. Kuwait's idle wells (branch `claude/project-thread-ipanep`, 2027-01-02). Run ee82ac86e with item 36, saves of 1947 to 1991:
+    no bankruptcy, but GDP per head 92 in 1991 with 3 rigs and 2 platforms at 1% of their staff. Untested in game.
+    - **Cause.** Kuwait's GDP was 905,000 in 1957 in the British market and 22,000 a few months after leaving it. Every method
+      of an oil rig buys something (tools and engines; vehicles or steel), and a good that is missing from the market costs a
+      building 75% of its output (`GOODS_SHORTAGE_PENALTY_MISSING_INPUTS`). At the floor price of 10 a level then earned about
+      800 a week against inputs of 4,700. World oil stood at 28 to 30, so a level with all its inputs could earn over 8,000.
+    - **Nearly started.** In 1962 the wells made 214 oil, but the trade center had 1 of 5 levels staffed and 10 capacity: 50 oil
+      went out, 4 capacity went to imports, and the center lost 381 a week. Its GDP jumped between 30,000 and 240,000 until early 1962,
+      then stayed down. `should_have` never subsidized anything there, probably because the AI first wants a tenth of its gold
+      reserve filled (`MONEY_SPENDING_MIN_GOLD_RESERVE_FRACTION_TO_ADD_SHOULD_HAVE`) and Kuwait had none.
+    - **Who got out.** Brunei, in its own market, through tea plantations, which buy nothing. Bahrain, with the same single well, by
+      entering the Soviet market in the 1970s: 5,000 to 514,000. The Trucial States and Bahrain do build wells now that they
+      have trade centers (item 36), and were stuck the same way. Qatar was gone by 1962.
+      Libya got out too, in its own market: 3 idle rigs in 1962, 49 staffed in 1991.
+    - **Fix.** Oil wells have a fallback without inputs, as most other buildings do: `pm_cwp_free_flowing_wells` (70 oil, half of
+      rotary drilling, as many workers) and, open only with that one, `pm_cwp_wellhead_delivery` (no trucks or pipes, 500 more
+      workers). New wells still start on rotary drilling and trucks.
+      `cwp_ai_small_states_yearly` puts the idle wells of a tiny oil state with its own market on them; the AI moves on
+      when that pays. The wells earn even at the floor price (about 1,500 a level against wages of 180), so they need no subsidy to
+      start. `ai_strategy_oil_entrepot` subsidizes the trade center as `should_have` only: as `must_have` (vanilla's for
+      Montenegro) a badly trading center could bankrupt Kuwait.
+    - **Limits.** Three wells at the floor price bring Kuwait to about 300 per head; more depends on exports. Trade capacity fits
+      Kuwait (5 levels, 500 oil) but not the Trucial States (1 level, 25 oil of about 80). Platforms have no such fallback and stay
+      idle. A large producer that runs short of an input may take the fallback for a time.
+    - **"No port travel position" lines** in that run (Kuwait, Qatar, Aden, Bahrain, Trucial States): not from item 36. All but one
+      came before March 1950, and the ports stand in the saves of 1947, 1950 and 1956. Kuwait was fought over in April 1949, in the war over
+      Israel, so its states were probably occupied; the message asks for a state the country controls. Other runs have it for
+      other countries at war.
+    - **Measure**: oil output, exports and trade center staff of KUW, ABU, BHN in 1962, 1970, 1991, and whether any large producer
+      (USA, USSR, GER, NEJ) has more than a few levels on the fallback.
 
 ## Workshop AI mods
 
