@@ -165,8 +165,9 @@ cwp_bloc_new_state_review = {
 }
 
 # Monthly, in every country's scope. An AI-led state outside the blocs that is a candidate for the Non-Aligned Movement
-# (cwp_bloc_nonaligned_candidate_for) joins it of its own accord now and then: 2% a month for a former colony, 0.4% for
-# another neutral, half as much again on cordial terms with its leader; half that once the bloc has 15 members, a
+# (cwp_bloc_nonaligned_candidate_for) joins it of its own accord now and then: 2% a month for a former colony, 1.2% for
+# another neutral (0.4% until 2 Jan 2027: Yugoslavia never joined in run 52f082ad3 and Egypt only in 1986),
+# half as much again on cordial terms with its leader; half that once the bloc has 15 members, a
 # quarter from 22. Invitations run through leverage in the engine's
 # AI, which a movement of neutrals does not build, so without this the bloc could stay at one member.
 cwp_bloc_nonaligned_accession = {
@@ -194,7 +195,7 @@ cwp_bloc_nonaligned_accession = {
 			}
 			random = {
 				chance = {
-					value = 0.4
+					value = 1.2
 					if = {
 						limit = { has_variable = cwp_former_colony }
 						value = 2
@@ -215,6 +216,48 @@ cwp_bloc_nonaligned_accession = {
 				join_power_bloc = scope:cwp_bloc_nonaligned_leader
 			}
 		}
+	}
+}
+
+# Monthly, in every country's scope (2 Jan 2027). A communist government in the Western superpower's bloc, or a communist
+# state on hostile terms with the communist superpower that leads its bloc, is asked whether it breaks with the bloc
+# (cwp_bloc.6): three months after the situation begins, then once a year while it lasts. The identities' can_leave rests
+# on leverage, and the leader's leverage over a small economy never falls that low: in run ee82ac86e Uruguay, communist
+# from 1967, was still in the US-led bloc in 1991 under 820 American leverage, and Yugoslavia in the Soviet one at -100.
+cwp_bloc_break_update = {
+	if = {
+		limit = {
+			is_in_power_bloc = yes
+			is_power_bloc_leader = no
+			is_subject = no
+			cwp_cw_is_communist_state = yes
+			OR = {
+				cwp_bloc_communist_in_west = yes
+				cwp_bloc_communist_quarrel = yes
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_bloc_break_asks } }
+			set_variable = { name = cwp_bloc_break_asks value = 0 }
+			set_variable = { name = cwp_bloc_break_wait months = 3 }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_bloc_break_wait }
+				is_at_war = no
+			}
+			change_variable = { name = cwp_bloc_break_asks add = 1 }
+			set_variable = { name = cwp_bloc_break_wait years = 1 }
+			trigger_event = { id = cwp_bloc.6 popup = yes }
+		}
+	}
+	# The count is kept through a short lapse (relations that waver around the threshold) until the wait has run out.
+	else_if = {
+		limit = {
+			has_variable = cwp_bloc_break_asks
+			NOT = { has_variable = cwp_bloc_break_wait }
+		}
+		remove_variable = cwp_bloc_break_asks
 	}
 }
 
