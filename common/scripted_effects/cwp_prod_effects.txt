@@ -1,0 +1,167 @@
+﻿# Cold War Project: output per worker that follows the market (docs/agents/areas/throughput.md).
+
+# Country scope, twice a year.
+cwp_prod_update = {
+	save_scope_value_as = { name = cwp_prod_points value = cwp_prod_market_size_points }
+	every_scope_state = {
+		cwp_prod_set_mass_production = yes
+	}
+	cwp_prod_set_overtime = yes
+}
+
+# State scope. The modifier is left alone as long as its value stays the same.
+cwp_prod_set_mass_production = {
+	save_scope_value_as = { name = cwp_prod_state_points value = cwp_prod_mass_production_points }
+	if = {
+		limit = { scope:cwp_prod_state_points >= 1 }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_modifier = cwp_prod_mass_production }
+					NOT = { has_variable = cwp_prod_mass_points }
+					NOT = { var:cwp_prod_mass_points = scope:cwp_prod_state_points }
+				}
+			}
+			if = {
+				limit = { has_modifier = cwp_prod_mass_production }
+				remove_modifier = cwp_prod_mass_production
+			}
+			add_modifier = { name = cwp_prod_mass_production multiplier = scope:cwp_prod_state_points }
+			set_variable = { name = cwp_prod_mass_points value = scope:cwp_prod_state_points }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_prod_mass_production }
+		remove_modifier = cwp_prod_mass_production
+		remove_variable = cwp_prod_mass_points
+	}
+}
+
+# Country scope. One line for each type of factory, mine and well with the good it sells.
+# Gold has no market price of its own, farms follow the seasons, and local goods have no price for the whole market.
+cwp_prod_set_overtime = {
+	cwp_prod_overtime_for = { BUILDING = building_textile_manufactories GOODS = clothes }
+	cwp_prod_overtime_for = { BUILDING = building_food_industry GOODS = groceries }
+	cwp_prod_overtime_for = { BUILDING = building_furniture_manufactories GOODS = furniture }
+	cwp_prod_overtime_for = { BUILDING = building_beverage_industries GOODS = liquor }
+	cwp_prod_overtime_for = { BUILDING = building_paper_manufactories GOODS = paper }
+	cwp_prod_overtime_for = { BUILDING = building_glassworks GOODS = glass }
+	cwp_prod_overtime_for = { BUILDING = building_tool_manufactories GOODS = tools }
+	cwp_prod_overtime_for = { BUILDING = building_explosives_industry GOODS = explosives }
+	cwp_prod_overtime_for = { BUILDING = building_oil_refineries GOODS = refined_fuel }
+	cwp_prod_overtime_for = { BUILDING = building_biofuel_refineries GOODS = refined_fuel }
+	cwp_prod_overtime_for = { BUILDING = building_steelworks GOODS = steel }
+	cwp_prod_overtime_for = { BUILDING = building_aluminum_refinery GOODS = aluminum }
+	cwp_prod_overtime_for = { BUILDING = building_cement_plants GOODS = cement }
+	cwp_prod_overtime_for = { BUILDING = building_chemical_plants GOODS = chemicals }
+	cwp_prod_overtime_for = { BUILDING = building_plastic_refineries GOODS = plastics }
+	cwp_prod_overtime_for = { BUILDING = building_synthetics_plant GOODS = fabric }
+	cwp_prod_overtime_for = { BUILDING = building_pharmaceutical_industry GOODS = pharmaceuticals }
+	cwp_prod_overtime_for = { BUILDING = building_motor_industry GOODS = engines }
+	cwp_prod_overtime_for = { BUILDING = building_automobile_manufactories GOODS = automobiles }
+	cwp_prod_overtime_for = { BUILDING = building_shipyard GOODS = clippers }
+	cwp_prod_overtime_for = { BUILDING = building_electronic_components_manufactories GOODS = electronics }
+	cwp_prod_overtime_for = { BUILDING = building_consumer_electronics_manufactories GOODS = consumer_electronics }
+	cwp_prod_overtime_for = { BUILDING = building_computer_manufactories GOODS = computers }
+	cwp_prod_overtime_for = { BUILDING = building_semiconductor_fabs GOODS = semiconductors }
+	cwp_prod_overtime_for = { BUILDING = building_tank_factory GOODS = tanks }
+	cwp_prod_overtime_for_two = { BUILDING = building_aircraft_manufactories GOODS = commercial_aircraft OTHER_GOODS = military_aircraft WITHOUT_OTHER = pm_no_aircraft_production }
+	cwp_prod_overtime_for_two = { BUILDING = building_small_arms_manufactories GOODS = small_arms OTHER_GOODS = artillery WITHOUT_OTHER = pm_no_artillery_prod }
+	cwp_prod_overtime_for_two = { BUILDING = building_munitions_plants GOODS = ammunition OTHER_GOODS = missiles WITHOUT_OTHER = pm_no_missile_production }
+	cwp_prod_overtime_for = { BUILDING = building_coal_mine GOODS = coal }
+	cwp_prod_overtime_for = { BUILDING = building_iron_mine GOODS = iron }
+	cwp_prod_overtime_for = { BUILDING = building_copper_mine GOODS = copper }
+	cwp_prod_overtime_for = { BUILDING = building_lead_mine GOODS = lead }
+	cwp_prod_overtime_for = { BUILDING = building_sulfur_mine GOODS = sulfur }
+	cwp_prod_overtime_for = { BUILDING = building_bauxite_mine GOODS = bauxite }
+	cwp_prod_overtime_for = { BUILDING = building_ferroalloy_mine GOODS = ferroalloys }
+	cwp_prod_overtime_for = { BUILDING = building_uranium_mine GOODS = uranium }
+	cwp_prod_overtime_for = { BUILDING = building_lithium_mine GOODS = lithium }
+	cwp_prod_overtime_for = { BUILDING = building_rare_earth_elements_mine GOODS = rare_earth_elements }
+	cwp_prod_overtime_for = { BUILDING = building_oil_rig GOODS = oil }
+	cwp_prod_overtime_for = { BUILDING = building_oil_platform GOODS = oil }
+	cwp_prod_overtime_for = { BUILDING = building_natural_gas_well GOODS = natural_gas }
+}
+
+# Country scope. The price is asked once for the country; only for a dear good does it look at the states.
+cwp_prod_overtime_for = {
+	if = {
+		limit = {
+			market = { mg:$GOODS$ ?= { market_goods_pricier >= 0.03 } }
+		}
+		save_scope_value_as = {
+			name = cwp_prod_price
+			value = { value = 0 market = { mg:$GOODS$ ?= { add = market_goods_pricier } } }
+		}
+		every_scope_state = {
+			limit = { has_building = $BUILDING$ }
+			b:$BUILDING$ ?= {
+				cwp_prod_work_overtime = { PRICE = cwp_prod_price }
+			}
+		}
+	}
+}
+
+# Country scope, for plants that can make a second good: those that make it go by the dearer of the two.
+cwp_prod_overtime_for_two = {
+	if = {
+		limit = {
+			market = {
+				OR = {
+					mg:$GOODS$ ?= { market_goods_pricier >= 0.03 }
+					mg:$OTHER_GOODS$ ?= { market_goods_pricier >= 0.03 }
+				}
+			}
+		}
+		save_scope_value_as = {
+			name = cwp_prod_price
+			value = { value = 0 market = { mg:$GOODS$ ?= { add = market_goods_pricier } } }
+		}
+		save_scope_value_as = {
+			name = cwp_prod_price_other
+			value = { value = 0 market = { mg:$OTHER_GOODS$ ?= { add = market_goods_pricier } } }
+		}
+		save_scope_value_as = {
+			name = cwp_prod_price_dearer
+			value = { value = scope:cwp_prod_price min = scope:cwp_prod_price_other }
+		}
+		every_scope_state = {
+			limit = { has_building = $BUILDING$ }
+			b:$BUILDING$ ?= {
+				if = {
+					limit = { has_active_production_method = $WITHOUT_OTHER$ }
+					cwp_prod_work_overtime = { PRICE = cwp_prod_price }
+				}
+				else = {
+					cwp_prod_work_overtime = { PRICE = cwp_prod_price_dearer }
+				}
+			}
+		}
+	}
+}
+
+# Building scope. The 190 days outlast the half year until the next pass, so a plant whose good is no longer dear drops
+# back by itself.
+cwp_prod_work_overtime = {
+	if = {
+		limit = { has_modifier = cwp_prod_overtime }
+		remove_modifier = cwp_prod_overtime
+	}
+	if = {
+		limit = {
+			scope:$PRICE$ >= 0.03
+			occupancy >= 0.8
+		}
+		add_modifier = {
+			name = cwp_prod_overtime
+			days = 190
+			multiplier = {
+				value = scope:$PRICE$
+				multiply = 50
+				round = yes
+				min = 1
+				max = 30
+			}
+		}
+	}
+}
