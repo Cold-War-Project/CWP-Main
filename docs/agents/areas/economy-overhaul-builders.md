@@ -82,6 +82,16 @@ Nobody else qualifies: Britain, West Germany, Japan, Canada and France held unde
 - **Not confirmed:** `max` in `ordered_scope_state` with a computed number (documented, not used elsewhere in the mod), and that `is_under_construction` counts a sector that still waits in the queue. If it doesn't, the six months are the only brake.
 - **Left as it was:** `has_wasted_construction` in the planner of command economies, in `cwp_ai_construction_backstop` (a change would speed up Japan) and in `cwp_takeoff_plan_points`. There it gives India's planning commission all of the construction instead of its share if the trigger is true too often; a year of work in the queue still stops it.
 
+### Idle investment pools and joblessness are two different things (read 2 January 2027 from 52f082ad3, 1970 and 1991; nothing changed)
+
+- **Pools wait for builders** where private projects stand in line and the budget, which pays half under Interventionism, is about even: Japan (1970: 129 weeks of spending, 53 of 101 private projects under way), Brazil, France, Mexico, Spain,
+  Hungary. Japan's shrank to 15 weeks by 1991 by itself. The USA of 1946 was the same case (start-situation.md, "American construction"). There `cwp_ai_construction_backstop` also never ran: it stops at 25 queued government
+  levels, and the USA had 32 to 111 in the saves of 1946 to 1949.
+- **Pools wait for workers** where nobody is left to hire: South Africa in 1991 (1 billion, no peasants, no jobless, all 13 private projects under way), Turkey.
+- **Joblessness sits where the pools are empty:** China, Indonesia, Sri Lanka, East Bengal, Portugal and the Philippines held 0 to 5 weeks (the Philippines 32). In the worst states (Henan, Shandong, West Java, Luzon, Ceylon) every subsistence farm is full, so
+  people beyond what the land holds become jobless laborers. They need factories or emigration, not freer spending of pools. Argentina differs: its subsistence farms stand empty beside jobless people; not explained.
+- Left alone on purpose: draining the pools of Japan, France or Britain faster would lift countries whose GDP in 1991 is already about twice history.
+
 ## C. The Soviet Union hardly grew
 
 Two runs of the combined test build, before any of this branch's work of 24 December. Real Soviet output grew 5.2% a year in the 1950s by the CIA's estimate ([Harrison 2002, table 1](https://warwick.ac.uk/fac/soc/economics/staff/mharrison/public/brezhnev2002.pdf)) and 5.7% by [Ofer's](https://apps.dtic.mil/sti/pdfs/ADA220336.pdf), which makes about 50 to 56% from 1950 to 1958; Khanin's 7.2% would make about 75%.
