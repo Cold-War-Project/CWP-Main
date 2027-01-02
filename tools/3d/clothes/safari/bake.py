@@ -233,7 +233,8 @@ def tailor(P, J):
         P.groove(v, along([0, na], W), 0.09, 0.045, 0.28)
         d, _, _ = v.line(along(na, [0, W], 100))
         P.h[v.m] += 0.024 * smooth(3.5, 2.9, d)                      # noqa: F821
-        P.lit[v.m] += 0.06 * bump(d, 0.22)                           # noqa: F821
+        P.lit[v.m] += 0.03 * bump(d, 0.22)                           # noqa: F821
+        P.dark[v.m] += 0.55 * smooth(0.5, 2.2, v.rc[:, 0] - na)      # noqa: F821  (what is turned in lies in the shade: as light as the outside it looked like a thick ring)
     s = P.sheet["collar"]
     e = edges(s)                                                     # noqa: F821
     (nr, _), at, last = s.p.core, ROWS[0] * s.p.K, s.p.c0 + s.p.core[1] - 1      # the seam between lapel and collar, from the notch to the fold
@@ -318,8 +319,7 @@ WORN = dict(
     front=[((18.4, 131.2), (12.8, 133.6)), ((18.7, 134.0), (14.2, 137.6)), ((10.6, 139.0), (6.6, 143.0)), ((18.9, 121.6), (17.5, 115.0)), ((18.0, 113.4), (12.4, 110.6)),
            ((1.7, 128.8), (4.9, 127.4)), ((1.7, 119.1), (5.0, 120.4)), ((1.7, 108.4), (6.6, 110.4)), ((1.8, 107.5), (7.4, 105.6)), ((1.7, 98.0), (5.9, 100.8)),
            ((19.2, 104.9), (12.6, 101.7)), ((18.6, 108.8), (11.6, 106.9)), ((1.0, 88.4), (5.6, 89.9)), ((0.9, 83.4), (5.2, 83.9))],
-    sleeve=[((60, 21.4), (112, 23.3)), ((56, 25.8), (106, 24.7)), ((70, 28.6), (120, 27.0)), ((84, 19.2), (128, 20.4)), ((-44, 22.6), (8, 26.2)), ((-60, 27.4), (-14, 29.6)),
-            ((18, 9.2), (58, 13.6)), ((-34, 12.6), (8, 9.6)), ((26, 33.0), (66, 36.4)), ((-26, 36.6), (22, 39.6)), ((60, 40.6), (100, 38.4)), ((-70, 16.4), (-30, 18.8))],
+    sleeve=[((60, 21.4), (112, 23.3)), ((84, 19.2), (128, 20.4)), ((-60, 27.4), (-14, 29.6)), ((18, 9.2), (58, 13.6)), ((-34, 12.6), (8, 9.6)), ((-70, 16.4), (-30, 18.8))],      # none near its end, where the cloth hangs smooth and each would stand alone
     back=[((0.08, 127.6), (0.20, 120.4)), ((0.13, 131.0), (0.27, 123.0)), ((0.07, 105.6), (0.29, 102.4)), ((0.16, 99.2), (0.41, 100.8)), ((0.24, 107.6), (0.46, 105.2))],
     bag=[((0.36, 0.05), (0.66, 0.34)), ((0.37, 0.95), (0.62, 0.72))],
     flap=[((0.62, 0.44), (0.20, 0.14)), ((0.60, 0.57), (0.24, 0.80))],
@@ -339,6 +339,11 @@ def net(tx, P, kind, px):
     line = lambda s, w: (1 - np.clip(f(s) / w, -1, 1) ** 2) ** 2     # where a soft noise is near naught: closed lines, like creases
     where = np.clip(0.55 + 0.45 * f(110), 0.1, 1.5)
     fine = line(62, 0.085) * np.clip(0.3 + 0.8 * f(90), 0, 1.3)
+    for i, p in enumerate(tx.pieces):                                # fainter toward a sleeve's end, where the cloth hangs smooth and each would stand alone
+        if p.name.startswith("sleeve"):
+            m = tx.piece == i
+            far = smooth(0.80, 0.66, tx.rc[m, 0] / tx.rc[m, 0].max())      # noqa: F821
+            fine[m], where[m] = fine[m] * far, where[m] * (0.3 + 0.7 * far)
     P.h += np.where(kind == "wool", (0.009 * sum(k * line(s, 0.42) for s, k in ((17, 0.7), (26, 1.0), (44, 0.9))) * where - 0.007 * fine) * (1 - P.button), 0)
     P.dark += np.where(kind == "wool", 0.045 * fine, 0)
 

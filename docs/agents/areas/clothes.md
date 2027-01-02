@@ -1,12 +1,13 @@
 # Clothes for characters
 
-How to give characters Cold War clothes. Garments of our own so far: four men's two-button lounge suits and a double-breasted one (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a Zhongshan suit, a safari suit and a woman's suit:
+How to give characters Cold War clothes. Garments of our own so far: four men's two-button lounge suits, a double-breasted one and one with a waistcoat (jacket, trousers, shirt, long tie in one mesh), with ties and shirts that differ from character to character, a Zhongshan suit, a safari suit and a woman's suit:
 
 - `cwp_male_suit_two_button_01`, 1940s and 1950s, five cloths. Seen in the game on 13 leaders without error lines (December 2026). Made anew in December 2026 with everything the wide suit was mended with; that build is **untested in game**.
 - `cwp_male_suit_narrow_01`, 1958 to 1969 and again 2005 to 2024, six cloths: narrow lapels with a high notch, slim tie, white handkerchief in the breast pocket, shorter and slimmer. Its first version was seen in the game without error lines (December 2026); made anew since like the two-button suit, **untested in game**.
 - `cwp_male_suit_wide_01`, 1970 to 1979, six cloths: broad lapels that nearly reach the sleeve, wide collar, wide tie with a big knot, long collar points, lower buttons, close waist, long full skirt, square shoulder, large flaps, trousers close at the thigh and flared below the knee. Its first version was seen in the game without error lines (December 2026); its sleeves were made anew since, **untested in game**.
 - `cwp_male_suit_padded_01`, 1980 to 2004, five cloths: broad padded shoulder, low button and notch, medium lapels, longer opening, wider tie, fuller trousers with pleats. **Untested in game.** "The suit of 1980 to 2004" below.
 - `cwp_male_suit_double_01`, about 1946 to 1958 and again 1982 to 1992, six cloths: double-breasted, six buttons of which two close, broad peaked lapels, square shoulder. **Untested in game.** "The double-breasted suit" below.
+- `cwp_male_suit_three_01`, about 1946 to 1955 and for older conservative men in the 1970s, six cloths: open single-breasted jacket over a waistcoat of the same cloth with six buttons, the last one open. **Untested in game.** "The three-piece suit" below.
 - `cwp_female_suit_tailored_01`, about 1946 to 1960, six cloths: fitted jacket, straight skirt and one of two blouses, with a round collar or with a bow. Its first version was seen in the game on seven women without error lines (December 2026); the neckline is new since then and untested there. What is different about it, how it is made and what is open: "The woman's suit" below.
 - `cwp_male_suit_zhongshan_01`, 1946 to about 1987, six plain matt cloths: the Zhongshan (Mao) suit, a closed tunic with turn-down collar, five buttons and four patch pockets, and straight trousers. **Untested in game.** "The Zhongshan suit" below.
 - `cwp_male_suit_safari_01`, about 1965 to 1990 in Africa, South and Southeast Asia, six plain light cloths: straight unlined jacket with a broad open collar over the bare throat, four buttons, four patch pockets, and straight trousers. **Untested in game.** "The safari suit" below.
@@ -42,6 +43,7 @@ All were compared with vanilla's own outfits in `gameview.py`, same body, poses,
   | our Zhongshan suit, all in one mesh | 6,624 | 11,519 | 2048 | fronts 14.7, collar 18.4, breast pockets 16.9, sleeves 12.6, back 9.1; trousers 11.8 in front, 7.3 behind, 3.2 where no camera looks |
   | our safari suit, all in one mesh | 6,641 | 11,493 | 2048 | fronts 14.6, collar 18.3, breast pockets 16.8, side pockets 14.6, sleeves 12.6, back 9.1; trousers 11.7 in front, 7.3 behind, 3.2 where no camera looks |
   | our double-breasted suit, all in one mesh | 6,658 | 11,547 | 2048 | fronts 14.4, lapels 16.6, collar 15.9, sleeves 12.4, back 9.0, tie 18.0; trousers 11.5 in front, 7.2 behind, 3.2 where no camera looks |
+  | our three-piece suit, all in one mesh | 6,712 | 11,540 | 2048 | fronts and waistcoat 14.2, lapels 16.3, collar 15.6, sleeves 12.2, back 8.8, tie 17.7; trousers 11.4 in front, 7.1 behind, 3.1 where no camera looks |
   | our suit of 1980 to 2004, all in one mesh | 6,618 | 11,561 | 2048 | fronts 14.3, lapels 16.4, sleeves 12.3, back 8.8, tie 17.8; trousers 11.4 in front, 7.1 behind, 3.1 where no camera looks |
 
 - Textures: vanilla's newer coats have 2048, most garments 512. Diffuse in DXT1 or DXT5, normal, properties and masks in DXT5, full mip chain. In the normal map x sits in green and y, negated, in alpha. Properties: green specular, blue metalness, alpha roughness.
@@ -78,7 +80,7 @@ Do not pipe a step into `head`: the script dies before it has written its result
 
 **On Windows** the tools run as they are, and `CWP_PORTRAITS` may point at the installed game (read only) instead of an unpacked copy. Blender's own `python.exe` makes a virtual environment for the packages (`-m venv FOLDER`), if no other 64-bit Python is there. Between folders in `CWP_GARMENTS` stands `;`, because `:` is part of a path; on Linux it stays `:`. A script of your own that calls `gamemesh.py` or `layout.pack` needs its `if __name__ == "__main__":`, since Windows starts every worker process anew. A garment built on one system does not come out byte for byte on another: the first suit rebuilt on Windows has the same number of points and triangles, but `thin.py` keeps other points, so 11 in 100 triangles and the whole texture layout differ. Compare "byte for byte" only on the machine that built both, and do not commit a rebuild of a finished suit without need.
 
-**On a shared machine** set `CWP_CLOTHES_THREADS=5`: no tool then uses more than five processor threads or worker processes. Without it they take all.
+**On a shared machine** set `CWP_CLOTHES_THREADS=5`: no tool then uses more than five processor threads or worker processes. Without it they take all. A rebuild gives the same files byte for byte only with the same number: the sleeves' simulation differs by up to 0.09 cm between one thread and three, and the texture layout with it. The three-piece suit was built with 3.
 
 **A new cloth** costs no texture memory: add a line to `SUITS` and `WORN` in `dyes.py` and the name to `CLOTHS` in the garment's `export.py`, run steps 5 and 7, and add the accessory and its line in the gene. New ties and shirts go into `OUTFITS` and `SETS` (narrow suit: `NARROW`, wide suit: `WIDE`). A rerun on another system rewrites `cwp_silk_club_normal.dds` and `cwp_silk_dots_normal.dds` with other rounding: restore them from git.
 
@@ -236,7 +238,11 @@ Folder `tools/3d/clothes/safari/`, lists and palettes written by its own `dyes.p
 
 What it taught:
 
-- **Few, uneven folds.** Vanilla's coat has one or two strong folds on each part with quiet cloth between. Folds of nearly equal size everywhere, with relief and broad paint adding up, match the measured contrast and still look like blotched sateen, most on light cloth in `ruler_environment`. So do not aim at a contrast figure alone, and let every dark place sit in a fold one can see. On the sleeves let a deep crease follow a low one, or they look like a lattice.
+- **Few, uneven folds.** Vanilla's coat has one or two strong folds on each part with quiet cloth between. Folds of nearly equal size everywhere, with relief and broad paint adding up, match the measured contrast and still look like blotched sateen, most on light cloth in `ruler_environment`. So do not aim at a contrast figure alone, and let every dark place sit in a fold one can see.
+- **Sleeves on light cloth** (redone in January 2027): no zigzag and no folds that cross. Crossings close to small cells when the arm hangs and to rings beside the hand when the arms cross. About seven long folds on each arm, uneven in depth and spacing, left and right different.
+- Never start a fold on the elbow's point: it makes a spur in the outline, worst at -35, the event camera's angle. Start it about 30 degrees round the arm and let it rise slowly. Measure how far the outline stands out of a line between the points 3 cm above and below, beside a game coat in the same pose (hanging at -35: coat 02 about 0.2 cm, ours 0.5), and judge sleeves with the whole elbow in the picture, at 35 to both sides and from behind.
+- Before repainting a dark mark, draw it with the normal map, without it, and the paint alone. What stays without the normal map comes from the mesh and its corner shading.
+- Where the sleeve's end turns with the hand, choose each quad's diagonal over all poses (`smooth_wrist` in `gamemesh.py`), not by the standing figure. Do not spread the hand's turn further up: over 13 cm the counted skin went from 4 to 1,300. A smooth sleeve loses mesh at its end, so give its last 9 cm more. Shade what is turned in at an open end, or it looks like a thick ring.
 - Keep a light dye below about 0.45 to 0.5, or it burns out to white silk.
 - Collar and lapel in one grid: the fold points for the notch and the collar's point lie above the line of the collar's front edge, or the cells turn over and the notch crumples. Count the turned cells. Fairing pulls the notch together; put the edge back afterwards. Keep baked contact shade off the collar's face at the notch (`notch` in `bake.py`), or it shows as a black smear.
 - Hide the front's edge within about 2.6 cm of the collar's fold and turn the fold in by 0.6 cm: at 1.1 cm it came through the strip inside the collar, at 0.4 cm holes opened.
@@ -244,7 +250,9 @@ What it taught:
 - A turned edge at the hem needs the bone weights of its face, or it shows as a black line when a leg moves. Even out the weights under a breast pocket, or its flap is pulled to a point by a raised arm.
 - The bare V shows where the game's body and head meshes meet (y about 140). On old men the two age differently and a slit of up to 0.15 cm opens; a small skin-coloured patch behind it closes it. Vanilla's own open necks show the same line.
 
-Skin that `poke.py` counts: 4 on the plain, 41 on the fat build, at most 25 on the others. The review (January 2027) had the blotches, the notch and doubled files mended, and they were; the shoulder is newer than it. Open:
+Skin that `poke.py` counts: 4 on the plain, 36 on the fat build, at most 25 on the others. The first review (January 2027) had the blotches, the notch and doubled files mended, a later one the sleeves, and they were; the last mend of the elbows is newer than it. Open:
+
+- Crossed arms are a little smoother than the game's coats, and the lower forearm is plainer.
 
 - Relief between the buttons is about two thirds of `male_civilian_coat_european_02`'s. Dark blue is quieter than the light cloths.
 - In `sack_idle` a side pocket on `fat` is partly covered. On `infant` at full strength the right front passes before the left and the trousers through the hem in some poses; no grown man reaches it.
@@ -296,6 +304,27 @@ Skin that `poke.py` counts: 260 on the plain, 175 on the fat build. The review (
 - In `sack_idle` the belly covers part of a button on `fat`; on `infant` the trousers show before the front.
 - On plain and thin builds the front edge turns by about 30 degrees at one point below the lapel.
 - Seen from behind, dark cloth has a pale grainy rim on the shoulder.
+
+## The three-piece suit
+
+Folder `tools/3d/clothes/three/`, lists and palettes written by its own `dyes.py` (`run.py three dyes MOD_ROOT`; leave the common `dyes.py` alone). Accessories `cwp_male_suit_three_01_<cloth>`, index 5 in the gene; shares proposed: `charcoal` 62, `navy` 55, `mid_grey` 42, `chalk_stripe` 38, `glen_check` 30, `brown` 28. Years from general knowledge, without a source: conservatives, bankers and older men about 1946 to 1955; older conservative men again in the 1970s.
+
+What it taught, for any open front over another garment:
+
+- The waistcoat is a surface of its own. Keep the order of the layers in every mixed body shape, and where two meet let the hidden one give way. Tucking its hidden end in too far opens holes.
+- An open front needs its facing almost to the side seam. Look at the turned front edge on every build: on gaunt men it was once thrown 2.8 cm across the waistcoat, a black block beside each lapel, and no count showed it.
+- Folds: few, uneven, and none across another. On each front one long fall with quiet cloth beside it; on each sleeve about seven long folds across the arm, left and right different. Folds that cross make a net of small light and dark cells, or rings beside the hand with crossed arms, worst on light cloth. Deepen folds the simulation found before drawing new ones, and cut broad paint before fine paint.
+- On stout builds keep only part of a fold in the mesh over the belly (`FILLED`), and lift the far ends of the flaps.
+- Do not calm the cloth under the buttons of an open front, it becomes a dark dish. Lay the buttons on the finished mesh.
+- Taper a turned edge at a round corner of the hem, or it leaves a nick.
+- "90 degrees" in the bake's log means normals of zero length in collapsed rows.
+
+Skin that `poke.py` counts: 301 on the plain, 249 on the fat build. The second review (January 2027) found nothing that had to be mended. Open:
+
+- Under both pocket flaps three to five upright folds stand close together and look slightly pleated, clearest in mid grey.
+- Forearm and upper arm are smoother than `male_civilian_coat_european_02`'s when the arm is bent. Navy is the quietest cloth, its waistcoat rather flat in `politician_environment`.
+- On `infant` at full strength the fingers go through the waistcoat in `general_vs_left_napoleon`, as on the wide suit; in `sack_idle` cloth lies over the flaps on `fat`.
+- The glen check cannot be made out at 300 px. Patterned ties were not looked at on this suit.
 
 ## The woman's suit
 
@@ -396,7 +425,7 @@ Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asi
 
 ## What is open
 
-- Untested in game: the three men's suits as rebuilt, the suit of 1980 to 2004, the double-breasted suit, the Zhongshan suit, the safari suit, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
+- Untested in game: the three men's suits as rebuilt, the suit of 1980 to 2004, the double-breasted suit, the three-piece suit, the Zhongshan suit, the safari suit, the matt cassock, and whether the plain weave stays calm when the portrait moves. Seen in the game with the first version of the two-button suit: variations load, ties differ between characters, trousers show, colours agree with `gameview.py`.
 - The narrow suit's proportions come from written measurements of period garments, not from pictures; the wide suit's from general knowledge of the period, not from a measured source.
 - The wide suit against vanilla's coats: crossed arms are still a little rounder than `ceo_02`'s, the sleeve head is smoother and the back plainer than on `male_civilian_coat_european_02`, and one looks further into the cuffs. On `fat` and `infant` men the right flap still ends as a thin sliver in `general_vs_left_saber`. On `infant` a small dark step stays in the raised armpit in `hattop_idle`, and a dark jagged fold shows in the crook of the right arm in `emotions_idleScheming`. On `fat` the tie's lower end has a painted dark V where the belly opens the jacket, on all three suits. On heavy and `infant` men the wrist touches the cuff in `emotions_idleScheming`.
 - How often it is worn. **A weight in `portrait_modifiers` is a rank, not a share** (seen in the game, December 2026): of the valid entries the one with the highest weight is worn, and only entries of equal weight are drawn by lot. An entry of 1000 beside one of 4000 never shows. So:
@@ -406,7 +435,7 @@ Queens and heiresses wear the suit too (`cwp_female_monarch_clothes`), South Asi
 
   | Character (civilian man) | Wears |
   |---|---|
-  | No regional dress, until 1957, 1980 to 2004, and from 2025 | two-button suit. For 1980 to 2004 there is now `cwp_male_suit_padded_01`, and for about 1946 to 1958 and 1982 to 1992 the double-breasted `cwp_male_suit_double_01`; neither is in the gene yet |
+  | No regional dress, until 1957, 1980 to 2004, and from 2025 | two-button suit. For 1980 to 2004 there is now `cwp_male_suit_padded_01`, and for about 1946 to 1958 and 1982 to 1992 the double-breasted `cwp_male_suit_double_01`; neither is in the gene yet. Nor is the three-piece `cwp_male_suit_three_01`, for conservatives, bankers and older men about 1946 to 1955 |
   | No regional dress, 1958 to 1969, and 2005 to 2024, when the slim cut was back | narrow suit; 1 in 5 the two-button suit |
   | No regional dress, 1970 to 1979 | wide suit; 1 in 4 the two-button suit |
   | Western agitator without office, November to February (DLC) | suit or overcoat, half and half |

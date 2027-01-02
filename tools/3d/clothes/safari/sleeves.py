@@ -4,7 +4,7 @@
 import numpy as np
 
 import bend
-from folds import fold, ledge
+from folds import fold
 from garment import common
 
 # What the arm does, as degrees added at the elbow (flex, inward) and at the shoulder (lift, out): half way it is crossed, at the end only half down,
@@ -26,36 +26,25 @@ common(globals(), lines=[
 
 
 ROUND = 0.105                                                        # cm a degree
-# Long soft folds that the simulation does not give, (degrees round the arm, cm along it): what falls from the shoulder outside on the upper arm, without
-# which it was round and smooth, and what the bent elbow (-90, 25) has pulled, which shows when the arms are crossed.
-LONG = {1: [dict(path=[(66, 5.0), (44, 10.0), (14, 15.0), (-26, 19.0)], height=0.30, steep=1.0, soft=2.8, grow=0.35, die=0.65),
-            dict(path=[(-100, 8.5), (-74, 12.5), (-46, 16.5), (-14, 20.5)], height=0.26, steep=2.6, soft=1.0, grow=0.40, die=0.60),
-            dict(path=[(22, 4.5), (6, 8.5), (-16, 12.0), (-44, 14.5)], height=0.18, steep=0.9, soft=2.2, grow=0.40, die=0.60),
-            dict(path=[(-84, 25.5), (-50, 28.5), (-18, 33.0), (4, 39.5)], height=0.30, steep=0.7, soft=1.9, grow=0.22, die=0.78),
-            dict(path=[(-74, 22.5), (-44, 21.0), (-18, 17.5), (-4, 13.5)], height=0.24, steep=0.6, soft=1.6, grow=0.25, die=0.75),
-            dict(path=[(-104, 27.5), (-84, 32.0), (-64, 37.0), (-52, 42.0)], height=0.20, steep=0.6, soft=1.5, grow=0.25, die=0.75)],
-        -1: [dict(path=[(72, 7.0), (42, 11.5), (8, 15.0), (-32, 17.5)], height=0.28, steep=2.6, soft=1.0, grow=0.35, die=0.65),
-             dict(path=[(-92, 6.0), (-80, 11.0), (-60, 16.0), (-34, 20.0)], height=0.30, steep=1.0, soft=2.8, grow=0.40, die=0.60),
-             dict(path=[(-18, 3.5), (-6, 8.0), (12, 12.0), (38, 15.0)], height=0.17, steep=2.2, soft=0.9, grow=0.40, die=0.60),
-             dict(path=[(-78, 24.5), (-42, 26.5), (-6, 31.0), (20, 37.0)], height=0.32, steep=0.7, soft=2.0, grow=0.22, die=0.78),
-             dict(path=[(-98, 26.5), (-72, 30.5), (-46, 35.5), (-28, 41.0)], height=0.24, steep=0.6, soft=1.6, grow=0.25, die=0.75),
-             dict(path=[(-86, 22.5), (-62, 19.0), (-46, 15.0), (-40, 10.5)], height=0.20, steep=1.5, soft=0.6, grow=0.25, die=0.75)]}
-
-
-def zigzag(a, t, s):
-    """What makes a soft sleeve: creases one under the other from the shoulder to the wrist that slant now one way, now the other, so that each ends where
-    the next begins, with a hollow under each. In front and outside, where one sees them; deepest round the elbow, and no two alike."""
-    rng, h, lean = np.random.default_rng(31 if s > 0 else 47), np.zeros(a.shape), s
-    c, strong = 5.5 + 1.2 * (s < 0), s < 0
-    while c < 45:
-        strong = not strong                                          # a deep one, then a low one: evenly spaced and equally deep they looked like a lattice
-        high = np.interp(c, [5, 10, 16, 26, 33, 41, 45], [0.24, 0.36, 0.44, 0.44, 0.40, 0.32, 0.20]) * (rng.uniform(1.0, 1.25) if strong else rng.uniform(0.20, 0.45))
-        for mid, half in ((24 + 22 * lean, rng.uniform(56, 76)), (-66 + 14 * lean, rng.uniform(40, 54)), (104 - 8 * lean, rng.uniform(24, 34))):
-            m, y, fall = mid + rng.uniform(-10, 10), c + rng.uniform(-1.0, 1.0) + 1.6 * (mid < -30), lean * rng.uniform(1.6, 3.4) * half / 50
-            bow = rng.uniform(-0.9, 0.5)
-            h += ledge(a * ROUND, t, (((m - half) * ROUND, y - fall), (m * ROUND, y + bow), ((m + half) * ROUND, y + fall)), high * (1 if mid > -30 else 0.75) * rng.uniform(0.55, 1.1), rng.uniform(2.6, 3.6), rng.uniform(0.9, 1.3), 0.5, 2.2)
-        c, lean = c + rng.uniform(3.6, 6.4), -lean
-    return h
+# Long soft folds that the simulation does not give, (degrees round the arm, cm along it): few, across the arm, uneven in depth and distance, left and
+# right unlike each other. None crosses another: creases in a zigzag closed a net of small light and dark cells on light cloth, like blotched wet satin,
+# and where several met beside the hand of a crossed arm they were rings like a fingerprint. None starts on the elbow's point, and the one beside it rises
+# slowly: with its full height there the elbow was a hard spur in the outline of a hanging arm.
+LONG = {1: [dict(path=[(68, 5.0), (46, 9.0), (20, 12.4), (-8, 14.4)], height=0.40, steep=1.0, soft=2.8, grow=0.35, die=0.65),
+            dict(path=[(-100, 8.0), (-80, 11.4), (-60, 14.4), (-40, 16.6)], height=0.80, steep=2.6, soft=1.0, grow=0.40, die=0.60),
+            dict(path=[(-136, 17.0), (-118, 18.4), (-100, 20.2), (-82, 22.0)], height=0.66, steep=1.0, soft=1.9, grow=0.55, die=0.70),
+            dict(path=[(114, 15.0), (74, 17.4), (32, 20.2), (-6, 21.6)], height=0.95, steep=1.7, soft=1.3, grow=0.25, die=0.65),
+            dict(path=[(120, 22.6), (84, 24.6), (48, 27.4), (16, 29.2)], height=1.20, steep=1.8, soft=1.3, grow=0.25, die=0.65),
+            dict(path=[(-52, 28.4), (-28, 30.4), (-4, 33.0), (14, 36.6)], height=0.75, steep=0.9, soft=2.3, grow=0.50, die=0.60),
+            dict(path=[(112, 32.0), (84, 33.2), (56, 35.6), (36, 37.8)], height=0.50, steep=0.8, soft=2.0, grow=0.30, die=0.60)],
+        -1: [dict(path=[(74, 7.4), (46, 10.2), (18, 12.4), (-10, 14.0)], height=0.46, steep=2.5, soft=1.0, grow=0.35, die=0.65),
+             dict(path=[(-94, 5.4), (-78, 7.8), (-62, 10.2), (-46, 12.4)], height=0.62, steep=1.0, soft=2.8, grow=0.40, die=0.60),
+             dict(path=[(-130, 20.6), (-104, 20.8), (-80, 19.2), (-58, 16.8)], height=0.72, steep=1.9, soft=1.0, grow=0.55, die=0.70),
+             dict(path=[(110, 18.0), (72, 19.8), (32, 19.6), (-8, 18.2)], height=0.90, steep=2.0, soft=1.0, grow=0.25, die=0.65),
+             dict(path=[(120, 24.6), (82, 26.8), (42, 26.2), (6, 23.8)], height=1.20, steep=1.2, soft=1.9, grow=0.25, die=0.65),
+             dict(path=[(-46, 27.2), (-22, 28.8), (4, 31.4), (26, 35.0)], height=0.95, steep=0.9, soft=2.3, grow=0.50, die=0.60),
+             dict(path=[(116, 33.8), (92, 35.0), (68, 36.4), (44, 38.2)], height=0.46, steep=0.8, soft=2.0, grow=0.30, die=0.60)]}
+GAIN = 0.70                                                          # all that is narrower than the arm so much deeper: the game's coats have deeper creases than the simulation gives
 
 
 def eased(d, much, size, least=0.0):
@@ -107,11 +96,20 @@ def folded(J, X, P, N, s, k=2):
     d = eased(d, between(a, -165, -20, 25) * between(t, 9, 37, 4), (0.8, 7.0))
     # in the crook small crumbs lay between the creases
     d = eased(d, between(a, 25, 165, 25) * between(t, 15, 33, 3), (1.5, 1.7), 0.09)
+    # from above the elbow to the middle of the forearm the creases crossed in a net of small cells: the large ones across the arm stay
+    d = eased(d, between(a, -120, 110, 30) * between(t, 15, 42, 4), (1.3, 3.6), 0.05)
+    # and an upright ridge broke the crease at the elbow into two such cells: evened out round the arm it goes through
+    d = eased(d, between(a, -75, 135, 30) * between(t, 15, 36, 4), (0.9, 7.0))
     at = np.c_[(a * ROUND).ravel(), t.ravel()]
-    h = sum(fold(at, **dict(f, path=[(x * ROUND, y) for x, y in f["path"]])) for f in LONG[s]).reshape(t.shape) + zigzag(a, t, s)
+    h = sum(fold(at, **dict(f, path=[(x * ROUND, y) for x, y in f["path"]])) for f in LONG[s]).reshape(t.shape)
     d += (h * step((t - 2.5) / 4))[..., None] * N[::k, ::k]          # noqa: F821
+    d += GAIN * (d - eased(d, np.ones(d.shape[:2]), (7, 7))) * (step((t - 2.5) / 4) * step((46 - t) / 6))[..., None]      # noqa: F821
     d = upright(p, N[::k, ::k], d)
     d = eased(d, step((t - 8) / 6), (0.7, 0.7))                      # noqa: F821  (and worsted has no edge)
+    # on the inside of the forearm a round dimple was left between the last folds, a dark smudge that belonged to none of them when the arms are crossed
+    d = eased(d, between(a, 45, 135, 20) * between(t, 33, 44, 3), (2.6, 4.0))
+    if s < 0:                                                        # where two folds end in his right crook a pit was left, a small closed dark oval: most of it is filled
+        d += 0.55 * np.exp(-((a - 122) * ROUND / 1.9) ** 2 - ((t - 27.0) / 1.9) ** 2)[..., None] * N[::k, ::k]
     return refine(d, k, True)[:, :-1]                                # noqa: F821
 
 
