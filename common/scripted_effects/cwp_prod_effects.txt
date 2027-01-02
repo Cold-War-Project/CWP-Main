@@ -1,41 +1,98 @@
-﻿# Cold War Project: output per worker that follows the market (docs/agents/areas/throughput.md).
+﻿# Cold War Project: output per worker that follows the market and the staff's practice (docs/agents/areas/throughput.md).
 
-# Country scope, twice a year.
-cwp_prod_update = {
-	save_scope_value_as = { name = cwp_prod_points value = cwp_prod_market_size_points }
-	every_scope_state = {
-		cwp_prod_set_mass_production = yes
-	}
-	cwp_prod_set_overtime = yes
-}
+# Learning Curve. The step is kept in which of four modifiers a factory has: script can't read a modifier's multiplier, and
+# buildings can't hold variables.
 
-# State scope. The modifier is left alone as long as its value stays the same.
-cwp_prod_set_mass_production = {
-	save_scope_value_as = { name = cwp_prod_state_points value = cwp_prod_mass_production_points }
+# Building scope, once a year. A factory between 75% and 90% staffed keeps its step.
+cwp_prod_learn = {
 	if = {
-		limit = { scope:cwp_prod_state_points >= 1 }
+		limit = {
+			occupancy >= 0.9
+			NOT = { has_modifier = cwp_prod_learning_4 }
+		}
 		if = {
-			limit = {
-				OR = {
-					NOT = { has_modifier = cwp_prod_mass_production }
-					NOT = { has_variable = cwp_prod_mass_points }
-					NOT = { var:cwp_prod_mass_points = scope:cwp_prod_state_points }
-				}
-			}
-			if = {
-				limit = { has_modifier = cwp_prod_mass_production }
-				remove_modifier = cwp_prod_mass_production
-			}
-			add_modifier = { name = cwp_prod_mass_production multiplier = scope:cwp_prod_state_points }
-			set_variable = { name = cwp_prod_mass_points value = scope:cwp_prod_state_points }
+			limit = { has_modifier = cwp_prod_learning_3 }
+			cwp_prod_learning_step = { FROM = 3 TO = 4 }
+		}
+		else_if = {
+			limit = { has_modifier = cwp_prod_learning_2 }
+			cwp_prod_learning_step = { FROM = 2 TO = 3 }
+		}
+		else_if = {
+			limit = { has_modifier = cwp_prod_learning_1 }
+			cwp_prod_learning_step = { FROM = 1 TO = 2 }
+		}
+		else = {
+			add_modifier = { name = cwp_prod_learning_1 }
 		}
 	}
 	else_if = {
-		limit = { has_modifier = cwp_prod_mass_production }
-		remove_modifier = cwp_prod_mass_production
-		remove_variable = cwp_prod_mass_points
+		limit = { occupancy < 0.75 }
+		if = {
+			limit = { has_modifier = cwp_prod_learning_4 }
+			cwp_prod_learning_step = { FROM = 4 TO = 3 }
+		}
+		else_if = {
+			limit = { has_modifier = cwp_prod_learning_3 }
+			cwp_prod_learning_step = { FROM = 3 TO = 2 }
+		}
+		else_if = {
+			limit = { has_modifier = cwp_prod_learning_2 }
+			cwp_prod_learning_step = { FROM = 2 TO = 1 }
+		}
+		else_if = {
+			limit = { has_modifier = cwp_prod_learning_1 }
+			remove_modifier = cwp_prod_learning_1
+		}
 	}
 }
+
+# Building scope.
+cwp_prod_learning_step = {
+	remove_modifier = cwp_prod_learning_$FROM$
+	add_modifier = { name = cwp_prod_learning_$TO$ }
+}
+
+# Building scope, when a production method changes: two steps back. cwp_prod_new_methods makes several changes within half a
+# year count as one.
+cwp_prod_learning_setback = {
+	if = {
+		limit = { has_modifier = cwp_prod_learning_4 }
+		cwp_prod_learning_step = { FROM = 4 TO = 2 }
+		add_modifier = { name = cwp_prod_new_methods days = 180 }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_prod_learning_3 }
+		cwp_prod_learning_step = { FROM = 3 TO = 1 }
+		add_modifier = { name = cwp_prod_new_methods days = 180 }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_prod_learning_2 }
+		remove_modifier = cwp_prod_learning_2
+		add_modifier = { name = cwp_prod_new_methods days = 180 }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_prod_learning_1 }
+		remove_modifier = cwp_prod_learning_1
+		add_modifier = { name = cwp_prod_new_methods days = 180 }
+	}
+}
+
+# Country scope, once, at the start of a campaign. Factories come out of the war practised, except where it damaged the state.
+cwp_prod_start_learning = {
+	every_scope_state = {
+		limit = { devastation < 10 }
+		every_scope_building = {
+			limit = {
+				is_building_group = bg_manufacturing
+				occupancy >= 0.75
+			}
+			add_modifier = { name = cwp_prod_learning_3 }
+		}
+	}
+}
+
+# Overtime.
 
 # Country scope. One line for each type of factory, mine and well with the good it sells.
 # Gold has no market price of its own, farms follow the seasons, and local goods have no price for the whole market.
