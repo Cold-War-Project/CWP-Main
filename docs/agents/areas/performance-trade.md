@@ -112,10 +112,14 @@ react to deficits and wars in time, and that alerts and map markers don't lag no
   The numbers are in `cwp_invest_values.txt`. In e7-1991 about a third of the world's levels in eligible buildings pass profit and price (42% at a limit of 85%, 29% at 95%), so a long run must show that rich countries don't pile up
   idle pools; if they do, raise `cwp_invest_glut` or lower `cwp_invest_wait_days` first (watch Britain, Italy and France). Script orders still never belong to companies. Also check electronics and steel prices, and speed.
 - **Short goods first since 2 Jan 2027** (not run yet). In the run of 52f082ad3 American glass went from base price (July 1946) to +44% (March 1950) and iron ore from +6 to +22%. Construction sectors tripled (61 to 188) and with them their glass
-  (6,100 to 17,600 a week, 32,000 a week used in all), but glassworks went only from 117 to 120 levels and iron mines from 185 to 186, although glassworks earned more a level (3,900 in February 1949) than radio makers (3,500), which
-  gained 107. Two reasons: the building the AI had just picked always went before the search, and glassworks cost 800 to build against 600. Now the weekly search comes first and takes only goods more than 20% over base
-  (`cwp_invest_short`), with 9 levels at once from 10 levels up; after it come the AI's own pick and then any other that pays. Three tries each instead of four. Calculated from that run's saves: an American
-  glassworks is found in about one week of five. Check glass, iron ore and radio prices, and speed. The 1946 start is left alone: glass and iron were at or near base then.
+  (6,100 to 17,600 a week, of 30,500 that buildings in the market used), but glassworks went only from 117 to 120 levels and iron mines from 185 to 186 (9 iron and 4 glass levels were being built or waiting in March 1950).
+  They earned well over 1,000 a level and were fully staffed. **Likely cause:** the American private queue held an estimated 26 to 50 weeks of work in all five saves, over the limit of 20, so batches were rare, and the AI's own picks
+  were radio makers (337 to 444 levels). The engine's own figure for the queue isn't in the save. Now:
+  - once a week the search runs first, only for goods more than 15% over base (`cwp_invest_short`), and may join a queue of up to 52 weeks (`cwp_invest_short_queue_weeks`);
+  - a hit gets 9 levels from 10 levels up if the country has 90 levels of the industry, else 4, with the same 60 days until its next batch;
+  - then, with a queue under 20 weeks as before, the AI's own pick and the weekly search for any other that pays.
+  Up to six random picks a week per country instead of four, and in more countries, because the gate is wider: watch speed. By those saves a search finds an American glassworks about one time in five, so expect 25 to 45 new levels a year against about 95 missing:
+  the shortage should shrink, not vanish. Check glass, iron ore and radio prices, idle pools and queue length. The 1946 start is left alone: glass and iron were at or near base then.
 - An earlier version (5, 10 and 20 levels, no stop, divisor 5 million) made the queues longer and its task only 7% cheaper, but investors
   gained 12,200 levels in nine months against 10,000 without it. This one stops while the private queue holds `cwp_invest_queue_weeks` (20) of work.
 - **Timed 26 Dec 2026** (05d55c57d; one session, November 2002 to January 2003; vanilla's pace is 98.1 seconds):

@@ -36,7 +36,7 @@ cwp_invest_batch_effect = {
 				investment_pool_gross_income > 0
 				construction_queue_num_queued_private_levels >= 1
 				investment_pool >= cwp_invest_pool_wanted
-				construction_queue_private_duration < cwp_invest_queue_weeks
+				construction_queue_private_duration < cwp_invest_short_queue_weeks
 				NOT = { has_variable = cwp_invest_own_order }
 			}
 		}
@@ -44,17 +44,16 @@ cwp_invest_batch_effect = {
 			chance = {
 				value = owner.cwp_invest_batch_chance
 			}
-			# First, once a week: goods that are short
+			# First, once a week: goods that are short, even if the queue is long
 			if = {
 				limit = {
 					owner = {
-						NOT = { has_variable = cwp_invest_looked }
+						NOT = { has_variable = cwp_invest_looked_short }
 					}
 				}
 				owner = {
-					set_variable = { name = cwp_invest_looked days = 7 }
+					set_variable = { name = cwp_invest_looked_short days = 7 }
 				}
-				set_local_variable = { name = cwp_invest_looking value = 1 }
 				set_local_variable = { name = cwp_invest_short_only value = 1 }
 				cwp_invest_look_elsewhere = yes
 				remove_local_variable = cwp_invest_short_only
@@ -62,19 +61,31 @@ cwp_invest_batch_effect = {
 			if = {
 				limit = {
 					NOT = { has_local_variable = cwp_invest_ordered }
-					weekly_profit >= cwp_invest_fair_profit
-					occupancy >= 0.8
-					can_queue_building_levels = 10
+					owner = {
+						construction_queue_private_duration < cwp_invest_queue_weeks
+					}
 				}
-				cwp_invest_batch_by_type = yes
-			}
-			# No batch here (poor profit, a glut, or the industry has just had one): any other that pays
-			if = {
-				limit = {
-					NOT = { has_local_variable = cwp_invest_ordered }
-					has_local_variable = cwp_invest_looking
+				if = {
+					limit = {
+						weekly_profit >= cwp_invest_fair_profit
+						occupancy >= 0.8
+						can_queue_building_levels = 10
+					}
+					cwp_invest_batch_by_type = yes
 				}
-				cwp_invest_look_elsewhere = yes
+				# No batch here (poor profit, a glut, or the industry has just had one): any other that pays
+				if = {
+					limit = {
+						NOT = { has_local_variable = cwp_invest_ordered }
+						owner = {
+							NOT = { has_variable = cwp_invest_looked }
+						}
+					}
+					owner = {
+						set_variable = { name = cwp_invest_looked days = 7 }
+					}
+					cwp_invest_look_elsewhere = yes
+				}
 			}
 		}
 	}
@@ -200,9 +211,9 @@ cwp_invest_queue_levels = {
 	}
 }
 
-# Building scope: 4 more levels in buildings of 10 to 19 levels (9 if the goods are short), 9 in those of 20 to 99 and 19 in larger ones, if the country's
-# industry is large enough. Under 500 levels of it in the country, the same industry waits before its next batch, because
-# prices react only when the new levels work.
+# Building scope: 4 more levels in buildings of 10 to 19 levels, 9 in those of 20 to 99 and 19 in larger ones, if the country's
+# industry is large enough (90 and 190 levels). If the goods are short, 9 from 10 levels up. Under 500 levels of it in the country,
+# the same industry waits before its next batch, because prices react only when the new levels work.
 cwp_invest_order_levels = {
 	if = {
 		limit = {
@@ -242,7 +253,10 @@ cwp_invest_order_levels = {
 				}
 				can_queue_building_levels = 5
 				owner = {
-					construction_queue_private_duration < cwp_invest_queue_weeks
+					OR = {
+						construction_queue_private_duration < cwp_invest_queue_weeks
+						has_local_variable = cwp_invest_short_only
+					}
 					country_has_building_type_levels = {
 						target = bt:building_$TYPE$
 						value >= 90
