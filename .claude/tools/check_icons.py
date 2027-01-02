@@ -21,7 +21,7 @@ HOW = {
     "building": "add it to \"buildings\" in tools/icon_art/photo_options.json and run tools/icon_art/building_icons.py",
     "law": "add it to tools/icon_art/law_glyphs.txt and run tools/icon_art/law_icons.py",
     "institution": "add it to tools/icon_art/law_glyphs.txt and run tools/icon_art/law_icons.py",
-    "company": "run tools/icon_art/company_logos.py --add, edit the new row, then run it with the key",
+    "company": "add its logo to tools/icon_art/real_logos.tsv and run real_logos.py; for an invented firm run tools/icon_art/company_logos.py --add, edit the new row, then run it with the key",
 }
 
 
@@ -57,8 +57,11 @@ def main():
                 findings[kind].append(f"{key}: {icon} is not in the mod (a vanilla picture, or missing)")
             elif kind == "company" and icon != f"{LOGOS}cwp/{key}.dds":
                 findings[kind].append(f"{key}: uses {icon}, not a logo of its own")
-            elif kind == "building" and icon not in sourced:
+            elif kind in ("building", "company") and icon not in sourced:
                 findings[kind].append(f"{key}: {icon} has no row in icon_sources.csv (old placeholder art?)")
+    for icon in sorted(sourced):
+        if icon.startswith(LOGOS) and not (ROOT / icon).is_file():
+            findings["company"].append(f"{icon} has a row in icon_sources.csv but no file")
     for icon, who in users.items():
         if len(who) > 1 and icon not in SHARED:
             findings[who[0][0]].append(f"{icon} is shared by " + ", ".join(k for _, k in who))
